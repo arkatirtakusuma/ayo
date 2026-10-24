@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\LokasiSumber;
+use App\Enums\StatusKeselarasanTema;
+use App\Enums\StatusUsulan;
+use App\Enums\SumberUsulan;
+use App\Enums\VerifikasiStatus;
+use App\Models\Concerns\BelongsToTenant;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Usulan extends Model
+{
+    use BelongsToTenant;
+
+    protected $table = 'usulan';
+
+    protected $fillable = [
+        'kode_ayo', 'tahun_siklus',
+        'id_warga', 'id_wilayah', 'sumber_usulan',
+        'id_item_kamus', 'id_kategori_item',
+        'permasalahan', 'manfaat', 'uraian_kelompok_sasaran',
+        'sasaran_miskin', 'sasaran_difabel', 'sasaran_anak',
+        'sasaran_perempuan', 'sasaran_lansia',
+        'lokasi_teks', 'contact_person', 'contact_hp',
+        'volume_teks', 'volume_nilai', 'volume_satuan',
+        'pembiayaan_kelurahan', 'pembiayaan_pd', 'pembiayaan_lain',
+        'nama_pd_unit', 'formula_biaya_asli',
+        'id_konsep_kelurahan', 'id_konsep_kampung',
+        'status_keselarasan_tema', 'alasan_keselarasan', 'perlu_review_konsep',
+        'status', 'sla_deadline', 'id_konfigurasi_siklus',
+        'mode_tunda', 'id_usulan_induk', 'perlu_prioritas',
+        'lokasi_akurasi_meter', 'lokasi_sumber',
+        'lokasi_dalam_wilayah', 'lokasi_diambil_pada',
+        'verifikasi_status', 'kode_unik_warga',
+    ];
+
+    protected $casts = [
+        'sumber_usulan' => SumberUsulan::class,
+        'status' => StatusUsulan::class,
+        'status_keselarasan_tema' => StatusKeselarasanTema::class,
+        'lokasi_sumber' => LokasiSumber::class,
+        'verifikasi_status' => VerifikasiStatus::class,
+        'sasaran_miskin' => 'boolean',
+        'sasaran_difabel' => 'boolean',
+        'sasaran_anak' => 'boolean',
+        'sasaran_perempuan' => 'boolean',
+        'sasaran_lansia' => 'boolean',
+        'perlu_review_konsep' => 'boolean',
+        'mode_tunda' => 'boolean',
+        'perlu_prioritas' => 'boolean',
+        'lokasi_dalam_wilayah' => 'boolean',
+        'sla_deadline' => 'datetime',
+        'lokasi_diambil_pada' => 'datetime',
+        'volume_nilai' => 'decimal:3',
+        'pembiayaan_kelurahan' => 'decimal:2',
+        'pembiayaan_pd' => 'decimal:2',
+        'pembiayaan_lain' => 'decimal:2',
+        'lokasi_akurasi_meter' => 'decimal:2',
+    ];
+
+    // Relasi
+    public function warga(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'id_warga');
+    }
+
+    public function wilayah(): BelongsTo
+    {
+        return $this->belongsTo(Wilayah::class, 'id_wilayah');
+    }
+
+    public function itemKamus(): BelongsTo
+    {
+        return $this->belongsTo(ItemKamusUsulan::class, 'id_item_kamus');
+    }
+
+    public function kategoriItem(): BelongsTo
+    {
+        return $this->belongsTo(KategoriItem::class, 'id_kategori_item');
+    }
+
+    public function konsepKelurahan(): BelongsTo
+    {
+        return $this->belongsTo(KonsepKelurahan::class, 'id_konsep_kelurahan');
+    }
+
+    public function konsepKampung(): BelongsTo
+    {
+        return $this->belongsTo(KonsepKampung::class, 'id_konsep_kampung');
+    }
+
+    public function konfigurasiSiklus(): BelongsTo
+    {
+        return $this->belongsTo(KonfigurasiSiklus::class, 'id_konfigurasi_siklus');
+    }
+
+    public function usulanInduk(): BelongsTo
+    {
+        return $this->belongsTo(Usulan::class, 'id_usulan_induk');
+    }
+
+    public function rekomendasiAi(): HasMany
+    {
+        return $this->hasMany(UsulanRekomendasiAi::class, 'id_usulan')
+            ->orderBy('urutan');
+    }
+
+    public function keputusanKewenangan(): HasMany
+    {
+        return $this->hasMany(UsulanKeputusanKewenangan::class, 'id_usulan');
+    }
+
+    public function riwayatStatus(): HasMany
+    {
+        return $this->hasMany(RiwayatStatus::class, 'id_usulan')
+            ->orderByDesc('waktu');
+    }
+
+    /**
+     * Ambil koordinat geotag sebagai [lat, lng].
+     * Kolom geography dikembalikan PostgreSQL sebagai WKT/hex, perlu ST_X/ST_Y.
+     */
+    public function getKoordinat(): ?array
+    {
+        $raw = $this->getRawOriginal('lokasi_usulan');
+        if (! $raw) {
+            return null;
+        }
+
+        $row = \DB::selectOne(
+            'SELECT ST_Y(lokasi_usulan::geometry) AS lat, ST_X(lokasi_usulan::geometry) AS lng
+             FROM usulan WHERE id = ?',
+            [$this->id]
+        );
+
+        return $row && $row->lat !== null
+            ? ['lat' => (float) $row->lat, 'lng' => (float) $row->lng]
+            : null;
+    }
+
+    public function penerusanSkpd(): HasMany
+    {
+        return $this->hasMany(PenerusanSkpd::class, 'id_usulan')
+            ->orderBy('urutan');
+    }
+
+    public function verifikasiBappeda(): HasMany
+    {
+        return $this->hasMany(VerifikasiBappeda::class, 'id_usulan');
+    }
+
+    public function penolakan(): HasMany
+    {
+        return $this->hasMany(Penolakan::class, 'id_usulan');
+    }
+
+    public function penerusanAktif(): ?PenerusanSkpd
+    {
+        return $this->penerusanSkpd()
+            ->whereIn('status_tanggapan', ['MENUNGGU', 'LEWAT_SLA'])
+            ->orderByDesc('urutan')
+            ->first();
+    }
+    public function rekapKota(): HasOne
+    {
+        return $this->hasOne(RekapKota::class, 'id_usulan');
+    }
+
+    public function notifikasi(): HasMany
+    {
+        return $this->hasMany(Notifikasi::class, 'id_usulan');
+    }
+
+    public function pertanyaanProgres(): HasMany
+    {
+        return $this->hasMany(PertanyaanProgres::class, 'id_usulan')
+            ->orderByDesc('diajukan_pada');
+    }
+}
