@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToTenant;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class KategoriItem extends Model
+{
+    use BelongsToTenant;
+
+    protected $table = 'kategori_item';
+
+    protected $fillable = [
+        'tahun_kamus', 'id_sub_kegiatan', 'kode_kategori',
+        'nama_kategori', 'id_kategori_induk', 'status_perubahan', 'aktif',
+    ];
+
+    protected $casts = ['aktif' => 'boolean'];
+
+    public function subKegiatan(): BelongsTo
+    {
+        return $this->belongsTo(SubKegiatan::class, 'id_sub_kegiatan');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(ItemKamusUsulan::class, 'id_kategori_item');
+    }
+
+    public function induk(): BelongsTo
+    {
+        return $this->belongsTo(KategoriItem::class, 'id_kategori_induk');
+    }
+}
