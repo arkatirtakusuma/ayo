@@ -1,6 +1,5 @@
-<x-layouts.operator title="Detail Usulan Kecamatan — AYO" active-menu="antrean">
+<x-layouts.operator title="Detail Usulan {{ label_wilayah() }} — AYO" active-menu="antrean">
 
-    {{-- Flash --}}
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
     @endif
@@ -10,23 +9,22 @@
         </x-alert>
     @endif
 
-    {{-- Card Tarik dari Kelurahan (jika status KEWENANGAN_KELURAHAN) --}}
+    {{-- Card Tarik dari Kelurahan --}}
     @if ($canTarik)
         <div class="mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
             <div class="flex items-start gap-3">
                 <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
                 <div class="flex-1">
                     <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1">
-                        Usulan ini sudah diputuskan kelurahan
+                        Usulan ini sudah diputuskan {{ label_kelurahan_lower() }}
                     </h3>
                     <p class="text-xs text-amber-700 dark:text-amber-300 mb-2">
-                        Status: <strong>{{ $usulan->status->label() }}</strong>. Jika keputusan kelurahan tidak tepat, tarik usulan untuk diproses di kecamatan.
+                        Status: <strong>{{ $usulan->status->label() }}</strong>. Jika keputusan {{ label_kelurahan_lower() }} tidak tepat, tarik usulan untuk diproses di {{ label_wilayah_lower() }}.
                     </p>
-
                     <details class="mt-2">
                         <summary class="cursor-pointer text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 inline-flex items-center gap-1">
                             <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i>
-                            Tarik dari Kelurahan
+                            Tarik dari {{ label_kelurahan() }}
                         </summary>
                         <form method="POST" action="{{ route('operator.kecamatan.tarik', $usulan->id) }}" class="mt-3 space-y-2">
                             @csrf
@@ -43,7 +41,6 @@
         </div>
     @endif
 
-    {{-- Back link --}}
     <a href="{{ route('operator.kecamatan.antrean') }}"
        class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-4">
         <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -58,7 +55,7 @@
             </h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 {{ $usulan->created_at->translatedFormat('d M Y, H:i') }} ·
-                {{ $usulan->wilayah?->nama }} ·
+                {{ format_kelurahan($usulan->wilayah?->nama) }} ·
                 oleh {{ $usulan->warga?->name ?? 'Anonim' }}
             </p>
         </div>
@@ -72,7 +69,6 @@
         {{-- ============ KOLOM KIRI ============ --}}
         <div class="lg:col-span-2 space-y-4">
 
-            {{-- Permasalahan --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Permasalahan</h2>
                 <p class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed">"{{ $usulan->permasalahan }}"</p>
@@ -102,7 +98,6 @@
                 </div>
             </div>
 
-            {{-- Lokasi & Kontak --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Lokasi Pekerjaan</h2>
                 <div class="flex items-start gap-3">
@@ -120,7 +115,6 @@
                 </div>
             </div>
 
-            {{-- Rekomendasi AI --}}
             @if ($usulan->rekomendasiAi->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
@@ -145,7 +139,6 @@
                 </div>
             @endif
 
-            {{-- Riwayat Status --}}
             @if ($usulan->riwayatStatus->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Riwayat Status</h2>
@@ -170,7 +163,6 @@
         {{-- ============ KOLOM KANAN ============ --}}
         <div class="lg:col-span-1 space-y-4">
 
-            {{-- Info Singkat --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Info</h2>
                 <dl class="space-y-2 text-sm">
@@ -179,7 +171,7 @@
                         <dd class="text-slate-900 dark:text-slate-100 font-medium">{{ $usulan->tahun_siklus }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
-                        <dt class="text-slate-500 dark:text-slate-500">Asal Kelurahan</dt>
+                        <dt class="text-slate-500 dark:text-slate-500">Asal {{ label_kelurahan() }}</dt>
                         <dd class="text-slate-900 dark:text-slate-100 text-right">{{ $usulan->wilayah?->nama ?? '—' }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
@@ -194,7 +186,7 @@
             </div>
 
             @if ($canProcess)
-                {{-- Form: Putuskan Kewenangan --}}
+                {{-- Form Putuskan --}}
                 <form method="POST" action="{{ route('operator.kecamatan.putuskan', $usulan->id) }}"
                       class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     @csrf
@@ -204,7 +196,6 @@
                         Putuskan Kewenangan
                     </h2>
 
-                    {{-- Item Kamus --}}
                     <div class="mb-3">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                             Kategori & Item <span class="text-red-500">*</span>
@@ -220,7 +211,6 @@
                         </select>
                     </div>
 
-                    {{-- Mode --}}
                     <div class="mb-3 space-y-1.5">
                         <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                             <input type="radio" name="mode" value="kriteria"
@@ -236,7 +226,6 @@
                         </label>
                     </div>
 
-                    {{-- Kriteria --}}
                     <div id="sectionKriteria" class="mb-3">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                             Pilih Kriteria <span class="text-red-500">*</span>
@@ -267,7 +256,7 @@
                                                     · <span class="text-emerald-600 dark:text-emerald-400">default</span>
                                                 @endif
                                                 @if (! $bolehDiKecamatan)
-                                                    · <span class="text-red-500">tidak berlaku di kecamatan</span>
+                                                    · <span class="text-red-500">tidak berlaku di {{ label_wilayah_lower() }}</span>
                                                 @endif
                                             </div>
                                         </div>
@@ -280,7 +269,6 @@
                         </p>
                     </div>
 
-                    {{-- Manual --}}
                     <div id="sectionManual" class="mb-3 space-y-2">
                         <div>
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
@@ -289,9 +277,9 @@
                             <select name="kewenangan_manual" id="selectKewenangan" onchange="toggleSkpd()"
                                     class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                                 <option value="">— Pilih —</option>
-                                <option value="KECAMATAN" {{ old('kewenangan_manual') === 'KECAMATAN' ? 'selected' : '' }}>Kecamatan</option>
+                                <option value="KECAMATAN" {{ old('kewenangan_manual') === 'KECAMATAN' ? 'selected' : '' }}>{{ label_wilayah() }}</option>
                                 <option value="SKPD" {{ old('kewenangan_manual') === 'SKPD' ? 'selected' : '' }}>SKPD</option>
-                                <option value="KOTA" {{ old('kewenangan_manual') === 'KOTA' ? 'selected' : '' }}>Kota</option>
+                                <option value="KOTA" {{ old('kewenangan_manual') === 'KOTA' ? 'selected' : '' }}>{{ label_wilayah_induk() }}</option>
                             </select>
                         </div>
                         <div id="wrapSkpd" style="display:none;">
@@ -316,7 +304,6 @@
                         </div>
                     </div>
 
-                    {{-- Catatan --}}
                     <div class="mb-3">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Catatan (opsional)</label>
                         <textarea name="catatan" rows="2" maxlength="500"
@@ -330,7 +317,7 @@
                     </button>
                 </form>
 
-                {{-- Form: Tolak --}}
+                {{-- Form Tolak --}}
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     <details>
                         <summary class="cursor-pointer text-sm font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 flex items-center gap-2">
@@ -346,7 +333,7 @@
                                 <select name="alasan" required
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                                     <option value="">— Pilih —</option>
-                                    <option value="BUKAN_KEWENANGAN">Bukan kewenangan kecamatan</option>
+                                    <option value="BUKAN_KEWENANGAN">Bukan kewenangan {{ label_wilayah_lower() }}</option>
                                     <option value="DI_LUAR_WILAYAH">Di luar wilayah</option>
                                     <option value="SUDAH_ADA_PROGRAM">Sudah ada program</option>
                                     <option value="DATA_TIDAK_LENGKAP">Data tidak lengkap</option>

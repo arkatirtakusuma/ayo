@@ -15,7 +15,6 @@
         Kembali ke Daftar Konsep
     </a>
 
-    {{-- Header --}}
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             Konsep {{ $konsep->wilayah?->nama }}
@@ -28,13 +27,12 @@
 
     <div class="grid lg:grid-cols-3 gap-4">
 
-        {{-- ============ KOLOM KIRI: ISI KONSEP ============ --}}
+        {{-- KOLOM KIRI --}}
         <div class="lg:col-span-2 space-y-4">
 
-            {{-- Tema Utama --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
-                    Tema Utama Kelurahan
+                    Tema Utama {{ label_kelurahan() }}
                 </h2>
                 <p class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed">
                     {{ $konsep->tema_utama ?: '— Belum diisi —' }}
@@ -48,11 +46,10 @@
                 @endif
             </div>
 
-            {{-- Konsep Kampung --}}
             @if ($konsep->kampung->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
-                        Konsep Kampung ({{ $konsep->kampung->count() }})
+                        Konsep {{ label_kampung() }} ({{ $konsep->kampung->count() }})
                     </h2>
                     <div class="space-y-3">
                         @foreach ($konsep->kampung as $k)
@@ -72,7 +69,6 @@
                 </div>
             @endif
 
-            {{-- Riwayat Permintaan --}}
             @if ($konsep->permintaanPerbaikan->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
@@ -106,14 +102,14 @@
                                     </p>
                                 @endif
                                 <p class="text-[10px] text-slate-500 dark:text-slate-500 mt-1">
-                                    Diminta {{ $p->peminta?->name ?? 'Kecamatan' }} ·
+                                    Diminta {{ $p->peminta?->name ?? label_wilayah() }} ·
                                     {{ $p->diminta_pada->format('d M Y, H:i') }}
                                 </p>
 
                                 @if ($p->catatan_kelurahan)
                                     <div class="mt-2 pt-2 border-t border-{{ $color }}-200 dark:border-{{ $color }}-500/20">
                                         <p class="text-[11px] text-slate-700 dark:text-slate-300">
-                                            <strong>Respon kelurahan:</strong> {{ $p->catatan_kelurahan }}
+                                            <strong>Respon {{ label_kelurahan_lower() }}:</strong> {{ $p->catatan_kelurahan }}
                                         </p>
                                     </div>
                                 @endif
@@ -124,7 +120,7 @@
                                             <strong>Catatan verifikasi:</strong> {{ $p->catatan_verifikasi }}
                                         </p>
                                         <p class="text-[10px] text-slate-500 dark:text-slate-500 mt-1">
-                                            Diverifikasi {{ $p->verifikator?->name ?? 'Kecamatan' }} ·
+                                            Diverifikasi {{ $p->verifikator?->name ?? label_wilayah() }} ·
                                             {{ $p->diverifikasi_pada?->format('d M Y, H:i') }}
                                         </p>
                                     </div>
@@ -136,15 +132,14 @@
             @endif
         </div>
 
-        {{-- ============ KOLOM KANAN: INFO + AKSI ============ --}}
+        {{-- KOLOM KANAN --}}
         <div class="lg:col-span-1 space-y-4">
 
-            {{-- Info --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Info</h2>
                 <dl class="space-y-2 text-sm">
                     <div class="flex justify-between gap-2">
-                        <dt class="text-slate-500 dark:text-slate-500">Kelurahan</dt>
+                        <dt class="text-slate-500 dark:text-slate-500">{{ label_kelurahan() }}</dt>
                         <dd class="text-slate-900 dark:text-slate-100 text-right">{{ $konsep->wilayah?->nama }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
@@ -156,13 +151,12 @@
                         <dd class="text-slate-900 dark:text-slate-100 text-right">{{ str_replace('_', ' ', $konsep->status) }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
-                        <dt class="text-slate-500 dark:text-slate-500">Kampung</dt>
+                        <dt class="text-slate-500 dark:text-slate-500">{{ label_kampung() }}</dt>
                         <dd class="text-slate-900 dark:text-slate-100">{{ $konsep->kampung->count() }}</dd>
                     </div>
                 </dl>
             </div>
 
-            {{-- Permintaan aktif (MENUNGGU / SEDANG_DIPERBAIKI) --}}
             @if ($permintaanAktif)
                 <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4">
                     <div class="flex items-start gap-2">
@@ -173,21 +167,20 @@
                             </h3>
                             <p class="text-xs text-blue-700 dark:text-blue-300">
                                 Status: <strong>{{ $permintaanAktif->status->label() }}</strong>.
-                                Tunggu kelurahan menyelesaikan perbaikan.
+                                Tunggu {{ label_kelurahan_lower() }} menyelesaikan perbaikan.
                             </p>
                         </div>
                     </div>
                 </div>
             @endif
 
-            {{-- Permintaan menunggu verifikasi (DIPERBAIKI) --}}
             @if ($permintaanMenungguVerifikasi)
                 <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
                     <div class="flex items-start gap-2 mb-3">
                         <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
                         <div>
                             <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1">
-                                Kelurahan sudah kirim perbaikan
+                                {{ label_kelurahan() }} sudah kirim perbaikan
                             </h3>
                             <p class="text-xs text-amber-700 dark:text-amber-300">
                                 Periksa perubahan konsep di atas, lalu verifikasi untuk menutup permintaan.
@@ -195,7 +188,7 @@
                             @if ($permintaanMenungguVerifikasi->catatan_kelurahan)
                                 <div class="mt-2 pt-2 border-t border-amber-200 dark:border-amber-500/20">
                                     <p class="text-[11px] text-amber-800 dark:text-amber-200">
-                                        <strong>Catatan kelurahan:</strong> {{ $permintaanMenungguVerifikasi->catatan_kelurahan }}
+                                        <strong>Catatan {{ label_kelurahan_lower() }}:</strong> {{ $permintaanMenungguVerifikasi->catatan_kelurahan }}
                                     </p>
                                 </div>
                             @endif
@@ -217,7 +210,6 @@
                 </div>
             @endif
 
-            {{-- Form minta perbaikan (hanya jika boleh) --}}
             @if ($bolehMintaPerbaikan)
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     <details>
@@ -235,8 +227,8 @@
                                 <select name="jenis" required
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                                     <option value="">— Pilih —</option>
-                                    <option value="TEMA">Tema Utama Kelurahan</option>
-                                    <option value="KAMPUNG">Konsep Kampung</option>
+                                    <option value="TEMA">Tema Utama {{ label_kelurahan() }}</option>
+                                    <option value="KAMPUNG">Konsep {{ label_kampung() }}</option>
                                     <option value="LOKASI">Lokasi Prioritas</option>
                                     <option value="LAINNYA">Lainnya</option>
                                 </select>
@@ -265,17 +257,16 @@
                     </details>
                 </div>
             @elseif (! $permintaanAktif && ! $permintaanMenungguVerifikasi)
-                {{-- Info mengapa tidak bisa minta perbaikan --}}
                 <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     <div class="flex items-start gap-2">
                         <i data-lucide="info" class="w-4 h-4 text-slate-500 dark:text-slate-400 flex-shrink-0 mt-0.5"></i>
                         <p class="text-xs text-slate-600 dark:text-slate-400">
                             @if ($konsep->status === 'DRAFT')
-                                Konsep masih berstatus <strong>Draft</strong>. Kelurahan harus menyelesaikan dan menyepakati di forum dulu sebelum bisa dimintakan perbaikan.
+                                Konsep masih berstatus <strong>Draft</strong>. {{ label_kelurahan() }} harus menyelesaikan dan menyepakati di forum dulu sebelum bisa dimintakan perbaikan.
                             @elseif ($konsep->status === 'DIVERIFIKASI_BAPPEDA')
                                 Konsep sudah <strong>final</strong> (diverifikasi Bappeda). Perubahan hanya bisa lewat jalur darurat Bappeda.
                             @elseif ($konsep->status === 'DITOLAK')
-                                Konsep <strong>ditolak</strong>. Kelurahan harus merevisi hingga disepakati forum dulu.
+                                Konsep <strong>ditolak</strong>. {{ label_kelurahan() }} harus merevisi hingga disepakati forum dulu.
                             @else
                                 Konsep tidak dalam status yang bisa dimintakan perbaikan.
                             @endif
