@@ -5,7 +5,7 @@
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Antrean Verifikasi</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Kelurahan {{ auth()->user()->wilayah?->nama }} · {{ $usulan->total() }} usulan menunggu tindakan
+                {{ label_kelurahan() }} {{ auth()->user()->wilayah?->nama }} · {{ $usulan->total() }} usulan menunggu tindakan
             </p>
         </div>
         <div class="flex items-center gap-2">

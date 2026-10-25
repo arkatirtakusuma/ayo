@@ -129,7 +129,7 @@ class OperatorKelurahanController extends Controller
         return redirect()->route('operator.kelurahan.konsep')
             ->with('sukses', 'Tema utama kelurahan berhasil disimpan.');
     }
-    
+
     public function tanggapiPermintaan(Request $request, int $id)
     {
         $user = $request->user();
@@ -150,19 +150,48 @@ class OperatorKelurahanController extends Controller
                 'ditanggapi_pada' => now(),
                 'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? null,
             ])->save();
-        } else {
-            $permintaan->forceFill([
-                'status' => StatusPermintaanKonsep::SELESAI->value,
-                'ditanggapi_oleh' => $user->id,
-                'ditanggapi_pada' => $permintaan->ditanggapi_pada ?? now(),
-                'selesai_pada' => now(),
-                'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? $permintaan->catatan_kelurahan,
-            ])->save();
+
+            return back()->with('sukses', 'Perbaikan dimulai. Update konsep, lalu kirim ke kecamatan.');
         }
 
-        return back()->with('sukses', 'Permintaan berhasil ditanggapi.');
-    }
+        if ($permintaan->status !== StatusPermintaanKonsep::SEDANG_DIPERBAIKI) {
+            return back()->withErrors([
+                'tanggapi' => 'Mulai perbaikan dulu sebelum menandai selesai.',
+            ]);
+        }
 
+        $permintaan->forceFill([
+            'status' => StatusPermintaanKonsep::DIPERBAIKI->value,
+            'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? $permintaan->catatan_kelurahan,
+            'selesai_pada' => now(),
+        ])->save();
+
+        try {
+            $idKecamatan = $permintaan->konsepKelurahan?->wilayah?->id_induk;
+            if ($idKecamatan) {
+                $operatorKecamatan = \App\Models\User::where('role', 'OP_KECAMATAN')
+                    ->where('id_wilayah', $idKecamatan)
+                    ->where('aktif', true)
+                    ->get();
+
+                foreach ($operatorKecamatan as $op) {
+                    \App\Models\Notifikasi::create([
+                        'id_user' => $op->id,
+                        'id_usulan' => null,
+                        'jenis' => 'KONSEP_PERBAIKAN_DIKIRIM',
+                        'pesan' => label_kelurahan() . " {$permintaan->konsepKelurahan?->wilayah?->nama} telah mengirim perbaikan konsep. Mohon verifikasi.",
+                        'kanal' => 'IN_APP',
+                        'terkirim_pada' => now(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('sukses', 'Perbaikan konsep telah dikirim ke kecamatan untuk verifikasi.');
+    }
+    
     public function detail(Request $request, int $id)
     {
         $user = $request->user();

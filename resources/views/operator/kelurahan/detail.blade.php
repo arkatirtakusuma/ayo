@@ -245,10 +245,10 @@
                             <select name="kewenangan_manual" id="selectKewenangan" onchange="toggleSkpd()"
                                 class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                                 <option value="">— Pilih —</option>
-                                <option value="KELURAHAN" {{ old('kewenangan_manual') === 'KELURAHAN' ? 'selected' : '' }}>Kelurahan</option>
-                                <option value="KECAMATAN" {{ old('kewenangan_manual') === 'KECAMATAN' ? 'selected' : '' }}>Kecamatan</option>
+                                <option value="KELURAHAN" {{ old('kewenangan_manual') === 'KELURAHAN' ? 'selected' : '' }}>{{ label_kelurahan() }}</option>
+                                <option value="KECAMATAN" {{ old('kewenangan_manual') === 'KECAMATAN' ? 'selected' : '' }}>{{ label_wilayah() }}</option>
                                 <option value="SKPD" {{ old('kewenangan_manual') === 'SKPD' ? 'selected' : '' }}>SKPD</option>
-                                <option value="KOTA" {{ old('kewenangan_manual') === 'KOTA' ? 'selected' : '' }}>Kota</option>
+                                <option value="KOTA" {{ old('kewenangan_manual') === 'KOTA' ? 'selected' : '' }}>{{ label_wilayah_induk() }}</option>
                             </select>
                         </div>
                         <div id="wrapSkpd" style="display:none;">

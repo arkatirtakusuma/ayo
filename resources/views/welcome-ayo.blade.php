@@ -20,7 +20,7 @@
                         untuk <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">Yogyakarta</span> yang lebih baik.
                     </h1>
                     <p class="mt-6 text-lg text-white/70 leading-relaxed max-w-lg">
-                        AYO membantu warga mengusulkan perbaikan di kelurahan dan kecamatan dengan bahasa sehari-hari. AI akan memandu, prosesnya transparan.
+                        AYO membantu warga menyampaikan aspirasi dan usulannya dalam pembangunan wilayahnya dengan bahasa sehari-hari. AI akan memandu, prosesnya transparan.
                     </p>
                     <div class="mt-8 flex flex-col sm:flex-row gap-3">
                         <a href="{{ route('warga.masuk') }}" class="inline-flex items-center justify-center gap-2 bg-white text-primary-600 hover:bg-slate-100 font-semibold px-6 py-3.5 rounded-xl shadow-xl shadow-black/40 transition">
@@ -68,12 +68,12 @@
                         <div class="space-y-2 pt-2">
                             <div class="flex items-center gap-2 text-xs">
                                 <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-                                <span class="font-medium text-white/80">Diverifikasi Kelurahan</span>
+                                <span class="font-medium text-white/80">Diverifikasi {{ label_kelurahan() }}</span>
                                 <span class="ml-auto text-white/40">15 Jan</span>
                             </div>
                             <div class="flex items-center gap-2 text-xs">
                                 <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-                                <span class="font-medium text-white/80">Dibahas Kecamatan</span>
+                                <span class="font-medium text-white/80">Dibahas {{ label_wilayah() }}</span>
                                 <span class="ml-auto text-white/40">20 Jan</span>
                             </div>
                             <div class="flex items-center gap-2 text-xs">
