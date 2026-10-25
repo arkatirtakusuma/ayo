@@ -79,7 +79,7 @@
 
                 <a href="{{ route('operator.kelurahan.konsep') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'konsep' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Konsep Kelurahan</span>
+                    <span class="sidebar-label">Konsep {{ label_kelurahan() }}</span>
                     @php
                         $konsepKel = \App\Models\KonsepKelurahan::where('id_wilayah', auth()->user()->id_wilayah)
                             ->where('tahun_siklus', 2027)->first();
@@ -122,7 +122,7 @@
 
                 <a href="{{ route('operator.kecamatan.konsep') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'konsep' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Konsep Kelurahan</span>
+                    <span class="sidebar-label">Konsep {{ label_kelurahan() }}</span>
                 </a>
 
                 <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">

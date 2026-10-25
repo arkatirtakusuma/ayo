@@ -1,9 +1,9 @@
-<x-layouts.operator title="Semua Usulan Kecamatan — AYO" active-menu="semua">
+<x-layouts.operator title="Semua Usulan {{ label_wilayah() }} — AYO" active-menu="semua">
 
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Semua Usulan</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Riwayat lengkap usulan dari kelurahan di lingkup {{ auth()->user()->wilayah?->nama }}.
+            Riwayat lengkap usulan dari {{ label_kelurahan_lower() }} di lingkup {{ label_wilayah() }} {{ auth()->user()->wilayah?->nama }}.
         </p>
     </div>
 
@@ -14,7 +14,7 @@
                     <i data-lucide="file-text" class="w-8 h-8 text-slate-400"></i>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900 dark:text-white mb-1">Belum ada usulan</h3>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Usulan dari kelurahan akan muncul di sini.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Usulan dari {{ label_kelurahan_lower() }} akan muncul di sini.</p>
             </div>
         @else
             <table class="w-full">
@@ -22,7 +22,7 @@
                     <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                         <th class="px-4 py-3">Kode Usulan</th>
                         <th class="px-4 py-3">Usulan</th>
-                        <th class="px-4 py-3">Asal Kelurahan</th>
+                        <th class="px-4 py-3">Asal {{ label_kelurahan() }}</th>
                         <th class="px-4 py-3">Status</th>
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">Aksi</th>
@@ -31,7 +31,6 @@
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                     @foreach ($usulan as $u)
                         @php
-                            $statusLabel = $u->status->label();
                             $statusColor = match (true) {
                                 $u->status->value === 'SELESAI' => 'emerald',
                                 in_array($u->status->value, ['DITOLAK_KELURAHAN', 'DITOLAK_KECAMATAN', 'DITOLAK_SKPD']) => 'red',
@@ -52,7 +51,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-medium bg-{{ $statusColor }}-50 dark:bg-{{ $statusColor }}-500/10 text-{{ $statusColor }}-700 dark:text-{{ $statusColor }}-400 border border-{{ $statusColor }}-200 dark:border-{{ $statusColor }}-500/20 px-2 py-1 rounded-full">
-                                    {{ $statusLabel }}
+                                    {{ $u->status->label() }}
                                 </span>
                             </td>
                             <td class="px-4 py-3">

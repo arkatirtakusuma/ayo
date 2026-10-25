@@ -2,9 +2,12 @@
 
     <div class="mb-6 flex items-end justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Antrean Verifikasi {{ label_wilayah() }}</h1>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Antrean Verifikasi {{ label_wilayah() }}
+            </h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                {{ label_wilayah() }} {{ auth()->user()->wilayah?->nama }} · {{ $usulan->total() }} usulan menunggu tindakan
+                {{ label_wilayah() }} {{ auth()->user()->wilayah?->nama }} ·
+                {{ $usulan->total() }} usulan menunggu tindakan
             </p>
         </div>
     </div>
@@ -12,7 +15,7 @@
     <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
         @php
             $cards = [
-                ['label' => 'Diteruskan dari Kelurahan', 'value' => $stats['masuk'], 'icon' => 'inbox', 'color' => 'blue', 'trend' => 'Perlu diputuskan'],
+                ['label' => 'Diteruskan dari ' . label_kelurahan(), 'value' => $stats['masuk'], 'icon' => 'inbox', 'color' => 'blue', 'trend' => 'Perlu diputuskan'],
                 ['label' => 'Hampir SLA', 'value' => $stats['hampir_sla'], 'icon' => 'clock', 'color' => 'amber', 'trend' => '≤ 1 hari', 'alert' => $stats['hampir_sla'] > 0],
                 ['label' => 'Lewat SLA', 'value' => $stats['lewat_sla'], 'icon' => 'alert-triangle', 'color' => 'red', 'trend' => 'Perlu tindakan', 'alert' => $stats['lewat_sla'] > 0],
                 ['label' => 'Diteruskan ke SKPD', 'value' => $stats['diteruskan_skpd'], 'icon' => 'send', 'color' => 'emerald', 'trend' => 'Total'],
@@ -40,7 +43,7 @@
             Semua ({{ $usulan->total() }})
         </a>
         <a href="{{ route('operator.kecamatan.antrean', ['tab' => 'baru']) }}" class="text-xs font-medium px-3 py-1.5 rounded-lg transition {{ $tab === 'baru' ? 'bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5' }}">
-            Dari Kelurahan ({{ $stats['masuk'] }})
+            Dari {{ label_kelurahan() }} ({{ $stats['masuk'] }})
         </a>
         <a href="{{ route('operator.kecamatan.antrean', ['tab' => 'perlu_pencocokan']) }}" class="text-xs font-medium px-3 py-1.5 rounded-lg transition {{ $tab === 'perlu_pencocokan' ? 'bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5' }}">
             Perlu Pencocokan
@@ -54,7 +57,7 @@
                     <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
                 </div>
                 <h3 class="text-base font-semibold text-slate-900 dark:text-white mb-1">Tidak ada usulan</h3>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Belum ada usulan dari kelurahan yang perlu diputuskan.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Belum ada usulan dari {{ label_kelurahan_lower() }} yang perlu diputuskan.</p>
             </div>
         @else
             <table class="w-full">
@@ -62,7 +65,7 @@
                     <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                         <th class="px-4 py-3">Kode Usulan</th>
                         <th class="px-4 py-3">Usulan</th>
-                        <th class="px-4 py-3">Asal Kelurahan</th>
+                        <th class="px-4 py-3">Asal {{ label_kelurahan() }}</th>
                         <th class="px-4 py-3">Kategori</th>
                         <th class="px-4 py-3">SLA</th>
                         <th class="px-4 py-3">Aksi</th>
