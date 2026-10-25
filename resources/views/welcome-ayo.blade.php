@@ -1,4 +1,5 @@
-<x-layouts.app :transparent-nav="true">
+<x-layouts.app title="AYO — Aspirasi Yang Otentik" :transparent-nav="true">
+    
     {{-- HERO --}}
     <section class="relative overflow-hidden bg-[#0A0F1E] text-white">
         <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A]"></div>
@@ -303,4 +304,5 @@
             </a>
         </div>
     </section>
+
 </x-layouts.app>

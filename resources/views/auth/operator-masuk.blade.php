@@ -1,50 +1,42 @@
-@extends('layouts.auth')
+<x-layouts.auth title="Masuk Operator — AYO">
 
-@section('title', 'Masuk Operator — AYO')
-
-@section('content')
-    <h2 class="text-xl font-semibold text-gray-900 mb-1">Masuk sebagai Operator</h2>
-    <p class="text-sm text-gray-600 mb-6">Gunakan email dan password yang diberikan administrator.</p>
-
-    <form method="POST" action="{{ route('operator.masuk.submit') }}">
-        @csrf
-
-        <div class="mb-4">
-            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-            <input type="email"
-                   name="email"
-                   id="email"
-                   value="{{ old('email') }}"
-                   required
-                   autofocus
-                   class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+    <x-card>
+        <div class="text-center mb-6">
+            <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 flex items-center justify-center mb-4">
+                <i data-lucide="user" class="w-6 h-6 text-slate-600"></i>
+            </div>
+            <h2 class="text-xl font-extrabold tracking-tight text-slate-900 mb-1">Masuk sebagai Operator</h2>
+            <p class="text-sm text-slate-500">Gunakan email dan password yang diberikan administrator.</p>
         </div>
 
-        <div class="mb-4">
-            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-            <input type="password"
-                   name="password"
-                   id="password"
-                   required
-                   class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
+        <form method="POST" action="{{ route('operator.masuk.submit') }}">
+            @csrf
+
+            <div class="mb-4">
+                <x-input name="email" label="Email" type="email" :required="true" icon="mail" placeholder="nama@jogjakota.go.id" />
+            </div>
+
+            <div class="mb-4">
+                <x-input name="password" label="Password" type="password" :required="true" icon="lock" />
+            </div>
+
+            <div class="mb-6">
+                <label class="inline-flex items-center text-sm text-slate-700">
+                    <input type="checkbox" name="remember" value="1" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    <span class="ml-2">Ingat saya</span>
+                </label>
+            </div>
+
+            <x-button type="submit" variant="primary" size="lg" class="w-full">
+                Masuk
+            </x-button>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-slate-100 text-center">
+            <a href="{{ route('warga.masuk') }}" class="text-sm text-slate-600 hover:text-primary-600 transition">
+                ← Masuk sebagai warga
+            </a>
         </div>
+    </x-card>
 
-        <div class="mb-6">
-            <label class="inline-flex items-center text-sm text-gray-700">
-                <input type="checkbox" name="remember" value="1" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-                <span class="ml-2">Ingat saya</span>
-            </label>
-        </div>
-
-        <button type="submit"
-                class="w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 transition">
-            Masuk
-        </button>
-    </form>
-
-    <div class="mt-6 pt-6 border-t border-gray-100 text-center">
-        <a href="{{ route('warga.masuk') }}" class="text-sm text-gray-600 hover:text-gray-900">
-            ← Masuk sebagai warga
-        </a>
-    </div>
-@endsection
+</x-layouts.auth>

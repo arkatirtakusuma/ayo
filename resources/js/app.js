@@ -1,24 +1,26 @@
 import {
     createIcons,
-    // Navigation & umum
-    Search, ArrowRight, ArrowUp, ArrowDown, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+    // Navigation
+    Search, ArrowRight, ArrowUp, ArrowLeft, ArrowDown,
+    ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
     Menu, X, Plus, Trash2, Edit, Download, Upload, Filter, ExternalLink,
-    // Hero & section utama
+    // Hero & section
     Sparkles, Eye, ShieldCheck, PenLine, Send, MessageSquare,
-    Check, CheckCircle2, AlertCircle, AlertTriangle,
-    // Fitur section
+    Check, CheckCircle2, AlertCircle, AlertTriangle, Info,
+    // Fitur
     MapPin, Clock, MessageCircle,
-    // Dashboard (siap untuk nanti)
+    // Dashboard (siap pakai nanti)
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, User, LogOut,
     Loader2, MapPinned, Camera, Image,
 } from 'lucide';
 
 const icons = {
-    Search, ArrowRight, ArrowUp, ArrowDown, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+    Search, ArrowRight, ArrowUp, ArrowLeft, ArrowDown,
+    ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
     Menu, X, Plus, Trash2, Edit, Download, Upload, Filter, ExternalLink,
     Sparkles, Eye, ShieldCheck, PenLine, Send, MessageSquare,
-    Check, CheckCircle2, AlertCircle, AlertTriangle,
+    Check, CheckCircle2, AlertCircle, AlertTriangle, Info,
     MapPin, Clock, MessageCircle,
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, User, LogOut,
