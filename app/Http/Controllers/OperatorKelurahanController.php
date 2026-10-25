@@ -13,6 +13,11 @@ use App\Models\RiwayatStatus;
 use App\Models\Skpd;
 use App\Models\Usulan;
 use App\Services\KewenanganService;
+use App\Enums\JenisPermintaanKonsep;
+use App\Enums\StatusPermintaanKonsep;
+use App\Models\KonsepKelurahan;
+use App\Models\KonsepKampung;
+use App\Models\KonsepPermintaanPerbaikan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -73,9 +78,89 @@ class OperatorKelurahanController extends Controller
         return view('operator.kelurahan.semua', compact('usulan'));
     }
 
-    public function konsep()
+    public function konsep(Request $request)
     {
-        return view('operator.kelurahan.konsep');
+        $user = $request->user();
+
+        $konsep = KonsepKelurahan::with(['kampung', 'permintaanPerbaikan.peminta'])
+            ->where('id_wilayah', $user->id_wilayah)
+            ->where('tahun_siklus', 2027)
+            ->first();
+
+        $permintaanAktif = $konsep
+            ? $konsep->permintaanPerbaikan
+                ->whereIn('status', [StatusPermintaanKonsep::MENUNGGU, StatusPermintaanKonsep::SEDANG_DIPERBAIKI])
+            : collect();
+
+        return view('operator.kelurahan.konsep', compact('konsep', 'permintaanAktif'));
+    }
+
+    public function simpanKonsep(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'tema_utama' => 'required|string|min:20|max:2000',
+            'lokasi_prioritas_utama' => 'required|string|max:1000',
+        ]);
+
+        $existing = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
+            ->where('tahun_siklus', 2027)
+            ->first();
+
+        if ($existing) {
+            $existing->forceFill([
+                'tema_utama' => $validated['tema_utama'],
+                'lokasi_prioritas_utama' => $validated['lokasi_prioritas_utama'],
+                'disepakati_lurah_pada' => $existing->disepakati_lurah_pada ?? now(),
+            ])->save();
+        } else {
+            KonsepKelurahan::create([
+                'tenant_id' => $user->tenant_id,
+                'id_wilayah' => $user->id_wilayah,
+                'tahun_siklus' => 2027,
+                'tema_utama' => $validated['tema_utama'],
+                'lokasi_prioritas_utama' => $validated['lokasi_prioritas_utama'],
+                'status' => 'DRAFT',
+                'disepakati_lurah_pada' => now(),
+            ]);
+        }
+
+        return redirect()->route('operator.kelurahan.konsep')
+            ->with('sukses', 'Tema utama kelurahan berhasil disimpan.');
+    }
+    
+    public function tanggapiPermintaan(Request $request, int $id)
+    {
+        $user = $request->user();
+
+        $permintaan = KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', function ($q) use ($user) {
+            $q->where('id_wilayah', $user->id_wilayah);
+        })->findOrFail($id);
+
+        $validated = $request->validate([
+            'aksi' => 'required|in:proses,selesai',
+            'catatan_kelurahan' => 'nullable|string|max:1000',
+        ]);
+
+        if ($validated['aksi'] === 'proses') {
+            $permintaan->forceFill([
+                'status' => StatusPermintaanKonsep::SEDANG_DIPERBAIKI->value,
+                'ditanggapi_oleh' => $user->id,
+                'ditanggapi_pada' => now(),
+                'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? null,
+            ])->save();
+        } else {
+            $permintaan->forceFill([
+                'status' => StatusPermintaanKonsep::SELESAI->value,
+                'ditanggapi_oleh' => $user->id,
+                'ditanggapi_pada' => $permintaan->ditanggapi_pada ?? now(),
+                'selesai_pada' => now(),
+                'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? $permintaan->catatan_kelurahan,
+            ])->save();
+        }
+
+        return back()->with('sukses', 'Permintaan berhasil ditanggapi.');
     }
 
     public function detail(Request $request, int $id)
@@ -265,5 +350,79 @@ class OperatorKelurahanController extends Controller
 
         return redirect()->route('operator.kelurahan.antrean')
             ->with('sukses', 'Usulan ditolak.');
+    }
+
+    public function simpanKampung(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'id_kampung' => 'nullable|integer|exists:konsep_kampung,id',
+            'nama_kampung' => 'required|string|max:150',
+            'konsep_pembangunan' => 'nullable|string|max:1000',
+            'lokasi_prioritas' => 'nullable|string|max:1000',
+        ]);
+
+        // Cari atau buat konsep kelurahan
+        $konsep = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
+            ->where('tahun_siklus', 2027)
+            ->first();
+
+        if (! $konsep) {
+            $konsep = KonsepKelurahan::create([
+                'tenant_id' => $user->tenant_id,
+                'id_wilayah' => $user->id_wilayah,
+                'tahun_siklus' => 2027,
+                'tema_utama' => '',
+                'status' => 'DRAFT',
+            ]);
+        }
+
+        if (! empty($validated['id_kampung'])) {
+            // Update
+            $kampung = KonsepKampung::where('id', $validated['id_kampung'])
+                ->where('id_konsep_kelurahan', $konsep->id)
+                ->firstOrFail();
+
+            $kampung->forceFill([
+                'nama_kampung' => $validated['nama_kampung'],
+                'konsep_pembangunan' => $validated['konsep_pembangunan'] ?? null,
+                'lokasi_prioritas' => $validated['lokasi_prioritas'] ?? null,
+            ])->save();
+
+            return back()->with('sukses', "Kampung \"{$kampung->nama_kampung}\" berhasil diperbarui.");
+        }
+
+        // Create
+        $urutan = $konsep->kampung()->max('urutan') ?? 0;
+
+        $kampung = KonsepKampung::create([
+            'tenant_id' => $user->tenant_id,
+            'id_konsep_kelurahan' => $konsep->id,
+            'nama_kampung' => $validated['nama_kampung'],
+            'konsep_pembangunan' => $validated['konsep_pembangunan'] ?? null,
+            'lokasi_prioritas' => $validated['lokasi_prioritas'] ?? null,
+            'urutan' => $urutan + 1,
+        ]);
+
+        return back()->with('sukses', "Kampung \"{$kampung->nama_kampung}\" berhasil ditambahkan.");
+    }
+
+    public function hapusKampung(Request $request, int $id)
+    {
+        $user = $request->user();
+
+        $konsep = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
+            ->where('tahun_siklus', 2027)
+            ->firstOrFail();
+
+        $kampung = KonsepKampung::where('id', $id)
+            ->where('id_konsep_kelurahan', $konsep->id)
+            ->firstOrFail();
+
+        $nama = $kampung->nama_kampung;
+        $kampung->delete();
+
+        return back()->with('sukses', "Kampung \"{$nama}\" berhasil dihapus.");
     }
 }
