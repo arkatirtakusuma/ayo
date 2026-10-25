@@ -26,7 +26,7 @@ class Usulan extends Model
         'permasalahan', 'manfaat', 'uraian_kelompok_sasaran',
         'sasaran_miskin', 'sasaran_difabel', 'sasaran_anak',
         'sasaran_perempuan', 'sasaran_lansia',
-        'lokasi_teks', 'contact_person', 'contact_hp',
+        'contact_person', 'contact_hp',
         'volume_teks', 'volume_nilai', 'volume_satuan',
         'pembiayaan_kelurahan', 'pembiayaan_pd', 'pembiayaan_lain',
         'nama_pd_unit', 'formula_biaya_asli',
@@ -34,8 +34,12 @@ class Usulan extends Model
         'status_keselarasan_tema', 'alasan_keselarasan', 'perlu_review_konsep',
         'status', 'sla_deadline', 'id_konfigurasi_siklus',
         'mode_tunda', 'id_usulan_induk', 'perlu_prioritas',
-        'lokasi_akurasi_meter', 'lokasi_sumber',
-        'lokasi_dalam_wilayah', 'lokasi_diambil_pada',
+        'lokasi_dalam_wilayah',
+        'lokasi_pekerjaan_teks',
+        'lokasi_pekerjaan_sumber',
+        'lokasi_dalam_wilayah',
+        'lokasi_pekerjaan_diverifikasi_oleh',
+        'lokasi_pekerjaan_diverifikasi_pada',
         'verifikasi_status', 'kode_unik_warga',
     ];
 
@@ -61,6 +65,9 @@ class Usulan extends Model
         'pembiayaan_pd' => 'decimal:2',
         'pembiayaan_lain' => 'decimal:2',
         'lokasi_akurasi_meter' => 'decimal:2',
+        'lokasi_pekerjaan_sumber' => LokasiSumber::class,
+        'lokasi_pekerjaan_diverifikasi_pada' => 'datetime',
+        'lokasi_dalam_wilayah' => 'boolean',
     ];
 
     // Relasi
@@ -180,5 +187,25 @@ class Usulan extends Model
     {
         return $this->hasMany(PertanyaanProgres::class, 'id_usulan')
             ->orderByDesc('diajukan_pada');
+    }
+
+    public function verifikatorLokasi(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'lokasi_pekerjaan_diverifikasi_oleh');
+    }
+
+    public function terkaitSebagaiA(): HasMany
+    {
+        return $this->hasMany(UsulanTerkait::class, 'id_usulan_a');
+    }
+
+    public function terkaitSebagaiB(): HasMany
+    {
+        return $this->hasMany(UsulanTerkait::class, 'id_usulan_b');
+    }
+
+    public function getKodeUnikWargaTampilAttribute(): ?string
+    {
+        return $this->kode_unik_warga;
     }
 }

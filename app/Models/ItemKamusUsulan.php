@@ -20,6 +20,7 @@ class ItemKamusUsulan extends Model
         'harga_satuan_max', 'satuan', 'id_item_induk',
         'status_perubahan', 'kode_nasional_lengkap',
         'perlu_mapping_nasional', 'aktif',
+        'embedding_model', 'embedding_updated_at',
     ];
 
     protected $casts = [
@@ -28,6 +29,7 @@ class ItemKamusUsulan extends Model
         'kode_nasional_lengkap' => 'boolean',
         'perlu_mapping_nasional' => 'boolean',
         'aktif' => 'boolean',
+        'embedding_updated_at' => 'datetime',
     ];
 
     // Sembunyikan embedding dari JSON default (bisa besar)

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Kewenangan;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,7 @@ class ItemKriteriaKewenangan extends Model
     ];
 
     protected $casts = [
+        'kewenangan_hasil' => Kewenangan::class,
         'konfigurasi_evaluasi' => 'array',
         'is_default' => 'boolean',
         'aktif' => 'boolean',

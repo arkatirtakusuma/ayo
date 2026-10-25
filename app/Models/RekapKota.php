@@ -18,7 +18,8 @@ class RekapKota extends Model
         'id_usulan', 'alasan_masuk',
         'teks_usulan_snapshot', 'kode_ayo_snapshot', 'id_skpd_asal_snapshot',
         'snapshot_diperbarui', 'alasan_perbarui_snapshot',
-        'layak_musrenbang_kota', 'alasan_kelayakan', 'dikelompokkan_dengan',
+        'layak_musrenbang_kota', 'alasan_kelayakan',
+        'dikelompokkan_dengan', 'nama_kelompok', 'adalah_leader_kelompok',
         'ditandai_oleh', 'ditandai_pada', 'status',
     ];
 
@@ -27,6 +28,7 @@ class RekapKota extends Model
         'status' => StatusRekapKota::class,
         'snapshot_diperbarui' => 'boolean',
         'layak_musrenbang_kota' => 'boolean',
+        'adalah_leader_kelompok' => 'boolean',
         'ditandai_pada' => 'datetime',
     ];
 
