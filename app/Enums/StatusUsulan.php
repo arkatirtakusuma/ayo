@@ -59,4 +59,38 @@ enum StatusUsulan: string
             self::DITOLAK_SKPD,
         ]);
     }
+
+    public function tahap(): int
+    {
+        return match ($this) {
+            self::USULAN_BARU => 1,
+            self::DIVERIFIKASI, self::KEWENANGAN_KELURAHAN => 2,
+            self::DITERUSKAN_KE_KECAMATAN, self::KEWENANGAN_KECAMATAN,
+            self::DITERUSKAN_KE_SKPD, self::PERPANJANGAN_SLA => 3,
+            self::DITINDAKLANJUTI, self::DITANGGAPI_BELUM_TINDAK,
+            self::BUKTI_PERLU_PERBAIKAN => 4,
+            self::SELESAI => 5,
+            default => 0,
+        };
+    }
+    
+    public function adalahFinal(): bool
+    {
+        return in_array($this, [
+            self::SELESAI, self::DIARSIPKAN,
+            self::DITOLAK_KELURAHAN, self::DITOLAK_KECAMATAN, self::DITOLAK_SKPD,
+        ], true);
+    }
+    
+    public function labelTahap(): string
+    {
+        return match ($this->tahap()) {
+            1 => 'Diterima',
+            2 => 'Diverifikasi',
+            3 => 'Diteruskan',
+            4 => 'Ditanggapi',
+            5 => 'Selesai',
+            default => 'Status Khusus',
+        };
+    }
 }
