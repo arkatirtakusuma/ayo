@@ -11,9 +11,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(
+            \App\Services\Embedding\EmbeddingProvider::class,
+            fn () => \App\Services\Embedding\EmbeddingProviderFactory::make(),
+        );
     }
-
+    
     /**
      * Bootstrap any application services.
      */
