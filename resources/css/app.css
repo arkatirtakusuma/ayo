@@ -37,6 +37,21 @@
 }
 
 @layer base {
+    html {
+        color-scheme: light;
+    }
+    html.dark {
+        color-scheme: dark;
+    }
+    /* Native form elements mengikuti tema */
+    select option {
+        background-color: #ffffff;
+        color: #0f172a;
+    }
+    html.dark select option {
+        background-color: #1e293b;
+        color: #f1f5f9;
+    }
     body {
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
