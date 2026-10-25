@@ -5,6 +5,7 @@ use App\Http\Controllers\OperatorAuthController;
 use App\Http\Controllers\WargaAuthController;
 use App\Http\Controllers\WargaUsulanController;
 use App\Http\Controllers\CekStatusController;
+use App\Http\Controllers\OperatorKelurahanController;
 use Illuminate\Support\Facades\Route;
 
 // ============ PUBLIC ============
@@ -76,6 +77,26 @@ Route::middleware(['auth', 'role:WARGA'])->prefix('warga')->group(function () {
 Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN'])
     ->prefix('operator')
     ->group(function () {
-        Route::get('/beranda', [DashboardController::class, 'operator'])->name('operator.beranda');
+        Route::get('/beranda', function () {
+            return auth()->user()->hasRole(\App\Enums\Role::OP_KELURAHAN)
+                ? redirect()->route('operator.kelurahan.antrean')
+                : redirect()->route('operator.beranda.umum');
+        })->name('operator.beranda');
+
+        Route::get('/beranda/umum', [\App\Http\Controllers\DashboardController::class, 'operator'])->name('operator.beranda.umum');
+
+        // Dashboard khusus Operator Kelurahan
+        Route::middleware('role:OP_KELURAHAN')->prefix('kelurahan')->group(function () {
+            Route::get('/antrean', [\App\Http\Controllers\OperatorKelurahanController::class, 'antrean'])
+                ->name('operator.kelurahan.antrean');
+            Route::get('/semua', [\App\Http\Controllers\OperatorKelurahanController::class, 'semua'])
+                ->name('operator.kelurahan.semua');
+            Route::get('/konsep', [\App\Http\Controllers\OperatorKelurahanController::class, 'konsep'])
+                ->name('operator.kelurahan.konsep');
+            Route::get('/usulan/{id}', [\App\Http\Controllers\OperatorKelurahanController::class, 'detail'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.detail');
+        });
+
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');
-});
+    });
