@@ -13,7 +13,8 @@ class PertanyaanProgres extends Model
     protected $table = 'pertanyaan_progres';
 
     protected $fillable = [
-        'id_usulan', 'id_user', 'pertanyaan', 'diajukan_pada',
+        'id_usulan', 'id_user', 'nama_penanya', 'no_hp_penanya',
+        'pertanyaan', 'diajukan_pada',
         'dijawab_oleh', 'jawaban', 'dijawab_pada',
     ];
 

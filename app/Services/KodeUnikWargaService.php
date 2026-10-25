@@ -44,16 +44,15 @@ class KodeUnikWargaService
     public function cariDariKode(string $kode): ?Usulan
     {
         $kode = strtoupper(trim($kode));
-
+    
         if (! $this->validasiFormat($kode)) {
             return null;
         }
-
-        return Usulan::withoutGlobalScopes()
-            ->where('kode_unik_warga', $kode)
-            ->first();
+    
+        // Scoped ke tenant aktif (bukan withoutGlobalScopes)
+        return Usulan::where('kode_unik_warga', $kode)->first();
     }
-
+    
     /**
      * Validasi format kode unik warga.
      * Format: {KODE_TENANT}-{6_ALFANUM}
