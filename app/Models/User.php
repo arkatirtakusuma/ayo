@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\MetodeVerifikasi;
+use App\Enums\Role;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,8 +14,9 @@ class User extends Authenticatable
     use Notifiable, BelongsToTenant;
 
     protected $fillable = [
-        'name', 'email', 'password', 'nik', 'no_hp',
-        'verifikasi_identitas', 'role', 'id_wilayah', 'id_skpd', 'aktif',
+        'name', 'email', 'password',
+        'nik', 'no_hp', 'verifikasi_identitas',
+        'role', 'id_wilayah', 'id_skpd', 'aktif',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -21,8 +24,14 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'role' => Role::class,
+        'verifikasi_identitas' => MetodeVerifikasi::class,
         'aktif' => 'boolean',
     ];
+
+    // ============================================================
+    // RELASI
+    // ============================================================
 
     public function wilayah(): BelongsTo
     {
@@ -32,5 +41,50 @@ class User extends Authenticatable
     public function skpd(): BelongsTo
     {
         return $this->belongsTo(Skpd::class, 'id_skpd');
+    }
+
+    // ============================================================
+    // HELPER
+    // ============================================================
+
+    public function isWarga(): bool
+    {
+        return $this->role === Role::WARGA;
+    }
+
+    public function isOperator(): bool
+    {
+        return $this->role?->isOperator() ?? false;
+    }
+
+    public function isBappeda(): bool
+    {
+        return $this->role === Role::BAPPEDA;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::ADMIN;
+    }
+
+    public function hasRole(Role|string $role): bool
+    {
+        $target = $role instanceof Role ? $role : Role::from($role);
+        return $this->role === $target;
+    }
+
+    public function hasAnyRole(array $roles): bool
+    {
+        foreach ($roles as $role) {
+            if ($this->hasRole($role)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function sudahVerifikasi(): bool
+    {
+        return $this->verifikasi_identitas?->sudahTerverifikasi() ?? false;
     }
 }
