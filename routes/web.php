@@ -1,7 +1,65 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OperatorAuthController;
+use App\Http\Controllers\WargaAuthController;
+use App\Http\Controllers\WargaUsulanController;
 use Illuminate\Support\Facades\Route;
 
+// ============ PUBLIC ============
 Route::get('/', function () {
-    return view('welcome');
+    if (auth()->check()) {
+        return auth()->user()->isWarga()
+            ? redirect()->route('warga.beranda')
+            : redirect()->route('operator.beranda');
+    }
+    return view('welcome-ayo');
+})->name('beranda');
+
+// ============ WARGA AUTH ============
+Route::get('/masuk', [WargaAuthController::class, 'form'])->name('warga.masuk');
+Route::post('/masuk/kirim-otp', [WargaAuthController::class, 'kirimOtp'])->name('warga.kirim-otp');
+Route::get('/masuk/verifikasi', [WargaAuthController::class, 'formVerifikasi'])->name('warga.verifikasi');
+Route::post('/masuk/verifikasi', [WargaAuthController::class, 'verifikasi'])->name('warga.verifikasi.submit');
+Route::post('/masuk/kirim-ulang', [WargaAuthController::class, 'kirimUlang'])->name('warga.kirim-ulang');
+
+// ============ OPERATOR AUTH ============
+Route::get('/operator/masuk', [OperatorAuthController::class, 'form'])->name('operator.masuk');
+Route::post('/operator/masuk', [OperatorAuthController::class, 'masuk'])->name('operator.masuk.submit');
+
+// ============ LOGOUT ============
+Route::post('/keluar', [WargaAuthController::class, 'keluar'])
+    ->middleware('auth')->name('keluar');
+
+// ============ WARGA ============
+Route::middleware(['auth', 'role:WARGA'])->prefix('warga')->group(function () {
+    Route::get('/beranda', [DashboardController::class, 'warga'])->name('warga.beranda');
+
+    // Usulan — GET fallback (untuk refresh/back button)
+    Route::get('/usulan/input', [WargaUsulanController::class, 'formInput'])->name('warga.usulan.input');
+
+    Route::get('/usulan/rekomendasi', fn () => redirect()->route('warga.usulan.input')
+        ->withErrors(['sesi' => 'Sesi rekomendasi berakhir. Silakan isi ulang.']));
+
+    Route::get('/usulan/konfirmasi', fn () => redirect()->route('warga.usulan.input')
+        ->withErrors(['sesi' => 'Sesi konfirmasi berakhir. Silakan isi ulang.']));
+
+    Route::get('/usulan/simpan', fn () => redirect()->route('warga.usulan.input')
+        ->withErrors(['sesi' => 'Sesi submit berakhir. Silakan isi ulang.']));
+
+    // Usulan — POST actions
+    Route::post('/usulan/rekomendasi', [WargaUsulanController::class, 'rekomendasi'])->name('warga.usulan.rekomendasi');
+    Route::post('/usulan/konfirmasi', [WargaUsulanController::class, 'konfirmasi'])->name('warga.usulan.konfirmasi');
+    Route::post('/usulan/simpan', [WargaUsulanController::class, 'simpan'])->name('warga.usulan.simpan');
+
+    // Sukses
+    Route::get('/usulan/sukses/{kode}', [WargaUsulanController::class, 'sukses'])->name('warga.usulan.sukses');
+});
+
+// ============ OPERATOR ============
+Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN'])
+    ->prefix('operator')
+    ->group(function () {
+        Route::get('/beranda', [DashboardController::class, 'operator'])->name('operator.beranda');
+        Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');
 });
