@@ -183,7 +183,7 @@
 
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
                     <h3 class="text-base font-bold text-slate-900 dark:text-white"
-                        x-text="formData.id_kampung ? 'Edit Kampung' : 'Tambah Kampung'"></h3>
+                        x-text="formData.id_kampung ? 'Edit {{ label_kampung() }}' : 'Tambah {{ label_kampung() }}'"></h3>
                     <button type="button" x-on:click="showModal = false"
                             class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition">
                         <i data-lucide="x" class="w-4 h-4"></i>

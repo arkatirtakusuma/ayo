@@ -127,7 +127,7 @@ class OperatorKelurahanController extends Controller
         }
 
         return redirect()->route('operator.kelurahan.konsep')
-            ->with('sukses', 'Tema utama kelurahan berhasil disimpan.');
+            ->with('sukses', 'Tema utama ' . label_kelurahan_lower() . ' berhasil disimpan.');
     }
 
     public function tanggapiPermintaan(Request $request, int $id)
@@ -151,7 +151,7 @@ class OperatorKelurahanController extends Controller
                 'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? null,
             ])->save();
 
-            return back()->with('sukses', 'Perbaikan dimulai. Update konsep, lalu kirim ke kecamatan.');
+            return back()->with('sukses', 'Perbaikan dimulai. Update konsep, lalu kirim ke ' . label_wilayah_lower() . '.');
         }
 
         if ($permintaan->status !== StatusPermintaanKonsep::SEDANG_DIPERBAIKI) {
@@ -189,7 +189,7 @@ class OperatorKelurahanController extends Controller
             \Log::warning('Gagal kirim notifikasi', ['error' => $e->getMessage()]);
         }
 
-        return back()->with('sukses', 'Perbaikan konsep telah dikirim ke kecamatan untuk verifikasi.');
+        return back()->with('sukses', 'Perbaikan konsep telah dikirim ke ' . label_wilayah_lower() . ' untuk verifikasi.');
     }
     
     public function detail(Request $request, int $id)
@@ -312,7 +312,7 @@ class OperatorKelurahanController extends Controller
                         'status' => StatusUsulan::DITOLAK_KELURAHAN->value,
                         'alasan' => $validated['alasan'],
                     ],
-                    "Ditolak kelurahan: {$validated['catatan']}",
+                    "Ditolak " . label_kelurahan_lower() . ": {$validated['catatan']}",
                 );
 
             });
@@ -370,7 +370,7 @@ class OperatorKelurahanController extends Controller
                     'status_baru' => StatusUsulan::DITOLAK_KELURAHAN->value,
                     'aktor' => $user->id,
                     'waktu' => now(),
-                    'catatan' => "Ditolak kelurahan: {$validated['alasan']}",
+                    'catatan' => "Ditolak " . label_kelurahan_lower() . ": {$validated['alasan']}",
                 ]);
             });
         } catch (\Throwable $e) {
@@ -419,7 +419,7 @@ class OperatorKelurahanController extends Controller
                 'lokasi_prioritas' => $validated['lokasi_prioritas'] ?? null,
             ])->save();
 
-            return back()->with('sukses', "Kampung \"{$kampung->nama_kampung}\" berhasil diperbarui.");
+            return back()->with('sukses', label_kampung() . " \"{$kampung->nama_kampung}\" berhasil diperbarui.");
         }
 
         // Create
@@ -434,7 +434,7 @@ class OperatorKelurahanController extends Controller
             'urutan' => $urutan + 1,
         ]);
 
-        return back()->with('sukses', "Kampung \"{$kampung->nama_kampung}\" berhasil ditambahkan.");
+        return back()->with('sukses', label_kampung() . " \"{$kampung->nama_kampung}\" berhasil ditambahkan.");
     }
 
     public function hapusKampung(Request $request, int $id)
@@ -452,6 +452,6 @@ class OperatorKelurahanController extends Controller
         $nama = $kampung->nama_kampung;
         $kampung->delete();
 
-        return back()->with('sukses', "Kampung \"{$nama}\" berhasil dihapus.");
+        return back()->with('sukses', label_kampung() . " \"{$nama}\" berhasil dihapus.");
     }
 }

@@ -245,9 +245,9 @@
             <div class="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
                 @foreach ([
                     ['icon' => 'sparkles', 'title' => 'AI Matching', 'desc' => 'Rekomendasi kategori usulan otomatis dari bahasa awam. Tidak perlu hafal istilah teknis.'],
-                    ['icon' => 'map-pin', 'title' => 'Lokasi Otomatis', 'desc' => 'Geotag otomatis agar usulan langsung sampai ke kelurahan yang tepat.'],
+                    ['icon' => 'map-pin', 'title' => 'Lokasi Otomatis', 'desc' => 'Geotag otomatis agar usulan langsung sampai ke ' . label_kelurahan_lower() . ' yang tepat.'],
                     ['icon' => 'clock', 'title' => 'SLA Transparan', 'desc' => 'Lihat sisa waktu tiap tahap. Tidak ada lagi usulan yang hilang tanpa kabar.'],
-                    ['icon' => 'message-circle', 'title' => 'Tanya Progres', 'desc' => 'Hubungi petugas kapan saja tanpa harus datang ke kantor kelurahan.'],
+                    ['icon' => 'message-circle', 'title' => 'Tanya Progres', 'desc' => 'Hubungi petugas kapan saja tanpa harus datang ke kantor ' . label_kelurahan_lower() . '.'],
                 ] as $feat)
                     <div class="group flex items-start gap-4 p-6 rounded-2xl border border-slate-200 hover:border-primary-300 hover:shadow-lg hover:shadow-primary-600/5 transition duration-300">
                         <div class="w-12 h-12 rounded-xl bg-primary-50 group-hover:bg-primary-600 flex items-center justify-center flex-shrink-0 transition">
