@@ -1,3 +1,4 @@
+import Alpine from 'alpinejs';
 import {
     createIcons,
     // Navigation
@@ -15,8 +16,9 @@ import {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
+    ArrowDownToLine,
     // Utility
-    Loader2, MapPinned, Camera, Image,
+    Loader2, MapPinned, Camera, Image, Save,
 } from 'lucide';
 
 const icons = {
@@ -30,9 +32,15 @@ const icons = {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
-    Loader2, MapPinned, Camera, Image,
+    ArrowDownToLine,
+    Loader2, MapPinned, Camera, Image, Save,
 };
 
+// Lucide icons
 document.addEventListener('DOMContentLoaded', function() {
     createIcons({ icons });
 });
+
+// Alpine.js — untuk form interaktif (konsep kampung, radio mode, dll)
+window.Alpine = Alpine;
+Alpine.start();
