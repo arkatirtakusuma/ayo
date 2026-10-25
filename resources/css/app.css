@@ -51,3 +51,22 @@
     }
     .dark ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); }
 }
+
+/* Sidebar collapsed (mini) — hanya apply jika body punya class .sidebar-collapsed */
+body.sidebar-collapsed #sidebar {
+    width: 4rem;
+}
+body.sidebar-collapsed #main-area {
+    margin-left: 4rem;
+}
+body.sidebar-collapsed #sidebar .sidebar-label {
+    display: none;
+}
+body.sidebar-collapsed #sidebar .sidebar-nav-link {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+body.sidebar-collapsed #sidebar .sidebar-logo-link {
+    justify-content: center;
+}
