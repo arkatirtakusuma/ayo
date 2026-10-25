@@ -11,15 +11,21 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware): void {
-        // Registrasi Tenant
+    ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
             \App\Http\Middleware\IdentifyTenant::class,
         ]);
-
+    
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
+    
+        $middleware->redirectGuestsTo(function ($request) {
+            if ($request->is('operator/*')) {
+                return route('operator.masuk');
+            }
+            return route('warga.masuk');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
