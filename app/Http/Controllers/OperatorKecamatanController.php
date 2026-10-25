@@ -13,6 +13,10 @@ use App\Models\Skpd;
 use App\Models\Usulan;
 use App\Models\Wilayah;
 use App\Services\KewenanganService;
+use App\Enums\JenisPermintaanKonsep;
+use App\Enums\StatusPermintaanKonsep;
+use App\Models\KonsepKelurahan;
+use App\Models\KonsepPermintaanPerbaikan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +47,7 @@ class OperatorKecamatanController extends Controller
         $idKelurahan = $this->idKelurahanDiKecamatan($user);
 
         if (empty($idKelurahan)) {
-            abort(403, 'Anda tidak memiliki wilayah kecamatan yang valid.');
+            abort(403, 'Anda tidak memiliki wilayah ' . label_wilayah_lower() . ' yang valid.');
         }
 
         $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
@@ -186,7 +190,7 @@ class OperatorKecamatanController extends Controller
 
                     if ($kriteria->kewenangan_hasil === Kewenangan::KELURAHAN) {
                         throw new \InvalidArgumentException(
-                            'Di level kecamatan, kewenangan harus KECAMATAN, SKPD, atau KOTA.'
+                            'Di level '. label_wilayah() .' , kewenangan harus level '. label_wilayah_upper() .' , SKPD, atau Kabupaten/Kota.'
                         );
                     }
 
@@ -266,7 +270,7 @@ class OperatorKecamatanController extends Controller
                     'status_baru' => StatusUsulan::DITOLAK_KECAMATAN->value,
                     'aktor' => $user->id,
                     'waktu' => now(),
-                    'catatan' => "Ditolak kecamatan: {$validated['alasan']}",
+                    'catatan' => "Ditolak " . label_wilayah() . ": {$validated['alasan']}",
                 ]);
 
                 // TAMBAHAN: audit log
@@ -279,7 +283,7 @@ class OperatorKecamatanController extends Controller
                         'status' => StatusUsulan::DITOLAK_KECAMATAN->value,
                         'alasan' => $validated['alasan'],
                     ],
-                    "Ditolak kecamatan: {$validated['catatan']}",
+                    "Ditolak " . label_wilayah_lower() . ": {$validated['catatan']}",
                 );
             });
         } catch (\Throwable $e) {
@@ -308,5 +312,184 @@ class OperatorKecamatanController extends Controller
 
         return redirect()->route('operator.kecamatan.detail', $id)
             ->with('sukses', 'Usulan berhasil ditarik dari kelurahan.');
+    }
+
+    public function konsep(Request $request)
+    {
+        $user = $request->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+
+        if (empty($idKelurahan)) {
+            abort(403, 'Anda tidak memiliki wilayah kecamatan yang valid.');
+        }
+
+        $konsep = KonsepKelurahan::with(['wilayah', 'kampung', 'permintaanPerbaikan'])
+            ->whereIn('id_wilayah', $idKelurahan)
+            ->where('tahun_siklus', 2027)
+            ->get()
+            ->sortBy(fn ($k) => $k->wilayah?->nama);
+
+        return view('operator.kecamatan.konsep', compact('konsep'));
+    }
+
+    public function konsepDetail(Request $request, int $id)
+    {
+        $user = $request->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+
+        $konsep = KonsepKelurahan::with([
+            'wilayah.induk',
+            'kampung',
+            'permintaanPerbaikan.peminta',
+            'permintaanPerbaikan.penanggap',
+            'permintaanPerbaikan.verifikator',
+        ])
+            ->whereIn('id_wilayah', $idKelurahan)
+            ->findOrFail($id);
+
+        $permintaanAktif = $konsep->permintaanPerbaikan
+            ->whereIn('status', [
+                StatusPermintaanKonsep::MENUNGGU,
+                StatusPermintaanKonsep::SEDANG_DIPERBAIKI,
+            ])
+            ->first();
+
+        $permintaanMenungguVerifikasi = $konsep->permintaanPerbaikan
+            ->where('status', StatusPermintaanKonsep::DIPERBAIKI)
+            ->first();
+
+        $bolehMintaPerbaikan = $konsep->status === 'DISEPAKATI_FORUM'
+            && ! $permintaanAktif
+            && ! $permintaanMenungguVerifikasi;
+
+        return view('operator.kecamatan.konsep-detail', compact(
+            'konsep',
+            'permintaanAktif',
+            'permintaanMenungguVerifikasi',
+            'bolehMintaPerbaikan'
+        ));
+    }
+
+    public function mintaPerbaikan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+        $konsep = KonsepKelurahan::whereIn('id_wilayah', $idKelurahan)->findOrFail($id);
+
+        if ($konsep->status !== 'DISEPAKATI_FORUM') {
+            $pesan = match ($konsep->status) {
+                'DRAFT' => 'Konsep masih dalam status Draft. Kelurahan harus menyelesaikan dan menyepakati di forum dulu.',
+                'DIVERIFIKASI_BAPPEDA' => 'Konsep sudah final (diverifikasi Bappeda). Perubahan hanya bisa lewat jalur darurat Bappeda.',
+                'DITOLAK' => 'Konsep ditolak. Kelurahan harus merevisi hingga disepakati forum dulu.',
+                default => 'Konsep tidak dalam status yang bisa dimintakan perbaikan.',
+            };
+            return back()->withErrors(['permintaan' => $pesan]);
+        }
+
+        $validated = $request->validate([
+            'jenis' => 'required|in:TEMA,KAMPUNG,LOKASI,LAINNYA',
+            'id_konsep_kampung' => 'nullable|exists:konsep_kampung,id',
+            'alasan' => 'required|string|min:10|max:1000',
+            'saran' => 'nullable|string|max:1000',
+        ]);
+
+        $adaAktif = $konsep->permintaanPerbaikan()
+            ->whereIn('status', [
+                StatusPermintaanKonsep::MENUNGGU,
+                StatusPermintaanKonsep::SEDANG_DIPERBAIKI,
+                StatusPermintaanKonsep::DIPERBAIKI,
+            ])
+            ->exists();
+
+        if ($adaAktif) {
+            return back()->withErrors([
+                'permintaan' => 'Sudah ada permintaan perbaikan yang sedang berjalan.',
+            ]);
+        }
+
+        KonsepPermintaanPerbaikan::create([
+            'id_konsep_kelurahan' => $konsep->id,
+            'id_konsep_kampung' => $validated['id_konsep_kampung'] ?? null,
+            'jenis' => $validated['jenis'],
+            'asal_permintaan' => 'KECAMATAN',
+            'alasan' => $validated['alasan'],
+            'saran' => $validated['saran'] ?? null,
+            'diminta_oleh' => $user->id,
+            'diminta_pada' => now(),
+            'status' => StatusPermintaanKonsep::MENUNGGU->value,
+        ]);
+
+        try {
+            $operatorKelurahan = \App\Models\User::where('role', 'OP_KELURAHAN')
+                ->where('id_wilayah', $konsep->id_wilayah)
+                ->where('aktif', true)
+                ->get();
+
+            foreach ($operatorKelurahan as $op) {
+                \App\Models\Notifikasi::create([
+                    'id_user' => $op->id,
+                    'id_usulan' => null,
+                    'jenis' => 'KONSEP_PERMINTAAN_PERBAIKAN',
+                    'pesan' => label_wilayah() . " minta perbaikan konsep: {$validated['alasan']}",
+                    'kanal' => 'IN_APP',
+                    'terkirim_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi', ['error' => $e->getMessage()]);
+        }
+
+        return redirect()->route('operator.kecamatan.konsep.detail', $id)
+            ->with('sukses', 'Permintaan perbaikan terkirim ke kelurahan.');
+    }
+
+    public function verifikasiPermintaan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+
+        $permintaan = KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', function ($q) use ($idKelurahan) {
+            $q->whereIn('id_wilayah', $idKelurahan);
+        })->findOrFail($id);
+
+        if ($permintaan->status !== StatusPermintaanKonsep::DIPERBAIKI) {
+            return back()->withErrors([
+                'verifikasi' => 'Permintaan tidak dalam status menunggu verifikasi.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'catatan_verifikasi' => 'nullable|string|max:1000',
+        ]);
+
+        $permintaan->forceFill([
+            'status' => StatusPermintaanKonsep::SELESAI->value,
+            'diverifikasi_oleh' => $user->id,
+            'diverifikasi_pada' => now(),
+            'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
+        ])->save();
+
+        try {
+            $operatorKelurahan = \App\Models\User::where('role', 'OP_KELURAHAN')
+                ->where('id_wilayah', $permintaan->konsepKelurahan?->id_wilayah)
+                ->where('aktif', true)
+                ->get();
+
+            foreach ($operatorKelurahan as $op) {
+                \App\Models\Notifikasi::create([
+                    'id_user' => $op->id,
+                    'id_usulan' => null,
+                    'jenis' => 'KONSEP_PERBAIKAN_TERVERIFIKASI',
+                    'pesan' => label_wilayah() . ' telah memverifikasi perbaikan konsep.',
+                    'kanal' => 'IN_APP',
+                    'terkirim_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi verifikasi', ['error' => $e->getMessage()]);
+        }
+
+        return redirect()->route('operator.kecamatan.konsep.detail', $permintaan->id_konsep_kelurahan)
+            ->with('sukses', 'Perbaikan konsep telah diverifikasi dan ditutup.');
     }
 }

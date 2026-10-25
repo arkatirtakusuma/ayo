@@ -60,64 +60,95 @@
         {{-- Nav --}}
         <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden">
 
-            <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
+            @if (auth()->user()->role === \App\Enums\Role::OP_KELURAHAN)
+                {{-- MENU KELURAHAN --}}
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
 
-            <a href="{{ route('operator.kelurahan.antrean') }}"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      {{ $activeMenu === 'antrean'
-                          ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400'
-                          : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Antrean</span>
-                <span class="sidebar-label ml-auto bg-primary-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                    {{ \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->whereIn('status', ['USULAN_BARU', 'DIVERIFIKASI'])->count() }}
-                </span>
-            </a>
+                <a href="{{ route('operator.kelurahan.antrean') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'antrean' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Antrean</span>
+                    <span class="sidebar-label ml-auto bg-primary-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                        {{ \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->whereIn('status', ['USULAN_BARU', 'DIVERIFIKASI'])->count() }}
+                    </span>
+                </a>
 
-            <a href="{{ route('operator.kelurahan.semua') }}"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      {{ $activeMenu === 'semua'
-                          ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400'
-                          : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                <i data-lucide="file-text" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Semua Usulan</span>
-            </a>
+                <a href="{{ route('operator.kelurahan.semua') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'semua' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="file-text" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Semua Usulan</span>
+                </a>
 
-            <a href="{{ route('operator.kelurahan.konsep') }}"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      {{ $activeMenu === 'konsep'
-                          ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400'
-                          : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Konsep Kelurahan</span>
-            </a>
+                <a href="{{ route('operator.kelurahan.konsep') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'konsep' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Konsep Kelurahan</span>
+                    @php
+                        $konsepKel = \App\Models\KonsepKelurahan::where('id_wilayah', auth()->user()->id_wilayah)
+                            ->where('tahun_siklus', 2027)->first();
+                        $cntPermintaan = $konsepKel
+                            ? $konsepKel->permintaanPerbaikan()->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI'])->count()
+                            : 0;
+                    @endphp
+                    @if ($cntPermintaan > 0)
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntPermintaan }}</span>
+                    @endif
+                </a>
 
-            <a href="#"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
-                <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Statistik</span>
-            </a>
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Statistik</span>
+                </a>
 
-            <a href="#"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
-                <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Peta Usulan</span>
-            </a>
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Peta Usulan</span>
+                </a>
+            @elseif (auth()->user()->role === \App\Enums\Role::OP_KECAMATAN)
+                {{-- MENU KECAMATAN --}}
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
+
+                <a href="{{ route('operator.kecamatan.antrean') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'antrean' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Antrean</span>
+                    @php
+                        $idKel = \App\Models\Wilayah::where('level','KELURAHAN')->where('id_induk', auth()->user()->id_wilayah)->pluck('id');
+                        $cntAntrean = \App\Models\Usulan::whereIn('id_wilayah', $idKel)->where('status', 'DITERUSKAN_KE_KECAMATAN')->count();
+                    @endphp
+                    <span class="sidebar-label ml-auto bg-primary-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntAntrean }}</span>
+                </a>
+
+                <a href="{{ route('operator.kecamatan.semua') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'semua' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="file-text" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Semua Usulan</span>
+                </a>
+
+                <a href="{{ route('operator.kecamatan.konsep') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'konsep' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Konsep Kelurahan</span>
+                </a>
+
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Musrenbang {{ label_wilayah() }}</span>
+                </a>
+
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Statistik</span>
+                </a>
+
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Peta Usulan</span>
+                </a>
+            @endif
 
             <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
 
-            <a href="#"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+            <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                 <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
                 <span class="sidebar-label">Preferensi</span>
             </a>
 
-            <a href="#"
-               class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition
-                      text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+            <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                 <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
                 <span class="sidebar-label">Bantuan</span>
             </a>
@@ -178,7 +209,16 @@
                     </button>
                     <button type="button" class="relative p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
                         <i data-lucide="bell" class="w-4 h-4"></i>
-                        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+                        @php
+                            $unreadCount = \App\Models\Notifikasi::where('id_user', auth()->id())
+                                ->whereNull('dibaca_pada')
+                                ->count();
+                        @endphp
+                        @if ($unreadCount > 0)
+                            <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] flex items-center justify-center bg-red-500 text-white text-[9px] font-bold rounded-full px-1">
+                                {{ $unreadCount > 99 ? '99+' : $unreadCount }}
+                            </span>
+                        @endif
                     </button>
                 </div>
             </div>
@@ -234,6 +274,8 @@
         });
     })();
 </script>
+
+@stack('scripts')
 
 </body>
 </html>

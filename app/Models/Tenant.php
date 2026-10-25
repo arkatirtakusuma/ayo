@@ -23,6 +23,32 @@ class Tenant extends Model
         'aktif' => 'boolean',
     ];
 
+    /**
+     * Label wilayah tingkat kecamatan/kemantren/kapanewon sesuai Pemda.
+     */
+    public function labelWilayah(): string
+    {
+        return $this->label_wilayah ?: 'Kecamatan';
+    }
+
+    /**
+     * Label wilayah induk (Kota/Kabupaten).
+     */
+    public function labelInduk(): string
+    {
+        return $this->label_wilayah_induk ?: 'Kota';
+    }
+
+    /**
+     * Nama lengkap wilayah dengan label: "Kemantren Tegalrejo" atau "Kecamatan Jetis".
+     */
+    public function formatWilayah(?string $namaWilayah): string
+    {
+        return $namaWilayah
+            ? "{$this->labelWilayah()} {$namaWilayah}"
+            : $this->labelWilayah();
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
