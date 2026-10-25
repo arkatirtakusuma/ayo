@@ -3,15 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Models\Tenant;
+use App\Services\NotifikasiService;
 use App\Services\SlaService;
 use Illuminate\Console\Command;
 
 class CekSlaCommand extends Command
 {
     protected $signature = 'ayo:cek-sla {--tenant= : Kode tenant (opsional)}';
-    protected $description = 'Pindai usulan dan penerusan yang sudah lewat SLA';
+    protected $description = 'Pindai SLA, tandai yang lewat, dan kirim notifikasi eskalasi';
 
-    public function handle(SlaService $sla): int
+    public function handle(SlaService $sla, NotifikasiService $notif): int
     {
         $tenants = $this->option('tenant')
             ? Tenant::where('kode_tenant', $this->option('tenant'))->get()
@@ -25,16 +26,26 @@ class CekSlaCommand extends Command
         foreach ($tenants as $tenant) {
             app()->instance('tenant', $tenant);
 
-            $this->info("Memindai SLA untuk tenant: {$tenant->kode_tenant}");
+            $this->info("Tenant: {$tenant->kode_tenant}");
 
-            $hasil = $sla->scanLewatSla();
+            $hasilSla = $sla->scanLewatSla();
 
             $this->table(
-                ['Kategori', 'Jumlah'],
+                ['Metrik SLA', 'Jumlah'],
                 [
-                    ['Usulan lewat SLA', $hasil['usulan_lewati'] ?? $hasil['usulan_lewati'] ?? 0],
-                    ['Penerusan lewat SLA', $hasil['penerusan_lewati'] ?? 0],
-                    ['Verifikasi perlu tindakan', $hasil['verifikasi_lewati'] ?? 0],
+                    ['Usulan lewat SLA', $hasilSla['usulan_lewati'] ?? 0],
+                    ['Penerusan lewat SLA', $hasilSla['penerusan_lewati'] ?? 0],
+                ]
+            );
+
+            $hasilNotif = $notif->kirimEskalasiSla();
+
+            $this->table(
+                ['Metrik Notifikasi', 'Jumlah'],
+                [
+                    ['H-3 terkirim', $hasilNotif['h_minus_3']],
+                    ['H-1 terkirim', $hasilNotif['h_minus_1']],
+                    ['Lewat SLA terkirim', $hasilNotif['lewat']],
                 ]
             );
         }
