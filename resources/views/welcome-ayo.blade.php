@@ -19,6 +19,10 @@
                class="block w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 transition">
                 Masuk sebagai Warga
             </a>
+            <a href="{{ route('cek-status.form') }}"
+               class="block w-full rounded-lg bg-green-600 hover:bg-green-700 text-white font-medium py-3 transition">
+                Cek Status Usulan
+            </a>
             <a href="{{ route('operator.masuk') }}"
                class="block w-full rounded-lg bg-white hover:bg-gray-50 text-gray-900 font-medium py-3 border border-gray-300 transition">
                 Masuk sebagai Operator

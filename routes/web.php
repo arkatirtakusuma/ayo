@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OperatorAuthController;
 use App\Http\Controllers\WargaAuthController;
 use App\Http\Controllers\WargaUsulanController;
+use App\Http\Controllers\CekStatusController;
 use Illuminate\Support\Facades\Route;
 
 // ============ PUBLIC ============
@@ -15,6 +16,21 @@ Route::get('/', function () {
     }
     return view('welcome-ayo');
 })->name('beranda');
+
+// ============ CEK STATUS (public, tanpa login) ============
+Route::get('/cek-status', [CekStatusController::class, 'form'])->name('cek-status.form');
+Route::post('/cek-status', [CekStatusController::class, 'cari'])
+    ->middleware('throttle:10,1')
+    ->name('cek-status.cari');
+
+Route::get('/cek-status/{kode}', [CekStatusController::class, 'detail'])
+    ->where('kode', '[A-Z0-9-]+')
+    ->name('cek-status.detail');
+
+Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])
+    ->where('kode', '[A-Z0-9-]+')
+    ->middleware('throttle:5,1')
+    ->name('cek-status.tanya');
 
 // ============ WARGA AUTH ============
 Route::get('/masuk', [WargaAuthController::class, 'form'])->name('warga.masuk');
