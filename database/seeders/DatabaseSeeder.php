@@ -19,8 +19,9 @@ class DatabaseSeeder extends Seeder
             TenantSeeder::class,
             WilayahSeeder::class,
             SkpdSeeder::class,
-            KamusMinimalSeeder::class,
             UserSeeder::class,
+            OperatorSeeder::class,
+            KamusMinimalSeeder::class,
         ]);
 
         //User::factory()->create([
