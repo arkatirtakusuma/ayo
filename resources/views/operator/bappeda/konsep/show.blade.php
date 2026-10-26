@@ -89,13 +89,13 @@
                                 };
                                 $asalLabel = $p->asal_permintaan === 'BAPPEDA' ? 'Bappeda' : label_wilayah();
                             @endphp
-                            <div class="p-3 rounded-lg border border-{{ $color }}-200 dark:border-{{ $color }}-500/20 bg-{{ $color }}-50 dark:bg-{{ $color }}-500/5">
+                            <div class="p-3 rounded-lg border border-slate-200 dark:border-white/10 border-l-4 border-l-{{ $color }}-500 bg-white dark:bg-white/[0.02] shadow-sm">
                                 <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                                    <div class="text-xs font-semibold text-{{ $color }}-900 dark:text-{{ $color }}-300">
+                                    <div class="text-xs font-semibold text-slate-900 dark:text-white">
                                         {{ $p->jenis->label() }}
                                         <span class="text-[10px] font-normal opacity-75">· dari {{ $asalLabel }}</span>
                                     </div>
-                                    <div class="text-[10px] font-medium text-{{ $color }}-700 dark:text-{{ $color }}-400">
+                                    <div class="text-[10px] font-medium text-slate-500 dark:text-slate-400">
                                         {{ $p->status->label() }}
                                     </div>
                                 </div>

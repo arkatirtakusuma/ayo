@@ -256,19 +256,102 @@
                         <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
                     </button>
-                    <button type="button" class="relative p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-                        <i data-lucide="bell" class="w-4 h-4"></i>
-                        @php
-                            $unreadCount = \App\Models\Notifikasi::where('id_user', auth()->id())
-                                ->whereNull('dibaca_pada')
-                                ->count();
-                        @endphp
-                        @if ($unreadCount > 0)
-                            <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] flex items-center justify-center bg-red-500 text-white text-[9px] font-bold rounded-full px-1">
-                                {{ $unreadCount > 99 ? '99+' : $unreadCount }}
-                            </span>
-                        @endif
-                    </button>
+                    @php
+                        $initialUnreadCount = \App\Models\Notifikasi::where('id_user', auth()->id())->whereNull('dibaca_pada')->count();
+                    @endphp
+                    <div x-data="notifikasiBell({{ $initialUnreadCount }})" class="relative" @click.outside="open = false">
+                        <button type="button"
+                                x-on:click="toggle()"
+                                class="relative p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            <i data-lucide="bell" class="w-4 h-4"></i>
+                            <span x-show="unreadCount > 0"
+                                  x-text="unreadCount > 99 ? '99+' : unreadCount"
+                                  class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] flex items-center justify-center bg-red-500 text-white text-[9px] font-bold rounded-full px-1"></span>
+                        </button>
+                    
+                        <div x-show="open"
+                             x-cloak
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 -translate-y-1"
+                             x-transition:enter-end="opacity-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 translate-y-0"
+                             x-transition:leave-end="opacity-0 -translate-y-1"
+                             class="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xl shadow-black/20 overflow-hidden z-50"
+                             style="display: none;">
+                    
+                            {{-- Header dropdown --}}
+                            <div class="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Notifikasi</h3>
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400">
+                                        <span x-text="unreadCount"></span> belum dibaca
+                                    </p>
+                                </div>
+                                <button type="button"
+                                        x-on:click="markAllRead()"
+                                        x-show="unreadCount > 0"
+                                        class="text-[10px] font-medium text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition">
+                                    Tandai semua dibaca
+                                </button>
+                            </div>
+                    
+                            {{-- List notifikasi --}}
+                            <div class="max-h-80 overflow-y-auto">
+                                <template x-if="loading">
+                                    <div class="p-8 text-center">
+                                        <div class="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                                    </div>
+                                </template>
+                    
+                                <template x-if="!loading && items.length === 0">
+                                    <div class="p-8 text-center">
+                                        <i data-lucide="bell-off" class="w-8 h-8 text-slate-300 dark:text-white/20 mx-auto mb-2"></i>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400">Belum ada notifikasi</p>
+                                    </div>
+                                </template>
+                    
+                                <template x-for="n in items" :key="n.id">
+                                    <div class="block border-b border-slate-100 dark:border-white/5 last:border-0">
+                                        <button type="button"
+                                                x-on:click="markRead(n.id)"
+                                                :class="n.dibaca ? 'bg-white dark:bg-transparent' : 'bg-primary-50/50 dark:bg-primary-500/5'"
+                                                class="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+                                            <div class="flex items-start gap-2">
+                                                <div :class="n.dibaca ? 'bg-slate-100 dark:bg-white/5' : 'bg-primary-100 dark:bg-primary-500/20'"
+                                                    class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                    <i data-lucide="bell" class="w-3.5 h-3.5"
+                                                    :class="n.dibaca ? 'text-slate-400 dark:text-slate-500' : 'text-primary-600 dark:text-primary-400'"></i>
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <p class="text-xs text-slate-900 dark:text-slate-100 leading-relaxed line-clamp-3"
+                                                    :class="n.dibaca ? 'font-normal' : 'font-medium'"
+                                                    x-text="n.pesan"></p>
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-500 mt-1" x-text="n.terkirim_pada"></p>
+                                                </div>
+                                                <template x-if="n.link_aktif">
+                                                    <span class="inline-flex items-center gap-0.5 text-[10px] font-semibold text-primary-600 dark:text-primary-400 whitespace-nowrap flex-shrink-0 mt-0.5">
+                                                        Lanjut proses
+                                                        <span class="transition-transform group-hover:translate-x-0.5">→</span>
+                                                    </span>
+                                                </template>
+                                                <div x-show="!n.dibaca" class="w-1.5 h-1.5 rounded-full bg-primary-500 flex-shrink-0 mt-2"></div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                    
+                            {{-- Footer --}}
+                            <div class="px-4 py-2 border-t border-slate-200 dark:border-white/10 text-center">
+                                <button type="button"
+                                        x-on:click="open = false"
+                                        class="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
+                                    Tutup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </header>
@@ -322,6 +405,137 @@
             setCollapsed(!body.classList.contains('sidebar-collapsed'));
         });
     })();
+
+    // ===== Notifikasi Bell =====
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('notifikasiBell', (initialCount = 0) => ({
+            open: false,
+            loading: false,
+            items: [],
+            unreadCount: initialCount,
+            loaded: false,
+
+            init() {
+                this.fetchSilent();
+
+                // Auto-render icons setiap kali items berubah
+                this.$watch('items', () => {
+                    setTimeout(() => window.lucide && lucide.createIcons(), 100);
+                });
+
+                // Auto-render icons saat dropdown dibuka
+                this.$watch('open', (value) => {
+                    if (value) {
+                        setTimeout(() => window.lucide && lucide.createIcons(), 100);
+                    }
+                });
+            },
+
+            async fetchSilent() {
+                try {
+                    const res = await fetch('{{ route('operator.notifikasi.list') }}', {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.unreadCount = data.unread_count;
+                    this.items = data.notifikasi;
+                    this.loaded = true;
+                    setTimeout(() => window.lucide && lucide.createIcons(), 100);
+                } catch (e) {
+                    // silent fail
+                }
+            },
+
+            toggle() {
+                this.open = !this.open;
+                if (this.open) {
+                    if (!this.loaded) {
+                        this.fetch();
+                    } else {
+                        // Re-render icons saat dropdown dibuka (yang belum di-render)
+                        setTimeout(() => window.lucide && lucide.createIcons(), 100);
+                    }
+                }
+            },
+
+            async fetch() {
+                this.loading = true;
+                try {
+                    const res = await fetch('{{ route('operator.notifikasi.list') }}', {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    this.items = data.notifikasi;
+                    this.unreadCount = data.unread_count;
+                    this.loaded = true;
+                    setTimeout(() => window.lucide && lucide.createIcons(), 50);
+                } catch (e) {
+                    console.error('Gagal fetch notifikasi:', e);
+                } finally {
+                    this.loading = false;
+                }
+            },
+
+            async markRead(id) {
+                try {
+                    const res = await fetch(`{{ url('/operator/notifikasi') }}/${id}/read`, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    this.unreadCount = data.unread_count;
+                    const item = this.items.find(i => i.id === id);
+                    if (item) {
+                        item.dibaca = true;
+                        item.link_aktif = false; // hide link setelah diklik
+                    }
+                    if (data.url) {
+                        window.location.href = data.url;
+                    }
+                } catch (e) {
+                    console.error('[Notifikasi] Gagal mark read:', e);
+                }
+            },
+
+            async markAllRead() {
+                try {
+                    const res = await fetch('{{ route('operator.notifikasi.mark-all-read') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        credentials: 'same-origin',
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    this.unreadCount = 0;
+                    this.items.forEach(i => i.dibaca = true);
+                } catch (e) {
+                    console.error('Gagal mark all read:', e);
+                }
+            },
+        }));
+    });
 </script>
 
 @stack('scripts')

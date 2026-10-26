@@ -86,12 +86,12 @@
                                     default => 'slate',
                                 };
                             @endphp
-                            <div class="p-3 rounded-lg border border-{{ $color }}-200 dark:border-{{ $color }}-500/20 bg-{{ $color }}-50 dark:bg-{{ $color }}-500/5">
+                            <div class="p-3 rounded-lg border border-slate-200 dark:border-white/10 border-l-4 border-l-{{ $color }}-500 bg-white dark:bg-white/[0.02] shadow-sm">
                                 <div class="flex items-center justify-between gap-2 mb-1">
-                                    <div class="text-xs font-semibold text-{{ $color }}-900 dark:text-{{ $color }}-300">
+                                    <div class="text-xs font-semibold text-slate-900 dark:text-white">
                                         {{ $p->jenis->label() }}
                                     </div>
-                                    <div class="text-[10px] font-medium text-{{ $color }}-700 dark:text-{{ $color }}-400">
+                                    <div class="text-[10px] font-medium text-slate-500 dark:text-slate-400">
                                         {{ $p->status->label() }}
                                     </div>
                                 </div>
@@ -207,6 +207,60 @@
                             Verifikasi & Tutup
                         </button>
                     </form>
+                </div>
+            @endif
+
+            {{-- Card Verifikasi Kecamatan (jika boleh) --}}
+            @if ($bolehVerifikasiKecamatan ?? false)
+                <div class="bg-gradient-to-br from-teal-50 to-emerald-50 dark:from-teal-500/10 dark:to-emerald-500/10 border border-teal-200 dark:border-teal-500/30 rounded-xl p-4">
+                    <div class="flex items-start gap-2 mb-3">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5"></i>
+                        <div>
+                            <h3 class="text-sm font-semibold text-teal-900 dark:text-teal-200 mb-1">
+                                Verifikasi & Teruskan ke Bappeda
+                            </h3>
+                            <p class="text-xs text-teal-700 dark:text-teal-300">
+                                Konsep sudah disepakati forum. Periksa dan teruskan ke Bappeda untuk verifikasi final.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('operator.kecamatan.konsep.verifikasi-konsep', $konsep->id) }}" class="space-y-2">
+                        @csrf
+                        <textarea name="catatan_verifikasi_kecamatan" rows="2" maxlength="1000"
+                                  placeholder="Catatan verifikasi (opsional)..."
+                                  class="w-full rounded-lg border border-teal-300 dark:border-teal-500/30 bg-white dark:bg-white/5 text-xs px-2 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-200"></textarea>
+                        <button type="submit"
+                                class="w-full text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-lg transition">
+                            Verifikasi & Teruskan ke Bappeda
+                        </button>
+                    </form>
+                </div>
+            @endif
+
+            {{-- Info: Sudah diverifikasi kecamatan --}}
+            @if ($konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN)
+                <div class="bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30 rounded-xl p-4">
+                    <div class="flex items-start gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5"></i>
+                        <div>
+                            <h3 class="text-sm font-semibold text-teal-900 dark:text-teal-200 mb-1">
+                                Sudah Diverifikasi {{ label_wilayah() }}
+                            </h3>
+                            <p class="text-xs text-teal-700 dark:text-teal-300">
+                                Diverifikasi {{ $konsep->verifikatorKecamatan?->name ?? 'petugas' }}
+                                pada {{ $konsep->diverifikasi_kecamatan_pada?->format('d M Y, H:i') ?? '—' }}.
+                                Menunggu verifikasi Bappeda.
+                            </p>
+                            @if ($konsep->catatan_verifikasi_kecamatan)
+                                <div class="mt-2 pt-2 border-t border-teal-200 dark:border-teal-500/20">
+                                    <p class="text-[11px] text-teal-800 dark:text-teal-200">
+                                        <strong>Catatan:</strong> {{ $konsep->catatan_verifikasi_kecamatan }}
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             @endif
 

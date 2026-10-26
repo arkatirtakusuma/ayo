@@ -144,7 +144,10 @@ class BappedaController extends Controller
             $this->kirimNotifikasiKonsep(
                 $konsep,
                 'KONSEP_VERIFIKASI_FINAL',
-                'Konsep ' . label_kelurahan() . " {$konsep->wilayah?->nama} telah diverifikasi final oleh Bappeda."
+                "Konsep " . label_kelurahan() . " {$konsep->wilayah?->nama} telah diverifikasi final oleh Bappeda. Proses selesai.",
+                "Konsep " . label_kelurahan_lower() . " {$konsep->wilayah?->nama} telah diverifikasi final oleh Bappeda.",
+                route('operator.kelurahan.konsep'),
+                route('operator.kecamatan.konsep.detail', $konsep->id),
             );
         });
 
@@ -199,7 +202,12 @@ class BappedaController extends Controller
             $this->kirimNotifikasiKonsep(
                 $konsep,
                 'KONSEP_PERMINTAAN_PERBAIKAN_BAPPEDA',
-                'Bappeda minta perbaikan konsep ' . label_kelurahan_lower() . " {$konsep->wilayah?->nama}: {$validated['alasan']}"
+                // Pesan untuk KELURAHAN — action oriented
+                 "BAPPEDA: Konsep usulan perlu diperbaiki. Mohon ditindaklanjuti.",
+                // Pesan untuk KECAMATAN — mengetahui & koordinasi, BUKAN verifikasi
+                "Mohon dikoordinasikan perbaikan konsep usulan " . label_kelurahan() . " {$konsep->wilayah?->nama}.",
+                route('operator.kelurahan.konsep'),
+                route('operator.kecamatan.konsep.detail', $konsep->id),
             );
         });
 
@@ -210,31 +218,54 @@ class BappedaController extends Controller
     /**
      * Helper: kirim notifikasi ke operator kecamatan & kelurahan di wilayah konsep.
      */
-    private function kirimNotifikasiKonsep(KonsepKelurahan $konsep, string $jenis, string $pesan): void
-    {
+    private function kirimNotifikasiKonsep(
+        KonsepKelurahan $konsep,
+        string $jenis,
+        string $pesanKelurahan,
+        string $pesanKecamatan,
+        ?string $urlKelurahan = null,
+        ?string $urlKecamatan = null,
+    ): void {
         try {
             $idKecamatan = $konsep->wilayah?->id_induk;
             $idKelurahan = $konsep->id_wilayah;
 
-            $penerima = User::where('aktif', true)
-                ->where(function ($q) use ($idKecamatan, $idKelurahan) {
-                    $q->where(function ($q2) use ($idKelurahan) {
-                        $q2->where('role', 'OP_KELURAHAN')->where('id_wilayah', $idKelurahan);
-                    })->orWhere(function ($q2) use ($idKecamatan) {
-                        $q2->where('role', 'OP_KECAMATAN')->where('id_wilayah', $idKecamatan);
-                    });
-                })
+            // 1. Kirim ke operator kelurahan — dengan redaksi tindak lanjut
+            $operatorKelurahan = User::where('role', 'OP_KELURAHAN')
+                ->where('id_wilayah', $idKelurahan)
+                ->where('aktif', true)
                 ->get();
 
-            foreach ($penerima as $op) {
+            foreach ($operatorKelurahan as $op) {
                 Notifikasi::create([
                     'id_user' => $op->id,
                     'id_usulan' => null,
                     'jenis' => $jenis,
-                    'pesan' => $pesan,
+                    'pesan' => $pesanKelurahan,
+                    'url' => $urlKelurahan,
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
                 ]);
+            }
+
+            // 2. Kirim ke operator kecamatan — dengan redaksi "mengetahui & koordinasi"
+            if ($idKecamatan) {
+                $operatorKecamatan = User::where('role', 'OP_KECAMATAN')
+                    ->where('id_wilayah', $idKecamatan)
+                    ->where('aktif', true)
+                    ->get();
+
+                foreach ($operatorKecamatan as $op) {
+                    Notifikasi::create([
+                        'id_user' => $op->id,
+                        'id_usulan' => null,
+                        'jenis' => $jenis,
+                        'pesan' => $pesanKecamatan,
+                        'url' => $urlKecamatan,
+                        'kanal' => 'IN_APP',
+                        'terkirim_pada' => now(),
+                    ]);
+                }
             }
         } catch (\Throwable $e) {
             \Log::warning('Gagal kirim notifikasi konsep dari Bappeda', [
