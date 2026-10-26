@@ -293,7 +293,7 @@
     <section class="py-24 bg-white">
         <div class="max-w-4xl mx-auto px-6 text-center">
             <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
-                Usulanmu bisa mengubah kotamu.
+                Usulanmu bisa mengubah daerahmu.
             </h2>
             <p class="mt-4 text-lg text-slate-600">
                 Ambil bagian dalam Musrenbang 2027. Gratis, cepat, transparan.

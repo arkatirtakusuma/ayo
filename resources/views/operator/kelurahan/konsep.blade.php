@@ -12,7 +12,7 @@
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Konsep {{ label_kelurahan() }} (Form 1)</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Tema utama dan konsep pembangunan per kampung — {{ auth()->user()->wilayah?->nama }}.
+            Tema utama dan konsep pembangunan per {{ label_kelurahan_lower() }} — {{ auth()->user()->wilayah?->nama }}.
         </p>
     </div>
 
@@ -22,7 +22,7 @@
             <div class="flex items-start gap-3 mb-3">
                 <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
                 <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                    Ada {{ $permintaanAktif->count() }} permintaan perbaikan dari kecamatan
+                    Ada {{ $permintaanAktif->count() }} permintaan perbaikan dari {{ strtolower(label_wilayah()) }}.
                 </h3>
             </div>
             <div class="space-y-2">
@@ -84,7 +84,7 @@
                     </label>
                     <textarea name="tema_utama" rows="3" required minlength="20" maxlength="2000"
                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20"
-                              placeholder="Contoh: Karangwaru Wisata Rakyat yang mengutamakan keberlanjutan...">{{ old('tema_utama', $konsep?->tema_utama) }}</textarea>
+                              placeholder="Contoh: Kelurahan Wisata Rakyat yang mengutamakan keberlanjutan...">{{ old('tema_utama', $konsep?->tema_utama) }}</textarea>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
@@ -93,7 +93,7 @@
                     <input type="text" name="lokasi_prioritas_utama" required maxlength="1000"
                            value="{{ old('lokasi_prioritas_utama', $konsep?->lokasi_prioritas_utama) }}"
                            class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20"
-                           placeholder="Contoh: Jalur Riverside, Petinggen, Karangwaru Lor">
+                           placeholder="Contoh: Jalur Riverside, Desa Budaya, Kampung Wisata Hijau, dll">
                 </div>
             </div>
         </div>
@@ -208,7 +208,7 @@
                     <div>
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Lokasi Prioritas</label>
                         <input type="text" name="lokasi_prioritas" x-model="formData.lokasi_prioritas" maxlength="1000"
-                               placeholder="Contoh: Urban farming dan Warucraft"
+                               placeholder="Contoh: Kampung Urban Farming dan Riverside"
                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                     </div>
                 </div>
