@@ -21,7 +21,7 @@
         </h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Tahun Siklus {{ $konsep->tahun_siklus }} ·
-            Status: {{ str_replace('_', ' ', $konsep->status) }}
+            Status: {{ $konsep->status->label() }}
         </p>
     </div>
 
@@ -148,7 +148,7 @@
                     </div>
                     <div class="flex justify-between gap-2">
                         <dt class="text-slate-500 dark:text-slate-500">Status</dt>
-                        <dd class="text-slate-900 dark:text-slate-100 text-right">{{ str_replace('_', ' ', $konsep->status) }}</dd>
+                        <dd class="text-slate-900 dark:text-slate-100 text-right">{{ $konsep->status->label() }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
                         <dt class="text-slate-500 dark:text-slate-500">{{ label_kampung() }}</dt>
@@ -261,11 +261,13 @@
                     <div class="flex items-start gap-2">
                         <i data-lucide="info" class="w-4 h-4 text-slate-500 dark:text-slate-400 flex-shrink-0 mt-0.5"></i>
                         <p class="text-xs text-slate-600 dark:text-slate-400">
-                            @if ($konsep->status === 'DRAFT')
+                            @if ($konsep->status === \App\Enums\StatusKonsep::DRAFT)
                                 Konsep masih berstatus <strong>Draft</strong>. {{ label_kelurahan() }} harus menyelesaikan dan menyepakati di forum dulu sebelum bisa dimintakan perbaikan.
-                            @elseif ($konsep->status === 'DIVERIFIKASI_BAPPEDA')
+                            @elseif ($konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN)
+                                Konsep sudah <strong>diverifikasi {{ label_wilayah_lower() }}</strong>. Perubahan hanya bisa lewat jalur Bappeda atau darurat.
+                            @elseif ($konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA)
                                 Konsep sudah <strong>final</strong> (diverifikasi Bappeda). Perubahan hanya bisa lewat jalur darurat Bappeda.
-                            @elseif ($konsep->status === 'DITOLAK')
+                            @elseif ($konsep->status === \App\Enums\StatusKonsep::DITOLAK)
                                 Konsep <strong>ditolak</strong>. {{ label_kelurahan() }} harus merevisi hingga disepakati forum dulu.
                             @else
                                 Konsep tidak dalam status yang bisa dimintakan perbaikan.

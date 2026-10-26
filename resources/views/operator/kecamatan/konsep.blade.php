@@ -32,13 +32,7 @@
                         ->sortByDesc('diminta_pada')
                         ->first();
 
-                    $conceptBadgeClass = match ($k->status) {
-                        'DIVERIFIKASI_BAPPEDA' => 'bg-emerald-600 text-white',
-                        'DISEPAKATI_FORUM' => 'bg-blue-600 text-white',
-                        'DITOLAK' => 'bg-red-600 text-white',
-                        'DRAFT' => 'bg-slate-600 text-white',
-                        default => 'bg-slate-600 text-white',
-                    };
+                    $conceptBadgeClass = $k->status->badgeClass();
 
                     $permintaanLabel = null;
                     $permintaanBadgeClass = '';
@@ -69,14 +63,14 @@
 
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="inline-flex items-center text-[10px] font-semibold {{ $conceptBadgeClass }} px-2.5 py-1 rounded-full whitespace-nowrap shadow-sm">
-                                {{ str_replace('_', ' ', $k->status) }}
+                                {{ $k->status->label() }}
                             </span>
 
                             @if ($permintaanLabel)
-                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold {{ $permintaanBadgeClass }} px-2.5 py-1 rounded-full whitespace-nowrap shadow-sm">
-                                    <i data-lucide="{{ $permintaanIcon }}" class="w-3 h-3"></i>
-                                    {{ $permintaanLabel }}
-                                </span>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold {{ $permintaanBadgeClass }} px-2.5 py-1 rounded-full whitespace-nowrap shadow-sm">
+                                <i data-lucide="{{ $permintaanIcon }}" class="w-3 h-3"></i>
+                                {{ $permintaanLabel }}
+                            </span>
                             @endif
                         </div>
                     </div>

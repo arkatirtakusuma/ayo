@@ -358,7 +358,7 @@ class OperatorKecamatanController extends Controller
             ->where('status', StatusPermintaanKonsep::DIPERBAIKI)
             ->first();
 
-        $bolehMintaPerbaikan = $konsep->status === 'DISEPAKATI_FORUM'
+        $bolehMintaPerbaikan = $konsep->status === \App\Enums\StatusKonsep::DISEPAKATI_FORUM
             && ! $permintaanAktif
             && ! $permintaanMenungguVerifikasi;
 
@@ -376,11 +376,12 @@ class OperatorKecamatanController extends Controller
         $idKelurahan = $this->idKelurahanDiKecamatan($user);
         $konsep = KonsepKelurahan::whereIn('id_wilayah', $idKelurahan)->findOrFail($id);
 
-        if ($konsep->status !== 'DISEPAKATI_FORUM') {
+        if ($konsep->status !== \App\Enums\StatusKonsep::DISEPAKATI_FORUM) {
             $pesan = match ($konsep->status) {
-                'DRAFT' => 'Konsep masih dalam status Draft. Kelurahan harus menyelesaikan dan menyepakati di forum dulu.',
-                'DIVERIFIKASI_BAPPEDA' => 'Konsep sudah final (diverifikasi Bappeda). Perubahan hanya bisa lewat jalur darurat Bappeda.',
-                'DITOLAK' => 'Konsep ditolak. Kelurahan harus merevisi hingga disepakati forum dulu.',
+                \App\Enums\StatusKonsep::DRAFT => 'Konsep masih dalam status Draft. ' . label_kelurahan() . ' harus menyelesaikan dan menyepakati di forum dulu.',
+                \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN => 'Konsep sudah diverifikasi ' . label_wilayah_lower() . '. Perubahan lewat jalur Bappeda atau darurat.',
+                \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA => 'Konsep sudah final (diverifikasi Bappeda). Perubahan hanya bisa lewat jalur darurat Bappeda.',
+                \App\Enums\StatusKonsep::DITOLAK => 'Konsep ditolak. ' . label_kelurahan() . ' harus merevisi hingga disepakati forum dulu.',
                 default => 'Konsep tidak dalam status yang bisa dimintakan perbaikan.',
             };
             return back()->withErrors(['permintaan' => $pesan]);
