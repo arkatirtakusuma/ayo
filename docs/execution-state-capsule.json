@@ -1,11 +1,11 @@
 {
   "execution_state_capsule": {
-    "version": "1.7",
+    "version": "1.8",
     "generated_at": "2026-10-26",
-    "previous_version": "1.6 (FASE A hampir tuntas)",
+    "previous_version": "1.7 (FASE B.1 selesai)",
     "project": "AYO - Aspirasi Yang Otentik",
-    "phase": "FASE B.1 selesai — fondasi status DIVERIFIKASI_KECAMATAN siap. Lanjut B.2 (kecamatan verifikasi & teruskan ke Bappeda)",
-    "progress_percentage": "~77%",
+    "phase": "FASE B.2 selesai — kecamatan verifikasi konsep & teruskan ke Bappeda. Lanjut B.3 (Dashboard Bappeda)",
+    "progress_percentage": "~79%",
     "milestones_selesai": [
       "Skema database 31 tabel",
       "15 service layer",
@@ -17,7 +17,8 @@
       "Konsep kelurahan (CRUD kampung + alur perbaikan 2-fase)",
       "Terminologi wilayah multi-tenant (Kemantren/Kapanewon)",
       "Design system + komponen reusable",
-      "Enum StatusKonsep + fondasi verifikasi kecamatan"
+      "Enum StatusKonsep + fondasi verifikasi kecamatan (B.1)",
+      "Kecamatan verifikasi konsep → DIVERIFIKASI_KECAMATAN (B.2)"
     ]
   },
 
@@ -147,12 +148,17 @@
       "status_konsep_setelah_perbaikan": "Tetap DISEPAKATI_FORUM"
     },
     "alur_konsep_ke_bappeda": {
-      "status": "SEDANG DIIMPLEMENTASI (FASE B)",
-      "status_baru": "DIVERIFIKASI_KECAMATAN (FASE B.1 ✅)",
-      "rencana_alur": [
-        "Kecamatan verifikasi DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN",
-        "Bappeda lihat di dashboard → bisa verifikasi final ATAU minta perbaikan kembali ke kecamatan",
-        "Bappeda verifikasi final → DIVERIFIKASI_BAPPEDA"
+      "status": "B.1 & B.2 SELESAI; B.3-B.4 BELUM",
+      "status_baru": "DIVERIFIKASI_KECAMATAN (B.1 ✅ + B.2 ✅)",
+      "alur_terimplementasi": [
+        "Kecamatan verifikasi DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN ✅",
+        "Notifikasi ke Bappeda saat diverifikasi kecamatan ✅",
+        "Kecamatan tidak bisa minta perbaikan saat status DIVERIFIKASI_KECAMATAN ✅"
+      ],
+      "alur_belum": [
+        "Bappeda dashboard lihat konsep DIVERIFIKASI_KECAMATAN",
+        "Bappeda verifikasi final → DIVERIFIKASI_BAPPEDA",
+        "Bappeda minta perbaikan kembali ke kecamatan"
       ]
     }
   },
@@ -170,10 +176,10 @@
       "rekap_kota", "audit_log", "notifikasi", "pertanyaan_progres", "import_log",
       "kode_ayo_sequence", "wilayah_batas", "usulan_terkait", "otp_codes"
     ],
-    "kolom_baru_setelah_v1_6": [
-      "tenants.label_kelurahan, tenants.label_kampung",
+    "kolom_kunci_baru": [
+      "tenants.label_kelurahan, label_kampung",
       "konsep_kelurahan.diverifikasi_kecamatan_oleh, diverifikasi_kecamatan_pada, catatan_verifikasi_kecamatan",
-      "konsep_kelurahan.status CHECK constraint diperluas dengan DIVERIFIKASI_KECAMATAN"
+      "konsep_kelurahan.status CHECK constraint dengan 5 nilai (DIVERIFIKASI_KECAMATAN ditambahkan)"
     ],
     "semua_migrasi_terpasang": true,
     "catatan": "Database pernah di-reset via migrate:fresh, sudah di-seed ulang semua"
@@ -190,10 +196,10 @@
       "KanalNotifikasi", "JenisAksi", "EntitasAudit", "JenisNotifikasi",
       "PurposeOtp", "Role", "MetodeVerifikasi",
       "JenisPermintaanKonsep", "StatusPermintaanKonsep",
-      "StatusKonsep (BARU B.1) — DRAFT, DISEPAKATI_FORUM, DIVERIFIKASI_KECAMATAN, DIVERIFIKASI_BAPPEDA, DITOLAK"
+      "StatusKonsep — DRAFT, DISEPAKATI_FORUM, DIVERIFIKASI_KECAMATAN, DIVERIFIKASI_BAPPEDA, DITOLAK"
     ],
     "status_konsep_methods": [
-      "label() — output 'Diverifikasi Kemantren' / 'Diverifikasi Kapanewon' sesuai tenant",
+      "label() — 'Diverifikasi Kemantren' / 'Diverifikasi Kapanewon' sesuai tenant",
       "badgeClass() — mapping warna solid (slate/blue/teal/emerald/red)",
       "bisaMintaPerbaikan() — true untuk DISEPAKATI_FORUM & DIVERIFIKASI_KECAMATAN"
     ]
@@ -204,7 +210,7 @@
     "catatan_ditambah": [
       "Tenant (labelWilayah, labelKelurahan, labelKampung, labelInduk)",
       "KonsepPermintaanPerbaikan (verifikator)",
-      "KonsepKelurahan (status cast ke StatusKonsep + verifikatorKecamatan, verifikatorBappeda, sudahDisepakati, sudahDiverifikasiKecamatan, sudahFinal)"
+      "KonsepKelurahan (status cast StatusKonsep + verifikatorKecamatan, verifikatorBappeda, sudahDisepakati, sudahDiverifikasiKecamatan, sudahFinal)"
     ]
   },
 
@@ -231,6 +237,10 @@
       "DashboardController",
       "WargaAuthController", "WargaUsulanController", "CekStatusController",
       "OperatorAuthController", "OperatorKelurahanController", "OperatorKecamatanController"
+    ],
+    "method_baru_di_OperatorKecamatanController_B2": [
+      "verifikasiKonsep() — DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN + notifikasi Bappeda",
+      "konsepDetail() — tambah variable bolehVerifikasiKecamatan"
     ],
     "belum": ["OperatorSkpdController", "BappedaController", "AdminController", "WargaRiwayatController"]
   },
@@ -264,14 +274,15 @@
       "GET /operator/kecamatan/konsep",
       "GET /operator/kecamatan/konsep/{id}",
       "POST /operator/kecamatan/konsep/{id}/minta-perbaikan",
-      "POST /operator/kecamatan/konsep/permintaan/{id}/verifikasi"
+      "POST /operator/kecamatan/konsep/permintaan/{id}/verifikasi",
+      "POST /operator/kecamatan/konsep/{id}/verifikasi (B.2 — nama route: konsep.verifikasi-konsep)"
     ]
   },
 
   "views_dibuat": {
     "layouts": ["app", "auth", "operator"],
     "components": ["button", "card", "input", "badge", "alert"],
-    "landing": ["welcome-ayo (3 card bertema, fitur, statistik, CTA)"],
+    "landing": ["welcome-ayo"],
     "auth": ["warga-masuk", "warga-verifikasi", "operator-masuk"],
     "warga": ["usulan/input|rekomendasi|konfirmasi|sukses", "cek-status/form|detail", "beranda"],
     "operator_kelurahan": ["antrean|semua|detail", "konsep (CRUD kampung modal)"],
@@ -279,8 +290,8 @@
       "antrean — pakai label helper ✅",
       "semua — pakai label helper ✅",
       "detail — pakai label helper ✅",
-      "konsep — pakai label helper + badge status konsep & permintaan sejajar ✅",
-      "konsep-detail — pakai label helper + status enum cast ✅"
+      "konsep — pakai label helper + badge sejajar + label() ✅",
+      "konsep-detail — pakai label helper + status enum cast + CARD VERIFIKASI B.2 ✅"
     ]
   },
 
@@ -294,35 +305,60 @@
     },
     "fase_b": {
       "deskripsi": "Status DIVERIFIKASI_KECAMATAN (kecamatan → Bappeda)",
-      "status": "🔄 B.1 SELESAI, B.2-B.4 BELUM",
+      "status": "🔄 B.1 ✅, B.2 ✅, B.3-B.4 BELUM",
       "b.1": {
         "status": "✅ DONE & COMMITTED",
         "isi": [
-          "Enum StatusKonsep dengan label/badgeClass/bisaMintaPerbaikan",
-          "Migration: kolom verifikasi kecamatan + CHECK constraint baru",
-          "Model KonsepKelurahan: cast status ke enum, relasi verifikatorKecamatan/Bappeda, helper method",
-          "Semua string comparison `status === '...'` diganti ke enum",
-          "Semua `str_replace('_', ' ', $status)` diganti `$status->label()`",
-          "KonsepSeeder tambah Kricak dengan DIVERIFIKASI_KECAMATAN untuk uji"
+          "Enum StatusKonsep (label, badgeClass, bisaMintaPerbaikan)",
+          "Migration kolom verifikasi kecamatan + CHECK constraint baru",
+          "Model KonsepKelurahan cast status ke enum + relasi verifikator",
+          "Semua string comparison diganti enum di controller & view",
+          "KonsepSeeder tambah Kricak DIVERIFIKASI_KECAMATAN"
         ]
       },
       "b.2": {
-        "status": "⏳ NEXT",
-        "isi": "Kecamatan verifikasi & teruskan ke Bappeda — method verifikasiKonsep, route, view card verifikasi, sidebar badge, notifikasi"
+        "status": "✅ DONE & COMMITTED",
+        "isi": [
+          "Method verifikasiKonsep() — validasi status DISEPAKATI_FORUM + cek tidak ada permintaan aktif",
+          "DB::transaction: update status → DIVERIFIKASI_KECAMATAN, catat verifikator & tanggal & catatan",
+          "Audit log (VERIFIKASI)",
+          "Notifikasi in-app ke semua operator BAPPEDA (jenis KONSEP_PERLU_VERIFIKASI_BAPPEDA)",
+          "bolehVerifikasiKecamatan di konsepDetail()",
+          "Card teal 'Verifikasi & Teruskan ke Bappeda' di view detail",
+          "Info card 'Sudah Diverifikasi Kemantren' saat DIVERIFIKASI_KECAMATAN",
+          "Route baru: operator.kecamatan.konsep.verifikasi-konsep",
+          "Sidebar badge fix: pindah dari blok kelurahan ke blok kecamatan (PATCHED)"
+        ]
       },
       "b.3": {
-        "status": "⏳ BELUM",
+        "status": "⏳ NEXT",
         "isi": "Bappeda dashboard + verifikasi final + minta perbaikan (6 file)"
       },
       "b.4": {
         "status": "⏳ BELUM",
-        "isi": "Notifikasi lintas role + badge sidebar (2 file)"
+        "isi": "Notifikasi lintas role final + badge sidebar Bappeda (2 file)"
       }
     },
     "fase_c": {
       "deskripsi": "Tom Select untuk dropdown searchable kategori & item",
       "status": "⏳ BELUM",
       "file": "4 file (~30 menit)"
+    }
+  },
+
+  "sidebar_badge_logic": {
+    "kelurahan": {
+      "query": "KonsepPermintaanPerbaikan WHERE konsepKelurahan.id_wilayah = user.id_wilayah AND status IN (MENUNGGU, SEDANG_DIPERBAIKI)",
+      "arti": "Permintaan perbaikan dari kecamatan yang belum ditanggapi",
+      "warna": "amber"
+    },
+    "kecamatan": {
+      "query": "KonsepKelurahan status DISEPAKATI_FORUM tanpa permintaan aktif + Permintaan status DIPERBAIKI menunggu verifikasi",
+      "arti": "Konsep baru perlu dicek + permintaan yang sudah dikirim kelurahan",
+      "warna": "amber"
+    },
+    "bappeda": {
+      "status": "belum ada (B.4 akan tambah: hitung DIVERIFIKASI_KECAMATAN)"
     }
   },
 
@@ -337,20 +373,24 @@
       "Info 'menunggu verifikasi kecamatan' setelah kirim"
     ],
     "kecamatan": [
-      "List konsep kelurahan dengan badge status sejajar (konsep + permintaan aktif)",
+      "List konsep dengan badge sejajar horizontal (solid color)",
+      "Badge status konsep + badge permintaan aktif",
       "Minta perbaikan conditional: hanya DISEPAKATI_FORUM + tidak ada permintaan aktif",
       "Info card untuk DRAFT / DIVERIFIKASI_KECAMATAN / DIVERIFIKASI_BAPPEDA / DITOLAK",
-      "Card amber verifikasi DIPERBAIKI",
+      "Card amber verifikasi permintaan DIPERBAIKI",
+      "Card teal 'Verifikasi & Teruskan ke Bappeda' saat DISEPAKATI_FORUM (B.2)",
+      "Info card 'Sudah Diverifikasi Kemantren' saat DIVERIFIKASI_KECAMATAN (B.2)",
       "'Lihat detail' selalu terlihat"
     ],
     "bappeda": [
-      "Belum — akan dibuat di FASE B.3"
+      "Belum — akan dibuat di B.3"
     ],
     "notifikasi_in_app": [
-      "Kecamatan minta → kelurahan",
-      "Kelurahan kirim → kecamatan",
-      "Kecamatan verifikasi → kelurahan",
-      "Bell counter + sidebar badge"
+      "Kecamatan minta → kelurahan (KONSEP_PERMINTAAN_PERBAIKAN)",
+      "Kelurahan kirim → kecamatan (KONSEP_PERBAIKAN_DIKIRIM)",
+      "Kecamatan verifikasi permintaan → kelurahan (KONSEP_PERBAIKAN_TERVERIFIKASI)",
+      "Kecamatan verifikasi konsep → Bappeda (KONSEP_PERLU_VERIFIKASI_BAPPEDA) — B.2 BARU",
+      "Bell counter di header + sidebar badge per role"
     ]
   },
 
@@ -395,10 +435,13 @@
       "Notifikasi in-app — OK",
       "Terminologi wilayah YOG (Kemantren) FASE A — OK",
       "Badge sejajar horizontal warna solid — OK",
-      "Enum StatusKonsep + cast di view & controller — OK (B.1)"
+      "Enum StatusKonsep + cast — OK (B.1)",
+      "Kecamatan verifikasi konsep → DIVERIFIKASI_KECAMATAN — OK (B.2)",
+      "Notifikasi ke Bappeda saat verifikasi — OK (B.2)",
+      "Query sidebar badge kecamatan = 1 (Karangwaru DISEPAKATI_FORUM) — OK (B.2 test)"
     ],
     "belum_dites": [
-      "FASE B.2 — kecamatan verifikasi & teruskan ke Bappeda",
+      "Sidebar badge setelah fix (blok kecamatan ditambah, blok kelurahan diubah)",
       "FASE B.3 — Bappeda dashboard",
       "Terminologi SLM (Kapanewon/Kalurahan/Padukuhan) via UI aktif",
       "Login via HP",
@@ -413,7 +456,7 @@
     {"masalah": "app('tenant') BindingResolutionException", "solusi": "app()->bound('tenant') cek dulu"},
     {"masalah": "pgvector tidak tersedia PG18 Laragon", "solusi": "Unduh vector.v0.8.x-pg18.zip, ekstrak"},
     {"masalah": "Schema Builder tidak support geography & vector", "solusi": "DB::statement ALTER TABLE"},
-    {"masalah": "Tinker parse error multi-baris", "solusi": "Gunakan { ... } atau satu baris"},
+    {"masalah": "Tinker parse error multi-baris", "solusi": "Gunakan { ... } atau satu baris; escape quote dengan benar"},
     {"masalah": "back() pada POST route → MethodNotAllowedHttpException", "solusi": "redirect()->route() eksplisit"},
     {"masalah": "Alpine.js tidak reliable untuk data penting", "solusi": "Vanilla JS + radio native, Alpine untuk modal"},
     {"masalah": "Tailwind v4 tidak scan Blade default", "solusi": "@source '../views/**/*.blade.php'"},
@@ -433,14 +476,15 @@
     {"masalah": "migrate:fresh tanpa --seed hilangkan data", "solusi": "Selalu php artisan migrate:fresh --seed"},
     {"masalah": "Helper di helpers.php tidak ditemukan Tinker", "solusi": "composer dump-autoload"},
     {"masalah": "PHP enum vs DB CHECK constraint mismatch", "solusi": "Setiap tambah enum value untuk kolom DB, wajib migration"},
-    {"masalah": "Status cast ke enum → string comparison `status === 'X'` gagal", "solusi": "Ganti ke enum: status === StatusKonsep::X"}
+    {"masalah": "Status cast ke enum → string comparison gagal", "solusi": "Ganti ke enum: status === StatusKonsep::X"},
+    {"masalah": "Badge sidebar ditaruh di blok role yang salah", "solusi": "Cek ulang blok @if role OP_KELURAHAN vs OP_KECAMATAN — badge kecamatan harus di blok kecamatan"},
+    {"masalah": "Query badge pakai id_induk = id kelurahan (tidak masuk akal)", "solusi": "Kelurahan tidak punya anak kelurahan — pakai id_wilayah langsung atau query ke permintaanPerbaikan"}
   ],
 
   "yang_belum_dibuat": {
     "fase_aktif": {
-      "B.2": "Kecamatan verifikasi & teruskan ke Bappeda (4 file)",
       "B.3": "Bappeda dashboard + verifikasi final + minta perbaikan (6 file)",
-      "B.4": "Notifikasi lintas role + badge sidebar (2 file)",
+      "B.4": "Notifikasi lintas role final + badge sidebar Bappeda (2 file)",
       "FASE_C": "Tom Select untuk dropdown searchable (~4 file)"
     },
     "fase_berikutnya": {
@@ -463,9 +507,9 @@
   },
 
   "next_steps_prioritas": [
-    {"urutan": 1, "item": "FASE B.2 — Kecamatan verifikasi & teruskan ke Bappeda", "alasan": "Fondasi alur konsep ke Bappeda"},
-    {"urutan": 2, "item": "FASE B.3 — Bappeda dashboard + verifikasi", "alasan": "Bappeda bisa lihat & putuskan konsep"},
-    {"urutan": 3, "item": "FASE B.4 — Notifikasi lintas role", "alasan": "Closed loop komunikasi"},
+    {"urutan": 1, "item": "Fix sidebar badge (blok kelurahan + blok kecamatan) — patch diberikan", "alasan": "Selesaikan B.2 sepenuhnya"},
+    {"urutan": 2, "item": "FASE B.3 — Bappeda dashboard + verifikasi final + minta perbaikan", "alasan": "Alur konsep lengkap sampai Bappeda"},
+    {"urutan": 3, "item": "FASE B.4 — Notifikasi lintas role final + badge sidebar Bappeda", "alasan": "Closed loop komunikasi"},
     {"urutan": 4, "item": "FASE C — Tom Select dropdown searchable", "alasan": "UX ratusan item"},
     {"urutan": 5, "item": "5D — Dashboard SKPD", "alasan": "Usulan bergerak ke SKPD"},
     {"urutan": 6, "item": "5E — Dashboard Bappeda lengkap", "alasan": "Pusat kendali"},
@@ -487,17 +531,21 @@
   "catatan_untuk_sesi_berikutnya": [
     "PostgreSQL + PostGIS + pgvector berjalan normal",
     "Semua migration (31 tabel) jalan, seeder sukses",
-    "FASE A (terminologi) SELESAI — semua view pakai helper label",
+    "FASE A (terminologi) SELESAI & COMMITTED",
     "FASE B.1 (StatusKonsep enum + kolom verifikasi kecamatan) SELESAI & COMMITTED",
-    "Kricak sekarang punya konsep DIVERIFIKASI_KECAMATAN untuk uji B.2",
-    "Konsep status cast ke StatusKonsep enum — semua comparison di controller & view sudah enum",
+    "FASE B.2 (kecamatan verifikasi konsep + notifikasi Bappeda) SELESAI & COMMITTED",
+    "Sidebar badge fix diberikan (pindah dari blok kelurahan ke blok kecamatan) — menunggu patch",
+    "Kricak sudah punya konsep DIVERIFIKASI_KECAMATAN untuk uji",
+    "Karangwaru siap diverifikasi kecamatan (DISEPAKATI_FORUM)",
     "Akun uji: kec@test.local (Tegalrejo), kec2@test.local (Jetis), op@test.local (Karangwaru), bappeda@test.local — password123",
     "NIK warga uji: 3471000000000099 (OTP via log)",
     "Alur 2-fase perbaikan konsep lengkap dan teruji",
-    "B.2 akan tambah method verifikasiKonsep di OperatorKecamatanController",
-    "B.3 akan buat BappedaController + view baru",
+    "B.2 selesai — kecamatan verifikasi → DIVERIFIKASI_KECAMATAN + notifikasi Bappeda",
+    "B.3 akan buat BappedaController + view + tombol verifikasi final + minta perbaikan",
+    "B.4 akan lengkapi notifikasi lintas role + badge sidebar Bappeda",
     "Kalau reset DB: php artisan migrate:fresh --seed",
     "Kalau edit helper: composer dump-autoload",
-    "Kalau enum status berubah: buat migration fix CHECK constraint"
+    "Kalau enum status berubah: buat migration fix CHECK constraint",
+    "Kalau log error 500: cek tail -30 storage/logs/laravel.log — biasanya enum comparison atau relasi yang belum di-import"
   ]
 }
