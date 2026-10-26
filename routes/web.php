@@ -6,6 +6,8 @@ use App\Http\Controllers\WargaAuthController;
 use App\Http\Controllers\WargaUsulanController;
 use App\Http\Controllers\CekStatusController;
 use App\Http\Controllers\OperatorKelurahanController;
+use App\Http\Controllers\OperatorKecamatanController;
+use App\Http\Controllers\BappedaController;
 use Illuminate\Support\Facades\Route;
 
 // ============ PUBLIC ============
@@ -78,9 +80,14 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
     ->prefix('operator')
     ->group(function () {
         Route::get('/beranda', function () {
-            return auth()->user()->hasRole(\App\Enums\Role::OP_KELURAHAN)
-                ? redirect()->route('operator.kelurahan.antrean')
-                : redirect()->route('operator.beranda.umum');
+            $user = auth()->user();
+        
+            return match (true) {
+                $user->hasRole(\App\Enums\Role::OP_KELURAHAN) => redirect()->route('operator.kelurahan.antrean'),
+                $user->hasRole(\App\Enums\Role::OP_KECAMATAN) => redirect()->route('operator.kecamatan.antrean'),
+                $user->hasRole(\App\Enums\Role::BAPPEDA) => redirect()->route('operator.bappeda.konsep'),
+                default => redirect()->route('operator.beranda.umum'),
+            };
         })->name('operator.beranda');
 
         Route::get('/beranda/umum', [\App\Http\Controllers\DashboardController::class, 'operator'])->name('operator.beranda.umum');
@@ -96,6 +103,71 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/usulan/{id}', [\App\Http\Controllers\OperatorKelurahanController::class, 'detail'])
                 ->where('id', '[0-9]+')
                 ->name('operator.kelurahan.detail');
+            Route::post('/usulan/{id}/putuskan', [OperatorKelurahanController::class, 'putuskan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.putuskan');
+            Route::post('/usulan/{id}/tolak', [OperatorKelurahanController::class, 'tolak'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.tolak');
+            Route::post('/konsep/simpan', [\App\Http\Controllers\OperatorKelurahanController::class, 'simpanKonsep'])
+                ->name('operator.kelurahan.konsep.simpan');
+            Route::post('/konsep/permintaan/{id}/tanggapi', [\App\Http\Controllers\OperatorKelurahanController::class, 'tanggapiPermintaan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.konsep.tanggapi');
+            Route::post('/konsep/kampung', [\App\Http\Controllers\OperatorKelurahanController::class, 'simpanKampung'])
+                ->name('operator.kelurahan.konsep.kampung.simpan');
+            Route::post('/konsep/kampung/{id}/hapus', [\App\Http\Controllers\OperatorKelurahanController::class, 'hapusKampung'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.konsep.kampung.hapus');       
+        });
+
+        // Dashboard Operator Kecamatan
+        Route::middleware('role:OP_KECAMATAN')->prefix('kecamatan')->group(function () {
+            Route::get('/antrean', [OperatorKecamatanController::class, 'antrean'])
+                ->name('operator.kecamatan.antrean');
+            Route::get('/semua', [OperatorKecamatanController::class, 'semua'])
+                ->name('operator.kecamatan.semua');
+            Route::get('/usulan/{id}', [OperatorKecamatanController::class, 'detail'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.detail');
+            Route::post('/usulan/{id}/putuskan', [OperatorKecamatanController::class, 'putuskan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.putuskan');
+            Route::post('/usulan/{id}/tolak', [OperatorKecamatanController::class, 'tolak'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.tolak');
+            Route::post('/usulan/{id}/tarik', [OperatorKecamatanController::class, 'tarik'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.tarik');
+                Route::get('/konsep', [\App\Http\Controllers\OperatorKecamatanController::class, 'konsep'])
+                ->name('operator.kecamatan.konsep');
+            Route::get('/konsep/{id}', [\App\Http\Controllers\OperatorKecamatanController::class, 'konsepDetail'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.konsep.detail');
+            Route::post('/konsep/{id}/minta-perbaikan', [\App\Http\Controllers\OperatorKecamatanController::class, 'mintaPerbaikan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.konsep.minta');
+            Route::post('/konsep/{id}/verifikasi', [OperatorKecamatanController::class, 'verifikasiKonsep'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.konsep.verifikasi-konsep');
+            Route::post('/konsep/permintaan/{id}/verifikasi', [OperatorKecamatanController::class, 'verifikasiPermintaan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.konsep.verifikasi');
+        });
+
+        // Dashboard Bappeda
+        Route::middleware('role:BAPPEDA,ADMIN')->prefix('bappeda')->group(function () {
+            Route::get('/konsep', [BappedaController::class, 'konsep'])
+                ->name('operator.bappeda.konsep');
+            Route::get('/konsep/{id}', [BappedaController::class, 'konsepDetail'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.konsep.detail');
+            Route::post('/konsep/{id}/verifikasi-final', [BappedaController::class, 'verifikasiFinal'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.konsep.verifikasi-final');
+            Route::post('/konsep/{id}/minta-perbaikan', [BappedaController::class, 'mintaPerbaikan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.konsep.minta-perbaikan');
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');
