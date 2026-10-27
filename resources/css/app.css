@@ -85,3 +85,157 @@ body.sidebar-collapsed #sidebar .sidebar-nav-link {
 body.sidebar-collapsed #sidebar .sidebar-logo-link {
     justify-content: center;
 }
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* ============================================================
+   Tom Select — Custom Styling (Light + Dark)
+   ============================================================ */
+
+.ts-wrapper {
+    width: 100%;
+}
+
+.ts-wrapper .ts-control {
+    border-radius: 0.5rem !important;
+    border: 1px solid rgb(203 213 225) !important; /* slate-300 */
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.875rem !important;
+    min-height: 42px !important;
+    background: white !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ts-wrapper.focus .ts-control {
+    border-color: #2563EB !important; /* primary-600 */
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1) !important;
+}
+
+.ts-wrapper .ts-control input {
+    color: rgb(15 23 42) !important; /* slate-900 */
+    font-size: 0.875rem !important;
+}
+
+.ts-wrapper .ts-control input::placeholder {
+    color: rgb(148 163 184) !important; /* slate-400 */
+}
+
+.ts-wrapper.single .ts-control .item {
+    color: rgb(15 23 42) !important;
+    font-size: 0.875rem !important;
+}
+
+/* Dropdown panel */
+.ts-wrapper .ts-dropdown {
+    border-radius: 0.5rem !important;
+    border: 1px solid rgb(203 213 225) !important;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
+    margin-top: 4px !important;
+    max-height: 320px !important;
+    overflow-y: auto !important;
+}
+
+.ts-wrapper .ts-dropdown .option {
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.875rem !important;
+    line-height: 1.4 !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    color: rgb(15 23 42) !important;
+}
+
+.ts-wrapper .ts-dropdown .option.active {
+    background-color: rgb(239 246 255) !important; /* blue-50 */
+    color: rgb(30 64 175) !important; /* blue-800 */
+}
+
+.ts-wrapper .ts-dropdown .option:hover {
+    background-color: rgb(248 250 252) !important; /* slate-50 */
+}
+
+/* Optgroup (Kategori) */
+.ts-wrapper .ts-dropdown .optgroup-header {
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.7rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: rgb(100 116 139) !important; /* slate-500 */
+    background: rgb(248 250 252) !important; /* slate-50 */
+    border-bottom: 1px solid rgb(226 232 240) !important;
+}
+
+/* No results */
+.ts-wrapper .ts-dropdown .no-results {
+    padding: 1rem !important;
+    text-align: center !important;
+    color: rgb(100 116 139) !important;
+    font-size: 0.75rem !important;
+}
+
+/* ============================================================
+   Dark Mode
+   ============================================================ */
+
+html.dark .ts-wrapper .ts-control {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+html.dark .ts-wrapper.focus .ts-control {
+    border-color: #3B82F6 !important; /* primary-500 */
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
+}
+
+html.dark .ts-wrapper .ts-control input {
+    color: white !important;
+}
+
+html.dark .ts-wrapper .ts-control input::placeholder {
+    color: rgba(255, 255, 255, 0.3) !important;
+}
+
+html.dark .ts-wrapper.single .ts-control .item {
+    color: white !important;
+}
+
+html.dark .ts-wrapper .ts-dropdown {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    background: #1e293b !important; /* slate-800 */
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.5) !important;
+}
+
+html.dark .ts-wrapper .ts-dropdown .option {
+    color: rgb(203 213 225) !important; /* slate-300 */
+}
+
+html.dark .ts-wrapper .ts-dropdown .option.active {
+    background-color: rgba(59, 130, 246, 0.15) !important;
+    color: rgb(147 197 253) !important; /* blue-300 */
+}
+
+html.dark .ts-wrapper .ts-dropdown .option:hover {
+    background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+html.dark .ts-wrapper .ts-dropdown .optgroup-header {
+    color: rgb(148 163 184) !important; /* slate-400 */
+    background: #0f172a !important; /* slate-900 */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+html.dark .ts-wrapper .ts-dropdown .no-results {
+    color: rgb(148 163 184) !important;
+}
+
+/* Tom Select — arrow indicator color (light/dark) */
+.ts-wrapper.single .ts-control:after {
+    border-color: rgb(100 116 139) transparent transparent transparent !important;
+}
+
+html.dark .ts-wrapper.single .ts-control:after {
+    border-color: rgba(255, 255, 255, 0.5) transparent transparent transparent !important;
+}

@@ -1,3 +1,8 @@
+import TomSelect from 'tom-select';
+import 'tom-select/dist/css/tom-select.css';
+
+window.TomSelect = TomSelect;
+
 import Alpine from 'alpinejs';
 import {
     createIcons,
@@ -16,7 +21,7 @@ import {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
-    ArrowDownToLine,
+    ArrowDownToLine, BellOff,
     // Utility
     Loader2, MapPinned, Camera, Image, Save,
 } from 'lucide';
@@ -32,7 +37,7 @@ const icons = {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
-    ArrowDownToLine,
+    ArrowDownToLine, BellOff,
     Loader2, MapPinned, Camera, Image, Save,
 };
 

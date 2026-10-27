@@ -172,13 +172,19 @@
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                             Kategori & Item <span class="text-red-500">*</span>
                         </label>
-                        <select name="id_item_kamus" id="selectItem" required onchange="filterKriteria()"
-                            class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
-                            @foreach ($allItems as $item)
-                                <option value="{{ $item->id }}"
-                                        {{ (int) old('id_item_kamus', $usulan->id_item_kamus ?? $allItems->first()?->id) === (int) $item->id ? 'selected' : '' }}>
-                                    {{ $item->kategori?->nama_kategori }} — {{ $item->nama_item }}
-                                </option>
+                        <select name="id_item_kamus" id="selectItem" required
+                                data-searchable-select
+                                class="w-full">
+                            <option value=""></option>
+                            @foreach ($allItems->groupBy(fn ($i) => $i->kategori?->nama_kategori ?? 'Lainnya') as $kategori => $items)
+                                <optgroup label="{{ $kategori }}">
+                                    @foreach ($items as $item)
+                                        <option value="{{ $item->id }}"
+                                                {{ (int) old('id_item_kamus', $usulan->id_item_kamus) === (int) $item->id ? 'selected' : '' }}>
+                                            {{ $item->nama_item }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
                             @endforeach
                         </select>
                     </div>
@@ -336,6 +342,37 @@
 
     @push('scripts')
     <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Inisialisasi Tom Select untuk dropdown kategori & item
+            document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
+                if (el.tomselect) return;
+
+                new TomSelect(el, {
+                    placeholder: 'Cari kategori atau item...',
+                    allowEmptyOption: false,
+                    hideEmptyOption: true,
+                    maxOptions: null,
+                    searchField: ['text', 'optgroup'],
+                    sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
+                    onChange: function(value) {
+                        // Trigger event change agar filterKriteria() di view tetap jalan
+                        el.dispatchEvent(new Event('change', { bubbles: true }));
+                    },
+                    render: {
+                        option: function(data, escape) {
+                            return '<div class="py-0.5">' + escape(data.text) + '</div>';
+                        },
+                        option_create: function(data, escape) {
+                            return '<div class="create">Tambah <strong>' + escape(data.input) + '</strong>...</div>';
+                        },
+                        no_results: function(data, escape) {
+                            return '<div class="no-results">Tidak ada hasil untuk "' + escape(data.input) + '"</div>';
+                        },
+                    },
+                });
+            });
+        });
+
         function updateMode() {
             const mode = document.querySelector('input[name="mode"]:checked')?.value;
             document.getElementById('sectionKriteria').style.display = mode === 'kriteria' ? '' : 'none';
