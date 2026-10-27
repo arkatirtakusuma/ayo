@@ -501,7 +501,11 @@ class PenerusanService
 
     private function validasiMasihMenunggu(PenerusanSkpd $penerusan): void
     {
-        if ($penerusan->status_tanggapan !== StatusTanggapan::MENUNGGU) {
+        // Terima MENUNGGU (normal) dan LEWAT_SLA (keterlambatan bukan alasan tidak bisa ditanggapi)
+        if (! in_array($penerusan->status_tanggapan, [
+            StatusTanggapan::MENUNGGU,
+            StatusTanggapan::LEWAT_SLA,
+        ], true)) {
             throw new \RuntimeException(
                 "Penerusan sudah ditanggapi (status: {$penerusan->status_tanggapan->value}). "
                 . 'Tidak bisa diubah lagi.'
