@@ -210,6 +210,17 @@
                     @endif
                 </a>
 
+                <a href="{{ route('operator.bappeda.verifikasi-bukti') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'verifikasi-bukti' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="file-check" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Verifikasi Bukti</span>
+                    @php
+                        $cntBuktiMenunggu = \App\Models\BuktiDukung::where('status_verifikasi', 'MENUNGGU')->count();
+                    @endphp
+                    @if ($cntBuktiMenunggu > 0)
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntBuktiMenunggu }}</span>
+                    @endif
+                </a>
+
                 <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Rekap Kota</span>
@@ -566,6 +577,32 @@
                 }
             },
         }));
+    });
+
+    // ===== Tom Select — auto-init untuk semua select[data-searchable-select] =====
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
+            if (el.tomselect) return; // skip kalau sudah di-init
+
+            new TomSelect(el, {
+                placeholder: el.dataset.placeholder || 'Cari...',
+                allowEmptyOption: el.dataset.allowEmpty !== 'false', // default true
+                maxOptions: null,
+                searchField: ['text', 'optgroup'],
+                sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
+                onChange: function(value) {
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+                render: {
+                    option: function(data, escape) {
+                        return '<div class="py-0.5">' + escape(data.text) + '</div>';
+                    },
+                    no_results: function(data, escape) {
+                        return '<div class="no-results">Tidak ada hasil untuk "' + escape(data.input) + '"</div>';
+                    },
+                },
+            });
+        });
     });
 </script>
 

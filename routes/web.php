@@ -166,6 +166,21 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/penerusan/{id}', [OperatorSkpdController::class, 'detail'])
                 ->where('id', '[0-9]+')
                 ->name('operator.skpd.detail');
+            Route::post('/penerusan/{id}/tanggapi-tindak-lanjut', [OperatorSkpdController::class, 'tanggapiTindakLanjut'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.tanggapi-tindak-lanjut');
+            Route::post('/penerusan/{id}/tanggapi-tanpa-tindak', [OperatorSkpdController::class, 'tanggapiTanpaTindak'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.tanggapi-tanpa-tindak');
+            Route::post('/penerusan/{id}/tolak', [OperatorSkpdController::class, 'tolak'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.tolak');
+            Route::post('/penerusan/{id}/kembalikan', [OperatorSkpdController::class, 'kembalikan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.kembalikan');
+            Route::post('/penerusan/{id}/ajukan-perpanjangan', [OperatorSkpdController::class, 'ajukanPerpanjangan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.ajukan-perpanjangan');
         });
 
         // Dashboard Bappeda
@@ -181,6 +196,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/konsep/{id}/minta-perbaikan', [BappedaController::class, 'mintaPerbaikan'])
                 ->where('id', '[0-9]+')
                 ->name('operator.bappeda.konsep.minta-perbaikan');
+            Route::get('/verifikasi-bukti', [BappedaController::class, 'verifikasiBukti'])
+                ->name('operator.bappeda.verifikasi-bukti');
+            Route::post('/verifikasi-bukti/{id}', [BappedaController::class, 'prosesVerifikasiBukti'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.verifikasi-bukti.proses');
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');

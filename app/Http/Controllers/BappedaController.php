@@ -10,11 +10,18 @@ use App\Models\KonsepPermintaanPerbaikan;
 use App\Models\Notifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Models\BuktiDukung;
+use App\Services\BuktiDukungService;
+use App\Enums\StatusVerifikasiBukti;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class BappedaController extends Controller
 {
+    public function __construct(
+        private BuktiDukungService $buktiSvc,
+    ) {}
+    
     /**
      * List konsep DIVERIFIKASI_KECAMATAN yang menunggu verifikasi.
      */
@@ -273,5 +280,80 @@ class BappedaController extends Controller
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+        /**
+     * Antrean verifikasi bukti dukung.
+     */
+    public function verifikasiBukti(Request $request)
+    {
+        $tab = $request->query('tab', 'menunggu');
+
+        $query = BuktiDukung::with([
+            'penerusan.usulan.wilayah.induk',
+            'penerusan.usulan.itemKamus.kategori',
+            'penerusan.skpd',
+            'uploader',
+        ]);
+
+        if ($tab === 'menunggu') {
+            $query->where('status_verifikasi', StatusVerifikasiBukti::MENUNGGU->value);
+        } elseif ($tab === 'valid') {
+            $query->where('status_verifikasi', StatusVerifikasiBukti::VALID->value);
+        } elseif ($tab === 'perbaikan') {
+            $query->where('status_verifikasi', StatusVerifikasiBukti::PERLU_PERBAIKAN->value);
+        } elseif ($tab === 'tidak_valid') {
+            $query->where('status_verifikasi', StatusVerifikasiBukti::TIDAK_VALID->value);
+        }
+
+        $bukti = $query->orderBy('uploaded_at')->paginate(20);
+
+        $stats = [
+            'menunggu' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::MENUNGGU->value)->count(),
+            'valid' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::VALID->value)->count(),
+            'perbaikan' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::PERLU_PERBAIKAN->value)->count(),
+            'tidak_valid' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::TIDAK_VALID->value)->count(),
+        ];
+
+        return view('operator.bappeda.verifikasi-bukti.index', compact('bukti', 'stats', 'tab'));
+    }
+
+    /**
+     * Proses verifikasi bukti dukung.
+     */
+    public function prosesVerifikasiBukti(Request $request, int $id)
+    {
+        $user = $request->user();
+        $bukti = BuktiDukung::findOrFail($id);
+
+        $validated = $request->validate([
+            'hasil' => 'required|in:VALID,PERLU_PERBAIKAN,TIDAK_VALID',
+            'catatan' => 'nullable|string|max:1000',
+        ]);
+
+        // Catatan wajib untuk PERLU_PERBAIKAN & TIDAK_VALID
+        if (in_array($validated['hasil'], ['PERLU_PERBAIKAN', 'TIDAK_VALID']) && empty($validated['catatan'])) {
+            return back()->withErrors(['catatan' => 'Catatan wajib diisi untuk keputusan ini.'])->withInput();
+        }
+
+        try {
+            match ($validated['hasil']) {
+                'VALID' => $this->buktiSvc->verifikasiValid($bukti, $user, $validated['catatan'] ?? null),
+                'PERLU_PERBAIKAN' => $this->buktiSvc->verifikasiPerluPerbaikan($bukti, $user, $validated['catatan']),
+                'TIDAK_VALID' => $this->buktiSvc->verifikasiTidakValid($bukti, $user, $validated['catatan']),
+            };
+        } catch (\Throwable $e) {
+            \Log::error('Gagal verifikasi bukti', ['id' => $id, 'error' => $e->getMessage()]);
+            return back()->withErrors(['verifikasi' => 'Gagal: ' . $e->getMessage()])->withInput();
+        }
+
+        $pesan = match ($validated['hasil']) {
+            'VALID' => 'Bukti dukung divalidasi. Usulan siap ditandai final.',
+            'PERLU_PERBAIKAN' => 'SKPD diminta perbaikan bukti (5 hari kalender).',
+            'TIDAK_VALID' => 'Bukti tidak valid. Usulan masuk Rekap Kota (LEWAT_SLA).',
+        };
+
+        return redirect()->route('operator.bappeda.verifikasi-bukti')
+            ->with('sukses', $pesan);
     }
 }
