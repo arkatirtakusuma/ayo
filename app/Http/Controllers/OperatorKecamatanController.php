@@ -437,7 +437,8 @@ class OperatorKecamatanController extends Controller
                     'id_user' => $op->id,
                     'id_usulan' => null,
                     'jenis' => 'KONSEP_PERMINTAAN_PERBAIKAN',
-                    'pesan' => label_wilayah() . " minta perbaikan konsep: {$validated['alasan']}",
+                    'pesan' => "Kecamatan minta perbaikan konsep: {$validated['alasan']}",
+                    'url' => route('operator.kelurahan.konsep'),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
                 ]);
@@ -488,7 +489,8 @@ class OperatorKecamatanController extends Controller
                         'id_user' => $op->id,
                         'id_usulan' => null,
                         'jenis' => 'KONSEP_PERBAIKAN_BAPPEDA_SELESAI',
-                        'pesan' => "Perbaikan konsep {$permintaan->konsepKelurahan?->wilayah?->nama} (permintaan Bappeda) sudah selesai diverifikasi " . label_wilayah_lower() . ". Siap diverifikasi final.",
+                        'pesan' => "Perbaikan konsep " . label_kelurahan_lower() . " {$permintaan->konsepKelurahan?->wilayah?->nama} sudah diverifikasi " . label_wilayah_lower() . ". Siap diverifikasi final.",
+                        'url' => route('operator.bappeda.konsep.detail', $permintaan->id_konsep_kelurahan),
                         'kanal' => 'IN_APP',
                         'terkirim_pada' => now(),
                     ]);
@@ -509,7 +511,8 @@ class OperatorKecamatanController extends Controller
                     'id_user' => $op->id,
                     'id_usulan' => null,
                     'jenis' => 'KONSEP_PERBAIKAN_TERVERIFIKASI',
-                    'pesan' => label_wilayah() . ' telah memverifikasi perbaikan konsep.',
+                    'pesan' => label_kelurahan() . ' dimohon menindaklanjuti permintaan perbaikan konsep usulan.',
+                    'url' => route('operator.kelurahan.konsep'),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
                 ]);
@@ -589,6 +592,7 @@ class OperatorKecamatanController extends Controller
                         'id_usulan' => null,
                         'jenis' => 'KONSEP_PERLU_VERIFIKASI_BAPPEDA',
                         'pesan' => "Konsep " . label_kelurahan() . " {$konsep->wilayah?->nama} telah diverifikasi " . label_wilayah_lower() . " dan menunggu verifikasi Bappeda.",
+                        'url' => route('operator.bappeda.konsep.detail', $konsep->id),
                         'kanal' => 'IN_APP',
                         'terkirim_pada' => now(),
                     ]);
