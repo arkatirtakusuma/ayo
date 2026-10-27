@@ -1,4 +1,12 @@
 <x-layouts.operator title="Antrean SKPD — AYO" active-menu="antrean">
+    @if (session('sukses'))
+        <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
+    @endif
+    @if ($errors->any())
+        <x-alert type="error" class="mb-4">
+            @foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach
+        </x-alert>
+    @endif
 
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Antrean Usulan</h1>
