@@ -7,6 +7,7 @@ use App\Http\Controllers\WargaUsulanController;
 use App\Http\Controllers\CekStatusController;
 use App\Http\Controllers\OperatorKelurahanController;
 use App\Http\Controllers\OperatorKecamatanController;
+use App\Http\Controllers\OperatorSkpdController;
 use App\Http\Controllers\BappedaController;
 use Illuminate\Support\Facades\Route;
 
@@ -85,6 +86,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             return match (true) {
                 $user->hasRole(\App\Enums\Role::OP_KELURAHAN) => redirect()->route('operator.kelurahan.antrean'),
                 $user->hasRole(\App\Enums\Role::OP_KECAMATAN) => redirect()->route('operator.kecamatan.antrean'),
+                $user->hasRole(\App\Enums\Role::OP_SKPD) => redirect()->route('operator.skpd.antrean'),
                 $user->hasRole(\App\Enums\Role::BAPPEDA) => redirect()->route('operator.bappeda.konsep'),
                 default => redirect()->route('operator.beranda.umum'),
             };
@@ -155,6 +157,17 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 ->name('operator.kecamatan.konsep.verifikasi');
         });
 
+        // Dashboard SKPD
+        Route::middleware('role:OP_SKPD,ADMIN')->prefix('skpd')->group(function () {
+            Route::get('/antrean', [OperatorSkpdController::class, 'antrean'])
+                ->name('operator.skpd.antrean');
+            Route::get('/semua', [OperatorSkpdController::class, 'semua'])
+                ->name('operator.skpd.semua');
+            Route::get('/penerusan/{id}', [OperatorSkpdController::class, 'detail'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.detail');
+        });
+
         // Dashboard Bappeda
         Route::middleware('role:BAPPEDA,ADMIN')->prefix('bappeda')->group(function () {
             Route::get('/konsep', [BappedaController::class, 'konsep'])
@@ -171,4 +184,13 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');
+
+        // Notifikasi (shared untuk semua operator role)
+        Route::get('/notifikasi', [\App\Http\Controllers\NotifikasiController::class, 'list'])
+            ->name('operator.notifikasi.list');
+        Route::post('/notifikasi/{id}/read', [\App\Http\Controllers\NotifikasiController::class, 'markRead'])
+            ->where('id', '[0-9]+')
+            ->name('operator.notifikasi.read');
+        Route::post('/notifikasi/mark-all-read', [\App\Http\Controllers\NotifikasiController::class, 'markAllRead'])
+            ->name('operator.notifikasi.mark-all-read');
     });

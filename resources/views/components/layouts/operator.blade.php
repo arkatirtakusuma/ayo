@@ -162,6 +162,37 @@
                     <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Peta Usulan</span>
                 </a>
+            @elseif (auth()->user()->role === \App\Enums\Role::OP_SKPD)
+                {{-- MENU SKPD --}}
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
+
+                <a href="{{ route('operator.skpd.antrean') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'antrean' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Antrean</span>
+                    @php
+                        $cntAntreanSkpd = \App\Models\PenerusanSkpd::where('id_skpd', auth()->user()->id_skpd)
+                            ->where('status_tanggapan', \App\Enums\StatusTanggapan::MENUNGGU->value)
+                            ->count();
+                    @endphp
+                    @if ($cntAntreanSkpd > 0)
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntAntreanSkpd }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('operator.skpd.semua') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'semua' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="file-text" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Semua Usulan</span>
+                </a>
+
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Statistik</span>
+                </a>
+
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Peta Usulan</span>
+                </a>
             @elseif (auth()->user()->role === \App\Enums\Role::BAPPEDA)
                 {{-- MENU BAPPEDA --}}
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
