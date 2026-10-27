@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             OperatorSeeder::class,
             KamusMinimalSeeder::class,
+            KonsepSeeder::class,
+            PerpanjanganSlaSeeder::class,
         ]);
 
         //User::factory()->create([

@@ -201,6 +201,16 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/verifikasi-bukti/{id}', [BappedaController::class, 'prosesVerifikasiBukti'])
                 ->where('id', '[0-9]+')
                 ->name('operator.bappeda.verifikasi-bukti.proses');
+            Route::get('/verifikasi-penolakan', [BappedaController::class, 'verifikasiPenolakan'])
+                ->name('operator.bappeda.verifikasi-penolakan');
+            Route::post('/verifikasi-penolakan/{id}', [BappedaController::class, 'prosesVerifikasiPenolakan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.verifikasi-penolakan.proses');
+            Route::get('/verifikasi-perpanjangan', [BappedaController::class, 'verifikasiPerpanjangan'])
+                ->name('operator.bappeda.verifikasi-perpanjangan');
+            Route::post('/verifikasi-perpanjangan/{id}', [BappedaController::class, 'prosesVerifikasiPerpanjangan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.verifikasi-perpanjangan.proses');
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');

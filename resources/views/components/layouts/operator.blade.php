@@ -221,6 +221,30 @@
                     @endif
                 </a>
 
+                <a href="{{ route('operator.bappeda.verifikasi-penolakan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'verifikasi-penolakan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="x-circle" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Verifikasi Penolakan</span>
+                    @php
+                        $cntPenolakanMenunggu = \App\Models\Penolakan::where('level', 'SKPD')
+                            ->whereHas('usulan', fn ($q) => $q->where('status', 'DITOLAK_SKPD'))
+                            ->count();
+                    @endphp
+                    @if ($cntPenolakanMenunggu > 0)
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntPenolakanMenunggu }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('operator.bappeda.verifikasi-perpanjangan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'verifikasi-perpanjangan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Verifikasi Perpanjangan</span>
+                    @php
+                        $badgePerpanjangan = \App\Models\PengajuanPerpanjangan::whereNull('disetujui')->count();
+                    @endphp
+                    @if ($badgePerpanjangan > 0)
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $badgePerpanjangan }}</span>
+                    @endif
+                </a>
+
                 <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Rekap Kota</span>

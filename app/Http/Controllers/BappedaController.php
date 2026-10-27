@@ -8,6 +8,7 @@ use App\Enums\JenisPermintaanKonsep;
 use App\Models\KonsepKelurahan;
 use App\Models\KonsepPermintaanPerbaikan;
 use App\Models\Notifikasi;
+use App\Enums\JenisNotifikasi;
 use App\Models\User;
 use App\Models\Wilayah;
 use App\Models\BuktiDukung;
@@ -15,11 +16,14 @@ use App\Services\BuktiDukungService;
 use App\Enums\StatusVerifikasiBukti;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class BappedaController extends Controller
 {
     public function __construct(
         private BuktiDukungService $buktiSvc,
+        private \App\Services\PenerusanService $penerusanSvc,
+        private \App\Services\NotifikasiService $notifikasiService,
     ) {}
     
     /**
@@ -282,7 +286,7 @@ class BappedaController extends Controller
         }
     }
 
-        /**
+    /**
      * Antrean verifikasi bukti dukung.
      */
     public function verifikasiBukti(Request $request)
@@ -355,5 +359,385 @@ class BappedaController extends Controller
 
         return redirect()->route('operator.bappeda.verifikasi-bukti')
             ->with('sukses', $pesan);
+    }
+
+    /**
+     * Antrean verifikasi penolakan SKPD.
+     */
+    public function verifikasiPenolakan(Request $request)
+    {
+        $tab = $request->query('tab', 'menunggu');
+
+        $query = \App\Models\Penolakan::with([
+            'usulan.wilayah.induk',
+            'usulan.itemKamus.kategori',
+            'usulan.penerusanSkpd.skpd',
+            'skpdSaran',
+            'penolak',
+        ])
+            ->where('level', \App\Enums\LevelPenolakan::SKPD->value);
+
+        if ($tab === 'menunggu') {
+            // Hanya yang usulan-nya masih DITOLAK_SKPD (belum diputuskan Bappeda)
+            $query->whereHas('usulan', function ($q) {
+                $q->where('status', \App\Enums\StatusUsulan::DITOLAK_SKPD->value);
+            });
+        } elseif ($tab === 'selesai') {
+            $query->whereHas('usulan', function ($q) {
+                $q->whereNotIn('status', [
+                    \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
+                ]);
+            });
+        }
+
+        $penolakan = $query->orderBy('ditolak_pada')->paginate(20);
+
+        $stats = [
+            'menunggu' => \App\Models\Penolakan::where('level', 'SKPD')
+                ->whereHas('usulan', fn ($q) => $q->where('status', 'DITOLAK_SKPD'))
+                ->count(),
+            'selesai' => \App\Models\Penolakan::where('level', 'SKPD')
+                ->whereHas('usulan', fn ($q) => $q->where('status', '!=', 'DITOLAK_SKPD'))
+                ->count(),
+        ];
+
+        return view('operator.bappeda.verifikasi-penolakan.index', compact('penolakan', 'stats', 'tab'));
+    }
+
+    /**
+     * Proses verifikasi penolakan SKPD.
+     */
+    public function prosesVerifikasiPenolakan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $penolakan = \App\Models\Penolakan::where('level', 'SKPD')->findOrFail($id);
+        $usulan = $penolakan->usulan;
+
+        if ($usulan->status !== \App\Enums\StatusUsulan::DITOLAK_SKPD) {
+            return back()->withErrors(['verifikasi' => 'Usulan tidak dalam status DITOLAK_SKPD.']);
+        }
+
+        $validated = $request->validate([
+            'keputusan' => 'required|in:VALID_RE_ROUTING,VALID_REKAP_KOTA,TIDAK_VALID',
+            'catatan_verifikasi' => 'required|string|min:10|max:1000',
+        ], [
+            'catatan_verifikasi.required' => 'Catatan verifikasi wajib diisi (alasan keputusan).',
+            'catatan_verifikasi.min' => 'Catatan minimal 10 karakter.',
+        ]);
+
+        $statusLama = $usulan->status;
+
+        try {
+            DB::transaction(function () use ($penolakan, $usulan, $validated, $user, $statusLama) {
+                $hasil = match ($validated['keputusan']) {
+                    'VALID_RE_ROUTING' => $this->handleReRouting($usulan, $penolakan, $user, $validated['catatan_verifikasi']),
+                    'VALID_REKAP_KOTA' => $this->handleRekapKota($usulan, $user, $validated['catatan_verifikasi']),
+                    'TIDAK_VALID' => $this->handleTidakValid($usulan, $penolakan, $user, $validated['catatan_verifikasi']),
+                };
+
+                // Catat verifikasi Bappeda
+                \App\Models\VerifikasiBappeda::create([
+                    'tenant_id' => $usulan->tenant_id,
+                    'id_usulan' => $usulan->id,
+                    'id_penerusan' => $penolakan->usulan->penerusanSkpd()->latest('urutan')->first()?->id,
+                    'jenis' => \App\Enums\JenisVerifikasiBappeda::PENOLAKAN->value,
+                    'sla_deadline' => $usulan->sla_deadline,
+                    'hasil' => $hasil['verifikasi_hasil'],
+                    'catatan' => $validated['catatan_verifikasi'],
+                    'diverifikasi_oleh' => $user->id,
+                    'diverifikasi_pada' => now(),
+                ]);
+
+                // Audit
+                app(\App\Services\AuditService::class)->log(
+                    \App\Enums\JenisAksi::VERIFIKASI,
+                    \App\Enums\EntitasAudit::USULAN,
+                    $usulan->id,
+                    ['status' => $statusLama->value],
+                    [
+                        'status' => $usulan->fresh()->status->value,
+                        'keputusan' => $validated['keputusan'],
+                        'verifikasi_hasil' => $hasil['verifikasi_hasil'],
+                    ],
+                    'Verifikasi penolakan SKPD: ' . $validated['keputusan'],
+                );
+
+                // Notifikasi
+                $this->kirimNotifikasiVerifikasiPenolakan($usulan, $penolakan, $hasil['notif_target'], $hasil['notif_pesan']);
+            });
+        } catch (\Throwable $e) {
+            \Log::error('Gagal verifikasi penolakan', ['id' => $id, 'error' => $e->getMessage()]);
+            return back()->withErrors(['verifikasi' => 'Gagal: ' . $e->getMessage()])->withInput();
+        }
+
+        $pesan = match ($validated['keputusan']) {
+            'VALID_RE_ROUTING' => 'Penolakan valid. Usulan diteruskan ke SKPD pengganti.',
+            'VALID_REKAP_KOTA' => 'Penolakan valid. Usulan masuk Rekap Kota.',
+            'TIDAK_VALID' => 'Penolakan tidak valid. Usulan dikembalikan ke SKPD asal.',
+        };
+
+        return redirect()->route('operator.bappeda.verifikasi-penolakan')
+            ->with('sukses', $pesan);
+    }
+
+    /**
+     * Handle re-routing ke SKPD saran.
+     */
+    private function handleReRouting($usulan, $penolakan, $user, $catatan): array
+    {
+        if (! $penolakan->id_skpd_saran) {
+            throw new \RuntimeException('SKPD tidak menyertakan saran SKPD pengganti. Tidak bisa re-routing.');
+        }
+
+        $skpdSaran = \App\Models\Skpd::find($penolakan->id_skpd_saran);
+        if (! $skpdSaran) {
+            throw new \RuntimeException('SKPD saran tidak ditemukan.');
+        }
+
+        // Update status ke DITERUSKAN_KE_SKPD dulu agar teruskan() valid
+        $usulan->forceFill(['status' => \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD])->save();
+        $usulan->refresh();
+
+        // Buat penerusan baru via service
+        $this->penerusanSvc->teruskan(
+            $usulan,
+            $skpdSaran,
+            $user,
+            'Re-routing dari Bappeda: ' . $catatan,
+        );
+
+        return [
+            'verifikasi_hasil' => \App\Enums\HasilVerifikasiBappeda::DITERUSKAN->value,
+            'notif_target' => 'skpd_saran',
+            'notif_pesan' => "Usulan {$usulan->kode_ayo} diteruskan ke {$skpdSaran->nama} oleh Bappeda (re-routing dari penolakan SKPD). Mohon ditanggapi dalam 14 hari.",
+        ];
+    }
+
+    /**
+     * Handle masuk Rekap Kota.
+     */
+    private function handleRekapKota($usulan, $user, $catatan): array
+    {
+        $usulan->forceFill([
+            'status' => \App\Enums\StatusUsulan::MASUK_REKAP_KOTA,
+            'sla_deadline' => null,
+        ])->save();
+
+        app(\App\Services\RekapService::class)->tandaiMasukRekap(
+            $usulan,
+            \App\Enums\AlasanMasukRekap::DITOLAK_SKPD,
+            $user,
+            $catatan,
+        );
+
+        return [
+            'verifikasi_hasil' => \App\Enums\HasilVerifikasiBappeda::REKAP_KOTA->value,
+            'notif_target' => 'none',
+            'notif_pesan' => null,
+        ];
+    }
+
+    /**
+     * Handle tidak valid — kembalikan ke SKPD asal.
+     */
+    private function handleTidakValid($usulan, $penolakan, $user, $catatan): array
+    {
+        // Reset penerusan terakhir ke MENUNGGU — timer lanjut sisa (tidak reset)
+        $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
+        if (! $penerusan) {
+            throw new \RuntimeException('Penerusan tidak ditemukan.');
+        }
+
+        $penerusan->forceFill([
+            'status_tanggapan' => \App\Enums\StatusTanggapan::MENUNGGU->value,
+            'tanggal_tanggapan' => null,
+            'alasan_penolakan' => null,
+            'catatan_penolakan' => null,
+            'id_skpd_saran' => null,
+        ])->save();
+
+        // Update usulan status kembali ke DITERUSKAN_KE_SKPD
+        $usulan->forceFill(['status' => \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD])->save();
+
+        // Riwayat status
+        \App\Models\RiwayatStatus::create([
+            'id_usulan' => $usulan->id,
+            'status_lama' => \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
+            'status_baru' => \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
+            'aktor' => $user->id,
+            'waktu' => now(),
+            'catatan' => "Penolakan tidak valid: {$catatan}",
+        ]);
+
+        return [
+            'verifikasi_hasil' => \App\Enums\HasilVerifikasiBappeda::TIDAK_VALID->value,
+            'notif_target' => 'skpd_asal',
+            'notif_pesan' => "Penolakan usulan {$usulan->kode_ayo} tidak valid. Mohon ditanggapi ulang (SLA melanjutkan sisa waktu). Catatan Bappeda: {$catatan}",
+        ];
+    }
+
+    /**
+     * Kirim notifikasi sesuai target.
+     */
+    private function kirimNotifikasiVerifikasiPenolakan($usulan, $penolakan, string $target, ?string $pesan): void
+    {
+        if (! $pesan) return;
+
+        try {
+            if ($target === 'skpd_saran' && $penolakan->id_skpd_saran) {
+                $users = \App\Models\User::where('role', 'OP_SKPD')
+                    ->where('id_skpd', $penolakan->id_skpd_saran)
+                    ->where('aktif', true)
+                    ->get();
+            } elseif ($target === 'skpd_asal') {
+                $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
+                $users = $penerusan ? \App\Models\User::where('role', 'OP_SKPD')
+                    ->where('id_skpd', $penerusan->id_skpd)
+                    ->where('aktif', true)
+                    ->get() : collect();
+            } else {
+                return;
+            }
+
+            foreach ($users as $u) {
+                \App\Models\Notifikasi::create([
+                    'tenant_id' => $usulan->tenant_id,
+                    'id_user' => $u->id,
+                    'id_usulan' => $usulan->id,
+                    'jenis' => 'VERIFIKASI_PENOLAKAN_SKPD',
+                    'pesan' => $pesan,
+                    'url' => route('operator.skpd.antrean'),
+                    'kanal' => 'IN_APP',
+                    'terkirim_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi verifikasi penolakan', ['error' => $e->getMessage()]);
+        }
+    }
+    
+    private function kirimNotifPerpanjangan(
+        \App\Models\PengajuanPerpanjangan $p,
+        string $keputusan
+    ): void {
+        // Reload relasi fresh — p->penerusan()->first() query ulang ke DB
+        // supaya sla_deadline terbaca SETELAH setujuiPerpanjangan() memperbarui
+        $penerusan = $p->penerusan()->with(['usulan', 'skpd'])->first();
+        $usulan    = $penerusan?->usulan;
+    
+        if (!$p->pengaju || !$usulan) {
+            Log::warning('Notif perpanjangan dilewati: pengaju/usulan kosong', [
+                'pengajuan_id' => $p->id,
+            ]);
+            return;
+        }
+    
+        $data = ['kode_ayo' => $usulan->kode_ayo];
+    
+        if ($keputusan === 'DISETUJUI') {
+            $jenis = JenisNotifikasi::PERPANJANGAN_DISETUJUI;
+            $data['sla_hari'] = $this->hitungSisaHari($penerusan->sla_deadline);
+        } else {
+            $jenis = JenisNotifikasi::PERPANJANGAN_DITOLAK;
+            $data['catatan'] = $p->catatan_bappeda ?? '-';
+        }
+    
+        try {
+            $this->notifikasiService->kirim(
+                jenis:  $jenis,
+                user:   $p->pengaju,
+                usulan: $usulan,
+                data:   $data,
+            );
+        } catch (\Throwable $e) {
+            // Notif tidak boleh menggagalkan keputusan yang sudah tersimpan
+            Log::warning('Notif perpanjangan gagal: ' . $e->getMessage(), [
+                'pengajuan_id' => $p->id,
+                'jenis'        => $jenis->value,
+            ]);
+        }
+    }
+
+    public function verifikasiPerpanjangan(Request $request)
+    {
+        $status = $request->query('status', 'MENUNGGU');
+
+        $query = \App\Models\PengajuanPerpanjangan::with([
+            'penerusan.usulan',
+            'penerusan.skpd',
+            'pengaju',
+        ])->latest('diajukan_pada');
+
+        match ($status) {
+            'MENUNGGU'  => $query->whereNull('disetujui'),
+            'DISETUJUI' => $query->where('disetujui', true),
+            'DITOLAK'   => $query->where('disetujui', false),
+            default     => null,
+        };
+
+        $perpanjangan = $query->paginate(15)->withQueryString();
+
+        $counts = [
+            'menunggu'  => \App\Models\PengajuanPerpanjangan::whereNull('disetujui')->count(),
+            'disetujui' => \App\Models\PengajuanPerpanjangan::where('disetujui', true)->count(),
+            'ditolak'   => \App\Models\PengajuanPerpanjangan::where('disetujui', false)->count(),
+        ];
+
+        $pemutusIds = $perpanjangan->pluck('disetujui_oleh')->filter()->unique()->values();
+        $pemutus    = $pemutusIds->isEmpty()
+            ? collect()
+            : User::whereIn('id', $pemutusIds)->pluck('name', 'id');
+
+        return view('operator.bappeda.verifikasi-perpanjangan.index',
+            compact('perpanjangan', 'status', 'counts', 'pemutus'));
+    }
+
+    public function prosesVerifikasiPerpanjangan(Request $request, int $id)
+    {
+        $request->validate([
+            'keputusan' => ['required', 'in:DISETUJUI,DITOLAK'],
+            'catatan'   => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
+        $pengajuan = \App\Models\PengajuanPerpanjangan::with('penerusan.usulan')->findOrFail($id);
+
+        if ($pengajuan->disetujui !== null) {
+            return redirect()->route('operator.bappeda.verifikasi-perpanjangan')
+                ->with('error', 'Pengajuan ini sudah diputuskan.');
+        }
+
+        try {
+            if ($request->keputusan === 'DISETUJUI') {
+                $this->penerusanSvc->setujuiPerpanjangan(
+                    $pengajuan, $request->user(), $request->catatan
+                );
+            } else {
+                $this->penerusanSvc->tolakPerpanjangan(
+                    $pengajuan, $request->user(), $request->catatan
+                );
+            }
+
+            $this->kirimNotifPerpanjangan($pengajuan->fresh(), $request->keputusan);
+
+            return redirect()->route('operator.bappeda.verifikasi-perpanjangan')
+                ->with('sukses', 'Keputusan perpanjangan SLA tersimpan.');
+        } catch (\Throwable $e) {
+            Log::error('Verifikasi perpanjangan gagal', [
+                'pengajuan_id' => $pengajuan->id,
+                'error'        => $e->getMessage(),
+            ]);
+            return redirect()->route('operator.bappeda.verifikasi-perpanjangan')
+                ->with('error', 'Gagal: ' . $e->getMessage());
+        }
+    }
+    
+    private function hitungSisaHari(?\Carbon\CarbonInterface $deadline): int
+    {
+        if (!$deadline) {
+            return 0;
+        }
+        return max(0, (int) now()->startOfDay()->diffInDays(
+            $deadline->copy()->startOfDay(), false
+        ));
     }
 }
