@@ -1,25 +1,17 @@
 {
   "execution_state_capsule": {
-    "version": "1.9",
-    "generated_at": "2026-10-26",
-    "previous_version": "1.8 (FASE B.2 selesai)",
+    "version": "2.1",
+    "generated_at": "2026-10-27",
+    "previous_version": "2.0 (FASE A + B + C tuntas)",
     "project": "AYO - Aspirasi Yang Otentik",
-    "phase": "FASE A (terminologi wilayah) + FASE B (alur konsep ke Bappeda) TUNTAS. Notifikasi bell dropdown lengkap. Siap FASE C atau 5D",
-    "progress_percentage": "~82%",
-    "milestones_selesai": [
-      "Skema database 31 tabel",
-      "15 service layer",
-      "Autentikasi OTP warga + password operator",
-      "Alur input usulan warga end-to-end",
-      "Cek status + tanya progres",
-      "Dashboard kelurahan (verifikasi, putuskan, tolak)",
-      "Dashboard kecamatan (putuskan, tolak, tarik dari kelurahan)",
-      "Konsep kelurahan (CRUD kampung + alur perbaikan 2-fase)",
-      "Terminologi wilayah multi-tenant (Kemantren/Kapanewon) — FASE A",
-      "Design system + komponen reusable",
-      "Alur konsep lengkap: DRAFT → DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN → DIVERIFIKASI_BAPPEDA — FASE B",
-      "Dashboard Bappeda verifikasi konsep",
-      "Notifikasi bell dropdown dengan link 'Lanjut proses' + auto-archive"
+    "phase": "5D.1 + 5D.2 selesai — Dashboard SKPD fungsional (antrean, semua, detail, 5 aksi). Fix banner & test pending",
+    "progress_percentage": "~88%",
+    "milestones_besar": [
+      "FASE A — Terminologi wilayah multi-tenant",
+      "FASE B — Alur konsep ke Bappeda + notifikasi bell dropdown",
+      "FASE C — Tom Select searchable dropdown",
+      "Dashboard Kelurahan + Kecamatan + Bappeda + SKPD fungsional",
+      "Alur usulan end-to-end: input warga → verifikasi → putuskan → SKPD tanggapi → verifikasi Bappeda (sebagian)"
     ]
   },
 
@@ -39,9 +31,8 @@
     "path_proyek": "D:/laragon/www/ayo",
     "ekstensi_pg": ["postgis", "vector (pgvector untuk PG18)"],
     "ai_strategy": "pgvector cosine similarity, embedding 768 dimensi",
-    "frontend": "Blade + Tailwind CSS v4 + Alpine.js 3.17.5 + Lucide selective + Vite + Preline (rencana)",
-    "design_system": "Plus Jakarta Sans + JetBrains Mono, dual theme (light warga / dark operator), auth dark glass card",
-    "dev_mode": "npm run dev di terminal kedua (hot reload), npm run build saat commit"
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js 3.17.5 + Lucide selective + Tom Select + Vite + Preline (rencana)",
+    "design_system": "Plus Jakarta Sans + JetBrains Mono, dual theme (light warga / dark operator), auth dark glass card"
   },
 
   "terminologi_wilayah": {
@@ -51,60 +42,38 @@
       "Kabupaten (Sleman)": {"induk": "Kabupaten", "wilayah": "Kapanewon", "kelurahan": "Kalurahan", "kampung": "Padukuhan"},
       "Fallback": {"induk": "Kota", "wilayah": "Kecamatan", "kelurahan": "Kelurahan", "kampung": "Kampung"}
     },
-    "kolom_db_baru": [
-      "tenants.label_kelurahan (varchar 50, default 'Kelurahan')",
-      "tenants.label_kampung (varchar 50, default 'Kampung')"
-    ],
-    "helper_file": "app/helpers.php (autoload via composer.json files)",
-    "helper_functions": {
-      "tenant": ["tenant_aktif()"],
-      "wilayah": ["label_wilayah()", "label_wilayah_lower()", "label_wilayah_upper()", "format_wilayah($nama)"],
-      "wilayah_induk": ["label_wilayah_induk()", "label_wilayah_induk_lower()", "label_wilayah_induk_upper()", "format_wilayah_induk($nama)"],
-      "kelurahan": ["label_kelurahan()", "label_kelurahan_lower()", "label_kelurahan_upper()", "format_kelurahan($nama)"],
-      "kampung": ["label_kampung()", "label_kampung_lower()", "label_kampung_upper()", "format_kampung($nama)"],
-      "alias_backward_compat": ["label_induk()", "label_induk_lower()", "label_induk_upper()", "format_induk($nama)"]
-    },
+    "helper_file": "app/helpers.php",
     "total_helper": 20,
-    "tenant_model_methods": ["labelWilayah()", "labelKelurahan()", "labelKampung()", "labelInduk()"],
-    "seeder_status": {
-      "YOG": "Kemantren / Kelurahan / Kampung / Kota",
-      "SLM": "Kapanewon / Kalurahan / Padukuhan / Kabupaten"
+    "status": "✅ SELESAI & COMMITTED"
+  },
+
+  "tom_select": {
+    "status": "✅ SELESAI",
+    "package": "tom-select",
+    "pattern_wajib": {
+      "html": "<select data-searchable-select><option value=\"\"></option><optgroup label=\"...\"><option value=\"ID\">Nama</option></optgroup></select>",
+      "js": "new TomSelect(el, { placeholder: 'Cari...', allowEmptyOption: false, maxOptions: null, searchField: ['text','optgroup'] })",
+      "penjelasan": "allowEmptyOption: false menghindari baris kosong, tapi tetap butuh <option value=\"\"> untuk state kosong awal. Placeholder muncul di trigger, hilang saat ketik."
     },
-    "status_fase_a": "✅ SELESAI & COMMITTED — semua view pakai helper label"
+    "digunakan_di": [
+      "resources/views/operator/kelurahan/detail.blade.php",
+      "resources/views/operator/kecamatan/detail.blade.php"
+    ]
   },
 
   "design_system": {
-    "font": {
-      "primary": "Plus Jakarta Sans (400/500/600/700/800)",
-      "mono": "JetBrains Mono (400/500/700)"
-    },
-    "warna": {
-      "primary": "Biru #2563EB",
-      "accent": "Amber #F59E0B",
-      "neutral_light": "Slate",
-      "neutral_dark": "#0F1014-#16171C"
-    },
+    "font": {"primary": "Plus Jakarta Sans", "mono": "JetBrains Mono"},
+    "warna": {"primary": "Biru #2563EB", "accent": "Amber #F59E0B", "neutral_light": "Slate", "neutral_dark": "#0F1014-#16171C"},
     "tema": {
-      "warga": "Light mode default, hero dark navy gradient",
-      "operator": "Dark mode default, sidebar gradient navy (light) / flat #16171C (dark), collapsible",
-      "auth": "Force dark navy gradient + glass card + logo di dalam card",
+      "warga": "Light mode default, hero dark navy",
+      "operator": "Dark mode default, sidebar collapsible",
+      "auth": "Dark navy gradient + glass card",
       "toggle": "localStorage.ayo-theme",
       "sidebar_collapse": "localStorage.ayo-sidebar-collapsed"
     },
-    "komponen_reusable": [
-      "<x-button> — primary/secondary/ghost/danger/dark, sm/md/lg",
-      "<x-card>",
-      "<x-input> — label, error, hint, icon, support dark",
-      "<x-badge>",
-      "<x-alert> — dismissible, auto-dismiss kontekstual"
-    ],
-    "layout_components": [
-      "<x-layouts.app> — warga/publik",
-      "<x-layouts.auth> — login/verifikasi dark glass card",
-      "<x-layouts.operator> — dashboard dark sidebar collapsible + theme toggle + bell dropdown + @stack('scripts')"
-    ],
-    "icons": "Lucide selective import (~50 ikon), pakai data-lucide di Blade",
-    "badge_style": "Solid color dengan teks putih (bg-*-600/500 text-white), kontras tinggi light & dark mode"
+    "komponen_reusable": ["<x-button>", "<x-card>", "<x-input>", "<x-badge>", "<x-alert>"],
+    "layout_components": ["<x-layouts.app>", "<x-layouts.auth>", "<x-layouts.operator>"],
+    "icons": "Lucide selective (~50 ikon)"
   },
 
   "keputusan_bisnis_utama": {
@@ -121,99 +90,60 @@
       "musrenbang_kota": "Minggu ke-3/4 Maret"
     },
     "window_input_warga": "1 Oktober – 31 Desember (tahun T-1)",
-    "penolakan_level": {
-      "kelurahan": "Final",
-      "kecamatan": "Final",
-      "skpd": "Wajib verifikasi Bappeda"
-    },
+    "penolakan_level": {"kelurahan": "Final", "kecamatan": "Final", "skpd": "Wajib verifikasi Bappeda"},
     "tarik_dari_kelurahan": {
       "kondisi": "Hanya dari status KEWENANGAN_KELURAHAN",
       "siapa": "Operator Kecamatan",
-      "alasan": "Wajib",
       "efek": "Status → DITERUSKAN_KE_KECAMATAN, SLA baru 3 hari"
     },
     "konsep_kelurahan_alur": {
-      "status_konsep": ["DRAFT", "DISEPAKATI_FORUM", "DIVERIFIKASI_KECAMATAN", "DIVERIFIKASI_BAPPEDA", "DITOLAK"],
-      "siapa_bisa_minta_perbaikan": {
-        "DRAFT": "Tidak bisa",
-        "DISEPAKATI_FORUM": "Kecamatan bisa langsung; Bappeda tidak bisa (harus verifikasi dulu)",
-        "DIVERIFIKASI_KECAMATAN": "Bappeda bisa minta perbaikan; kecamatan tidak (sudah final di kecamatan)",
-        "DIVERIFIKASI_BAPPEDA": "Tidak bisa kecuali darurat",
-        "DITOLAK": "Tidak bisa, revisi & sepakati forum dulu"
-      },
+      "status": ["DRAFT", "DISEPAKATI_FORUM", "DIVERIFIKASI_KECAMATAN", "DIVERIFIKASI_BAPPEDA", "DITOLAK"],
       "alur_perbaikan_2_fase": [
         "Peminta (kecamatan/Bappeda) → MENUNGGU",
         "Kelurahan mulai → SEDANG_DIPERBAIKI",
         "Kelurahan selesai + kirim → DIPERBAIKI",
         "Kecamatan verifikasi → SELESAI"
       ],
-      "status_konsep_setelah_perbaikan": "Tetap DISEPAKATI_FORUM (atau DIVERIFIKASI_KECAMATAN jika dari Bappeda)"
+      "status_setelah_perbaikan": "Tetap DISEPAKATI_FORUM / DIVERIFIKASI_KECAMATAN sesuai asal"
     },
     "alur_konsep_ke_bappeda": {
-      "status": "✅ SELESAI (FASE B)",
-      "status_baru": "DIVERIFIKASI_KECAMATAN",
-      "alur_lengkap": [
-        "Kecamatan verifikasi DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN (B.2)",
-        "Notifikasi ke Bappeda + badge di sidebar",
-        "Bappeda lihat di dashboard (B.3)",
-        "Bappeda bisa: verifikasi final (→ DIVERIFIKASI_BAPPEDA) ATAU minta perbaikan (→ kembali ke kelurahan via kecamatan)",
-        "Notifikasi lintas role dengan redaksi beda per role (B.4)"
-      ]
+      "status": "✅ SELESAI",
+      "alur": "Kecamatan verifikasi → DIVERIFIKASI_KECAMATAN → Bappeda verifikasi final / minta perbaikan"
+    },
+    "skpd_aksi": {
+      "status": "✅ SELESAI (5D.2)",
+      "lima_aksi": [
+        "Tanggapi & Tindak Lanjut (uraian + bukti) → DITINDAKLANJUTI",
+        "Tanggapi Tanpa Tindak Lanjut (uraian) → DITANGGAPI_BELUM_TINDAK",
+        "Tolak (alasan + catatan + saran SKPD) → DITOLAK_SKPD",
+        "Kembalikan ke Kecamatan (alasan + catatan) → DIKEMBALIKAN_KE_KECAMATAN",
+        "Ajukan Perpanjangan SLA (alasan) → pending approval Bappeda"
+      ],
+      "bukti_dukung": "Placeholder path (input text), bukan upload file fisik — sesuai keputusan awal"
     }
   },
 
   "skema_database_selesai": {
     "total_tabel_inti": 31,
-    "daftar": [
-      "tenants", "users", "wilayah", "skpd",
-      "urusan", "bidang_urusan", "program", "kegiatan", "sub_kegiatan",
-      "perwal_kewenangan", "kategori_item", "item_kamus_usulan", "item_kriteria_kewenangan", "kamus_regulasi",
-      "konfigurasi_siklus", "konfigurasi_log", "konfigurasi_notifikasi",
-      "konsep_kelurahan", "konsep_kampung", "konsep_permintaan_perbaikan",
-      "usulan", "usulan_rekomendasi_ai", "usulan_keputusan_kewenangan", "riwayat_status",
-      "penerusan_skpd", "pengajuan_perpanjangan", "bukti_dukung", "verifikasi_bappeda", "penolakan",
-      "rekap_kota", "audit_log", "notifikasi", "pertanyaan_progres", "import_log",
-      "kode_ayo_sequence", "wilayah_batas", "usulan_terkait", "otp_codes"
-    ],
-    "kolom_kunci_baru": [
+    "kolom_kunci_baru_dari_v2_0": [
       "tenants.label_kelurahan, label_kampung",
       "konsep_kelurahan.diverifikasi_kecamatan_oleh, diverifikasi_kecamatan_pada, catatan_verifikasi_kecamatan",
-      "konsep_kelurahan.status CHECK constraint dengan 5 nilai",
-      "notifikasi.url (varchar 255, nullable) — link untuk navigate saat klik",
-      "notifikasi.archived_at (timestamp, nullable) — soft archive >90 hari"
+      "notifikasi.url (navigate), archived_at (auto-archive >90 hari)"
     ],
-    "semua_migrasi_terpasang": true,
-    "catatan": "Database pernah di-reset via migrate:fresh, sudah di-seed ulang semua"
+    "semua_migrasi_terpasang": true
   },
 
   "enum_php": {
     "total": 26,
-    "daftar": [
-      "StatusUsulan", "SumberUsulan", "LokasiSumber", "VerifikasiStatus", "StatusKeselarasanTema",
-      "Kewenangan", "StatusTanggapan", "StatusVerifikasiBukti",
-      "JenisVerifikasiBappeda", "HasilVerifikasiBappeda",
-      "LevelPenolakan", "AlasanPenolakan", "AlasanPengembalian",
-      "AlasanMasukRekap", "StatusRekapKota", "JenisImport", "StatusImport",
-      "KanalNotifikasi", "JenisAksi", "EntitasAudit", "JenisNotifikasi",
-      "PurposeOtp", "Role", "MetodeVerifikasi",
-      "JenisPermintaanKonsep", "StatusPermintaanKonsep",
-      "StatusKonsep — DRAFT, DISEPAKATI_FORUM, DIVERIFIKASI_KECAMATAN, DIVERIFIKASI_BAPPEDA, DITOLAK"
-    ],
-    "status_konsep_methods": [
-      "label() — output 'Diverifikasi Kemantren' / 'Diverifikasi Kapanewon' sesuai tenant",
-      "badgeClass() — mapping warna solid (slate/blue/teal/emerald/red)",
-      "bisaMintaPerbaikan() — true untuk DISEPAKATI_FORUM & DIVERIFIKASI_KECAMATAN"
-    ]
+    "termasuk_status_konsep": "DRAFT, DISEPAKATI_FORUM, DIVERIFIKASI_KECAMATAN, DIVERIFIKASI_BAPPEDA, DITOLAK",
+    "termasuk_status_tanggapan": "MENUNGGU, DITINDAKLANJUTI, DITANGGAPI, DITOLAK, DIKEMBALIKAN, LEWAT_SLA",
+    "termasuk_alasan_penolakan": "BUKAN_KEWENANGAN, DI_LUAR_WILAYAH, SUDAH_ADA_PROGRAM, DATA_TIDAK_LENGKAP, DUPLIKAT, LAINNYA",
+    "termasuk_alasan_pengembalian": "SALAH_KIRIM_SKPD, KATEGORI_TIDAK_SESUAI, BUKAN_KEWENANGAN_SKPD, LAINNYA"
   },
 
-  "model_eloquent_dibuat": {
+  "model_eloquent": {
     "total": 37,
-    "catatan": [
-      "Tenant (labelWilayah, labelKelurahan, labelKampung, labelInduk)",
-      "KonsepPermintaanPerbaikan (verifikator)",
-      "KonsepKelurahan (status cast StatusKonsep + verifikatorKecamatan, verifikatorBappeda, sudahDisepakati, sudahDiverifikasiKecamatan, sudahFinal)",
-      "Notifikasi (url, archived_at, sudahDibaca, sudahDiarsip)"
-    ]
+    "catatan": "Sudah termasuk Tenant (label methods), KonsepKelurahan (cast status), KonsepPermintaanPerbaikan (verifikator), Notifikasi (url, archived_at)"
   },
 
   "services_lengkap": {
@@ -225,13 +155,8 @@
       "RekapService", "KodeUnikWargaService", "KodeOtpService",
       "AuthService", "UsulanService"
     ],
-    "belum_dibuat": [
-      "KonsepService (opsional)",
-      "FileStorageService (upload bukti fisik)",
-      "ImportParser (Excel)",
-      "WhatsAppOtpSender / SmsOtpSender",
-      "PenerusanService untuk Bappeda (re-routing SKPD)"
-    ]
+    "catatan_penerusan_service": "Method dipakai di 5D.2: tanggapiTindakLanjut, tanggapiTanpaTindak, tolak, kembalikan, ajukanPerpanjangan — semua teruji",
+    "catatan_bukti_dukung_service": "Method unggah() dipakai di tanggapiTindakLanjut, versi otomatis naik"
   },
 
   "controllers": {
@@ -239,357 +164,174 @@
       "DashboardController",
       "WargaAuthController", "WargaUsulanController", "CekStatusController",
       "OperatorAuthController", "OperatorKelurahanController", "OperatorKecamatanController",
-      "BappedaController", "NotifikasiController"
+      "BappedaController", "NotifikasiController", "OperatorSkpdController"
     ],
-    "method_BappedaController": [
-      "konsep() — list konsep DIVERIFIKASI_KECAMATAN dengan tab filter + stats",
-      "konsepDetail() — detail + bolehVerifikasiFinal + bolehMintaPerbaikan",
-      "verifikasiFinal() — DIVERIFIKASI_KECAMATAN → DIVERIFIKASI_BAPPEDA + audit + notifikasi",
-      "mintaPerbaikan() — buat KonsepPermintaanPerbaikan asal BAPPEDA + notifikasi beda role",
-      "kirimNotifikasiKonsep() — helper kirim pesan beda per role (kelurahan action, kecamatan koordinasi)"
+    "OperatorSkpdController_methods": [
+      "antrean() — list penerusan MENUNGGU/LEWAT_SLA + stat cards + filter tab",
+      "semua() — riwayat lengkap penerusan SKPD",
+      "detail() — detail penerusan + sisaWaktu + perpanjanganPending + allSkpd + canProcess",
+      "tanggapiTindakLanjut() — PenerusanService + BuktiDukungService dalam DB::transaction",
+      "tanggapiTanpaTindak()",
+      "tolak() — validasi BUKAN_KEWENANGAN wajib saran SKPD",
+      "kembalikan()",
+      "ajukanPerpanjangan() — validasi SLA belum lewat"
     ],
-    "method_NotifikasiController": [
-      "list() — limit 10, filter archived_at null, track link_aktif per URL terbaru belum dibaca, strip host",
-      "markRead() — update dibaca_pada, tidak 404 kalau sudah dibaca, return url",
-      "markAllRead()",
-      "stripHost() — convert absolute ke relative URL"
-    ],
-    "belum": ["OperatorSkpdController", "AdminController", "WargaRiwayatController"]
+    "belum": ["AdminController", "WargaRiwayatController"]
   },
 
   "routes_terdaftar": {
-    "public": [
-      "GET /", "GET /masuk", "POST /masuk/kirim-otp", "GET /masuk/verifikasi",
-      "POST /masuk/verifikasi", "POST /masuk/kirim-ulang",
-      "GET /operator/masuk", "POST /operator/masuk", "POST /keluar",
-      "GET /cek-status", "POST /cek-status (throttle 10,1)",
-      "GET /cek-status/{kode}", "POST /cek-status/{kode}/tanya (throttle 5,1)"
+    "operator_skpd": [
+      "GET /operator/skpd/antrean — name: operator.skpd.antrean",
+      "GET /operator/skpd/semua — name: operator.skpd.semua",
+      "GET /operator/skpd/penerusan/{id} — name: operator.skpd.detail",
+      "POST /operator/skpd/penerusan/{id}/tanggapi-tindak-lanjut — 5D.2",
+      "POST /operator/skpd/penerusan/{id}/tanggapi-tanpa-tindak — 5D.2",
+      "POST /operator/skpd/penerusan/{id}/tolak — 5D.2",
+      "POST /operator/skpd/penerusan/{id}/kembalikan — 5D.2",
+      "POST /operator/skpd/penerusan/{id}/ajukan-perpanjangan — 5D.2"
     ],
-    "warga_auth": [
-      "GET /warga/beranda",
-      "GET/POST /warga/usulan/input|rekomendasi|konfirmasi|simpan",
-      "GET /warga/usulan/sukses/{kode}"
-    ],
-    "operator_kelurahan": [
-      "GET /operator/kelurahan/antrean|semua|konsep",
-      "GET /operator/kelurahan/usulan/{id}",
-      "POST /operator/kelurahan/usulan/{id}/putuskan|tolak",
-      "POST /operator/kelurahan/konsep/simpan",
-      "POST /operator/kelurahan/konsep/kampung",
-      "POST /operator/kelurahan/konsep/kampung/{id}/hapus",
-      "POST /operator/kelurahan/konsep/permintaan/{id}/tanggapi"
-    ],
-    "operator_kecamatan": [
-      "GET /operator/kecamatan/antrean|semua",
-      "GET /operator/kecamatan/usulan/{id}",
-      "POST /operator/kecamatan/usulan/{id}/putuskan|tolak|tarik",
-      "GET /operator/kecamatan/konsep",
-      "GET /operator/kecamatan/konsep/{id}",
-      "POST /operator/kecamatan/konsep/{id}/minta-perbaikan",
-      "POST /operator/kecamatan/konsep/permintaan/{id}/verifikasi",
-      "POST /operator/kecamatan/konsep/{id}/verifikasi (verifikasi-konsep — B.2)"
-    ],
-    "operator_bappeda": [
-      "GET /operator/bappeda/konsep",
-      "GET /operator/bappeda/konsep/{id}",
-      "POST /operator/bappeda/konsep/{id}/verifikasi-final",
-      "POST /operator/bappeda/konsep/{id}/minta-perbaikan"
-    ],
-    "operator_notifikasi": [
-      "GET /operator/notifikasi — list JSON",
-      "POST /operator/notifikasi/{id}/read",
-      "POST /operator/notifikasi/mark-all-read"
-    ]
-  },
-
-  "views_dibuat": {
-    "layouts": ["app", "auth", "operator"],
-    "components": ["button", "card", "input", "badge", "alert"],
-    "landing": ["welcome-ayo"],
-    "auth": ["warga-masuk", "warga-verifikasi", "operator-masuk"],
-    "warga": ["usulan/input|rekomendasi|konfirmasi|sukses", "cek-status/form|detail", "beranda"],
-    "operator_kelurahan": ["antrean|semua|detail", "konsep"],
-    "operator_kecamatan": ["antrean|semua|detail|konsep|konsep-detail"],
-    "operator_bappeda": ["konsep/index", "konsep/show (detail + verifikasi final + minta perbaikan)"],
-    "komponen_operator_layout": "bell dropdown dengan Alpine component notifikasiBell — list 10 terbaru, mark read, mark all read, link 'Lanjut proses' untuk notif terbaru belum dibaca, footer Tutup"
-  },
-
-  "fase_progress": {
-    "fase_a": {
-      "deskripsi": "Terminologi wilayah via helper",
-      "status": "✅ SELESAI & COMMITTED",
-      "isi": [
-        "Helper 20 fungsi (label normal/lower/upper/format per level)",
-        "Migration label_kelurahan + label_kampung",
-        "Update Tenant model (labelWilayah, labelKelurahan, labelKampung, labelInduk)",
-        "Seeder YOG (Kemantren) & SLM (Kapanewon)",
-        "Ganti semua view kecamatan, kelurahan, landing, controller pesan"
-      ]
-    },
-    "fase_b": {
-      "deskripsi": "Alur konsep ke Bappeda + notifikasi bell dropdown",
-      "status": "✅ SELESAI & COMMITTED",
-      "b.1": {
-        "status": "✅ DONE",
-        "isi": [
-          "Enum StatusKonsep (label, badgeClass, bisaMintaPerbaikan)",
-          "Migration kolom verifikasi kecamatan + CHECK constraint baru",
-          "Model KonsepKelurahan cast status enum + relasi verifikator",
-          "Update semua string comparison → enum",
-          "KonsepSeeder tambah Kricak DIVERIFIKASI_KECAMATAN"
-        ]
-      },
-      "b.2": {
-        "status": "✅ DONE",
-        "isi": [
-          "Method verifikasiKonsep() di OperatorKecamatanController",
-          "Validasi status DISEPAKATI_FORUM + tidak ada permintaan aktif",
-          "Update status + catat verifikator + audit + notifikasi ke Bappeda",
-          "Route operator.kecamatan.konsep.verifikasi-konsep",
-          "View: card teal 'Verifikasi & Teruskan ke Bappeda' + info card 'Sudah Diverifikasi Kemantren'",
-          "Sidebar badge kecamatan hitung DISEPAKATI_FORUM + DIPERBAIKI"
-        ]
-      },
-      "b.3": {
-        "status": "✅ DONE",
-        "isi": [
-          "BappedaController dengan 4 method + helper notifikasi",
-          "Route /operator/bappeda/*",
-          "Sidebar Bappeda dengan menu Verifikasi Konsep + badge",
-          "View bappeda/konsep/index — list + stat cards + tab",
-          "View bappeda/konsep/show — detail + verifikasi final + minta perbaikan",
-          "Notifikasi tambahan di verifikasiPermintaan untuk asal BAPPEDA"
-        ]
-      },
-      "b.4": {
-        "status": "✅ DONE",
-        "isi": [
-          "NotifikasiController (list, markRead, markAllRead, stripHost)",
-          "Route operator/notifikasi",
-          "Bell dropdown Alpine.js dengan auto-fetch silent",
-          "Server-render badge instant + fetch silent pada mount",
-          "Kolom url + archived_at di notifikasi",
-          "Command ayo:arsip-notifikasi + scheduler daily 03:00",
-          "Link 'Lanjut proses →' hanya untuk notif terbaru belum dibaca per URL",
-          "Redaksi notif Bappeda minta perbaikan: beda per role (kelurahan action, kecamatan koordinasi)",
-          "Dropdown max-h-80 (footer terlihat)",
-          "Box riwayat bg putih + border-l-4 accent (kontras)",
-          "Update semua Notifikasi::create dengan url"
-        ]
-      }
-    },
-    "fase_c": {
-      "deskripsi": "Tom Select untuk dropdown searchable kategori & item",
-      "status": "⏳ BELUM — next",
-      "file": "~4 file (~30 menit)"
+    "operator_beranda_dispatch": {
+      "OP_KELURAHAN": "→ operator.kelurahan.antrean",
+      "OP_KECAMATAN": "→ operator.kecamatan.antrean",
+      "OP_SKPD": "→ operator.skpd.antrean",
+      "BAPPEDA": "→ operator.bappeda.konsep",
+      "default": "→ operator.beranda.umum"
     }
   },
 
-  "notifikasi_behavior": {
-    "limit_dropdown": 10,
-    "max_height_dropdown": "max-h-80 (320px) — footer terlihat tanpa scroll",
-    "filter": "archived_at IS NULL",
-    "link_lanjut_proses": {
-      "kondisi": "url tidak null + belum dibaca + URL belum terpakai di item lain (track per URL, ambil terbaru)",
-      "tujuan": "Hindari duplikat link untuk revisi bolak-balik — hanya notif terbaru per konteks yang punya link",
-      "teks": "Lanjut proses →",
-      "warna": "text-primary-600 dark:text-primary-400"
-    },
-    "mark_read": "Tidak 404 untuk notif yang sudah dibaca (hapus filter whereNull)",
-    "navigate_on_click": "Kalau ada URL → navigate via window.location.href setelah mark read",
-    "redaksi_beda_per_role": {
-      "minta_perbaikan_dari_bappeda": {
-        "kelurahan": "Bappeda meminta perbaikan konsep: {alasan}. Mohon ditindaklanjuti.",
-        "kecamatan": "Bappeda meminta perbaikan konsep {nama kelurahan}: {alasan}. {label_wilayah} hanya perlu mengetahui — mohon koordinasi agar kelurahan menindaklanjuti."
-      },
-      "verifikasi_final": {
-        "kelurahan": "Konsep {nama} telah diverifikasi final oleh Bappeda. Proses selesai.",
-        "kecamatan": "Konsep {nama kelurahan} {nama} telah diverifikasi final oleh Bappeda."
-      }
-    },
-    "auto_archive": {
-      "command": "ayo:arsip-notifikasi --days=90",
-      "scheduler": "daily 03:00",
-      "efek": "notifikasi >90 hari → archived_at = now(), tidak muncul di dropdown"
-    }
+  "views_dibuat_5D": {
+    "operator/skpd/antrean.blade.php": "List penerusan + stat cards (Menunggu, Hampir SLA, Lewat SLA, Ditindaklanjuti) + filter tab (Semua/Menunggu/Lewat SLA) + tabel",
+    "operator/skpd/semua.blade.php": "Riwayat lengkap penerusan SKPD, tabel dengan status badge berwarna",
+    "operator/skpd/detail.blade.php": "2 kolom: kiri (permasalahan, manfaat, sasaran, lokasi, bukti dukung versi, riwayat status) + kanan (info + 5 action cards)",
+    "catatan_5D_2": "Card 'Tanggapi & Tindak Lanjut' default open, 4 lainnya collapsed. Bukti dukung pakai placeholder path (input text + keterangan)"
   },
 
   "sidebar_badge_logic": {
-    "kelurahan": {
-      "query": "KonsepPermintaanPerbaikan WHERE konsepKelurahan.id_wilayah = user.id_wilayah AND status IN (MENUNGGU, SEDANG_DIPERBAIKI)",
-      "arti": "Permintaan perbaikan dari kecamatan/Bappeda yang belum ditanggapi"
-    },
-    "kecamatan": {
-      "query": "KonsepKelurahan status DISEPAKATI_FORUM tanpa permintaan aktif + Permintaan status DIPERBAIKI menunggu verifikasi",
-      "arti": "Konsep baru perlu dicek + permintaan yang sudah dikirim kelurahan"
-    },
-    "bappeda": {
-      "query": "KonsepKelurahan status DIVERIFIKASI_KECAMATAN",
-      "arti": "Konsep yang sudah diverifikasi kecamatan, menunggu verifikasi final Bappeda"
-    }
-  },
-
-  "fitur_konsep_lengkap": {
-    "kelurahan": [
-      "Form tema utama + lokasi prioritas",
-      "CRUD kampung via modal (langsung save DB)",
-      "Modal konfirmasi hapus kampung",
-      "Alpine.js alpine:init untuk modal state",
-      "Card permintaan aktif dari kecamatan/Bappeda",
-      "Tombol 'Mulai Perbaikan' / 'Selesai & Kirim ke Kecamatan'",
-      "Info 'menunggu verifikasi kecamatan' setelah kirim"
-    ],
-    "kecamatan": [
-      "List konsep dengan badge sejajar horizontal",
-      "Minta perbaikan conditional (DISEPAKATI_FORUM + tidak ada permintaan aktif)",
-      "Info card untuk tiap status",
-      "Card amber verifikasi permintaan DIPERBAIKI",
-      "Card teal 'Verifikasi & Teruskan ke Bappeda' saat DISEPAKATI_FORUM",
-      "Info card 'Sudah Diverifikasi Kemantren' saat DIVERIFIKASI_KECAMATAN"
-    ],
-    "bappeda": [
-      "Dashboard verifikasi konsep — list + stat cards + tab filter",
-      "Detail konsep dengan info verifikator kecamatan",
-      "Card hijau 'Verifikasi Final' (DIVERIFIKASI_KECAMATAN → DIVERIFIKASI_BAPPEDA)",
-      "Card amber 'Minta Perbaikan' (kembali ke kelurahan via kecamatan)",
-      "Info card 'Sudah Final' setelah verifikasi",
-      "Bell dropdown lihat notifikasi dengan link 'Lanjut proses'"
-    ]
+    "kelurahan": "Permintaan perbaikan MENUNGGU + SEDANG_DIPERBAIKI",
+    "kecamatan": "Konsep DISEPAKATI_FORUM tanpa permintaan aktif + Permintaan DIPERBAIKI",
+    "bappeda": "Konsep DIVERIFIKASI_KECAMATAN",
+    "skpd": "PenerusanSkpd MENUNGGU untuk SKPD user (menu Antrean)"
   },
 
   "wilayah_dan_akun": {
-    "Tegalrejo": {
-      "id_kecamatan": 1,
-      "kelurahan": ["Karangwaru (2)", "Tegalrejo (3)", "Bener (4)", "Kricak (5)"],
-      "operator": "kec@test.local / password123"
-    },
-    "Jetis": {
-      "id_kecamatan": 6,
-      "kelurahan": ["Bumijo (7)", "Cokrodiningratan (8)", "Gowongan (9)"],
-      "operator": "kec2@test.local / password123"
-    },
-    "operator_kelurahan": "op@test.local / password123 (id_wilayah=2)",
+    "Tegalrejo": {"id": 1, "kelurahan": ["Karangwaru (2)", "Tegalrejo (3)", "Bener (4)", "Kricak (5)"], "operator": "kec@test.local"},
+    "Jetis": {"id": 6, "kelurahan": ["Bumijo (7)", "Cokrodiningratan (8)", "Gowongan (9)"], "operator": "kec2@test.local"},
+    "operator_kelurahan": "op@test.local / password123 (Karangwaru)",
     "bappeda": "bappeda@test.local / password123",
-    "warga_nik": "3471000000000099 (OTP via log)",
-    "domain": "ayo.test (APP_URL) — akses via browser mungkin localhost:8000 atau ayo.test"
+    "skpd_dpupkp": "dpupkp@test.local / password123 (id_skpd = DPUPKP)",
+    "warga_nik": "3471000000000099 (OTP via log)"
   },
 
-  "seeder_status": {
-    "TenantSeeder": "YOG + SLM dengan label lengkap",
-    "WilayahSeeder": "Tegalrejo + 4 kelurahan",
-    "WilayahJetisSeeder": "Jetis + 3 kelurahan + operator",
-    "SkpdSeeder": "20 SKPD",
-    "UserSeeder": "Warga/Operator/Bappeda",
-    "OperatorSeeder": "op/kec/kec2/bappeda @test.local",
-    "KamusMinimalSeeder": "1 kategori + 1 item + 2 kriteria",
-    "KamusUjiSeeder": "4 item di 4 kategori",
-    "KonsepSeeder": "Karangwaru DISEPAKATI_FORUM + Tegalrejo DIVERIFIKASI_BAPPEDA + Bener DRAFT + Kricak DIVERIFIKASI_KECAMATAN + Bumijo + Cokrodiningratan"
+  "testing_status_5D": {
+    "5D_1": {
+      "status": "✅ OK",
+      "diuji": [
+        "Login SKPD dpupkp@test.local → redirect ke /operator/skpd/antrean",
+        "Sidebar SKPD dengan menu Antrean/Semua/Statistik/Peta",
+        "Badge Antrean hitung penerusan MENUNGGU",
+        "Stat cards, filter tab, tabel antrean tampil",
+        "Navigasi ke Semua Usulan OK",
+        "Klik Tanggapi → navigasi ke detail (sebelum view detail ada)"
+      ]
+    },
+    "5D_2": {
+      "status": "⚠ PARTIAL — perlu fix & test ulang",
+      "diuji_sukses": [
+        "Test 1: Login SKPD → antrean OK",
+        "Test 2: Halaman detail layout OK",
+        "Test 3: Tanggapi & Tindak Lanjut → status DITINDAKLANJUTI + bukti versi 1 tercatat + aksi hilang ✅"
+      ],
+      "diuji_gagal": [
+        "Test 4 (Tolak): Redirect ke antrean OK, usulan hilang dari antrean OK, tapi BANNER SUKSES TIDAK MUNCUL — penyebab: view antrean tidak punya blok @if session('sukses')",
+        "Test 5 (Kembalikan): Sama — banner tidak muncul",
+        "Test 6 (Perpanjangan): Tidak bisa buat penerusan baru — kemungkinan kode_ayo duplicate atau validasi gagal"
+      ],
+      "catatan": "Status di database kemungkinan sudah benar (DITOLAK / DIKEMBALIKAN), hanya banner yang tidak tampil karena view terlewat"
+    }
   },
 
-  "testing_status": {
-    "selesai": [
-      "Login semua role — OK",
-      "Input usulan warga end-to-end — OK",
-      "Cek status + tanya progres — OK",
-      "Dashboard kelurahan semua fungsi — OK",
-      "Dashboard kecamatan semua fungsi — OK",
-      "Isolasi multi-wilayah — OK",
-      "Konsep kelurahan CRUD — OK",
-      "Alur perbaikan 2-fase — OK",
-      "Notifikasi in-app lintas role — OK",
-      "Terminologi wilayah YOG (Kemantren) — FASE A OK",
-      "Enum StatusKonsep + cast — B.1 OK",
-      "Kecamatan verifikasi konsep → DIVERIFIKASI_KECAMATAN — B.2 OK",
-      "Notifikasi ke Bappeda saat verifikasi — B.2 OK",
-      "Bappeda dashboard + verifikasi final — B.3 OK",
-      "Bappeda minta perbaikan → kelurahan → kecamatan → Bappeda — B.3 OK",
-      "Bell dropdown — 10 terbaru, scroll, mark read, mark all read — B.4 OK",
-      "Link 'Lanjut proses' hanya untuk notif terbaru belum dibaca — B.4 OK",
-      "Redaksi notif beda per role — B.4 OK",
-      "Auto-archive command + scheduler — B.4 OK",
-      "Box riwayat permintaan kontras (bg putih + border-l-4) — B.4 OK"
-    ],
-    "belum_dites": [
-      "FASE C — Tom Select",
-      "Terminologi SLM via UI aktif",
-      "Login via HP",
-      "Akses 403 antar role",
-      "Responsive mobile dashboard operator",
-      "Halaman riwayat notifikasi lengkap (ditunda ke 5D)"
-    ]
-  },
+  "known_issues": [
+    {
+      "id": "banner-antrean-skpd",
+      "deskripsi": "View operator/skpd/antrean.blade.php dan semua.blade.php tidak punya blok @if(session('sukses'))",
+      "fix": "Tambah <x-alert type='success'>...</x-alert> + blok error setelah <x-layouts.operator>",
+      "status": "🔧 BELUM DITERAPKAN"
+    },
+    {
+      "id": "test6-penerusan-gagal",
+      "deskripsi": "Test 6 perpanjangan tidak bisa buat penerusan baru via Tinker — kode_ayo duplicate (TEST-SKPD03 sudah dipakai) atau validasi PenerusanService gagal",
+      "fix": "Pakai kode_ayo unik baru (SKPD04, SKPD05, dst) untuk setiap test",
+      "status": "⏳ PERLU TEST ULANG"
+    }
+  ],
 
   "gotchas_dan_pelajaran": [
     {"masalah": "Seeder tidak auto-fill tenant_id", "solusi": "array_merge($data, ['tenant_id' => $tenant->id])"},
     {"masalah": "app('tenant') BindingResolutionException", "solusi": "app()->bound('tenant') cek dulu"},
-    {"masalah": "pgvector tidak tersedia PG18 Laragon", "solusi": "Unduh vector.v0.8.x-pg18.zip, ekstrak"},
+    {"masalah": "pgvector tidak tersedia PG18", "solusi": "vector.v0.8.x-pg18.zip, ekstrak ke folder PostgreSQL"},
     {"masalah": "Schema Builder tidak support geography & vector", "solusi": "DB::statement ALTER TABLE"},
-    {"masalah": "Tinker parse error multi-baris", "solusi": "{ ... } atau satu baris; escape quote"},
-    {"masalah": "back() pada POST → MethodNotAllowedHttpException", "solusi": "redirect()->route() eksplisit"},
-    {"masalah": "Alpine.js tidak reliable untuk data kritis", "solusi": "Vanilla JS untuk form kritis, Alpine untuk modal"},
+    {"masalah": "Tinker parse error multi-baris", "solusi": "{ } atau satu baris; escape quote; <ID> placeholder wajib diganti"},
+    {"masalah": "back() pada POST", "solusi": "redirect()->route() eksplisit"},
+    {"masalah": "Alpine.js tidak reliable form kritis", "solusi": "Vanilla JS untuk form kritis"},
     {"masalah": "Tailwind v4 tidak scan Blade default", "solusi": "@source '../views/**/*.blade.php'"},
-    {"masalah": "Select dropdown teks tidak terbaca dark", "solusi": "html { color-scheme } di @layer base"},
+    {"masalah": "Select dark mode", "solusi": "html { color-scheme } di @layer base"},
     {"masalah": "Route [login] not defined", "solusi": "$middleware->redirectGuestsTo(fn)"},
-    {"masalah": "Role baru tidak redirect tepat", "solusi": "Update match() di /operator/beranda"},
+    {"masalah": "Role baru tidak redirect tepat", "solusi": "Update match() di /operator/beranda — sudah ditambah OP_SKPD"},
     {"masalah": "Lupa audit log", "solusi": "Selalu panggil AuditService::log()"},
-    {"masalah": "Access denied storage/framework/views Windows", "solusi": "rm -f views/*.php + exclude antivirus"},
+    {"masalah": "Access denied views Windows", "solusi": "rm -f views/*.php + exclude antivirus"},
     {"masalah": "id_wilayah user salah", "solusi": "Wilayah::where('level','KECAMATAN')...->id"},
-    {"masalah": "@json() di Blade attribute error", "solusi": "Precompute @php + JSON_HEX_APOS + {!! !!}"},
-    {"masalah": "Sync kampung di simpanKonsep() hapus semua", "solusi": "Hapus sync, kelola via method terpisah"},
-    {"masalah": "Enum comparison Collection::whereIn pakai string gagal", "solusi": "Pakai enum instance"},
-    {"masalah": "Tambah nilai enum PHP tidak update CHECK constraint", "solusi": "Migration: DROP + ALTER + ADD CONSTRAINT"},
-    {"masalah": "Alpine.data() kadang tidak ready", "solusi": "alpine:init event"},
-    {"masalah": "opacity-0 reveal hover tidak cocok mobile", "solusi": "Selalu terlihat, hover beri penekanan"},
-    {"masalah": "Migration duplicate", "solusi": "Hapus timestamp lebih baru"},
-    {"masalah": "migrate:fresh tanpa --seed hilangkan data", "solusi": "php artisan migrate:fresh --seed"},
-    {"masalah": "Helper di helpers.php tidak ditemukan Tinker", "solusi": "composer dump-autoload"},
-    {"masalah": "PHP enum vs DB CHECK constraint mismatch", "solusi": "Migration setiap tambah value"},
-    {"masalah": "Status cast ke enum → string comparison gagal", "solusi": "Ganti ke enum: status === StatusKonsep::X"},
-    {"masalah": "Badge sidebar ditaruh di blok role salah", "solusi": "Cek blok @if role yang benar"},
-    {"masalah": "Query badge pakai id_induk = id kelurahan (tidak masuk akal)", "solusi": "Pakai id_wilayah langsung atau query permintaanPerbaikan"},
-    {"masalah": "Mark read 404 untuk notifikasi sudah dibaca", "solusi": "Hapus filter whereNull('dibaca_pada') di markRead()"},
-    {"masalah": "URL notifikasi pakai domain APP_URL (ayo.test) padahal akses localhost", "solusi": "stripHost() — kirim path relative di API response"},
-    {"masalah": "Chevron flicker karena timing createIcons", "solusi": "Pakai teks link 'Lanjut proses' + $watch items/open + createIcons delay 100ms"},
-    {"masalah": "Notifikasi duplikat link untuk revisi bolak-balik", "solusi": "Backend track URL terpakai — hanya notif terbaru per URL yang link_aktif = true"},
-    {"masalah": "Dropdown notifikasi terlalu panjang → footer tenggelam", "solusi": "max-h-80 (320px)"},
-    {"masalah": "Box riwayat bg-{color}-50 terang → teks pudar", "solusi": "bg-white + border-l-4 accent + teks slate-900"},
-    {"masalah": "Notif ke kecamatan membingungkan (terlihat seperti perlu verifikasi)", "solusi": "Redaksi beda per role — kecamatan 'hanya perlu mengetahui & koordinasi'"}
+    {"masalah": "@json() di Blade attribute error", "solusi": "Precompute @php + JSON_HEX_APOS"},
+    {"masalah": "Enum comparison Collection::whereIn pakai string", "solusi": "Pakai enum instance"},
+    {"masalah": "Enum PHP tidak update CHECK constraint", "solusi": "Migration DROP + ALTER + ADD"},
+    {"masalah": "String comparison gagal setelah cast enum", "solusi": "Pakai enum: status === StatusKonsep::X"},
+    {"masalah": "Badge sidebar salah blok role", "solusi": "Cek blok @if role benar"},
+    {"masalah": "Mark read 404 untuk notif dibaca", "solusi": "Hapus filter whereNull('dibaca_pada')"},
+    {"masalah": "URL notif pakai domain APP_URL salah", "solusi": "stripHost() kirim path relative"},
+    {"masalah": "Typo label_keluraha_lower (kurang 'n')", "solusi": "grep + fix ke label_kelurahan_lower"},
+    {"masalah": "Tom Select auto-pilih item pertama saat null", "solusi": "Hapus fallback $allItems->first() di view"},
+    {"masalah": "Tom Select placeholder / blank option", "solusi": "<option value=''> + allowEmptyOption: false"},
+    {"masalah": "Undefined variable $statusLama di KewenanganService", "solusi": "Deklarasi $statusLama = $usulan->status di awal method, bukan di closure"},
+    {"masalah": "Kriteria yang dipilih bukan milik item kamus", "solusi": "filterKriteria() disable hidden radio + auto-check visible + validasi konsistensi server"},
+    {"masalah": "Blok audit log TOLAK nyasar ke method putuskan()", "solusi": "Hapus blok duplikat — audit putuskan sudah di KewenanganService"},
+    {"masalah": "Banner sukses tidak muncul di view antrean SKPD", "solusi": "Tambah @if(session('sukses')) di antrean.blade.php + semua.blade.php — TERLEWAT di 5D.1"},
+    {"masalah": "Test SKPD buat penerusan baru gagal", "solusi": "Kode_ayo unique per test (SKPD01, SKPD02, SKPD03, SKPD04...)"}
   ],
 
   "yang_belum_dibuat": {
+    "fase_aktif": {
+      "5D.2_fix": "Tambah banner sukses di antrean + semua view, test ulang tolak/kembalikan/perpanjangan",
+      "5D.3": "Test end-to-end + tuning final (5 menit)"
+    },
     "fase_berikutnya": {
-      "FASE_C": "Tom Select dropdown searchable kategori & item (~4 file)",
-      "5D": "Dashboard SKPD — antrean, tanggapi, bukti, tolak, kembalikan, perpanjangan",
       "5E": "Dashboard Bappeda lengkap — verifikasi bukti/penolakan, Rekap Kota, setting tata kala"
     },
     "fitur_belum": [
-      "Tom Select dropdown (FASE C)",
-      "Halaman riwayat notifikasi lengkap (setelah 5D)",
-      "Halaman beranda warga (refactor layout baru)",
-      "Riwayat usulan warga (login)",
-      "Tanya progres UI operator (jawab)",
-      "Import parser Excel",
-      "Peta Leaflet untuk operator",
-      "Ekspor bahan Musrenbang Kota",
+      "Verifikasi bukti dukung oleh Bappeda (BuktiDukungService sudah siap, UI belum)",
+      "Verifikasi penolakan SKPD oleh Bappeda",
+      "Approve/reject perpanjangan SLA dari Bappeda",
+      "Rekap Kota — list, kelayakan, kelompok",
       "Setting tata kala UI (5 tab)",
-      "Rate limiting login attempt",
-      "Responsive mobile sidebar",
-      "FileStorageService untuk upload bukti fisik",
-      "Auto-navigate notifikasi → sudah ada via url, tapi butuh audit kalau klik link tanpa dibaca"
+      "Import parser Excel Kamus 2027",
+      "Seed lengkap 14 kecamatan + 45 kelurahan Yogyakarta",
+      "Peta Leaflet operator",
+      "Ekspor bahan Musrenbang Kota",
+      "Halaman riwayat notifikasi lengkap",
+      "Refactor beranda warga ke layout baru",
+      "Upload file fisik bukti dukung (masih placeholder path)"
     ]
   },
 
   "next_steps_prioritas": [
-    {"urutan": 1, "item": "FASE C — Tom Select dropdown searchable kategori & item", "alasan": "UX untuk ratusan item kamus"},
-    {"urutan": 2, "item": "5D — Dashboard SKPD", "alasan": "Usulan bergerak ke SKPD"},
-    {"urutan": 3, "item": "5E — Dashboard Bappeda lengkap", "alasan": "Pusat kendali"},
-    {"urutan": 4, "item": "Halaman riwayat notifikasi lengkap", "alasan": "Transparansi penuh notifikasi"},
-    {"urutan": 5, "item": "Import parser Excel Kamus 2027", "alasan": "Isi kamus 158 item"},
-    {"urutan": 6, "item": "Seed lengkap 14 kecamatan + 45 kelurahan Yogyakarta", "alasan": "Data produksi"},
-    {"urutan": 7, "item": "Peta Leaflet operator", "alasan": "Verifikasi lokasi pekerjaan"},
-    {"urutan": 8, "item": "Refactor beranda warga ke layout baru", "alasan": "Konsistensi UI"},
-    {"urutan": 9, "item": "Tanya progres UI operator (jawab)", "alasan": "Closed loop komunikasi"},
-    {"urutan": 10, "item": "Responsive mobile sidebar", "alasan": "Operator lapangan"}
+    {"urutan": 1, "item": "Fix banner antrean & semua SKPD", "alasan": "UX feedback wajib muncul"},
+    {"urutan": 2, "item": "Test ulang tolak/kembalikan/perpanjangan", "alasan": "Validasi 5D.2 tuntas"},
+    {"urutan": 3, "item": "5D.3 — Test end-to-end + tuning final", "alasan": "Tutup FASE 5D"},
+    {"urutan": 4, "item": "5E — Dashboard Bappeda lengkap (verifikasi bukti/penolakan, Rekap Kota, setting)", "alasan": "Pusat kendali + tutup siklus"},
+    {"urutan": 5, "item": "Halaman riwayat notifikasi lengkap", "alasan": "Transparansi"},
+    {"urutan": 6, "item": "Import parser Excel Kamus 2027", "alasan": "Isi kamus 158 item"},
+    {"urutan": 7, "item": "Seed lengkap 14 kecamatan + 45 kelurahan", "alasan": "Data produksi"},
+    {"urutan": 8, "item": "Peta Leaflet operator", "alasan": "Verifikasi lokasi"},
+    {"urutan": 9, "item": "Refactor beranda warga", "alasan": "Konsistensi UI"},
+    {"urutan": 10, "item": "Tanya progres UI operator", "alasan": "Closed loop"}
   ],
 
   "sumber_data_referensi": {
@@ -603,21 +345,23 @@
 
   "catatan_untuk_sesi_berikutnya": [
     "PostgreSQL + PostGIS + pgvector berjalan normal",
-    "Semua migration (31 tabel) jalan, seeder sukses",
-    "FASE A (terminologi) SELESAI & COMMITTED",
-    "FASE B.1-B.4 (alur konsep ke Bappeda + notifikasi) SELESAI & COMMITTED",
-    "Alur konsep lengkap end-to-end: DRAFT → DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN → DIVERIFIKASI_BAPPEDA (atau kembali via permintaan perbaikan)",
-    "Notifikasi bell dropdown fungsional dengan link 'Lanjut proses' untuk notif terbaru belum dibaca per URL",
-    "Notifikasi auto-archive >90 hari via scheduler daily 03:00",
-    "Redaksi notif beda per role: kelurahan action, kecamatan koordinasi",
-    "Box riwayat permintaan sekarang kontras (bg putih + border-l-4 accent)",
-    "Akun uji: kec@test.local (Tegalrejo), kec2@test.local (Jetis), op@test.local (Karangwaru), bappeda@test.local — password123",
+    "31 tabel + semua seeder sukses",
+    "FASE A + B + C TUNTAS & COMMITTED",
+    "5D.1 (Dashboard SKPD: controller, routes, sidebar, antrean, semua) SELESAI & COMMITTED",
+    "5D.2 (Detail + 5 form aksi SKPD) SELESAI tapi ada 2 fix pending: banner antrean + test 6 perpanjangan",
+    "PenerusanService + BuktiDukungService sudah dipakai di OperatorSkpdController — teruji via Test 3 (tanggapi tindak lanjut)",
+    "Akun uji: kec@test.local (Tegalrejo), kec2@test.local (Jetis), op@test.local (Karangwaru), bappeda@test.local, dpupkp@test.local — semua password123",
     "NIK warga uji: 3471000000000099 (OTP via log)",
+    "Alur konsep lengkap DRAFT → DISEPAKATI_FORUM → DIVERIFIKASI_KECAMATAN → DIVERIFIKASI_BAPPEDA (dengan loop perbaikan)",
+    "Alur SKPD: terima penerusan → 5 aksi (tindak lanjut + bukti / tanggapi / tolak / kembalikan / perpanjangan)",
+    "Bukti dukung masih placeholder path (input text), bukan upload file",
+    "Notifikasi bell dropdown + auto-archive + link 'Lanjut proses'",
+    "Tom Select pattern: <option value=''> + allowEmptyOption: false",
     "Kalau reset DB: php artisan migrate:fresh --seed",
     "Kalau edit helper: composer dump-autoload",
-    "Kalau enum status berubah: buat migration fix CHECK constraint",
-    "Kalau URL notif pakai domain salah: stripHost() di NotifikasiController sudah handle",
-    "FASE C (Tom Select) — next. ~30 menit, 4 file",
-    "5D (Dashboard SKPD) — fase besar berikutnya setelah FASE C"
+    "Kalau enum berubah: migration fix CHECK constraint",
+    "Kalau buat penerusan test baru: kode_ayo WAJIB unique (SKPD01, 02, 03...)",
+    "Kalau error 'Kriteria bukan milik item': cek filterKriteria() disabled + server validasi",
+    "Next: fix banner → test tolak/kembalikan/perpanjangan → 5D.3 → 5E (Bappeda verifikasi bukti + Rekap Kota)"
   ]
 }
