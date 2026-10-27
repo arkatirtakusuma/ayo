@@ -180,6 +180,7 @@ class OperatorKelurahanController extends Controller
                         'id_usulan' => null,
                         'jenis' => 'KONSEP_PERBAIKAN_DIKIRIM',
                         'pesan' => label_kelurahan() . " {$permintaan->konsepKelurahan?->wilayah?->nama} telah mengirim perbaikan konsep. Mohon verifikasi.",
+                        'url' => route('operator.kecamatan.konsep.detail', $permintaan->id_konsep_kelurahan),
                         'kanal' => 'IN_APP',
                         'terkirim_pada' => now(),
                     ]);
@@ -268,6 +269,18 @@ class OperatorKelurahanController extends Controller
 
         $validated = $request->validate($rules);
 
+        // Validasi: kriteria harus milik item yang dipilih
+        if ($request->input('mode') === 'kriteria') {
+            $item = ItemKamusUsulan::findOrFail($request->input('id_item_kamus'));
+            $kriteria = ItemKriteriaKewenangan::findOrFail($request->input('id_kriteria'));
+
+            if ((int) $kriteria->id_item !== (int) $item->id) {
+                return back()->withErrors([
+                    'putuskan' => 'Kriteria yang dipilih tidak sesuai dengan item kamus. Silakan pilih ulang kriteria.',
+                ])->withInput();
+            }
+        }
+
         try {
             DB::transaction(function () use ($usulan, $validated, $user) {
                 $item = ItemKamusUsulan::findOrFail($validated['id_item_kamus']);
@@ -301,20 +314,6 @@ class OperatorKelurahanController extends Controller
                         'KELURAHAN',
                     );
                 }
-
-                // TAMBAHAN: audit log
-                app(\App\Services\AuditService::class)->log(
-                    \App\Enums\JenisAksi::TOLAK,
-                    \App\Enums\EntitasAudit::USULAN,
-                    $usulan->id,
-                    ['status' => $statusLama->value],
-                    [
-                        'status' => StatusUsulan::DITOLAK_KELURAHAN->value,
-                        'alasan' => $validated['alasan'],
-                    ],
-                    "Ditolak " . label_kelurahan_lower() . ": {$validated['catatan']}",
-                );
-
             });
         } catch (\Throwable $e) {
             \Log::error('Gagal putuskan kewenangan', [
@@ -372,6 +371,19 @@ class OperatorKelurahanController extends Controller
                     'waktu' => now(),
                     'catatan' => "Ditolak " . label_kelurahan_lower() . ": {$validated['alasan']}",
                 ]);
+
+                // TAMBAHAN: audit log
+                app(\App\Services\AuditService::class)->log(
+                    \App\Enums\JenisAksi::TOLAK,
+                    \App\Enums\EntitasAudit::USULAN,
+                    $usulan->id,
+                    ['status' => $statusLama->value],
+                    [
+                        'status' => \App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value,
+                        'alasan' => $validated['alasan'],
+                    ],
+                    "Ditolak kelurahan: {$validated['catatan']}",
+                );
             });
         } catch (\Throwable $e) {
             return back()->withErrors(['tolak' => 'Gagal menolak: ' . $e->getMessage()]);

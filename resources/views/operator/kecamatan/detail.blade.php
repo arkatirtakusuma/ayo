@@ -203,6 +203,7 @@
                         <select name="id_item_kamus" id="selectItem" required
                                 data-searchable-select
                                 class="w-full">
+                            <option value=""></option>
                             @foreach ($allItems->groupBy(fn ($i) => $i->kategori?->nama_kategori ?? 'Lainnya') as $kategori => $items)
                                 <optgroup label="{{ $kategori }}">
                                     @foreach ($items as $item)
@@ -380,6 +381,7 @@
                 new TomSelect(el, {
                     placeholder: 'Cari kategori atau item...',
                     allowEmptyOption: false,
+                    hideEmptyOption: true,
                     maxOptions: null,
                     searchField: ['text', 'optgroup'],
                     sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
@@ -410,11 +412,40 @@
             if (!itemId) return;
 
             let visible = 0;
+            let firstVisibleRadio = null;
+
             document.querySelectorAll('.kriteria-item').forEach(el => {
                 const match = el.dataset.itemId === itemId;
                 el.style.display = match ? '' : 'none';
-                if (match) visible++;
+
+                // Cari radio input di dalam label
+                const radio = el.querySelector('input[name="id_kriteria"]');
+
+                if (!match) {
+                    // Sembunyikan DAN disable supaya tidak dikirim via FormData
+                    if (radio) {
+                        radio.disabled = true;
+                        radio.checked = false;  // clear checked
+                    }
+                } else {
+                    // Tampilkan dan aktifkan kembali
+                    if (radio) {
+                        radio.disabled = false;
+                        if (! firstVisibleRadio) firstVisibleRadio = radio;
+                    }
+                    visible++;
+                }
             });
+
+            // Kalau ada kriteria visible tapi belum ada yang checked, auto-check default atau first
+            if (visible > 0) {
+                const adaChecked = Array.from(document.querySelectorAll('input[name="id_kriteria"]'))
+                    .some(r => !r.disabled && r.checked);
+
+                if (! adaChecked && firstVisibleRadio) {
+                    firstVisibleRadio.checked = true;
+                }
+            }
 
             const noKriteria = document.getElementById('noKriteria');
             if (visible === 0) {

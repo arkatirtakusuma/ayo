@@ -385,11 +385,40 @@
             if (!itemId) return;
 
             let visible = 0;
+            let firstVisibleRadio = null;
+
             document.querySelectorAll('.kriteria-item').forEach(el => {
                 const match = el.dataset.itemId === itemId;
                 el.style.display = match ? '' : 'none';
-                if (match) visible++;
+
+                // Cari radio input di dalam label
+                const radio = el.querySelector('input[name="id_kriteria"]');
+
+                if (!match) {
+                    // Sembunyikan DAN disable supaya tidak dikirim via FormData
+                    if (radio) {
+                        radio.disabled = true;
+                        radio.checked = false;  // clear checked
+                    }
+                } else {
+                    // Tampilkan dan aktifkan kembali
+                    if (radio) {
+                        radio.disabled = false;
+                        if (! firstVisibleRadio) firstVisibleRadio = radio;
+                    }
+                    visible++;
+                }
             });
+
+            // Kalau ada kriteria visible tapi belum ada yang checked, auto-check default atau first
+            if (visible > 0) {
+                const adaChecked = Array.from(document.querySelectorAll('input[name="id_kriteria"]'))
+                    .some(r => !r.disabled && r.checked);
+
+                if (! adaChecked && firstVisibleRadio) {
+                    firstVisibleRadio.checked = true;
+                }
+            }
 
             const noKriteria = document.getElementById('noKriteria');
             if (visible === 0) {

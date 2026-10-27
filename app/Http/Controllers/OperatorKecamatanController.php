@@ -175,6 +175,18 @@ class OperatorKecamatanController extends Controller
 
         $validated = $request->validate($rules);
 
+        // Validasi: kriteria harus milik item yang dipilih
+        if ($request->input('mode') === 'kriteria') {
+            $item = ItemKamusUsulan::findOrFail($request->input('id_item_kamus'));
+            $kriteria = ItemKriteriaKewenangan::findOrFail($request->input('id_kriteria'));
+
+            if ((int) $kriteria->id_item !== (int) $item->id) {
+                return back()->withErrors([
+                    'putuskan' => 'Kriteria yang dipilih tidak sesuai dengan item kamus. Silakan pilih ulang kriteria.',
+                ])->withInput();
+            }
+        }
+
         try {
             DB::transaction(function () use ($usulan, $validated, $user) {
                 $item = ItemKamusUsulan::findOrFail($validated['id_item_kamus']);
