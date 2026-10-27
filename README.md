@@ -1,6 +1,6 @@
 <div align="center">
   <img src="public/images/screenshot-aplikasi.jpeg" alt="AYO Aspirasi Yogyakarta" width="100%" style="border-radius: 10px; margin-bottom: 20px;" />
-  <h1>AYO — Aspirasi Yang Otentik</h1>
+  <h1>AYO<br>Aspirasi Yang Otentik</h1>
   <p><strong>Platform Perencanaan Pembangunan Daerah (Musrenbang) Berbasis Data & Kecerdasan Buatan</strong></p>
 
   <!-- Badges -->
