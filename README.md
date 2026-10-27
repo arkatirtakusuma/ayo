@@ -15,6 +15,8 @@
 
 <br>
 
+<h2 align="center">"Dirancang untuk Warga, Bukan untuk Birokrat"</h2>
+
 **AYO (Aspirasi Yang Otentik)** adalah aplikasi Musrenbang kewilayahan (kelurahan & kecamatan) yang didukung oleh *AI Matching* dan *cross-check* Perwal Pelimpahan Kewenangan. Dirancang sebagai **Multi-tenant SaaS**, aplikasi ini dapat digunakan oleh beberapa Pemerintah Daerah (Pemda) sekaligus dengan terminologi wilayah yang adaptif (contoh: Kemantren/Kelurahan untuk Kota, Kapanewon/Kalurahan untuk Kabupaten).
 
 ## ✨ Fitur Utama
@@ -70,3 +72,9 @@ npm run build
 
 # 8. Jalankan server lokal
 php artisan serve
+
+```
+
+## 🗺️ Status Pengembangan
+Saat ini proyek berada pada fase 5E.3 (Selesai) dan sedang menuju 5E.4 (Rekap Kota).
+Alur inti birokrasi, verifikasi dokumen, penolakan, dan perpanjangan SLA sudah berfungsi dengan baik dan teruji.
