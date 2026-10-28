@@ -50,7 +50,7 @@
             'MENUNGGU'  => ['label' => 'Menunggu',  'count' => $counts['menunggu']],
             'DISETUJUI' => ['label' => 'Disetujui', 'count' => $counts['disetujui']],
             'DITOLAK'   => ['label' => 'Ditolak',   'count' => $counts['ditolak']],
-            'semua'     => ['label' => 'Semua',     'count' => null],
+            'semua'     => ['label' => 'Semua',     'count' => $counts['menunggu'] + $counts['disetujui'] + $counts['ditolak']],
         ];
     @endphp
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-3 mb-4 flex gap-2">

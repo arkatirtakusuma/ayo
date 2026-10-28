@@ -263,7 +263,17 @@ class PenerusanService
             "SKPD menolak: {$alasan->value}",
         );
 
-        return $penerusan->fresh();
+        // AUTO-CANCEL PERPANJANGAN YANG MASIH PENDING
+        $penerusan->pengajuanPerpanjangan()
+            ->whereNull('disetujui')
+            ->update([
+                'disetujui'       => false,
+                'disetujui_oleh'  => $operator->id, // <-- Menggunakan $operator
+                'disetujui_pada'  => now(),
+                'catatan_bappeda' => 'Dibatalkan otomatis karena SKPD menolak usulan.',
+            ]);
+
+        return $penerusan->fresh(); // <-- TAMBAHKAN BARIS INI
     }
 
     // ============================================================
