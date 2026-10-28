@@ -129,6 +129,45 @@ class OperatorSkpdController extends Controller
         ));
     }
 
+    public function unggahBuktiPerbaikan(Request $request, int $id)
+    {
+        $request->validate([
+            'file_bukti' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'], // Maks 5MB
+            'keterangan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $penerusan = PenerusanSkpd::where('id_skpd', $request->user()->id_skpd)->findOrFail($id);
+        $usulan = $penerusan->usulan;
+
+        if ($usulan->status !== \App\Enums\StatusUsulan::BUKTI_PERLU_PERBAIKAN) {
+            return back()->with('error', 'Usulan ini tidak dalam status membutuhkan perbaikan bukti.');
+        }
+
+        try {
+            // Simpan file fisik ke storage
+            $path = $request->file('file_bukti')->store('bukti-dukung', 'public');
+
+            // Panggil Service
+            app(\App\Services\BuktiDukungService::class)->unggah(
+                $penerusan,
+                'PERBAIKAN', // jenis file
+                $path,       // path dari file yang baru diupload
+                $request->keterangan ?? 'Perbaikan bukti dukung oleh SKPD',
+                $request->user()
+            );
+
+            // Ubah status usulan menjadi DITINDAKLANJUTI kembali agar bisa diverifikasi ulang Bappeda
+            $usulan->update(['status' => \App\Enums\StatusUsulan::DITINDAKLANJUTI]);
+
+            return redirect()->route('operator.skpd.detail', $id)
+                ->with('sukses', 'Bukti dukung perbaikan berhasil diunggah. Menunggu verifikasi Bappeda.');
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal unggah bukti perbaikan: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengunggah: ' . $e->getMessage());
+        }
+    }
+
     /**
      * Tanggapi dengan tindak lanjut + bukti dukung.
      */

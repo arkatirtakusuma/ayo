@@ -181,6 +181,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/penerusan/{id}/ajukan-perpanjangan', [OperatorSkpdController::class, 'ajukanPerpanjangan'])
                 ->where('id', '[0-9]+')
                 ->name('operator.skpd.ajukan-perpanjangan');
+            Route::post('/penerusan/{id}/unggah-bukti-perbaikan', [OperatorSkpdController::class, 'unggahBuktiPerbaikan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.skpd.unggah-bukti-perbaikan');
         });
 
         // Dashboard Bappeda

@@ -105,7 +105,10 @@
                                         {{ str_replace('_', ' ', $b->status_verifikasi->value) }}
                                     </span>
                                 </div>
-                                <p class="text-xs text-slate-600 dark:text-slate-400 font-mono break-all">{{ $b->path }}</p>
+                                <a href="{{ asset('storage/' . $b->path) }}" target="_blank" class="inline-flex items-center gap-1 text-xs text-primary-600 dark:text-primary-400 hover:underline font-mono break-all mt-1">
+                                    <i data-lucide="external-link" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                                    Lihat File ({{ basename($b->path) }})
+                                </a>
                                 @if ($b->keterangan)
                                     <p class="text-xs text-slate-700 dark:text-slate-300 mt-1 italic">{{ $b->keterangan }}</p>
                                 @endif
@@ -125,6 +128,47 @@
                 </div>
             @endif
 
+            {{-- Form Upload Ulang Bukti (Jika diminta perbaikan) --}}
+            @if ($penerusan->usulan->status === \App\Enums\StatusUsulan::BUKTI_PERLU_PERBAIKAN)
+            <div class="mt-6 p-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl">
+                <h3 class="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                    Bappeda meminta perbaikan bukti dukung
+                </h3>
+                <p class="text-xs text-amber-700 dark:text-amber-400 mb-4">
+                    Silakan unggah file bukti dukung versi terbaru (PDF/Gambar, maks 5MB).
+                </p>
+
+                <form method="POST" action="{{ route('operator.skpd.unggah-bukti-perbaikan', $penerusan->id) }}" enctype="multipart/form-data" class="space-y-4" x-data="{ fileName: '' }">
+                    @csrf
+                    
+                    {{-- Custom File Input (Dropzone Style) --}}
+                    <div>
+                        <label for="file-upload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-amber-300 dark:border-amber-500/50 border-dashed rounded-lg cursor-pointer bg-amber-50/50 dark:bg-amber-500/5 hover:bg-amber-100 dark:hover:bg-amber-500/10 transition">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i data-lucide="upload-cloud" class="w-8 h-8 mb-3 text-amber-500 dark:text-amber-400"></i>
+                                <p class="mb-2 text-sm text-amber-800 dark:text-amber-300 font-semibold px-4 text-center truncate w-full" x-text="fileName ? fileName : 'Klik di sini untuk memilih file'"></p>
+                                <p class="text-[11px] text-amber-600/70 dark:text-amber-400/70">Format: PDF, JPG, PNG (Maks. 5MB)</p>
+                            </div>
+                            {{-- Input asli disembunyikan --}}
+                            <input id="file-upload" type="file" name="file_bukti" required accept=".jpg,.jpeg,.png,.pdf" class="hidden"
+                                   x-on:change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''">
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Keterangan Perbaikan</label>
+                        <textarea name="keterangan" rows="2" maxlength="500" placeholder="Jelaskan apa yang diperbaiki (opsional)" 
+                                  class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2.5 transition shadow-sm">
+                        Unggah Bukti Perbaikan
+                    </button>
+                </form>
+            </div>
+            @endif
+            
             {{-- Riwayat status --}}
             @if ($usulan->riwayatStatus->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
