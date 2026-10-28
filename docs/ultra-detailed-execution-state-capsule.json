@@ -1,45 +1,49 @@
 {
   "execution_state_capsule": {
-    "version": "3.1 (Ultra-Detailed)",
+    "version": "3.2 (Ultra-Detailed)",
     "generated_at": "2026-10-28",
     "project": "AYO - Aspirasi Yang Otentik",
-    "phase": "5E.4 (Rekap Kota) Selesai. Memasuki Fase Tuning (Penyempurnaan).",
-    "progress_percentage": "~96%",
+    "phase": "Tuning #1 (Auto-Cancel Perpanjangan) Selesai. Lanjut Tuning #2 (Form Upload Ulang Bukti SKPD).",
+    "progress_percentage": "~97%",
     "purpose": "Dokumen ini adalah sumber kebenaran mutlak (Single Source of Truth). AI baru WAJIB membaca ini sebelum menulis kode."
   },
 
   "architectural_decisions": {
-    "multi_tenancy": "Menggunakan shared-database dengan kolom `tenant_id`. Terminologi wilayah menggunakan helper di `app/helpers.php` (contoh: label_wilayah()).",
+    "multi_tenancy": "Menggunakan shared-database dengan kolom `tenant_id`. Terminologi wilayah menggunakan helper di `app/helpers.php`.",
     "state_machine": "Semua transisi status menggunakan PHP Enum (di `app/Enums/`) dan divalidasi di Service Layer.",
     "frontend_stack": "Blade + Tailwind CSS v4 + Alpine.js + Tom Select. Layout operator: `resources/views/components/layouts/operator.blade.php`.",
     "alert_component": "Menggunakan `<x-alert type='success' title='...'>`. Komponen ini SUDAH PINTAR: otomatis dismiss dalam 6 detik, memiliki tombol close, dan ikon otomatis. Jangan buat custom alert Alpine.js lagi.",
-    "dynamic_year": "Tahun siklus Musrenbang TIDAK BOLEH di-hardcode. Diambil dinamis via `Usulan::max('tahun_siklus')` di Controller, lalu dilempar ke RekapService."
+    "dynamic_year": "Tahun siklus Musrenbang diambil dinamis via `Usulan::max('tahun_siklus')` di Controller.",
+    "auto_cancel_perpanjangan": "Di `PenerusanService::tolak()`, setiap perpanjangan yang masih pending otomatis di-set `disetujui = false` dengan catatan 'Dibatalkan otomatis karena SKPD menolak usulan'."
   },
 
   "file_and_class_map": {
     "controllers": {
-      "BappedaController": "app/Http/Controllers/BappedaController.php. Menangani verifikasi konsep, bukti, penolakan, perpanjangan, dan rekap kota.",
+      "BappedaController": "app/Http/Controllers/BappedaController.php.",
       "OperatorSkpdController": "app/Http/Controllers/OperatorSkpdController.php."
     },
     "services": {
       "PenerusanService": "app/Services/PenerusanService.php.",
-      "RekapService": "app/Services/RekapService.php. Memiliki method getDaftarRekapKota(), tandaiLayakMusrenbang(), batalkanLayak().",
+      "RekapService": "app/Services/RekapService.php.",
+      "BuktiDukungService": "app/Services/BuktiDukungService.php. Menangani unggah() dan verifikasiValid/Perbaikan/TidakValid.",
       "NotifikasiService": "app/Services/NotifikasiService.php."
     },
     "models": {
       "PengajuanPerpanjangan": "app/Models/PengajuanPerpanjangan.php.",
-      "RekapKota": "app/Models/RekapKota.php. Kolom: id_usulan, alasan_masuk, layak_musrenbang_kota, dikelompokkan_dengan, status, alasan_kelayakan."
+      "RekapKota": "app/Models/RekapKota.php.",
+      "BuktiDukung": "app/Models/BuktiDukung.php."
     },
     "views": {
-      "Rekap Kota": "resources/views/operator/bappeda/rekap-kota/index.blade.php. Memiliki fitur Tab filter dinamis, Tandai Layak, dan Batalkan Layak (Undo)."
+      "Verifikasi Perpanjangan": "resources/views/operator/bappeda/verifikasi-perpanjangan/index.blade.php. Tab count dinamis.",
+      "SKPD Detail": "resources/views/operator/skpd/detail.blade.php. (Akan diupdate untuk Tuning #2)."
     }
   },
 
   "bug_traps_and_gotchas_do_not_repeat": [
     {
       "trap": "Tinker: tenant_id Not Null Violation",
-      "cause": "Menjalankan method Service via Tinker tanpa login/tenant aktif. Trait BelongsToTenant gagal mengisi tenant_id.",
-      "fix": "Di Tinker, panggil: `app()->instance('tenant', \\App\\Models\\Tenant::find($user->tenant_id)); Auth::login($user);` sebelum memanggil Service."
+      "cause": "Menjalankan method Service via Tinker tanpa login/tenant aktif.",
+      "fix": "Panggil: `app()->instance('tenant', \\App\\Models\\Tenant::find($user->tenant_id)); Auth::login($user);` sebelum memanggil Service."
     },
     {
       "trap": "Tinker: Variabel shell terpotong",
@@ -47,9 +51,9 @@
       "fix": "Gunakan kutip tunggal di luar: `php artisan tinker --execute='$var = ...;'`."
     },
     {
-      "trap": "Rekap Kota: Angka Statistik 0 / Data Kosong",
-      "cause": "RekapService default-nya mencari tahun berjalan (2026), sedangkan seeder menggunakan 2027. Atau mismatch key filter (`status_kelayakan` vs `layak`).",
-      "fix": "Di BappedaController::rekapKota(), ambil `$tahunAktif = Usulan::max('tahun_siklus')`, lalu passing ke filter `['tahun' => $tahunAktif]` dan `getRingkasanRekapKota($tahunAktif)`."
+      "trap": "Service Method Error: 'Return value must be of type X, none returned'",
+      "cause": "Saat menambahkan blok kode baru di akhir method Service, statement `return` yang lama tidak sengaja terhapus.",
+      "fix": "Selalu pastikan ada `return $model;` atau `return $model->fresh();` di baris terakhir sebelum kurung kurawal penutup `}`."
     },
     {
       "trap": "Route name not defined",
@@ -59,37 +63,15 @@
     {
       "trap": "Tailwind peer-checked tidak berfungsi",
       "cause": "Tailwind v4 belum meng-compile class baru.",
-      "fix": "Jalankan `npm run build` atau pastikan `npm run dev` menyala."
-    },
-    {
-      "trap": "Model Usulan tidak punya id_skpd",
-      "cause": "Query `Usulan::where('id_skpd', ...)`.",
-      "fix": "Gunakan relasi `$usulan->penerusanSkpd()->where('id_skpd', ...)`."
+      "fix": "Jalankan `npm run build`."
     }
   ],
 
-  "testing_status": {
-    "5E_4": {
-      "status": "✅ OK",
-      "diuji": [
-        "List Rekap Kota muncul, filter tab berfungsi, count badge dinamis.",
-        "Tandai Layak (mengubah status dan menyembunyikan form).",
-        "Batalkan Layak / Undo (mengembalikan status jadi Belum Layak).",
-        "Alert sukses dengan auto-dismiss 6 detik dan tombol close."
-      ]
-    }
-  },
-
   "todo_list_next_phases": [
-    {
-      "id": "auto-cancel-perpanjangan",
-      "task": "Di PenerusanService::tolak(), tambahkan auto-cancel perpanjangan yang masih pending (disetujui = false, catatan = 'Dibatalkan otomatis karena SKPD menolak usulan').",
-      "priority": "Tuning (Segera)"
-    },
     {
       "id": "form-upload-ulang-bukti",
       "task": "Buat form di SKPD detail saat usulan berstatus BUKTI_PERLU_PERBAIKAN agar SKPD bisa upload versi baru.",
-      "priority": "Tuning"
+      "priority": "Tuning #2 (Sedang Dikerjakan)"
     },
     {
       "id": "seed-wilayah-lengkap",
