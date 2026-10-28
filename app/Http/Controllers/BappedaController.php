@@ -14,6 +14,8 @@ use App\Models\Wilayah;
 use App\Models\BuktiDukung;
 use App\Services\BuktiDukungService;
 use App\Enums\StatusVerifikasiBukti;
+use App\Services\RekapService;
+use App\Models\RekapKota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +26,7 @@ class BappedaController extends Controller
         private BuktiDukungService $buktiSvc,
         private \App\Services\PenerusanService $penerusanSvc,
         private \App\Services\NotifikasiService $notifikasiService,
+        private RekapService $rekapSvc,
     ) {}
     
     /**
@@ -739,5 +742,92 @@ class BappedaController extends Controller
         return max(0, (int) now()->startOfDay()->diffInDays(
             $deadline->copy()->startOfDay(), false
         ));
+    }
+
+    public function rekapKota(Request $request)
+    {
+        $status = $request->query('status', 'semua');
+
+        // 1. Ambil tahun siklus secara DINAMIS dari database
+        // (Mengambil tahun tertinggi yang ada di tabel usulan)
+        $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+
+        // 2. Siapkan filter
+        $filter = ['tahun' => $tahunAktif];
+        
+        if ($status === 'layak') {
+            $filter['layak'] = true;
+        } elseif ($status === 'belum') {
+            $filter['layak'] = false;
+        }
+
+        // 3. Panggil Service dengan parameter tahun yang dinamis
+        $rekap = $this->rekapSvc->getDaftarRekapKota($filter);
+    
+        // Ambil stats dari service
+        $stats = $this->rekapSvc->getRingkasanRekapKota($tahunAktif);
+        
+        // Override angka "Belum Diputuskan" agar menghitung yang layak_musrenbang_kota = false
+        $stats['belum_diputuskan'] = \App\Models\RekapKota::where('layak_musrenbang_kota', false)
+            ->whereHas('usulan', fn($q) => $q->where('tahun_siklus', $tahunAktif))
+            ->count();
+
+        return view('operator.bappeda.rekap-kota.index', compact('rekap', 'status', 'stats'));
+    }
+
+    public function tandaiLayakRekap(Request $request, int $id)
+    {
+        $request->validate([
+            'alasan_kelayakan' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $rekap = RekapKota::findOrFail($id);
+
+        if ($rekap->layak_musrenbang_kota) {
+            return back()->with('error', 'Usulan ini sudah ditandai layak.');
+        }
+
+        try {
+            $this->rekapSvc->tandaiLayakMusrenbang(
+                $rekap, 
+                $request->user(), 
+                $request->alasan_kelayakan
+            );
+
+            // Ganti back() dengan redirect route agar flash message sukses terbawa
+            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'semua'])
+                ->with('sukses', 'Usulan berhasil ditandai LAYAK Musrenbang Kota.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal tandai layak: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
+        }
+    }
+
+    public function batalkanLayakRekap(Request $request, int $id)
+    {
+        $request->validate([
+            'alasan_pembatalan' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+
+        $rekap = RekapKota::findOrFail($id);
+
+        if (!$rekap->layak_musrenbang_kota) {
+            return redirect()->route('operator.bappeda.rekap-kota')
+                ->with('error', 'Usulan ini statusnya sudah Belum Layak.');
+        }
+
+        try {
+            $this->rekapSvc->batalkanLayak(
+                $rekap, 
+                $request->user(), 
+                $request->alasan_pembatalan
+            );
+
+            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'semua'])
+                ->with('sukses', 'Kelayakan usulan ' . $rekap->kode_ayo_snapshot . ' berhasil dibatalkan.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal batalkan layak: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
+        }
     }
 }

@@ -174,6 +174,8 @@
                         </label>
                         <select name="id_item_kamus" id="selectItem" required
                                 data-searchable-select
+                                data-allow-empty="false"
+                                data-placeholder="Cari kategori atau item..."
                                 class="w-full">
                             <option value=""></option>
                             @foreach ($allItems->groupBy(fn ($i) => $i->kategori?->nama_kategori ?? 'Lainnya') as $kategori => $items)

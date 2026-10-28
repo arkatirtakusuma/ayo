@@ -26,8 +26,8 @@ class AiMatchingService
         $vecStr = '[' . implode(',', $vec) . ']';
 
         $hasil = DB::select(
-            "SELECT i.id, i.kode_ayo, i.nama_item, k.nama_kategori,
-                    1 - (i.embedding_vector <=> ?::vector) AS similarity
+            "SELECT i.id, i.id_kategori_item, i.kode_ayo, i.nama_item, k.nama_kategori,
+                1 - (i.embedding_vector <=> ?::vector) AS similarity
              FROM item_kamus_usulan i
              LEFT JOIN kategori_item k ON k.id = i.id_kategori_item
              WHERE i.tenant_id = ?

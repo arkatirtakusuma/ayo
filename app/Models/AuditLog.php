@@ -19,6 +19,7 @@ class AuditLog extends Model
     protected $fillable = [
         'tenant_id', 'aktor', 'aksi', 'entitas', 'id_entitas',
         'data_lama', 'data_baru', 'ip_address', 'user_agent', 'waktu',
+        'catatan',
     ];
 
     protected $casts = [

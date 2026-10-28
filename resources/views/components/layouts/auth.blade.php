@@ -1,10 +1,11 @@
 @props([
     'title' => 'AYO — Aspirasi Yang Otentik',
-    'subtitle' => null,
+    'alternateLink' => null,
+    'alternateLinkLabel' => null,
 ])
 
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,59 +18,65 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-50 antialiased">
+<body class="min-h-screen bg-[#0A0F1E] text-white antialiased">
 
-    {{-- Background dekorasi --}}
-    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-        <div class="absolute -top-40 -right-32 w-[600px] h-[600px] bg-blue-200/30 rounded-full blur-[120px]"></div>
-        <div class="absolute -bottom-40 -left-32 w-[500px] h-[500px] bg-indigo-200/30 rounded-full blur-[120px]"></div>
-        <div class="absolute inset-0 opacity-[0.02]"
-             style="background-image: radial-gradient(circle, #64748b 1px, transparent 1px); background-size: 24px 24px;"></div>
+    {{-- Background decorations --}}
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A]"></div>
+        <div class="absolute -top-40 -right-32 w-[700px] h-[700px] bg-blue-500/40 rounded-full blur-[120px]"></div>
+        <div class="absolute -bottom-52 -left-32 w-[600px] h-[600px] bg-indigo-600/30 rounded-full blur-[100px]"></div>
+        <div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-400/15 rounded-full blur-[120px]"></div>
+        <div class="absolute inset-0 opacity-[0.03]"
+             style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+                    background-size: 60px 60px;"></div>
     </div>
 
-    <div class="min-h-screen flex flex-col">
+    <div class="relative min-h-screen flex flex-col">
 
-        {{-- Header minimal: logo + link balik --}}
-        <header class="w-full">
-            <div class="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
-                <a href="{{ route('beranda') }}" class="flex items-center gap-2.5 group">
-                    <div class="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center shadow-sm shadow-primary-600/30 group-hover:scale-105 transition">
-                        <span class="text-white font-extrabold text-lg">A</span>
-                    </div>
-                    <div>
-                        <div class="font-extrabold text-lg tracking-tight text-slate-900">AYO</div>
-                        <div class="text-[10px] uppercase tracking-widest text-slate-500 -mt-0.5">Aspirasi Yang Otentik</div>
-                    </div>
-                </a>
-
-                <a href="{{ route('beranda') }}"
-                   class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-primary-600 px-3 py-2 rounded-lg hover:bg-white transition">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    Kembali ke Beranda
-                </a>
-            </div>
-        </header>
-
-        {{-- Konten utama --}}
-        <main class="flex-1 flex items-center justify-center px-6 py-8">
+        <main class="flex-1 flex items-center justify-center px-6 py-12">
             <div class="w-full max-w-md">
 
-                @if ($subtitle)
-                    <div class="text-center mb-6">
-                        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">{{ $subtitle }}</h1>
+                {{-- Glass Card --}}
+                <div class="bg-white/[0.05] backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl shadow-black/50">
+
+                    {{-- Logo di dalam card, posisi center --}}
+                    <div class="flex flex-col items-center mb-8">
+                        <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-lg shadow-white/10 mb-3">
+                            <span class="text-primary-600 font-extrabold text-2xl">A</span>
+                        </div>
+                        <div class="font-extrabold text-2xl tracking-tight text-white">AYO</div>
+                        <div class="text-[10px] uppercase tracking-widest text-white/50 mt-1">Aspirasi Yang Otentik</div>
+                    </div>
+
+                    {{-- Slot konten --}}
+                    {{ $slot }}
+
+                </div>
+
+                {{-- Link alternate (opsional) — misal "Masuk sebagai operator" --}}
+                @if ($alternateLink && $alternateLinkLabel)
+                    <div class="mt-6 text-center">
+                        <a href="{{ $alternateLink }}"
+                           class="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition">
+                            {{ $alternateLinkLabel }}
+                        </a>
                     </div>
                 @endif
 
-                {{ $slot }}
+                {{-- Link kembali ke beranda — SELALU ada, di bawah link alternate --}}
+                <div class="mt-4 text-center">
+                    <a href="{{ route('beranda') }}"
+                       class="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        Kembali ke Beranda
+                    </a>
+                </div>
 
             </div>
         </main>
 
-        {{-- Footer minimal --}}
-        <footer class="w-full">
-            <div class="max-w-6xl mx-auto px-6 py-6 text-center text-xs text-slate-500">
-                © 2026 Pemerintah Kota Yogyakarta · AYO — Aspirasi Yang Otentik
-            </div>
+        <footer class="relative py-6 text-center text-xs text-white/30">
+            © 2026 Pemerintah Kota Yogyakarta · AYO
         </footer>
 
     </div>

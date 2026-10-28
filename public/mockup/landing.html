@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AYO — Aspirasi Yang Otentik</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui'] },
+                    colors: {
+                        primary: { DEFAULT: '#2563EB', 50: '#EFF6FF', 100: '#DBEAFE', 500: '#3B82F6', 600: '#2563EB', 700: '#1D4ED8' },
+                        accent: { DEFAULT: '#F59E0B', 50: '#FFFBEB', 100: '#FEF3C7', 500: '#F59E0B', 600: '#D97706' },
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .gradient-mesh {
+            background:
+                radial-gradient(at 20% 20%, rgba(37, 99, 235, 0.12) 0px, transparent 50%),
+                radial-gradient(at 80% 0%, rgba(245, 158, 11, 0.10) 0px, transparent 50%),
+                radial-gradient(at 0% 90%, rgba(37, 99, 235, 0.08) 0px, transparent 50%);
+        }
+    </style>
+</head>
+<body class="bg-white text-slate-900 antialiased">
+
+{{-- ========== NAVBAR (transparent di atas dark hero) ========== --}}
+<nav class="absolute inset-x-0 top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-white/10">
+                <span class="text-primary font-extrabold text-lg">A</span>
+            </div>
+            <div>
+                <div class="font-extrabold text-lg tracking-tight text-white">AYO</div>
+                <div class="text-[10px] uppercase tracking-widest text-white/60 -mt-0.5">Aspirasi Yang Otentik</div>
+            </div>
+        </a>
+        <div class="hidden md:flex items-center gap-8 text-sm font-medium text-white/80">
+            <a href="#cara-kerja" class="hover:text-white transition">Cara Kerja</a>
+            <a href="#fitur" class="hover:text-white transition">Fitur</a>
+            <a href="#statistik" class="hover:text-white transition">Statistik</a>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/cek-status" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-white/80 hover:text-white px-3 py-2 rounded-lg hover:bg-white/10 transition">
+                <i data-lucide="search" class="w-4 h-4"></i>
+                Cek Status
+            </a>
+            <a href="/masuk" class="inline-flex items-center gap-1.5 bg-white text-primary hover:bg-slate-100 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-lg shadow-black/30 transition">
+                Masuk
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </div>
+</nav>
+
+{{-- ========== HERO (dark navy + strong blue gradient) ========== --}}
+<section class="relative overflow-hidden bg-[#0A0F1E] text-white">
+    {{-- Base gradient: navy → mid blue --}}
+    <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A]"></div>
+
+    {{-- Blue glows berlapis --}}
+    <div class="absolute -top-40 -right-32 w-[700px] h-[700px] bg-blue-500/40 rounded-full blur-[120px]"></div>
+    <div class="absolute -bottom-52 -left-32 w-[600px] h-[600px] bg-indigo-600/30 rounded-full blur-[100px]"></div>
+    <div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-400/15 rounded-full blur-[120px]"></div>
+
+    {{-- Grid pattern overlay --}}
+    <div class="absolute inset-0 opacity-[0.03]"
+         style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+                background-size: 60px 60px;"></div>
+
+    {{-- Edge glow di bagian bawah hero --}}
+    <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent"></div>
+
+    <div class="relative max-w-7xl mx-auto px-6 pt-32 pb-24 lg:pt-40 lg:pb-32">
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+                <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full pl-1.5 pr-3 py-1 mb-6">
+                    <span class="bg-amber-400 text-amber-950 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">Baru</span>
+                    <span class="text-xs font-medium text-white/90">Musrenbang 2027 sudah dibuka</span>
+                </div>
+                <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]">
+                    Suarakan usulanmu<br>
+                    untuk <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">Yogyakarta</span> yang lebih baik.
+                </h1>
+                <p class="mt-6 text-lg text-white/70 leading-relaxed max-w-lg">
+                    AYO membantu warga mengusulkan perbaikan di kelurahan dan kecamatan dengan bahasa sehari-hari. AI akan memandu, prosesnya transparan.
+                </p>
+                <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                    <a href="/masuk" class="inline-flex items-center justify-center gap-2 bg-white text-primary hover:bg-slate-100 font-semibold px-6 py-3.5 rounded-xl shadow-xl shadow-black/40 transition">
+                        Mulai Buat Usulan
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </a>
+                    <a href="/cek-status" class="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur border border-white/20 text-white hover:bg-white/20 font-semibold px-6 py-3.5 rounded-xl transition">
+                        <i data-lucide="search" class="w-5 h-5 text-white/70"></i>
+                        Cek Status Usulan
+                    </a>
+                </div>
+                <div class="mt-8 flex items-center gap-6 text-xs text-white/60">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                        Terverifikasi NIK
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-blue-300"></i>
+                        Didukung AI
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-4 h-4 text-amber-300"></i>
+                        Transparan
+                    </div>
+                </div>
+            </div>
+
+            {{-- Hero visual: dark glass card --}}
+            <div class="relative">
+                <div class="absolute -inset-4 bg-gradient-to-tr from-blue-500/40 via-indigo-500/20 to-purple-500/30 rounded-3xl blur-3xl"></div>
+                <div class="relative bg-white/[0.07] backdrop-blur-xl rounded-2xl border border-white/10 p-5 space-y-4 shadow-2xl shadow-black/60">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/30 flex items-center justify-center">
+                                <i data-lucide="message-square" class="w-4 h-4 text-blue-300"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-white/50">Usulan Anda</div>
+                                <div class="text-sm font-semibold text-white">AYO-YOG-2027-001234</div>
+                            </div>
+                        </div>
+                        <span class="bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-semibold px-2.5 py-1 rounded-full">Diproses</span>
+                    </div>
+                    <div>
+                        <p class="text-sm text-white/80 leading-relaxed">
+                            "trotoar depan pasar beringharjo rusak, sering bikin orang jatuh"
+                        </p>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-3 flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-amber-400/20 border border-amber-400/30 flex items-center justify-center flex-shrink-0">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs text-white/50">AI mencocokkan ke</div>
+                            <div class="text-sm font-semibold text-white truncate">Perbaikan Trotoar</div>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-400">92%</span>
+                    </div>
+                    <div class="space-y-2 pt-2">
+                        <div class="flex items-center gap-2 text-xs">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="font-medium text-white/80">Diverifikasi Kelurahan</span>
+                            <span class="ml-auto text-white/40">15 Jan</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="font-medium text-white/80">Dibahas Kecamatan</span>
+                            <span class="ml-auto text-white/40">20 Jan</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <div class="w-4 h-4 rounded-full border-2 border-blue-400 flex items-center justify-center">
+                                <div class="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></div>
+                            </div>
+                            <span class="font-medium text-white/80">Menunggu SKPD</span>
+                            <span class="ml-auto text-xs font-semibold text-blue-300">Sisa 9 hari</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ========== CARA KERJA ========== --}}
+<section id="cara-kerja" class="py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="text-center max-w-2xl mx-auto mb-16">
+            <div class="text-sm font-bold text-primary uppercase tracking-wider mb-3">Cara Kerja</div>
+            <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
+                Tiga langkah. Sesederhana itu.
+            </h2>
+            <p class="mt-4 text-slate-600">Dari cerita sehari-hari sampai jadi program nyata.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+            @foreach ([
+                ['num' => '01', 'icon' => 'pen-line', 'title' => 'Ceritakan', 'desc' => 'Tulis usulan dengan bahasa sehari-hari. Tidak perlu tahu istilah teknis.'],
+                ['num' => '02', 'icon' => 'sparkles', 'title' => 'AI Bantu', 'desc' => 'Sistem mencocokkan usulan Anda dengan kamus resmi dan menunjukkan rekomendasi terbaik.'],
+                ['num' => '03', 'icon' => 'send', 'title' => 'Kirim & Pantau', 'desc' => 'Dapatkan kode unik. Pantau progres sampai usulan ditindaklanjuti.'],
+            ] as $step)
+                <div class="group relative bg-white border border-slate-200 rounded-2xl p-6 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition">
+                    <div class="absolute top-4 right-4 text-5xl font-black text-slate-100 group-hover:text-primary-50 transition">{{ $step['num'] }}</div>
+                    <div class="relative">
+                        <div class="w-12 h-12 rounded-xl bg-primary-50 group-hover:bg-primary transition flex items-center justify-center mb-4">
+                            <i data-lucide="{{ $step['icon'] }}" class="w-6 h-6 text-primary group-hover:text-white transition"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">{{ $step['title'] }}</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">{{ $step['desc'] }}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+{{-- ========== FITUR ========== --}}
+<section id="fitur" class="py-24 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="grid lg:grid-cols-2 gap-16 items-center">
+            <div>
+                <div class="text-sm font-bold text-primary uppercase tracking-wider mb-3">Fitur</div>
+                <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 mb-6">
+                    Dirancang untuk warga, bukan untuk birokrat.
+                </h2>
+                <div class="space-y-5">
+                    @foreach ([
+                        ['icon' => 'sparkles', 'title' => 'AI Matching', 'desc' => 'Rekomendasi kategori usulan otomatis dari bahasa awam.'],
+                        ['icon' => 'map-pin', 'title' => 'Lokasi Otomatis', 'desc' => 'Geotag otomatis agar usulan langsung sampai ke kelurahan yang tepat.'],
+                        ['icon' => 'clock', 'title' => 'SLA Transparan', 'desc' => 'Lihat sisa waktu tiap tahap. Tidak ada lagi usulan yang hilang.'],
+                        ['icon' => 'message-circle', 'title' => 'Tanya Progres', 'desc' => 'Hubungi petugas tanpa harus datang ke kantor kelurahan.'],
+                    ] as $feat)
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-white shadow-sm flex items-center justify-center flex-shrink-0">
+                                <i data-lucide="{{ $feat['icon'] }}" class="w-5 h-5 text-primary"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">{{ $feat['title'] }}</h3>
+                                <p class="text-sm text-slate-600 mt-1">{{ $feat['desc'] }}</p>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            {{-- Visual: kode unik card --}}
+            <div class="relative">
+                <div class="absolute inset-0 bg-gradient-to-tr from-accent/10 to-primary/10 rounded-3xl rotate-3"></div>
+                <div class="relative bg-white rounded-2xl shadow-xl p-8">
+                    <div class="text-center mb-6">
+                        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-50 flex items-center justify-center mb-3">
+                            <i data-lucide="check" class="w-8 h-8 text-emerald-500"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900">Usulan Terkirim</h3>
+                        <p class="text-sm text-slate-500 mt-1">Simpan kode ini untuk cek status.</p>
+                    </div>
+                    <div class="bg-slate-900 rounded-xl p-4 text-center mb-4">
+                        <div class="text-xs text-slate-400 mb-1">Kode Usulan Anda</div>
+                        <div class="text-2xl font-mono font-bold text-white tracking-wider">YOG-A7B2C9</div>
+                    </div>
+                    <button class="w-full bg-primary hover:bg-primary-700 text-white text-sm font-semibold py-3 rounded-lg transition">
+                        Salin Kode
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ========== STATISTIK ========== --}}
+<section id="statistik" class="py-24 bg-slate-900 text-white relative overflow-hidden">
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(37,99,235,0.15),transparent_50%)]"></div>
+    <div class="relative max-w-7xl mx-auto px-6">
+        <div class="text-center max-w-2xl mx-auto mb-16">
+            <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight">
+                Suara warga, dalam angka.
+            </h2>
+            <p class="mt-4 text-slate-400">Data Musrenbang 2026 — transparan untuk semua.</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+            @foreach ([
+                ['num' => '1.247', 'label' => 'Usulan Masuk'],
+                ['num' => '892', 'label' => 'Diverifikasi'],
+                ['num' => '567', 'label' => 'Ditindaklanjuti'],
+                ['num' => '94%', 'label' => 'Tepat Waktu'],
+            ] as $stat)
+                <div class="bg-white/5 backdrop-blur border border-white/10 rounded-2xl p-6 text-center">
+                    <div class="text-4xl font-extrabold bg-gradient-to-br from-white to-slate-400 bg-clip-text text-transparent">{{ $stat['num'] }}</div>
+                    <div class="text-xs text-slate-400 mt-2 uppercase tracking-wider">{{ $stat['label'] }}</div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+{{-- ========== CTA ========== --}}
+<section class="py-24 bg-white">
+    <div class="max-w-4xl mx-auto px-6 text-center">
+        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
+            Usulanmu bisa mengubah kotamu.
+        </h2>
+        <p class="mt-4 text-lg text-slate-600">
+            Ambil bagian dalam Musrenbang 2027. Gratis, cepat, transparan.
+        </p>
+        <a href="/masuk" class="inline-flex items-center gap-2 mt-8 bg-primary hover:bg-primary-700 text-white font-semibold px-8 py-4 rounded-xl shadow-lg shadow-primary/25 transition">
+            Buat Usulan Sekarang
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </a>
+    </div>
+</section>
+
+{{-- ========== FOOTER ========== --}}
+<footer class="bg-slate-50 border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 py-12">
+        <div class="grid md:grid-cols-4 gap-8">
+            <div class="md:col-span-2">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center">
+                        <span class="text-white font-extrabold text-lg">A</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-lg">AYO</div>
+                        <div class="text-[10px] uppercase tracking-widest text-slate-500">Aspirasi Yang Otentik</div>
+                    </div>
+                </div>
+                <p class="text-sm text-slate-500 max-w-md">
+                    Sistem Musrenbang kewilayahan Pemerintah Kota Yogyakarta. Suarakan usulanmu untuk kota yang lebih baik.
+                </p>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 mb-3 text-sm">Layanan</h4>
+                <ul class="space-y-2 text-sm text-slate-600">
+                    <li><a href="/masuk" class="hover:text-primary transition">Buat Usulan</a></li>
+                    <li><a href="/cek-status" class="hover:text-primary transition">Cek Status</a></li>
+                    <li><a href="/operator/masuk" class="hover:text-primary transition">Login Operator</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-slate-900 mb-3 text-sm">Bantuan</h4>
+                <ul class="space-y-2 text-sm text-slate-600">
+                    <li><a href="#" class="hover:text-primary transition">Panduan</a></li>
+                    <li><a href="#" class="hover:text-primary transition">FAQ</a></li>
+                    <li><a href="#" class="hover:text-primary transition">Hubungi Kami</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-slate-200 mt-12 pt-6 text-center text-xs text-slate-500">
+            © 2026 Pemerintah Kota Yogyakarta. AYO — Aspirasi Yang Otentik.
+        </div>
+    </div>
+</footer>
+
+<script>
+    lucide.createIcons();
+</script>
+</body>
+</html>

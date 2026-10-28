@@ -1,0 +1,26 @@
+// DAFTAR OPERATOR:
+['nik' => '3471000000000100', 'name' => 'Sri Wulandari', 'email' => 'op@test.local', 'role' => 'OP_KELURAHAN', 'id_wilayah' => $kel?->id],
+            ['nik' => '3471000000000101', 'name' => 'Budi Kecamatan', 'email' => 'kec@test.local', 'role' => 'OP_KECAMATAN'],
+            ['nik' => '3471000000000102', 'name' => 'Andi Bappeda', 'email' => 'bappeda@test.local', 'role' => 'BAPPEDA'],
+
+name: Budi Kecamatan
+email: kec@test.local
+Password: password123
+
+
+// DAFTAR WARGA:
+NIK: 3471000000000099
+
+// PERINTAH UNTUK CARI KODE OTP
+tail -20 storage/logs/laravel.log
+
+YOG-K76F94
+YOG-52DZVE
+
+
+Satu catatan kecil untuk UX nanti
+Secara alur bisnis, agak janggal kalau perpanjangan bisa disetujui untuk usulan yang kemudian ditolak. Idealnya, begitu SKPD menolak, pengajuan perpanjangan yang pending otomatis di-cancel. Ini bukan bug 5E.3, tapi edge case untuk tuning nanti. Catat di TODO, jangan dikerjakan sekarang.
+
+upgrade execution state-capsule AYO menjadi versi "Ultra-Detailed Execution-State Capsule". Capsule ini tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, struktur file, nama class, dan jebakan (bug) yang pernah terjadi agar AI di chat baru tidak perlu mengulang kesalahan yang sama.
+
+

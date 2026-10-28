@@ -8,14 +8,14 @@
         <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 60px 60px;"></div>
         <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent"></div>
 
-        <div class="relative max-w-7xl mx-auto px-6 pt-32 pb-24 lg:pt-40 lg:pb-32">
+        <div class="relative max-w-7xl mx-auto px-6 pt-32 pb-24 lg:pt-38 lg:pb-32">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 <div>
                     <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full pl-1.5 pr-3 py-1 mb-6">
                         <span class="bg-accent-400 text-accent-700 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">Baru</span>
                         <span class="text-xs font-medium text-white/90">Musrenbang 2027 sudah dibuka</span>
                     </div>
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]">
+                    <h1 class="text-4xl md:text-5xl lg:text-5xl font-extrabold tracking-tight leading-[1.05]">
                         Suarakan usulanmu<br>
                         untuk <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">Yogyakarta</span> yang lebih baik.
                     </h1>

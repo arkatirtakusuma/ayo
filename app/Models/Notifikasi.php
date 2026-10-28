@@ -14,14 +14,15 @@ class Notifikasi extends Model
     protected $table = 'notifikasi';
 
     protected $fillable = [
-        'id_user', 'id_usulan', 'jenis', 'pesan',
-        'kanal', 'terkirim_pada', 'dibaca_pada',
+        'id_user', 'id_usulan', 'jenis', 'pesan', 'url',
+        'kanal', 'terkirim_pada', 'dibaca_pada', 'archived_at',
     ];
 
     protected $casts = [
         'kanal' => KanalNotifikasi::class,
         'terkirim_pada' => 'datetime',
         'dibaca_pada' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -37,5 +38,10 @@ class Notifikasi extends Model
     public function sudahDibaca(): bool
     {
         return $this->dibaca_pada !== null;
+    }
+
+    public function sudahDiarsip(): bool
+    {
+        return $this->archived_at !== null;
     }
 }

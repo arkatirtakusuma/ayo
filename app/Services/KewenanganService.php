@@ -231,8 +231,9 @@ class KewenanganService
         ?string $catatan,
         ?string $dariLevel = null,
     ): UsulanKeputusanKewenangan {
+        // Deklarasi di awal, sebelum digunakan di mana pun
         $statusLama = $usulan->status;
-    
+
         $statusBaru = match ($kewenangan) {
             Kewenangan::KELURAHAN => StatusUsulan::KEWENANGAN_KELURAHAN,
             Kewenangan::KECAMATAN => $dariLevel === 'KELURAHAN'
@@ -241,7 +242,7 @@ class KewenanganService
             Kewenangan::SKPD => StatusUsulan::DITERUSKAN_KE_SKPD,
             Kewenangan::KOTA => StatusUsulan::MASUK_REKAP_KOTA,
         };
-    
+
         $keputusan = UsulanKeputusanKewenangan::create([
             'id_usulan' => $usulan->id,
             'id_item_kamus' => $usulan->id_item_kamus,
@@ -252,9 +253,9 @@ class KewenanganService
             'diputuskan_pada' => now(),
             'catatan' => $catatan,
         ]);
-    
+
         $usulan->forceFill(['status' => $statusBaru])->save();
-    
+
         \App\Models\RiwayatStatus::create([
             'id_usulan' => $usulan->id,
             'status_lama' => $statusLama->value,
@@ -263,7 +264,7 @@ class KewenanganService
             'waktu' => now(),
             'catatan' => $catatan,
         ]);
-    
+
         $this->audit->log(
             \App\Enums\JenisAksi::UPDATE,
             EntitasAudit::USULAN,
@@ -275,11 +276,9 @@ class KewenanganService
                 'skpd_tujuan' => $idSkpdTujuan,
                 'kriteria_id' => $idKriteria,
             ],
-            $catatan
-                ? "Keputusan {$kewenangan->value}: {$catatan}"
-                : "Keputusan kewenangan: {$kewenangan->value}",
+            $catatan ?? "Keputusan kewenangan: {$kewenangan->value}",
         );
-    
+
         if ($kewenangan === Kewenangan::SKPD && $idSkpdTujuan) {
             $skpd = Skpd::find($idSkpdTujuan);
             if ($skpd) {
@@ -291,7 +290,7 @@ class KewenanganService
                 );
             }
         }
-    
+
         return $keputusan;
     }
 

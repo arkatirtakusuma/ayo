@@ -211,6 +211,14 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/verifikasi-perpanjangan/{id}', [BappedaController::class, 'prosesVerifikasiPerpanjangan'])
                 ->where('id', '[0-9]+')
                 ->name('operator.bappeda.verifikasi-perpanjangan.proses');
+            Route::get('/rekap-kota', [BappedaController::class, 'rekapKota'])
+                ->name('operator.bappeda.rekap-kota');
+            Route::post('/rekap-kota/{id}/layak', [BappedaController::class, 'tandaiLayakRekap'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.rekap-kota.layak');
+            Route::post('/rekap-kota/{id}/batal-layak', [BappedaController::class, 'batalkanLayakRekap'])
+                ->where('id', '[0-9]+')
+                ->name('operator.bappeda.rekap-kota.batal-layak');
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');

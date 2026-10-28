@@ -14,6 +14,8 @@ class Tenant extends Model
         'logo_path',
         'warna_primer',
         'label_wilayah',
+        'label_kelurahan',
+        'label_kampung',
         'label_wilayah_induk',
         'versi_kepmendagri',
         'aktif',
@@ -24,11 +26,21 @@ class Tenant extends Model
     ];
 
     /**
-     * Label wilayah tingkat kecamatan/kemantren/kapanewon sesuai Pemda.
+     * Label wilayah tingkat kecamatan/kemantren/kapanewon/kelurahan/kalurahan/kampung/padukuhan sesuai Pemda.
      */
     public function labelWilayah(): string
     {
         return $this->label_wilayah ?: 'Kecamatan';
+    }
+
+    public function labelKelurahan(): string
+    {
+        return $this->label_kelurahan ?: 'Kelurahan';
+    }
+
+    public function labelKampung(): string
+    {
+        return $this->label_kampung ?: 'Kampung';
     }
 
     /**
