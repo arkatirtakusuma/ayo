@@ -5,7 +5,7 @@
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola data {{ label_wilayah() }} dan {{ label_kelurahan() }} untuk tenant Anda.</p>
         </div>
         {{-- Tombol Export --}}
-        <a href="{{ route('admin.wilayah.export') }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 px-4 py-2 text-sm font-semibold transition border border-emerald-200 dark:border-emerald-500/30">
+        <a href="{{ route('operator.bappeda.wilayah.export') }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 px-4 py-2 text-sm font-semibold transition border border-emerald-200 dark:border-emerald-500/30">
             <i data-lucide="download" class="w-4 h-4"></i>
             Export Excel
         </a>
@@ -22,7 +22,7 @@
         {{-- Form Input Manual --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
             <h2 class="text-sm font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400 mb-4">Tambah Manual</h2>
-            <form method="POST" action="{{ route('admin.wilayah.store') }}" class="space-y-4">
+            <form method="POST" action="{{ route('operator.bappeda.wilayah.store') }}" class="space-y-4">
                 @csrf
                 <div>
                     <label class="block text-xs font-medium mb-1">Level</label>
@@ -51,7 +51,7 @@
         {{-- Form Import Excel --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6" x-data="{ fileName: '' }">
             <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-4">Import Excel</h2>
-            <form method="POST" action="{{ route('admin.wilayah.import') }}" enctype="multipart/form-data" class="space-y-4">
+            <form method="POST" action="{{ route('operator.bappeda.wilayah.import') }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 <div>
                     <label for="file-excel" class="flex flex-col items-center justify-center w-full h-32 border-2 border-emerald-300 dark:border-emerald-500/50 border-dashed rounded-lg cursor-pointer bg-emerald-50/50 dark:bg-emerald-500/5 hover:bg-emerald-100 dark:hover:bg-emerald-500/10 transition">
@@ -122,7 +122,7 @@
                     this.isLoading = true;
                     
                     // Ambil data via AJAX
-                    fetch(`{{ route('admin.wilayah.index') }}?q=${this.search}&level=${this.level}`, {
+                    fetch(`{{ route('operator.bappeda.wilayah.index') }}?q=${this.search}&level=${this.level}`, {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest'
                         }

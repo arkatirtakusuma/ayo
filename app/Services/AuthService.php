@@ -109,7 +109,7 @@ class AuthService
     ): array {
         $email = trim(strtolower($email));
 
-        $user = User::where('email', $email)->first();
+        $user = User::withoutGlobalScopes()->where('email', $email)->first();
 
         if (! $user) {
             return [
@@ -170,9 +170,10 @@ class AuthService
         ?string $nama,
     ): array {
         $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
-
-        $user = User::where($kolom, $identifier)->first();
-
+    
+        // KUNCI PERBAIKAN: Gunakan withoutGlobalScopes() agar bisa mencari lintas tenant
+        $user = User::withoutGlobalScopes()->where($kolom, $identifier)->first();
+    
         if ($user) {
             if (! $user->aktif) {
                 return [
@@ -180,17 +181,17 @@ class AuthService
                     'message' => 'Akun Anda dinonaktifkan. Hubungi administrator.',
                 ];
             }
-
+    
             // Update metode verifikasi jika sebelumnya BELUM
             $metodeBaru = $channel === 'NIK' ? MetodeVerifikasi::NIK : MetodeVerifikasi::OTP;
-
+    
             if ($user->verifikasi_identitas !== $metodeBaru) {
                 $user->forceFill(['verifikasi_identitas' => $metodeBaru])->save();
             }
-
+    
             return ['success' => true, 'user' => $user];
         }
-
+    
         // Buat user baru
         $tenant = app()->bound('tenant') ? app('tenant') : null;
         if (! $tenant) {
@@ -199,7 +200,7 @@ class AuthService
                 'message' => 'Tenant tidak dikenali. Hubungi administrator.',
             ];
         }
-
+    
         $dataBaru = [
             'tenant_id' => $tenant->id,
             'name' => $nama ?: ($channel === 'NIK' ? 'Warga' : 'Warga Anonim'),
@@ -208,13 +209,13 @@ class AuthService
             'aktif' => true,
             // email & password null — warga tidak login via password
         ];
-
+    
         if ($channel === 'NIK') {
             $dataBaru['nik'] = $identifier;
         } else {
             $dataBaru['no_hp'] = $identifier;
         }
-
+    
         try {
             $user = User::create($dataBaru);
         } catch (\Throwable $e) {
@@ -223,7 +224,7 @@ class AuthService
                 'message' => 'Gagal membuat akun. Coba lagi.',
             ];
         }
-
+    
         return ['success' => true, 'user' => $user];
     }
 
@@ -234,14 +235,17 @@ class AuthService
     {
         Auth::login($user, $remember);
 
-        if (request()->hasSession()) {
-            request()->session()->regenerate();
+        // DAFTARKAN TENANT SETELAH LOGIN BERHASIL
+        if ($user->tenant_id) {
+            $tenant = \App\Models\Tenant::find($user->tenant_id);
+            if ($tenant) {
+                app()->instance('tenant', $tenant);
+            }
         }
 
         return [
             'success' => true,
-            'message' => 'Login berhasil.',
-            'user' => $user->fresh(),
+            'user' => $user,
         ];
     }
 
