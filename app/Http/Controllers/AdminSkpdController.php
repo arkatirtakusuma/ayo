@@ -88,4 +88,10 @@ class AdminSkpdController extends Controller
             return back()->with('error', 'Gagal import: ' . $e->getMessage());
         }
     }
+
+    public function export()
+    {
+        $tenantId = auth()->user()->tenant_id ?? 1;
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\SkpdExport($tenantId), 'data-skpd-' . date('Ymd') . '.xlsx');
+    }
 }

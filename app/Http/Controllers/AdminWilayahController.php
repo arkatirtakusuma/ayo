@@ -56,6 +56,9 @@ class AdminWilayahController extends Controller
             'level' => 'required|in:KECAMATAN,KELURAHAN',
             'nama' => 'required|string|max:100',
             'id_induk' => 'required_if:level,KELURAHAN|nullable|exists:wilayah,id',
+        ], [], [
+            'id_induk' => 'Induk ' . label_wilayah(),
+            'nama' => 'Nama ' . label_wilayah(),
         ]);
 
         $kode = $request->level === 'KECAMATAN' 
@@ -96,6 +99,9 @@ class AdminWilayahController extends Controller
         $request->validate([
             'nama' => 'required|string|max:100',
             'id_induk' => 'required_if:level,KELURAHAN|nullable|exists:wilayah,id',
+        ], [], [
+            'id_induk' => 'Induk ' . label_wilayah(),
+            'nama' => 'Nama ' . label_wilayah(),
         ]);
 
         $wilayah->update([
@@ -130,5 +136,11 @@ class AdminWilayahController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal import: ' . $e->getMessage());
         }
+    }
+
+    public function export()
+    {
+        $tenantId = auth()->user()->tenant_id ?? 1;
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\WilayahExport($tenantId), 'data-wilayah-' . date('Ymd') . '.xlsx');
     }
 }

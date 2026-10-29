@@ -37,18 +37,18 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Kecamatan <span class="text-red-400">*</span></label>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">{{ label_wilayah() }} <span class="text-red-400">*</span></label>
                         <select name="id_kecamatan" id="kecamatan" required class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-primary-500">
                             <option value="" class="text-slate-900">Pilih...</option>
-                            @foreach(\App\Models\Wilayah::where('level', 'KECAMATAN')->get() as $kec)
+                            @foreach(\App\Models\Wilayah::where('level', 'KECAMATAN')->where('aktif', true)->get() as $kec)
                                 <option value="{{ $kec->id }}" class="text-slate-900" {{ old('id_kecamatan') == $kec->id ? 'selected' : '' }}>{{ $kec->nama }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Kelurahan <span class="text-red-400">*</span></label>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">{{ label_kelurahan() }} <span class="text-red-400">*</span></label>
                         <select name="id_kelurahan" id="kelurahan" required class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-white focus:border-primary-500">
-                            <option value="" class="text-slate-900">Pilih Kecamatan Dulu</option>
+                            <option value="" class="text-slate-900">Pilih {{ label_wilayah() }} Dulu</option>
                         </select>
                     </div>
                 </div>

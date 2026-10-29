@@ -1,7 +1,14 @@
 <x-layouts.operator title="Manajemen SKPD — AYO" active-menu="skpd">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen SKPD</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola daftar Satuan Kerja Perangkat Daerah.</p>
+    <div class="mb-6 flex items-start justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen SKPD</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola daftar Satuan Kerja Perangkat Daerah.</p>
+        </div>
+        {{-- Tombol Export --}}
+        <a href="{{ route('admin.skpd.export') }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 px-4 py-2 text-sm font-semibold transition border border-emerald-200 dark:border-emerald-500/30">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Export Excel
+        </a>
     </div>
 
     @if (session('sukses'))

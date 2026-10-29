@@ -2,8 +2,13 @@
     <div class="mb-6 flex items-start justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Wilayah</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola data Kecamatan dan Kelurahan untuk tenant Anda.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola data {{ label_wilayah() }} dan {{ label_kelurahan() }} untuk tenant Anda.</p>
         </div>
+        {{-- Tombol Export --}}
+        <a href="{{ route('admin.wilayah.export') }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 px-4 py-2 text-sm font-semibold transition border border-emerald-200 dark:border-emerald-500/30">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Export Excel
+        </a>
     </div>
 
     @if (session('sukses'))
@@ -22,14 +27,14 @@
                 <div>
                     <label class="block text-xs font-medium mb-1">Level</label>
                     <select name="level" id="level" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2" onchange="toggleInduk()">
-                        <option value="KECAMATAN">Kecamatan / Kemantren</option>
-                        <option value="KELURAHAN">Kelurahan / Kalurahan</option>
+                        <option value="KECAMATAN">{{ label_wilayah() }}</option>
+                        <option value="KELURAHAN">{{ label_kelurahan() }}</option>
                     </select>
                 </div>
                 <div id="indukWrapper" class="hidden">
-                    <label class="block text-xs font-medium mb-1">Induk Kecamatan</label>
+                    <label class="block text-xs font-medium mb-1">Induk {{ label_wilayah() }}</label>
                     <select name="id_induk" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
-                        <option value="">— Pilih Kecamatan —</option>
+                        <option value="">— Pilih {{ label_wilayah() }} —</option>
                         @foreach($kecamatan as $kec)
                             <option value="{{ $kec->id }}">{{ $kec->nama }}</option>
                         @endforeach
@@ -72,7 +77,7 @@
                 
                 {{-- Search Tom Select --}}
                 <div class="w-full md:w-64">
-                    <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama wilayah..." class="w-full">
+                    <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="" data-placeholder="Cari nama wilayah..." class="w-full">
                         <option value=""></option>
                         @foreach($allWilayah as $aw)
                             <option value="{{ $aw->nama }}">{{ $aw->nama }} ({{ $aw->level === 'KECAMATAN' ? 'Kec.' : 'Kel.' }})</option>
@@ -84,8 +89,8 @@
                 <div class="w-full md:w-44">
                     <select x-model="level" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Semua Level" class="w-full">
                         <option value=""></option>
-                        <option value="KECAMATAN">Kecamatan</option>
-                        <option value="KELURAHAN">Kelurahan</option>
+                        <option value="KECAMATAN">{{ label_wilayah() }}</option>
+                        <option value="KELURAHAN">{{ label_kelurahan() }}</option>
                     </select>
                 </div>
 

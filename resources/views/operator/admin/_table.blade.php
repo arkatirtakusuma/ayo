@@ -5,7 +5,7 @@
                 <th class="px-4 py-3">Kode</th>
                 <th class="px-4 py-3">Nama Wilayah</th>
                 <th class="px-4 py-3">Level</th>
-                <th class="px-4 py-3">Induk Wilayah</th>
+                <th class="px-4 py-3">Induk ({{ label_wilayah() }})</th>
                 <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3 text-center">Aksi</th>
             </tr>
@@ -17,7 +17,7 @@
                     <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">{{ $w->nama }}</td>
                     <td class="px-4 py-3">
                         <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full {{ $w->level === 'KECAMATAN' ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400' }}">
-                            {{ $w->level }}
+                            {{ $w->level === 'KECAMATAN' ? label_wilayah() : label_kelurahan() }}
                         </span>
                     </td>
                     <td class="px-4 py-3">{{ $w->induk?->nama ?? '-' }}</td>

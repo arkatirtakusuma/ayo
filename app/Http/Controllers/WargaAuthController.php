@@ -44,6 +44,10 @@ class WargaAuthController extends Controller
             'id_kelurahan' => 'required|exists:wilayah,id',
             'rt' => 'required|string|max:5',
             'rw' => 'required|string|max:5',
+        ], [], [
+            // Parameter ke-3 adalah custom attributes (nama field yang tampil di pesan error)
+            'id_kecamatan' => label_wilayah(),
+            'id_kelurahan' => label_kelurahan(),
         ]);
 
         try {
