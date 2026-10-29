@@ -38,6 +38,7 @@ class AdminWilayahController extends Controller
 
         $kecamatan = Wilayah::where('tenant_id', $tenantId)
             ->where('level', 'KECAMATAN')
+            ->where('aktif', true)
             ->orderBy('nama')
             ->get();
 
@@ -79,6 +80,13 @@ class AdminWilayahController extends Controller
         $kecamatan = Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->get();
         
         return view('operator.admin.wilayah-edit', compact('wilayah', 'kecamatan'));
+    }
+
+    public function toggleAktif($id)
+    {
+        $wilayah = Wilayah::findOrFail($id);
+        $wilayah->update(['aktif' => !$wilayah->aktif]);
+        return back()->with('sukses', 'Status wilayah berhasil diubah.');
     }
 
     public function update(Request $request, $id)

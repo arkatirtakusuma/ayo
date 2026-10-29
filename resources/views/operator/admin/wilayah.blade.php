@@ -44,18 +44,19 @@
         </div>
 
         {{-- Form Import Excel --}}
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6" x-data="{ fileName: '' }">
             <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-4">Import Excel</h2>
             <form method="POST" action="{{ route('admin.wilayah.import') }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
-                <div class="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 rounded-lg text-xs text-emerald-800 dark:text-emerald-300">
-                    <strong>Format Excel:</strong><br>
-                    Kolom 1: <code>level</code> (KECAMATAN / KELURAHAN)<br>
-                    Kolom 2: <code>nama</code> (Nama Wilayah)<br>
-                    Kolom 3: <code>nama_kecamatan</code> (Wajib untuk Kelurahan)
-                </div>
                 <div>
-                    <input type="file" name="file_excel" required accept=".xlsx,.xls,.csv" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200">
+                    <label for="file-excel" class="flex flex-col items-center justify-center w-full h-32 border-2 border-emerald-300 dark:border-emerald-500/50 border-dashed rounded-lg cursor-pointer bg-emerald-50/50 dark:bg-emerald-500/5 hover:bg-emerald-100 dark:hover:bg-emerald-500/10 transition">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                            <i data-lucide="file-spreadsheet" class="w-8 h-8 mb-3 text-emerald-500"></i>
+                            <p class="mb-2 text-sm text-emerald-800 dark:text-emerald-300 font-semibold px-4 text-center truncate w-full" x-text="fileName ? fileName : 'Klik untuk pilih file Excel (.xlsx)'"></p>
+                            <p class="text-[11px] text-emerald-600/70">Maks. 5MB (Format: level, nama, nama_kecamatan)</p>
+                        </div>
+                        <input id="file-excel" type="file" name="file_excel" required accept=".xlsx,.xls,.csv" class="hidden" x-on:change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''">
+                    </label>
                 </div>
                 <button type="submit" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 transition">Mulai Import</button>
             </form>

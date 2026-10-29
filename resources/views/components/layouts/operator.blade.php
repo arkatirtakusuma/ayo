@@ -267,6 +267,11 @@
                     <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Manajemen Wilayah</span>
                 </a>
+
+                <a href="{{ route('admin.skpd.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'skpd' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="briefcase" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Manajemen SKPD</span>
+                </a>
             @endif
 
             <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">

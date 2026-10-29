@@ -5,8 +5,9 @@
                 <th class="px-4 py-3">Kode</th>
                 <th class="px-4 py-3">Nama Wilayah</th>
                 <th class="px-4 py-3">Level</th>
-                <th class="px-4 py-3">Induk (Kecamatan)</th>
-                <th class="px-4 py-3 text-right">Aksi</th>
+                <th class="px-4 py-3">Induk Wilayah</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-center">Aksi</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -20,8 +21,21 @@
                         </span>
                     </td>
                     <td class="px-4 py-3">{{ $w->induk?->nama ?? '-' }}</td>
+                    <td class="px-4 py-3">
+                        <span class="text-xs font-semibold {{ $w->aktif ? 'text-emerald-600' : 'text-red-500' }}">
+                            {{ $w->aktif ? 'Aktif' : 'Non-Aktif' }}
+                        </span>
+                    </td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2 items-center">
+                            {{-- Tombol Toggle Status --}}
+                            <form method="POST" action="{{ route('admin.wilayah.toggle', $w->id) }}" class="inline-block m-0 p-0">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="px-2 py-1 text-[10px] font-semibold rounded bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 transition" title="Ubah Status">
+                                    {{ $w->aktif ? 'Non-aktifkan' : 'Aktifkan' }}
+                                </button>
+                            </form>
+
                             {{-- Tombol Edit (SVG Inline) --}}
                             <a href="{{ route('admin.wilayah.edit', $w->id) }}" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded transition" title="Edit">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>

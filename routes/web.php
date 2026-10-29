@@ -48,7 +48,12 @@ Route::post('/daftar', [WargaAuthController::class, 'prosesDaftar'])->name('warg
 
 // API untuk Dropdown Kelurahan Dinamis
 Route::get('/api/wilayah/kelurahan/{id_kecamatan}', function($id_kecamatan) {
-    return response()->json(\App\Models\Wilayah::where('level', 'KELURAHAN')->where('id_induk', $id_kecamatan)->get(['id', 'nama']));
+    return response()->json(
+        \App\Models\Wilayah::where('level', 'KELURAHAN')
+            ->where('id_induk', $id_kecamatan)
+            ->where('aktif', true) // <-- Tambahkan ini
+            ->get(['id', 'nama'])
+    );
 });
 
 // ============ OPERATOR AUTH ============
@@ -241,12 +246,25 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
         // Dashboard Admin Pemerintah Daerah
         Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+            // Routes Manajemen Wilayah
             Route::get('/wilayah', [\App\Http\Controllers\AdminWilayahController::class, 'index'])->name('wilayah.index');
             Route::post('/wilayah', [\App\Http\Controllers\AdminWilayahController::class, 'store'])->name('wilayah.store');
             Route::post('/wilayah/import', [\App\Http\Controllers\AdminWilayahController::class, 'import'])->name('wilayah.import');
             Route::get('/wilayah/{id}/edit', [\App\Http\Controllers\AdminWilayahController::class, 'edit'])->name('wilayah.edit');
             Route::put('/wilayah/{id}', [\App\Http\Controllers\AdminWilayahController::class, 'update'])->name('wilayah.update');
             Route::delete('/wilayah/{id}', [\App\Http\Controllers\AdminWilayahController::class, 'destroy'])->name('wilayah.destroy');
+            Route::patch('/wilayah/{id}/toggle', [\App\Http\Controllers\AdminWilayahController::class, 'toggleAktif'])->name('wilayah.toggle');
+
+            // Routes Manajemen SKPD
+            Route::prefix('skpd')->name('skpd.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\AdminSkpdController::class, 'index'])->name('index');
+                Route::post('/', [\App\Http\Controllers\AdminSkpdController::class, 'store'])->name('store');
+                Route::put('/{id}', [\App\Http\Controllers\AdminSkpdController::class, 'update'])->name('update');
+                Route::get('/{id}/edit', [\App\Http\Controllers\AdminSkpdController::class, 'edit'])->name('edit');
+                Route::delete('/{id}', [\App\Http\Controllers\AdminSkpdController::class, 'destroy'])->name('destroy');
+                Route::patch('/{id}/toggle', [\App\Http\Controllers\AdminSkpdController::class, 'toggleAktif'])->name('toggle');
+                Route::post('/import', [\App\Http\Controllers\AdminSkpdController::class, 'import'])->name('import');
+            });
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');

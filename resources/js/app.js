@@ -1,3 +1,7 @@
+// Alpine.js — untuk form interaktif (konsep kampung, radio mode, dll)
+window.Alpine = Alpine;
+Alpine.start();
+
 import TomSelect from 'tom-select';
 import 'tom-select/dist/css/tom-select.css';
 
@@ -21,7 +25,7 @@ import {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
-    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2,
+    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2, Briefcase,
     // Utility
     Loader2, MapPinned, Camera, Image, Save,
 } from 'lucide';
@@ -37,7 +41,7 @@ const icons = {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
-    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2,
+    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2, Briefcase,
     Loader2, MapPinned, Camera, Image, Save,
 };
 
@@ -45,7 +49,3 @@ const icons = {
 document.addEventListener('DOMContentLoaded', function() {
     createIcons({ icons });
 });
-
-// Alpine.js — untuk form interaktif (konsep kampung, radio mode, dll)
-window.Alpine = Alpine;
-Alpine.start();
