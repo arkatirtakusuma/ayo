@@ -245,7 +245,7 @@
                     @endif
                 </a>
 
-                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'rekap-kota' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Rekap Kota</span>
                 </a>
@@ -254,9 +254,20 @@
                     <i data-lucide="trending-up" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Statistik</span>
                 </a>
-            @endif
 
-            <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
+                {{-- Bagian Pengaturan --}}
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
+
+                <a href="{{ route('operator.bappeda.setting') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'setting' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Pengaturan Siklus</span>
+                </a>
+
+                <a href="{{ route('admin.wilayah.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'wilayah' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Manajemen Wilayah</span>
+                </a>
+            @endif
 
             <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                 <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
@@ -606,11 +617,11 @@
     // ===== Tom Select — auto-init untuk semua select[data-searchable-select] =====
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
-            if (el.tomselect) return; // skip kalau sudah di-init
+            if (el.tomselect) return;
 
             new TomSelect(el, {
                 placeholder: el.dataset.placeholder || 'Cari...',
-                allowEmptyOption: el.dataset.allowEmpty !== 'false', // default true
+                allowEmptyOption: el.dataset.allowEmpty === 'false',
                 maxOptions: null,
                 searchField: ['text', 'optgroup'],
                 sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],

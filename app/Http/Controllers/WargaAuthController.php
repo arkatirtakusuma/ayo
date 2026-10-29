@@ -27,6 +27,66 @@ class WargaAuthController extends Controller
         return view('auth.warga-masuk');
     }
 
+    public function formDaftar()
+    {
+        if (Auth::check()) return redirect()->route('warga.beranda');
+        return view('auth.warga-daftar');
+    }
+
+    public function prosesDaftar(Request $request)
+    {
+        $validated = $request->validate([
+            'nik' => 'required|string|size:16|unique:users,nik',
+            'name' => 'required|string|max:150',
+            'no_hp' => 'required|string|max:20|unique:users,no_hp',
+            'password' => 'required|string|min:6',
+            'id_kecamatan' => 'required|exists:wilayah,id',
+            'id_kelurahan' => 'required|exists:wilayah,id',
+            'rt' => 'required|string|max:5',
+            'rw' => 'required|string|max:5',
+        ]);
+
+        try {
+            // 1. Buat User (belum terverifikasi)
+            $user = \App\Models\User::create([
+                'nik' => $validated['nik'],
+                'name' => $validated['name'],
+                'no_hp' => $validated['no_hp'],
+                'password' => bcrypt($validated['password']),
+                'id_kecamatan' => $validated['id_kecamatan'],
+                'id_kelurahan' => $validated['id_kelurahan'],
+                'rt' => $validated['rt'],
+                'rw' => $validated['rw'],
+                'is_verified' => false, // Belum verifikasi
+                'role' => \App\Enums\Role::WARGA,
+                'tenant_id' => 1, // Pastikan tenant_id terisi
+            ]);
+
+            // 2. Kirim OTP ke No HP
+            $hasil = $this->otp->kirim($user->no_hp, 'HP', PurposeOtp::LOGIN_HP);
+
+            if (! $hasil['success']) {
+                return back()->withErrors(['no_hp' => $hasil['message']])->withInput();
+            }
+
+            // 3. Simpan session untuk verifikasi OTP
+            session([
+                'otp_identifier' => $user->no_hp,
+                'otp_channel' => 'HP',
+                'otp_nama' => $user->name,
+                'otp_user_id' => $user->id, // Simpan ID agar bisa di-update nanti
+                'otp_expires_at' => $hasil['expires_at'],
+            ]);
+
+            return redirect()->route('warga.verifikasi')
+                ->with('sukses', 'Pendaftaran berhasil. Silakan cek WA/SMS untuk kode OTP.');
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Registrasi Error: ' . $e->getMessage());
+            return back()->withErrors(['nik' => 'Terjadi kesalahan sistem: ' . $e->getMessage()])->withInput();
+        }
+    }
+
     /**
      * Kirim OTP ke NIK atau HP.
      */
@@ -109,8 +169,16 @@ class WargaAuthController extends Controller
             return back()->withErrors(['kode' => $hasil['message']]);
         }
 
+        // --- TAMBAHAN BARU: Aktifkan akun jika ini dari alur registrasi ---
+        if (session()->has('otp_user_id')) {
+            $user = \App\Models\User::find(session('otp_user_id'));
+            if ($user) {
+                $user->update(['is_verified' => true]);
+            }
+        }
+
         // Bersihkan session OTP
-        session()->forget(['otp_identifier', 'otp_channel', 'otp_nama', 'otp_expires_at']);
+        session()->forget(['otp_identifier', 'otp_channel', 'otp_nama', 'otp_expires_at', 'otp_user_id']);
 
         return redirect()->route('warga.beranda')
             ->with('sukses', 'Selamat datang, ' . ($hasil['user']->name ?? 'Warga') . '!');

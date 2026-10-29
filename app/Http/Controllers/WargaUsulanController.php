@@ -192,4 +192,47 @@ class WargaUsulanController extends Controller
 
         return view('warga.usulan.sukses', ['usulan' => $usulan]);
     }
+
+    public function apiRekomendasi(Request $request)
+    {
+        $request->validate([
+            'text' => 'required|string|min:10',
+        ]);
+
+        try {
+            // 1. Dapatkan tahun kamus aktif
+            $tahunKamus = \App\Models\KonfigurasiSiklus::first()?->tahun_siklus 
+                ?? \App\Models\Usulan::max('tahun_siklus') 
+                ?? (int) now()->format('Y');
+
+            // 2. Panggil AI Matching (Ambil Top 3)
+            $aiSvc = app(\App\Services\AiMatchingService::class);
+            $rekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 3);
+
+            // 3. Format Data untuk Frontend
+            $results = [];
+            $kewenanganSvc = app(\App\Services\KewenanganService::class);
+
+            foreach ($rekomendasi as $item) {
+                // Dapatkan info kewenangan (Kelurahan/Kecamatan/SKPD)
+                $analisisKewenangan = $kewenanganSvc->analisis($item);
+                $kewenanganLabel = is_array($analisisKewenangan) 
+                    ? ($analisisKewenangan['kewenangan']->value ?? $analisisKewenangan['kewenangan'] ?? '—') 
+                    : '—';
+
+                $results[] = [
+                    'id' => $item->id,
+                    'nama_item' => $item->nama_item ?? $item->nama ?? 'Item Tanpa Nama',
+                    'kategori' => $item->kategori?->nama_kategori ?? 'Umum',
+                    'kewenangan' => str_replace('_', ' ', $kewenanganLabel),
+                ];
+            }
+
+            return response()->json($results);
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('API AI Error: ' . $e->getMessage());
+            return response()->json([], 500);
+        }
+    }
 }

@@ -1,12 +1,11 @@
 {
   "execution_state_capsule": {
-    "version": "4.0 (Master Ultra-Detailed)",
-    "generated_at": "2026-10-28",
-    "previous_version": "3.3 (Tuning #2 selesai)",
+    "version": "5.1 (Master Comprehensive)",
+    "generated_at": "2026-10-29",
     "project": "AYO - Aspirasi Yang Otentik",
-    "phase": "Tuning Selesai. Memasuki Persiapan Produksi (Setting Aplikasi UI & Deployment).",
+    "phase": "Fase Warga (Registrasi & Wilayah) Selesai. Lanjut ke Integrasi AI Form Usulan Warga.",
     "progress_percentage": "~98%",
-    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini sebelum menulis kode. Jangan mengulangi bug yang sudah tercatat."
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat."
   },
 
   "identitas_proyek": {
@@ -25,8 +24,9 @@
     "path_proyek": "D:/laragon/www/ayo",
     "ekstensi_pg": ["postgis", "vector (pgvector untuk PG18)"],
     "ai_strategy": "pgvector cosine similarity, embedding 768 dimensi",
-    "frontend": "Blade + Tailwind CSS v4 + Alpine.js 3.17.5 + Lucide selective (~55 ikon) + Tom Select + Vite + Preline (rencana)",
-    "design_system": "Plus Jakarta Sans + JetBrains Mono, dual theme (light warga / dark operator), auth dark glass card"
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js 3.17.5 + Lucide + Tom Select + Vite",
+    "design_system": "Plus Jakarta Sans + JetBrains Mono, dual theme (light warga / dark operator), auth dark glass card",
+    "file_storage": "storage/app/public/bukti-dukung/ (Preview via asset('storage/...'))"
   },
 
   "terminologi_wilayah": {
@@ -36,19 +36,15 @@
       "SLM (Kabupaten)": {"induk": "Kabupaten", "wilayah": "Kapanewon", "kelurahan": "Kalurahan", "kampung": "Padukuhan"},
       "Fallback": {"induk": "Kota", "wilayah": "Kecamatan", "kelurahan": "Kelurahan", "kampung": "Kampung"}
     },
+    "helper_file": "app/helpers.php",
     "total_helper": 20,
     "status": "✅ SELESAI & COMMITTED"
   },
 
-  "architectural_decisions_and_rules": {
-    "multi_tenancy": "Shared-database dengan kolom `tenant_id`. Menggunakan Trait `BelongsToTenant`.",
-    "state_machine": "Semua transisi status menggunakan PHP Enum (di `app/Enums/`) dan divalidasi di Service Layer, BUKAN di Controller.",
-    "service_layer_pattern": "Controller hanya menerima request & memanggil Service. Logika bisnis (SLA, audit, transisi) ada di `app/Services/`.",
-    "alert_component": "Menggunakan `<x-alert type='success' title='...'>`. Komponen ini SUDAH PINTAR: otomatis dismiss dalam 6 detik, memiliki tombol close, dan ikon otomatis. JANGAN buat custom alert Alpine.js lagi.",
-    "dynamic_config": "Parameter sistem (SLA, batas perbaikan, cut-off) TIDAK BOLEH di-hardcode. Diambil dari relasi `konfigurasiSiklus` (contoh: `maks_perbaikan_bukti ?? 1`).",
-    "file_storage": "File fisik bukti dukung disimpan di `storage/app/public/bukti-dukung/`. Preview menggunakan `asset('storage/' . $path)`. (Wajib jalankan `php artisan storage:link`).",
-    "notification_engine": "Template di `config/notifikasi.php`. Memanggil NotifikasiService::kirim() dengan parameter objek User (bukan ID), dan placeholder string menggunakan format `:key` (contoh: `:kode_ayo`).",
-    "auto_cancel_perpanjangan": "Di `PenerusanService::tolak()`, setiap perpanjangan yang masih pending otomatis di-set `disetujui = false` dengan catatan 'Dibatalkan otomatis karena SKPD menolak usulan'."
+  "design_and_ui_rules": {
+    "alert_component": "Menggunakan `<x-alert type='success' title='...'>`. Komponen ini SUDAH PINTAR: otomatis dismiss dalam 6 detik, memiliki tombol close, dan ikon otomatis.",
+    "tom_select_placeholder": "Gunakan `<option value=\"\"></option>` dan JS global `allowEmptyOption: el.dataset.allowEmpty === 'false'` agar teks placeholder berwarna abu-abu dan langsung hilang saat diketik.",
+    "table_action_column": "Untuk tabel dinamis (AJAX), JANGAN gunakan `<td class='flex'>`. Gunakan `<td class='text-right'><div class='flex justify-end'>...</div></td>`. Gunakan SVG Inline untuk ikon di tabel agar tidak hilang saat render ulang."
   },
 
   "keputusan_bisnis_utama": {
@@ -58,10 +54,10 @@
       "terus_ke_kecamatan": "3 hari kalender",
       "terus_ke_skpd": "3 hari kalender",
       "tanggapan_skpd": "14 hari kalender",
-      "perpanjangan_skpd": "+3 hari (maks 1x)",
+      "perpanjangan_skpd": "+3 hari (maks 1x, dinamis dari konfigurasi)",
       "verifikasi_bappeda_bukti": "7 hari kalender",
       "verifikasi_bappeda_penolakan": "7 hari kalender",
-      "perbaikan_bukti": "5 hari (maks 1x, dinamis dari konfigurasi)",
+      "perbaikan_bukti": "5 hari (maks 3x, dinamis dari konfigurasi)",
       "cut_off_rekap": "10 Maret"
     },
     "skpd_aksi": [
@@ -74,69 +70,84 @@
     "bappeda_verifikasi": {
       "bukti_dukung": "VALID, PERLU_PERBAIKAN, TIDAK_VALID",
       "penolakan_skpd": "VALID_RE_ROUTING, VALID_REKAP_KOTA, TIDAK_VALID",
-      "perpanjangan_sla": "DISETUJUI (SLA +3), DITOLAK (SLA tetap)"
+      "perpanjangan_sla": "DISETUJUI (SLA +3), DITOLAK (SLA tetap, auto-cancel)"
     },
-    "rekap_kota": "Bappeda bisa menandai usulan 'Layak Musrenbang Kota' dan membatalkannya (Undo) jika salah klik."
+    "rekap_kota": "Bappeda bisa menandai usulan 'Layak Musrenbang Kota' dan membatalkannya (Undo) jika salah klik.",
+    "dynamic_year": "Tahun siklus Musrenbang TIDAK BOLEH di-hardcode. Diambil dinamis via `Usulan::max('tahun_siklus')` di Controller."
   },
 
   "skema_database_dan_model": {
     "total_tabel_inti": 31,
     "models_kunci": {
-      "PengajuanPerpanjangan": "Tabel: pengajuan_perpanjangan. Kolom: id_penerusan, disetujui (nullable), catatan_bappeda.",
-      "RekapKota": "Tabel: rekap_kota. Kolom: id_usulan, layak_musrenbang_kota, alasan_kelayakan, dikelompokkan_dengan, status.",
-      "BuktiDukung": "Tabel: bukti_dukung. Kolom: id_penerusan, versi, path, status_verifikasi.",
-      "Usulan": "TIDAK punya kolom id_skpd. Relasi ke SKPD lewat `penerusanSkpd()`."
+      "User": "Punya kolom nik, no_hp, rt, rw, id_wilayah (menyimpan ID Kelurahan), aktif, verifikasi_identitas, role, tenant_id. Relasi: wilayah(), skpd().",
+      "Wilayah": "Kolom: tenant_id, level (KECAMATAN/KELURAHAN), kode, nama, id_induk. Relasi: anak(), induk().",
+      "PengajuanPerpanjangan": "Kolom: id_penerusan, disetujui (nullable bool), catatan_bappeda, diajukan_oleh.",
+      "RekapKota": "Kolom: id_usulan, layak_musrenbang_kota, alasan_kelayakan, dikelompokkan_dengan, status.",
+      "BuktiDukung": "Kolom: id_penerusan, versi, path, status_verifikasi, catatan_verifikasi.",
+      "KonfigurasiSiklus": "Kolom: tahun_siklus, window_mulai, window_akhir, sla_*, durasi_perpanjangan, maks_perbaikan_bukti, dll."
     },
     "enum_php_utama": [
-      "StatusUsulan", "StatusTanggapan", "StatusVerifikasiBukti", 
-      "HasilVerifikasiBappeda", "AlasanPenolakan", "StatusRekapKota", "JenisNotifikasi"
+      "StatusUsulan", "StatusTanggapan", "StatusVerifikasiBukti", "HasilVerifikasiBappeda", 
+      "AlasanPenolakan", "StatusRekapKota", "JenisNotifikasi", "MetodeVerifikasi", "Role", "PurposeOtp"
     ]
   },
 
   "codebase_map": {
     "controllers": {
-      "BappedaController": "app/Http/Controllers/BappedaController.php. Menangani verifikasi konsep, bukti, penolakan, perpanjangan, rekap kota.",
-      "OperatorSkpdController": "app/Http/Controllers/OperatorSkpdController.php. Menangani 5 aksi SKPD + unggahBuktiPerbaikan()."
+      "BappedaController": "Verifikasi konsep, bukti (5E.1), penolakan (5E.2), perpanjangan (5E.3), rekap kota (5E.4), setting siklus.",
+      "OperatorSkpdController": "5 aksi SKPD + unggahBuktiPerbaikan().",
+      "WargaAuthController": "Login OTP, Registrasi Warga (NIK, RT/RW, Kecamatan/Kelurahan), verifikasi().",
+      "WargaUsulanController": "formInput(), apiRekomendasi() (AJAX AI), rekomendasi(), konfirmasi(), simpan().",
+      "AdminWilayahController": "index(), store(), edit(), update(), destroy(), import() Excel."
     },
     "services": {
-      "PenerusanService": "app/Services/PenerusanService.php. Inti alur SKPD.",
-      "RekapService": "app/Services/RekapService.php. Method: getDaftarRekapKota(), tandaiLayakMusrenbang(), batalkanLayak().",
-      "BuktiDukungService": "app/Services/BuktiDukungService.php. Method: unggah(), verifikasiValid/Perbaikan/TidakValid().",
-      "NotifikasiService": "app/Services/NotifikasiService.php."
+      "PenerusanService": "Inti alur SKPD, auto-cancel perpanjangan di method tolak().",
+      "RekapService": "getDaftarRekapKota(), tandaiLayakMusrenbang(), batalkanLayak(), getRingkasanRekapKota().",
+      "BuktiDukungService": "unggah() (validasi maks perbaikan dinamis), verifikasiValid/Perbaikan/TidakValid().",
+      "NotifikasiService": "kirim() dengan parameter User (bukan ID), placeholder `:key`.",
+      "AiMatchingService": "cariTopN($teks, $tahun, $n) -> pgvector cosine similarity.",
+      "KewenanganService": "analisis($item) -> Cek Perwal (Kelurahan/Kecamatan/SKPD)."
     },
     "views_kunci": {
-      "Layout Operator": "resources/views/components/layouts/operator.blade.php. Wajib dipanggil dengan <x-layouts.operator title='...' active-menu='...'>.",
-      "SKPD Detail": "resources/views/operator/skpd/detail.blade.php. Ada form custom dropzone Alpine.js untuk upload perbaikan.",
-      "Rekap Kota": "resources/views/operator/bappeda/rekap-kota/index.blade.php.",
-      "Verifikasi Perpanjangan": "resources/views/operator/bappeda/verifikasi-perpanjangan/index.blade.php. Tab count dinamis."
+      "Layout Operator": "components/layouts/operator.blade.php.",
+      "Layout Auth": "components/layouts/auth.blade.php (Dark Glass).",
+      "SKPD Detail": "operator/skpd/detail.blade.php (Dropzone upload perbaikan, preview file).",
+      "Manajemen Wilayah": "operator/admin/wilayah.blade.php & _table.blade.php (AJAX No-Refresh).",
+      "Warga Input": "warga/usulan/input.blade.php (UI AI statis, fetch API rekomendasi).",
+      "Warga Daftar": "auth/warga-daftar.blade.php (Form Registrasi + Dropdown Wilayah Dinamis)."
     }
   },
 
   "bug_traps_and_gotchas_do_not_repeat": [
     {
-      "trap": "Tinker: tenant_id Not Null Violation",
-      "cause": "Menjalankan method Service via Tinker tanpa login/tenant aktif. Trait BelongsToTenant gagal mengisi tenant_id.",
-      "fix": "Di Tinker, panggil: `app()->instance('tenant', \\App\\Models\\Tenant::find($user->tenant_id)); Auth::login($user);` sebelum memanggil Service."
+      "trap": "Git Bash: 'stdout is not a tty' atau '$var' terpotong",
+      "cause": "Menjalankan pipe `|` atau `$var` di Git Bash Windows.",
+      "fix": "Gunakan `winpty php artisan ...` atau bungkus string Tinker dengan kutip tunggal luar: `php artisan tinker --execute='$var = ...;'`."
     },
     {
-      "trap": "Tinker: Variabel shell terpotong (Parse Error)",
-      "cause": "Menjalankan `php artisan tinker --execute=\"$var = ...\"` di Git Bash.",
-      "fix": "Gunakan kutip tunggal di luar: `php artisan tinker --execute='$var = ...;'`."
+      "trap": "Tinker: 'Not null violation: tenant_id'",
+      "cause": "Trait BelongsToTenant gagal mengisi tenant_id karena tidak ada auth di CLI.",
+      "fix": "Di Tinker, panggil `app()->instance('tenant', Tenant::find(1)); Auth::login(User::find(4));` sebelum memanggil Service."
     },
     {
-      "trap": "Git Bash: stdout is not a tty",
-      "cause": "Menjalankan `php artisan route:list | grep ...` di Git Bash Windows.",
-      "fix": "Gunakan `winpty php artisan route:list` atau redirect ke file: `php artisan route:list > routes.txt`."
+      "trap": "Service: 'Return value must be of type X, none returned'",
+      "cause": "Statement `return $model;` di akhir method Service tidak sengaja terhapus.",
+      "fix": "Pastikan selalu ada `return $model->fresh();` di akhir method."
     },
     {
-      "trap": "Service Method Error: 'Return value must be of type X, none returned'",
-      "cause": "Saat menambahkan blok kode baru di akhir method Service, statement `return` yang lama tidak sengaja terhapus.",
-      "fix": "Selalu pastikan ada `return $model;` atau `return $model->fresh();` di baris terakhir sebelum kurung kurawal penutup `}`."
+      "trap": "Migrasi: 'Duplicate column nik' atau 'nothing to migrate'",
+      "cause": "Kolom sudah ada dari fase sebelumnya.",
+      "fix": "Gunakan `if (!Schema::hasColumn('users', 'nik'))` di dalam file migrasi."
     },
     {
-      "trap": "Tailwind peer-checked tidak berfungsi (Radio visual tidak berubah)",
-      "cause": "Tailwind v4 belum meng-compile class baru.",
-      "fix": "Jalankan `npm run build` atau pastikan `npm run dev` menyala."
+      "trap": "Wilayah: 'Not null violation: column kode'",
+      "cause": "Tabel wilayah mewajibkan kode BPS, sedangkan form manual tidak mengisinya.",
+      "fix": "Generate otomatis di controller: `'KEC-' . strtoupper(substr(uniqid(), -5))`."
+    },
+    {
+      "trap": "Route name not defined",
+      "cause": "Menulis `->name('verifikasi-perpanjangan')` padahal grup route Bappeda tidak memakai prefix otomatis.",
+      "fix": "Gunakan nama lengkap: `->name('operator.bappeda.verifikasi-perpanjangan')`."
     },
     {
       "trap": "Model Usulan tidak punya id_skpd",
@@ -144,14 +155,9 @@
       "fix": "Gunakan relasi `$usulan->penerusanSkpd()->where('id_skpd', ...)`."
     },
     {
-      "trap": "Mismatch Filter Rekap Kota (Angka 0 / Data tidak terfilter)",
-      "cause": "RekapService default-nya mencari tahun berjalan (2026), sedangkan seeder 2027. Atau mismatch key filter (`status_kelayakan` vs `layak`).",
-      "fix": "Ambil `$tahunAktif = Usulan::max('tahun_siklus')`, passing ke filter `['tahun' => $tahunAktif]`, dan gunakan key `$filter['layak'] = true/false`."
-    },
-    {
-      "trap": "Route name not defined",
-      "cause": "Menulis `->name('verifikasi-perpanjangan')` padahal grup route Bappeda tidak memakai prefix otomatis.",
-      "fix": "Gunakan nama lengkap: `->name('operator.bappeda.verifikasi-perpanjangan')`."
+      "trap": "Data hilang dari Antrean SKPD (SKPDI4 vs SKPD14)",
+      "cause": "Font UI membuat angka 1 terlihat seperti huruf I. Atau status usulan sudah direspon.",
+      "fix": "Cek via Tinker: `Usulan::find(id)` lalu cek `status_tanggapan` dari relasi `penerusanSkpd`."
     }
   ],
 
@@ -163,40 +169,37 @@
     "5E_3": "✅ OK — Verifikasi Perpanjangan SLA + Notifikasi",
     "5E_4": "✅ OK — Rekap Kota (list, filter, layak, undo)",
     "Tuning_1": "✅ OK — Auto-cancel perpanjangan jika SKPD menolak",
-    "Tuning_2": "✅ OK — Form upload ulang bukti SKPD (maks 3x) & preview file"
+    "Tuning_2": "✅ OK — Form upload ulang bukti SKPD & preview file",
+    "Setting_UI": "✅ OK — Pengaturan Siklus Musrenbang",
+    "Admin_Wilayah": "✅ OK — Import Excel, CRUD, AJAX Search, Pagination",
+    "Warga_Register": "✅ OK — Registrasi NIK + RT/RW + Wilayah + OTP"
   },
 
   "testing_credentials": {
     "operator_kelurahan": "op@test.local (Karangwaru)",
-    "operator_kecamatan": "kec@test.local (Tegalrejo), kec2@test.local (Jetis)",
+    "operator_kecamatan": "kec@test.local (Tegalrejo)",
     "operator_skpd": "dpupkp@test.local",
     "bappeda": "bappeda@test.local",
-    "warga_nik": "3471000000000099 (OTP via log)",
+    "warga_nik": "3471000000000099 (OTP via log: tail -f storage/logs/laravel.log)",
     "password": "password123"
   },
 
-  "todo_list_next_phases": [
-    {
-      "id": "setting-app-ui",
-      "task": "Buat halaman Setting Aplikasi AYO (5 tab) agar Bappeda bisa mengubah parameter siklus (SLA, batas perbaikan, cut-off) via UI tanpa perlu Tinker.",
-      "priority": "Persiapan Produksi (Fase Berikutnya)"
-    },
-    {
-      "id": "seed-wilayah-lengkap",
-      "task": "Seed 14 kecamatan + 45 kelurahan.",
-      "priority": "Persiapan Produksi"
-    },
-    {
-      "id": "deployment-storage",
-      "task": "Konfigurasi Cloud Storage (S3/R2) untuk production agar hemat storage VPS.",
-      "priority": "Deployment"
-    }
-  ],
+  "immediate_next_steps": {
+    "fase_saat_ini": "Menyelesaikan Alur Warga (Pintu Depan) — Integrasi AI Form Usulan",
+    "tasks": [
+      "1. Menyambungkan UI input.blade.php dengan API rekomendasi AI (apiRekomendasi di WargaUsulanController).",
+      "2. Membuat method rekomendasi() dan konfirmasi() di WargaUsulanController untuk memproses pilihan AI.",
+      "3. Membuat form detail usulan (Foto, Titik Koordinat PostGIS, Volume) setelah AI memilih Kamus.",
+      "4. Menyimpan usulan ke DB dengan status awal USULAN_BARU dan mengirim notifikasi ke Operator Kelurahan.",
+      "5. Fitur Bank Usulan: Menyimpan usulan yang tidak ada di Kamus (flag USULAN_DI_LUAR_KAMUS)."
+    ]
+  },
 
-  "sumber_data_referensi": {
-    "file_kamus_2027": "docs/references/[DRAFT] 2026 1007 Kamus Usulan 2027.xlsx",
-    "perwal_acuan": "Perwal Kota Yogyakarta No. 52 Tahun 2025",
-    "kepmendagri_acuan": "Kepmendagri 900.1.15.5-3406 Tahun 2024",
-    "permendagri_acuan": "Permendagri 86/2017 Pasal 98"
-  }
+  "future_roadmap": [
+    "Peta Leaflet Operator (Menampilkan sebaran usulan berdasarkan koordinat PostGIS).",
+    "Export PDF Berita Acara (Form 1-6 Musrenbang).",
+    "Deployment: Konfigurasi Cloud Storage (S3/R2) untuk file bukti dukung.",
+    "Seed Data Riil: 14 Kecamatan + 45 Kelurahan Kota Yogyakarta.",
+    "Responsive Mobile untuk Operator."
+  ]
 }

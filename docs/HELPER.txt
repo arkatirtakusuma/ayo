@@ -23,4 +23,11 @@ Secara alur bisnis, agak janggal kalau perpanjangan bisa disetujui untuk usulan 
 
 upgrade execution state-capsule AYO menjadi versi "Ultra-Detailed Execution-State Capsule". Capsule ini tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, struktur file, nama class, dan jebakan (bug) yang pernah terjadi agar AI di chat baru tidak perlu mengulang kesalahan yang sama.
 
+git add docs/ultra-detailed-execution-state-capsule.json
+git add app/Http/Controllers/BappedaController.php
+git add routes/web.php
+git add resources/views/operator/bappeda/rekap-kota/index.blade.php
+git commit -m "feat(5E.4): implement Rekap Kota UI, dynamic year, undo eligibility, and update state capsule v3.1"
+git push origin main
+
 

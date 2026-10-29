@@ -1,0 +1,165 @@
+<x-layouts.operator title="Manajemen Wilayah — AYO" active-menu="wilayah">
+    <div class="mb-6 flex items-start justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Wilayah</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola data Kecamatan dan Kelurahan untuk tenant Anda.</p>
+        </div>
+    </div>
+
+    @if (session('sukses'))
+        <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>
+    @endif
+    @if (session('error'))
+        <x-alert type="error" class="mb-4" title="Gagal">{{ session('error') }}</x-alert>
+    @endif
+
+    <div class="grid md:grid-cols-2 gap-6 mb-8">
+        {{-- Form Input Manual --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400 mb-4">Tambah Manual</h2>
+            <form method="POST" action="{{ route('admin.wilayah.store') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-medium mb-1">Level</label>
+                    <select name="level" id="level" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2" onchange="toggleInduk()">
+                        <option value="KECAMATAN">Kecamatan / Kemantren</option>
+                        <option value="KELURAHAN">Kelurahan / Kalurahan</option>
+                    </select>
+                </div>
+                <div id="indukWrapper" class="hidden">
+                    <label class="block text-xs font-medium mb-1">Induk Kecamatan</label>
+                    <select name="id_induk" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                        <option value="">— Pilih Kecamatan —</option>
+                        @foreach($kecamatan as $kec)
+                            <option value="{{ $kec->id }}">{{ $kec->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium mb-1">Nama Wilayah</label>
+                    <input type="text" name="nama" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold py-2.5 transition">Simpan Data</button>
+            </form>
+        </div>
+
+        {{-- Form Import Excel --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-4">Import Excel</h2>
+            <form method="POST" action="{{ route('admin.wilayah.import') }}" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <div class="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 rounded-lg text-xs text-emerald-800 dark:text-emerald-300">
+                    <strong>Format Excel:</strong><br>
+                    Kolom 1: <code>level</code> (KECAMATAN / KELURAHAN)<br>
+                    Kolom 2: <code>nama</code> (Nama Wilayah)<br>
+                    Kolom 3: <code>nama_kecamatan</code> (Wajib untuk Kelurahan)
+                </div>
+                <div>
+                    <input type="file" name="file_excel" required accept=".xlsx,.xls,.csv" class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200">
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 transition">Mulai Import</button>
+            </form>
+        </div>
+    </div>
+
+    {{-- Tabel Data dengan Alpine.js untuk No-Refresh --}}
+    <div x-data="wilayahFilter()" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden">
+        
+        {{-- Header Tabel & Filter --}}
+        <div class="p-4 border-b border-slate-200 dark:border-white/5 flex flex-wrap gap-3 items-center justify-between">
+            <div class="flex flex-wrap gap-2 w-full md:w-auto items-center">
+                
+                {{-- Search Tom Select --}}
+                <div class="w-full md:w-64">
+                    <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama wilayah..." class="w-full">
+                        <option value=""></option>
+                        @foreach($allWilayah as $aw)
+                            <option value="{{ $aw->nama }}">{{ $aw->nama }} ({{ $aw->level === 'KECAMATAN' ? 'Kec.' : 'Kel.' }})</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Filter Level Tom Select --}}
+                <div class="w-full md:w-44">
+                    <select x-model="level" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Semua Level" class="w-full">
+                        <option value=""></option>
+                        <option value="KECAMATAN">Kecamatan</option>
+                        <option value="KELURAHAN">Kelurahan</option>
+                    </select>
+                </div>
+
+                {{-- Tombol Reset --}}
+                <button type="button" x-show="search !== '' || level !== ''" x-on:click="resetFilter()" class="px-4 py-2 bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-sm rounded-lg hover:bg-slate-300 transition-colors h-[38px] flex items-center">
+                    Reset
+                </button>
+            </div>
+            
+            {{-- Indikator Loading --}}
+            <div x-show="isLoading" class="text-xs text-primary-500 animate-pulse font-medium">Memuat data...</div>
+        </div>
+
+        {{-- Container Tabel (Diisi oleh AJAX) --}}
+        <div id="table-container" class="relative">
+            @include('operator.admin._table', ['wilayah' => $wilayah])
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+        function wilayahFilter() {
+            return {
+                search: @json($search),
+                level: @json($levelFilter),
+                isLoading: false,
+                
+                fetchData() {
+                    this.isLoading = true;
+                    
+                    // Ambil data via AJAX
+                    fetch(`{{ route('admin.wilayah.index') }}?q=${this.search}&level=${this.level}`, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => response.text())
+                    .then(html => {
+                        // Ganti isi tabel dengan hasil baru
+                        document.getElementById('table-container').innerHTML = html;
+                        this.isLoading = false;
+                        
+                        // Re-render ikon Lucide yang baru dimuat
+                        if(window.lucide) lucide.createIcons();
+                    })
+                    .catch(error => {
+                        console.error('Error fetching data:', error);
+                        this.isLoading = false;
+                    });
+                },
+
+                resetFilter() {
+                    this.search = '';
+                    this.level = '';
+                    
+                    // Reset Tom Select UI secara manual
+                    const selects = document.querySelectorAll('select[data-searchable-select]');
+                    selects.forEach(el => {
+                        if (el.tomselect) el.tomselect.clear();
+                    });
+
+                    this.fetchData();
+                }
+            }
+        }
+
+        function toggleInduk() {
+            const level = document.getElementById('level').value;
+            const wrapper = document.getElementById('indukWrapper');
+            if (level === 'KELURAHAN') {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+    </script>
+    @endpush
+</x-layouts.operator>

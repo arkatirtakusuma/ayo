@@ -42,6 +42,14 @@ Route::post('/masuk/kirim-otp', [WargaAuthController::class, 'kirimOtp'])->name(
 Route::get('/masuk/verifikasi', [WargaAuthController::class, 'formVerifikasi'])->name('warga.verifikasi');
 Route::post('/masuk/verifikasi', [WargaAuthController::class, 'verifikasi'])->name('warga.verifikasi.submit');
 Route::post('/masuk/kirim-ulang', [WargaAuthController::class, 'kirimUlang'])->name('warga.kirim-ulang');
+// Pendaftaran Warga
+Route::get('/daftar', [WargaAuthController::class, 'formDaftar'])->name('warga.daftar');
+Route::post('/daftar', [WargaAuthController::class, 'prosesDaftar'])->name('warga.daftar.submit');
+
+// API untuk Dropdown Kelurahan Dinamis
+Route::get('/api/wilayah/kelurahan/{id_kecamatan}', function($id_kecamatan) {
+    return response()->json(\App\Models\Wilayah::where('level', 'KELURAHAN')->where('id_induk', $id_kecamatan)->get(['id', 'nama']));
+});
 
 // ============ OPERATOR AUTH ============
 Route::get('/operator/masuk', [OperatorAuthController::class, 'form'])->name('operator.masuk');
@@ -74,6 +82,9 @@ Route::middleware(['auth', 'role:WARGA'])->prefix('warga')->group(function () {
 
     // Sukses
     Route::get('/usulan/sukses/{kode}', [WargaUsulanController::class, 'sukses'])->name('warga.usulan.sukses');
+
+    Route::post('/usulan/api-rekomendasi', [WargaUsulanController::class, 'apiRekomendasi'])
+        ->name('warga.usulan.api-rekomendasi');
 });
 
 // ============ OPERATOR ============
@@ -222,6 +233,20 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/rekap-kota/{id}/batal-layak', [BappedaController::class, 'batalkanLayakRekap'])
                 ->where('id', '[0-9]+')
                 ->name('operator.bappeda.rekap-kota.batal-layak');
+            Route::get('/setting', [BappedaController::class, 'settingSiklus'])
+                ->name('operator.bappeda.setting');
+            Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])
+                ->name('operator.bappeda.setting.update');
+        });
+
+        // Dashboard Admin Pemerintah Daerah
+        Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+            Route::get('/wilayah', [\App\Http\Controllers\AdminWilayahController::class, 'index'])->name('wilayah.index');
+            Route::post('/wilayah', [\App\Http\Controllers\AdminWilayahController::class, 'store'])->name('wilayah.store');
+            Route::post('/wilayah/import', [\App\Http\Controllers\AdminWilayahController::class, 'import'])->name('wilayah.import');
+            Route::get('/wilayah/{id}/edit', [\App\Http\Controllers\AdminWilayahController::class, 'edit'])->name('wilayah.edit');
+            Route::put('/wilayah/{id}', [\App\Http\Controllers\AdminWilayahController::class, 'update'])->name('wilayah.update');
+            Route::delete('/wilayah/{id}', [\App\Http\Controllers\AdminWilayahController::class, 'destroy'])->name('wilayah.destroy');
         });
 
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');

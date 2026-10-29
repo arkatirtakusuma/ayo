@@ -830,4 +830,69 @@ class BappedaController extends Controller
             return back()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
         }
     }
+
+    public function settingSiklus()
+    {
+        // Cari konfigurasi untuk tahun siklus terbaru di sistem, atau buat default jika belum ada
+        $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+        
+        $konfigurasi = \App\Models\KonfigurasiSiklus::firstOrCreate(
+            ['tahun_siklus' => $tahunAktif],
+            [
+                'window_mulai' => now()->startOfYear(),
+                'window_akhir' => now()->endOfYear(),
+                'cut_off_rekap' => now()->addMonths(2),
+                'tanggal_musrenbang_kota' => now()->addMonths(3),
+                'sla_verifikasi_kelurahan' => 7,
+                'sla_terus_kecamatan' => 3,
+                'sla_terus_skpd' => 3,
+                'sla_tanggapan_skpd' => 14,
+                'sla_verifikasi_bappeda' => 7,
+                'sla_keputusan_bappeda' => 7,
+                'durasi_perpanjangan' => 3,
+                'maks_perpanjangan' => 1,
+                'durasi_perbaikan_bukti' => 5,
+                'maks_perbaikan_bukti' => 3,
+                'status' => 'AKTIF',
+                'berlaku_mulai' => now(),
+                'dibuat_oleh' => auth()->id(),
+            ]
+        );
+
+        return view('operator.bappeda.setting.index', compact('konfigurasi', 'tahunAktif'));
+    }
+
+    public function updateSettingSiklus(Request $request)
+    {
+        $validated = $request->validate([
+            'window_mulai' => 'required|date',
+            'window_akhir' => 'required|date|after_or_equal:window_mulai',
+            'cut_off_rekap' => 'required|date',
+            'tanggal_musrenbang_kota' => 'required|date',
+            'sla_verifikasi_kelurahan' => 'required|integer|min:1',
+            'sla_terus_kecamatan' => 'required|integer|min:1',
+            'sla_terus_skpd' => 'required|integer|min:1',
+            'sla_tanggapan_skpd' => 'required|integer|min:1',
+            'sla_verifikasi_bappeda' => 'required|integer|min:1',
+            'sla_keputusan_bappeda' => 'required|integer|min:1',
+            'durasi_perpanjangan' => 'required|integer|min:1',
+            'maks_perpanjangan' => 'required|integer|min:0',
+            'durasi_perbaikan_bukti' => 'required|integer|min:1',
+            'maks_perbaikan_bukti' => 'required|integer|min:0',
+        ]);
+
+        try {
+            $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+            $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahunAktif)->firstOrFail();
+            
+            $validated['dibuat_oleh'] = auth()->id();
+            $konfigurasi->update($validated);
+
+            return redirect()->route('operator.bappeda.setting')
+                ->with('sukses', 'Pengaturan Siklus berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal update setting: ' . $e->getMessage());
+            return back()->with('error', 'Gagal menyimpan pengaturan: ' . $e->getMessage());
+        }
+    }
 }
