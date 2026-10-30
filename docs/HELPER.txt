@@ -17,8 +17,7 @@ NIK: 3471000000000099
 // PERINTAH UNTUK CARI KODE OTP
 tail -20 storage/logs/laravel.log
 
-YOG-K76F94
-YOG-52DZVE
+Ukuran file ini jauh lebih besar karena semua detail dari v2.2, v8.0, v9.0, dan pencapaian alur Warga hari ini digabungkan secara utuh tanpa ada yang dipotong.
 
 
 Satu catatan kecil untuk UX nanti

@@ -132,5 +132,8 @@
         })();
     </script>
 
+    {{-- Tambahkan baris ini --}}
+    @stack('scripts')
+
 </body>
 </html>

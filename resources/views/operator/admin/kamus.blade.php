@@ -5,9 +5,57 @@
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola daftar item usulan untuk tahun siklus {{ $tahun }}.</p>
         </div>
         <div class="flex gap-2">
+            {{-- Tombol Generate Embedding --}}
+            <form method="POST" action="{{ route('operator.bappeda.kamus.embed') }}" onsubmit="return confirm('Proses ini akan memakan waktu beberapa menit. Lanjutkan?');">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition">
+                    <i data-lucide="cpu" class="w-4 h-4"></i> Generate AI Embedding
+                </button>
+            </form>
+
+            {{-- Tombol Export Excel --}}
+            <a href="{{ route('operator.bappeda.kamus.export', ['tahun' => $tahun]) }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 px-4 py-2 text-sm font-semibold transition border border-emerald-200 dark:border-emerald-500/30">
+                <i data-lucide="download" class="w-4 h-4"></i> Export
+            </a>
+
+            {{-- Tombol Import Excel --}}
+            <button type="button" onclick="document.getElementById('modalImport').showModal()" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-semibold transition">
+                <i data-lucide="upload" class="w-4 h-4"></i> Import Excel
+            </button>
+
             <button type="button" onclick="document.getElementById('modalTambah').showModal()" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-semibold transition">
                 <i data-lucide="plus" class="w-4 h-4"></i> Tambah Item
             </button>
+
+            {{-- Modal Import Excel --}}
+            <dialog id="modalImport" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95%] max-w-lg bg-transparent backdrop:bg-black/50">
+                <div class="bg-white dark:bg-[#16171C] rounded-2xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl" x-data="{ fileName: '' }">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Import Kamus dari Excel</h3>
+                    <form method="POST" action="{{ route('operator.bappeda.kamus.import') }}" enctype="multipart/form-data" class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="tahun_kamus" value="{{ $tahun }}">
+                        
+                        <div class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 rounded-lg text-xs text-blue-800 dark:text-blue-300">
+                            <strong>Format Excel:</strong><br>
+                            Wajib ada kolom: <code>nama_item</code>, <code>nama_kategori</code>, <code>kewenangan</code>.<br>
+                            Opsional: <code>definisi_operasional</code>, <code>satuan</code>, <code>harga_satuan_min</code>, <code>harga_satuan_max</code>.
+                        </div>
+
+                        <label for="file-excel-kamus" class="flex flex-col items-center justify-center w-full h-32 border-2 border-blue-300 dark:border-blue-500/50 border-dashed rounded-lg cursor-pointer bg-blue-50/50 hover:bg-blue-100 transition">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <i data-lucide="file-spreadsheet" class="w-8 h-8 mb-3 text-blue-500"></i>
+                                <p class="mb-2 text-sm text-blue-800 dark:text-blue-300 font-semibold px-4 text-center truncate w-full" x-text="fileName ? fileName : 'Klik untuk pilih file Excel (.xlsx)'"></p>
+                            </div>
+                            <input id="file-excel-kamus" type="file" name="file_excel" required accept=".xlsx,.xls,.csv" class="hidden" x-on:change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''">
+                        </label>
+                        
+                        <div class="flex justify-end pt-4 gap-2">
+                            <button type="button" onclick="document.getElementById('modalImport').close()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
+                            <button type="submit" class="px-6 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-lg">Mulai Import</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
         </div>
     </div>
 
@@ -19,7 +67,7 @@
         <div class="p-4 border-b border-slate-200 dark:border-white/5 flex flex-wrap gap-3 items-center justify-between">
             <div class="flex flex-wrap gap-2 w-full md:w-auto items-center">
                 <div class="w-full md:w-64">
-                    <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="false" data-placeholder="Cari nama item atau kode..." class="w-full">
+                    <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="" data-placeholder="Cari nama item atau kode..." class="w-full">
                         <option value=""></option>
                         @foreach($items as $i)
                             <option value="{{ $i->nama_item }}">{{ $i->kode_ayo }} - {{ $i->nama_item }}</option>
@@ -39,7 +87,7 @@
     </div>
 
     {{-- Modal Tambah Item --}}
-    <dialog id="modalTambah" class="modal backdrop:bg-black/50 w-full max-w-3xl bg-transparent" x-data="cascadingForm()">
+    <dialog id="modalTambah" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95%] max-w-3xl bg-transparent backdrop:bg-black/50">
         <div class="bg-white dark:bg-[#16171C] rounded-2xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-4">
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tambah Item Kamus</h3>
@@ -137,6 +185,11 @@
                         <label class="block text-xs font-medium mb-1">Definisi Operasional</label>
                         <textarea name="definisi_operasional" rows="2" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2"></textarea>
                     </div>
+
+                    <div class="col-span-2">
+                        <label class="block text-xs font-medium mb-1">Syarat & Ketentuan</label>
+                        <textarea name="syarat_ketentuan" rows="2" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2"></textarea>
+                    </div>
                 </div>
 
                 <div class="flex justify-end pt-4 gap-2">
@@ -196,6 +249,14 @@
                 }
             }
         }
+
+        // Cegah double submit
+        document.querySelector('form[action*="embed"]').addEventListener('submit', function() {
+            const btn = this.querySelector('button');
+            btn.innerHTML = 'Memproses AI... (Harap Tunggu)';
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            btn.disabled = true;
+        });
     </script>
     @endpush
 </x-layouts.operator>

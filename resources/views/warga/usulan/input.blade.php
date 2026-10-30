@@ -1,5 +1,5 @@
 <x-layouts.app title="Buat Usulan Baru — AYO">
-    <div class="max-w-3xl mx-auto px-4 py-8">
+    <div class="max-w-2xl mx-auto px-4 py-8">
         
         {{-- Header --}}
         <div class="mb-8 text-center">
@@ -15,7 +15,8 @@
 
         <form method="POST" action="{{ route('warga.usulan.rekomendasi') }}" id="formInput">
             @csrf
-            
+            <input type="hidden" name="id_kamus" id="id_kamus" value="">
+
             {{-- 1. Input Bebas --}}
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
                 <label class="block text-sm font-semibold text-slate-900 mb-2">
@@ -53,12 +54,12 @@
         </form>
     </div>
 
-    {{-- Script AJAX AI --}}
     @push('scripts')
     <script>
         const inputPermasalahan = document.getElementById('permasalahan');
         const aiBox = document.getElementById('aiRecommendation');
         const resultsBox = document.getElementById('kamusResults');
+        const idKamusInput = document.getElementById('id_kamus');
         let debounceTimer;
 
         inputPermasalahan.addEventListener('input', function() {
@@ -67,6 +68,7 @@
 
             if (text.length < 15) {
                 aiBox.classList.add('hidden');
+                idKamusInput.value = '';
                 return;
             }
 
@@ -94,7 +96,7 @@
                     data.forEach(item => {
                         resultsBox.innerHTML += `
                             <label class="flex items-center gap-3 p-3 bg-white border border-blue-100 rounded-lg cursor-pointer hover:border-blue-300 transition">
-                                <input type="radio" name="id_kamus" value="${item.id}" class="text-primary-600 focus:ring-primary-500">
+                                <input type="radio" name="pilihan_kamus" value="${item.id}" class="text-primary-600 focus:ring-primary-500" onchange="document.getElementById('id_kamus').value = this.value">
                                 <div>
                                     <div class="text-sm font-semibold text-slate-900">${item.nama_item}</div>
                                     <div class="text-[10px] text-slate-500 mt-0.5">Kewenangan: ${item.kewenangan} | ${item.kategori}</div>
@@ -106,7 +108,7 @@
                 .catch(() => {
                     resultsBox.innerHTML = '<div class="text-xs text-red-500">Gagal memuat rekomendasi AI.</div>';
                 });
-            }, 800); // Debounce 800ms agar tidak spam API
+            }, 800); // Debounce 800ms
         });
     </script>
     @endpush

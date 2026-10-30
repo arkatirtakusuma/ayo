@@ -34,8 +34,8 @@ Route::get('/', function () {
 // Cek Status Usulan
 Route::get('/cek-status', [CekStatusController::class, 'form'])->name('cek-status.form');
 Route::post('/cek-status', [CekStatusController::class, 'cari'])->middleware('throttle:10,1')->name('cek-status.cari');
-Route::get('/cek-status/{kode}', [CekStatusController::class, 'detail'])->where('kode', '[A-Z0-9-]+')->name('cek-status.detail');
-Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])->where('kode', '[A-Z0-9-]+')->middleware('throttle:5,1')->name('cek-status.tanya');
+Route::get('/cek-status/{kode}', [CekStatusController::class, 'detail'])->where('kode', '[A-Za-z0-9\-]+')->name('cek-status.detail');
+Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])->where('kode', '[A-Za-z0-9\-]+')->middleware('throttle:5,1')->name('cek-status.tanya');
 
 // Logout (Shared)
 Route::post('/keluar', [WargaAuthController::class, 'keluar'])->middleware('auth')->name('keluar');
@@ -65,19 +65,21 @@ Route::post('/operator/masuk', [OperatorAuthController::class, 'masuk'])->name('
 */
 Route::middleware(['auth', 'role:WARGA'])->prefix('warga')->group(function () {
     Route::get('/beranda', [DashboardController::class, 'warga'])->name('warga.beranda');
-
-    // Usulan
+    // --- RUTE USULAN WARGA ---
+    // 1. Tampilkan Form Input
     Route::get('/usulan/input', [WargaUsulanController::class, 'formInput'])->name('warga.usulan.input');
-    Route::get('/usulan/rekomendasi', fn () => redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi rekomendasi berakhir. Silakan isi ulang.']));
-    Route::get('/usulan/konfirmasi', fn () => redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi konfirmasi berakhir. Silakan isi ulang.']));
-    Route::get('/usulan/simpan', fn () => redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi submit berakhir. Silakan isi ulang.']));
-    
+    // 2. Tampilkan Form Konfirmasi (GET)
+    Route::get('/usulan/konfirmasi', [WargaUsulanController::class, 'konfirmasi'])->name('warga.usulan.konfirmasi');
+    // 3. Aksi Kirim Data Rekomendasi (POST)
     Route::post('/usulan/rekomendasi', [WargaUsulanController::class, 'rekomendasi'])->name('warga.usulan.rekomendasi');
-    Route::post('/usulan/konfirmasi', [WargaUsulanController::class, 'konfirmasi'])->name('warga.usulan.konfirmasi');
+    // 4. Aksi Simpan Final (POST)
     Route::post('/usulan/simpan', [WargaUsulanController::class, 'simpan'])->name('warga.usulan.simpan');
-    Route::post('/usulan/api-rekomendasi', [WargaUsulanController::class, 'apiRekomendasi'])->name('warga.usulan.api-rekomendasi');
-    
+    // 5. Halaman Sukses
     Route::get('/usulan/sukses/{kode}', [WargaUsulanController::class, 'sukses'])->name('warga.usulan.sukses');
+    // 6. API AI
+    Route::post('/usulan/api-rekomendasi', [WargaUsulanController::class, 'apiRekomendasi'])->name('warga.usulan.api-rekomendasi');
+    // 7. Fallback jika user me-refresh halaman simpan
+    Route::get('/usulan/simpan', fn () => redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi submit berakhir. Silakan isi ulang.']));
 });
 
 /*
@@ -205,7 +207,14 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::prefix('master/kamus')->name('operator.bappeda.kamus.')->group(function () {
                 Route::get('/', [AdminKamusController::class, 'index'])->name('index');
                 Route::post('/', [AdminKamusController::class, 'store'])->name('store');
+                Route::get('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'show'])->name('show');
+                Route::get('/{id}/edit', [\App\Http\Controllers\AdminKamusController::class, 'edit'])->name('edit');
+                Route::put('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'update'])->name('update');
+                Route::delete('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'destroy'])->name('destroy');
                 Route::patch('/{id}/toggle', [AdminKamusController::class, 'toggleAktif'])->name('toggle');
+                Route::post('/embed', [\App\Http\Controllers\AdminKamusController::class, 'generateEmbedding'])->name('embed');
+                Route::get('/export', [\App\Http\Controllers\AdminKamusController::class, 'export'])->name('export');
+                Route::post('/import', [\App\Http\Controllers\AdminKamusController::class, 'import'])->name('import');
             });
 
             Route::prefix('master/user')->name('operator.bappeda.user.')->group(function () {

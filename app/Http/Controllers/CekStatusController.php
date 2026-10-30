@@ -36,18 +36,15 @@ class CekStatusController extends Controller
     public function cari(Request $request)
     {
         $request->validate([
-            'kode' => 'required|string|max:20',
+            'kode' => ['required', 'string'],
         ]);
 
-        $kode = $this->kodeSvc->normalisasi($request->input('kode'));
+        $kode = strtoupper(trim($request->input('kode')));
 
-        if (! $this->kodeSvc->validasiFormat($kode)) {
-            return back()
-                ->withErrors(['kode' => 'Format kode tidak valid. Contoh: YOG-A7B2C9.'])
-                ->withInput();
-        }
-
-        $usulan = $this->kodeSvc->cariDariKode($kode);
+        // Cari berdasarkan kode_ayo baru ATAU kode_unik_warga lama
+        $usulan = Usulan::where('kode_ayo', $kode)
+            ->orWhere('kode_unik_warga', $kode)
+            ->first();
 
         if (! $usulan) {
             return back()
@@ -55,7 +52,8 @@ class CekStatusController extends Controller
                 ->withInput();
         }
 
-        return redirect()->route('cek-status.detail', ['kode' => $usulan->kode_unik_warga]);
+        // Redirect menggunakan kode_ayo
+        return redirect()->route('cek-status.detail', ['kode' => $usulan->kode_ayo]);
     }
 
     /**
@@ -63,8 +61,12 @@ class CekStatusController extends Controller
      */
     public function detail(string $kode)
     {
-        $kode = $this->kodeSvc->normalisasi($kode);
-        $usulan = $this->kodeSvc->cariDariKode($kode);
+        $kode = strtoupper(trim($kode));
+
+        // Cari berdasarkan kode_ayo baru ATAU kode_unik_warga lama
+        $usulan = Usulan::where('kode_ayo', $kode)
+            ->orWhere('kode_unik_warga', $kode)
+            ->first();
 
         if (! $usulan) {
             return redirect()->route('cek-status.form')
@@ -99,8 +101,12 @@ class CekStatusController extends Controller
      */
     public function tanya(Request $request, string $kode)
     {
-        $kode = $this->kodeSvc->normalisasi($kode);
-        $usulan = $this->kodeSvc->cariDariKode($kode);
+        $kode = strtoupper(trim($kode));
+
+        // Cari langsung ke database tanpa KodeUnikWargaService
+        $usulan = Usulan::where('kode_ayo', $kode)
+            ->orWhere('kode_unik_warga', $kode)
+            ->first();
 
         if (! $usulan) {
             return redirect()->route('cek-status.form')

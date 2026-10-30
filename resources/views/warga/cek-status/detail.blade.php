@@ -173,7 +173,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('cek-status.tanya', ['kode' => $usulan->kode_unik_warga]) }}">
+            <form method="POST" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}">
                 @csrf
 
                 @if (! $bolehTanya)

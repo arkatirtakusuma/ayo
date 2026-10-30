@@ -45,138 +45,107 @@ class WargaUsulanController extends Controller
         ]);
     }
 
-    /**
-     * Cari rekomendasi AI dari teks yang diisi warga.
-     */
+    // 1. Menangkap data dari form input, simpan ke session, arahkan ke konfirmasi
     public function rekomendasi(Request $request)
     {
-        $validated = $request->validate([
-            'permasalahan' => 'required|string|min:20|max:2000',
-            'lokasi_pekerjaan_teks' => 'required|string|max:500',
-            'manfaat' => 'nullable|string|max:1000',
+        $request->validate([
+            'permasalahan' => 'required|string|min:10',
+            'id_kamus' => 'nullable|exists:item_kamus_usulan,id'
         ]);
-    
-        $konfigurasi = KonfigurasiSiklus::aktif();
-        if (! $konfigurasi) {
-            return redirect()->route('warga.usulan.input')
-                ->withErrors(['siklus' => 'Siklus tidak aktif.']);
-        }
-    
-        try {
-            $hasil = $this->ai->cariTopN(
-                $validated['permasalahan'],
-                $konfigurasi->tahun_siklus,
-                3,
-            );
-        } catch (\Throwable $e) {
-            \Log::warning('AI matching gagal', ['error' => $e->getMessage()]);
-            $hasil = collect();
-        }
-    
-        // Simpan seluruh input ke session
-        session(['usulan_draft' => $validated]);
-    
-        return view('warga.usulan.rekomendasi', [
-            'hasil' => $hasil,
-            'input' => $validated,
+
+        // Simpan ke session
+        session([
+            'usulan_baru' => [
+                'permasalahan' => $request->permasalahan,
+                'id_kamus' => $request->id_kamus,
+            ]
         ]);
+
+        return redirect()->route('warga.usulan.konfirmasi');
     }
 
-    /**
-     * Konfirmasi sebelum submit.
-     */
+    // 2. Menampilkan form konfirmasi (Lokasi, Volume, dll)
     public function konfirmasi(Request $request)
     {
-        $validator = \Validator::make($request->all(), [
-            'permasalahan' => 'required|string|min:20|max:2000',
-            'manfaat' => 'nullable|string|max:1000',
-            'uraian_kelompok_sasaran' => 'nullable|string|max:500',
-            'id_kategori_item' => 'required|exists:kategori_item,id',
-            'id_item_kamus' => 'nullable|exists:item_kamus_usulan,id',
-            'lokasi_pekerjaan_teks' => 'required|string|max:500',
-            'contact_person' => 'nullable|string|max:100',
-            'contact_hp' => 'nullable|string|max:20',
-        ]);
-
-        if ($validator->fails()) {
-            \Log::warning('Validasi konfirmasi gagal', [
-                'errors' => $validator->errors()->toArray(),
-                'input' => $request->all(),
-            ]);
-
-            return redirect()->route('warga.usulan.input')
-                ->withErrors($validator)
-                ->withInput();
+        if (!session()->has('usulan_baru')) {
+            return redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi berakhir, silakan isi ulang.']);
         }
 
-        $validated = $validator->validated();
+        $data = session('usulan_baru');
+        
+        // Jika user memilih kamus, ambil data kamusnya untuk ditampilkan
+        $kamus = null;
+        if (!empty($data['id_kamus'])) {
+            $kamus = \App\Models\ItemKamusUsulan::find($data['id_kamus']);
+        }
 
-        $validated['sasaran_miskin'] = $request->boolean('sasaran_miskin');
-        $validated['sasaran_difabel'] = $request->boolean('sasaran_difabel');
-        $validated['sasaran_anak'] = $request->boolean('sasaran_anak');
-        $validated['sasaran_perempuan'] = $request->boolean('sasaran_perempuan');
-        $validated['sasaran_lansia'] = $request->boolean('sasaran_lansia');
-
-        $kategori = KategoriItem::find($validated['id_kategori_item']);
-        $item = $validated['id_item_kamus']
-            ? \App\Models\ItemKamusUsulan::find($validated['id_item_kamus'])
-            : null;
-
-        session(['usulan_final' => $validated]);
-
-        return view('warga.usulan.konfirmasi', [
-            'data' => $validated,
-            'kategori' => $kategori,
-            'item' => $item,
-        ]);
+        return view('warga.usulan.konfirmasi', compact('data', 'kamus'));
     }
 
-    /**
-     * Submit final.
-     */
+    // 3. Menyimpan usulan secara final ke database
     public function simpan(Request $request)
     {
-        $draft = session('usulan_final');
-        if (! $draft) {
-            return redirect()->route('warga.usulan.input')
-                ->withErrors(['sesi' => 'Sesi berakhir. Silakan isi ulang.']);
+        $data = session('usulan_baru');
+        if (!$data) {
+            return redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi berakhir, silakan isi ulang.']);
         }
-    
-        // Override field yang bisa diedit di halaman konfirmasi
-        $draft['sasaran_miskin'] = $request->boolean('sasaran_miskin');
-        $draft['sasaran_difabel'] = $request->boolean('sasaran_difabel');
-        $draft['sasaran_anak'] = $request->boolean('sasaran_anak');
-        $draft['sasaran_perempuan'] = $request->boolean('sasaran_perempuan');
-        $draft['sasaran_lansia'] = $request->boolean('sasaran_lansia');
-    
-        if ($request->filled('contact_person')) {
-            $draft['contact_person'] = $request->input('contact_person');
-        }
-        if ($request->filled('contact_hp')) {
-            $draft['contact_hp'] = $request->input('contact_hp');
-        }
-    
-        // Geotag
-        $draft['lokasi_pelapor_lat'] = $request->input('lokasi_pelapor_lat');
-        $draft['lokasi_pelapor_lng'] = $request->input('lokasi_pelapor_lng');
-        $draft['lokasi_pelapor_akurasi'] = $request->input('lokasi_pelapor_akurasi');
-    
+
+        $request->validate([
+            'lokasi_pekerjaan_teks' => 'required|string|max:255',
+            'contact_person' => 'nullable|string|max:100',
+            'contact_hp' => 'nullable|string|max:20',
+            'volume' => 'nullable|numeric|min:1',
+            'satuan' => 'nullable|string|max:50',
+        ]);
+
+        $user = $request->user();
+        $tenantId = $user->tenant_id;
+        $tahun = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+
         try {
-            $usulan = $this->usulan->buatDariWarga($draft, $request->user());
-        } catch (\Throwable $e) {
-            \Log::error('Gagal simpan usulan', [
-                'user_id' => $request->user()?->id,
-                'error' => $e->getMessage(),
-                'draft' => $draft,
+            // Buat Kode AYO
+            $kodeAyo = 'AYO-' . strtoupper(substr(app('tenant')->kode_tenant ?? 'YOG', 0, 3)) . '-' . $tahun . '-' . strtoupper(substr(uniqid(), -5));
+
+            $usulan = \App\Models\Usulan::create([
+                'tenant_id' => $tenantId,
+                'kode_ayo' => $kodeAyo,
+                'tahun_siklus' => $tahun,
+                'id_warga' => $user->id, // <-- Kolom yang benar
+                'id_wilayah' => $user->id_wilayah,
+                'sumber_usulan' => \App\Enums\SumberUsulan::WARGA, // <-- Gunakan Enum
+                'id_item_kamus' => $data['id_kamus'] ?: null,
+                'permasalahan' => $data['permasalahan'],
+                'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
+                'contact_person' => $request->contact_person,
+                'contact_hp' => $request->contact_hp,
+                'volume_nilai' => $request->volume,        // <-- Gunakan volume_nilai
+                'volume_satuan' => $request->satuan,       // <-- Gunakan volume_satuan
+                'volume_teks' => $request->volume . ' ' . $request->satuan, // Teks gabungan
+                'status' => \App\Enums\StatusUsulan::USULAN_BARU,
             ]);
-    
-            return redirect()->route('warga.usulan.input')
-                ->withErrors(['submit' => 'Gagal menyimpan usulan: ' . $e->getMessage()]);
+
+            // Kirim notifikasi ke Operator Kelurahan
+            $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
+                ->where('id_wilayah', $user->id_wilayah)
+                ->first();
+
+            if ($operatorKelurahan) {
+                app(\App\Services\NotifikasiService::class)->kirim(
+                    jenis: \App\Enums\JenisNotifikasi::USULAN_BARU,
+                    user: $operatorKelurahan,
+                    usulan: $usulan,
+                    data: ['kode_ayo' => $kodeAyo]
+                );
+            }
+
+            session()->forget('usulan_baru');
+
+            return redirect()->route('warga.usulan.sukses', $kodeAyo);
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Simpan Usulan Error: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Terjadi kesalahan sistem: ' . $e->getMessage()])->withInput();
         }
-    
-        session()->forget(['usulan_draft', 'usulan_final']);
-    
-        return redirect()->route('warga.usulan.sukses', ['kode' => $usulan->kode_unik_warga]);
     }
     
     /**
