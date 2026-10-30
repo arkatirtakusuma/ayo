@@ -1,9 +1,9 @@
 {
   "execution_state_capsule": {
-    "version": "8.0 (Ultimate Comprehensive SaaS)",
+    "version": "9.0 (Ultimate Comprehensive SaaS + RBAC)",
     "generated_at": "2026-10-30",
     "project": "AYO - Aspirasi Yang Otentik",
-    "phase": "Master Data, Role Separation, & Multi-Tenant Fix Selesai. Lanjut ke AI Form Warga.",
+    "phase": "Master Data, Role Separation, RBAC Berjenjang, & Profil Selesai. Lanjut ke AI Form Warga.",
     "progress_percentage": "~98%",
     "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat."
   },
@@ -44,6 +44,7 @@
 
   "architectural_decisions_and_rules": {
     "role_separation": "Role ADMIN (Super Admin/SaaS Provider) hanya mengurus Manajemen Tenant. Role BAPPEDA mengurus Operasional & Master Data (Wilayah, SKPD, Kamus, User) di lingkungan Pemda-nya.",
+    "hierarchical_rbac": "Manajemen User berjenjang: Bappeda (semua user kecuali Admin), Kecamatan (Warga & Operator Kelurahan di wilayahnya), Kelurahan (Warga di wilayahnya).",
     "login_multi_tenant": "Karena saat login user belum punya sesi tenant, query pencarian user WAJIB menggunakan `User::withoutGlobalScopes()->where('email', $email)->first()`. Setelah login berhasil, panggil `app()->instance('tenant', $tenant)` di method `lakukanLogin`.",
     "state_machine": "Semua transisi status menggunakan PHP Enum (di `app/Enums/`) dan divalidasi di Service Layer.",
     "service_layer_pattern": "Controller hanya menerima request & memanggil Service. Logika bisnis (SLA, audit, transisi) ada di `app/Services/`.",
@@ -55,7 +56,8 @@
     "tom_select_placeholder": "Gunakan `<option value=\"\"></option>` dan JS global `allowEmptyOption: el.dataset.allowEmpty === 'false'` agar teks placeholder berwarna abu-abu dan langsung hilang saat diketik.",
     "laravel_excel_v4": "Method `collection()` di kelas Export WAJIB memiliki return type `: \\Illuminate\\Support\\Enumerable`.",
     "sipd_hierarchy": "Kamus Usulan terikat pada hierarki: Bidang Urusan ➡️ Program ➡️ Kegiatan ➡️ Sub Kegiatan ➡️ Kategori Item ➡️ Item Kamus. API Cascading tersedia di `/api/sipd/...`.",
-    "user_model_fields": "Tabel `users` menggunakan kolom `aktif` (boolean) dan `verifikasi_identitas` (Enum). Memiliki kolom `rt`, `rw`, dan `id_wilayah` (menyimpan ID Kelurahan)."
+    "user_model_fields": "Tabel `users` menggunakan kolom `aktif` (boolean) dan `verifikasi_identitas` (Enum). Memiliki kolom `rt`, `rw`, dan `id_wilayah` (menyimpan ID Kelurahan).",
+    "universal_profile": "Semua user (Warga, Operator, Bappeda) memiliki halaman profil (`/profil`) untuk mengubah data diri/domisili dan password."
   },
 
   "keputusan_bisnis_utama": {
@@ -115,7 +117,8 @@
       "AdminWilayahController": "index(), store(), edit(), update(), destroy(), toggleAktif(), import(), export().",
       "AdminSkpdController": "index(), store(), edit(), update(), destroy(), toggleAktif(), import(), export().",
       "AdminKamusController": "index(), store() (termasuk simpan Kewenangan default), toggleAktif().",
-      "AdminRoleController": "index(), updateRole() — Untuk Bappeda mengatur role user di Pemda-nya.",
+      "OperatorUserController": "index(), store(), toggleAktif(), destroy(). Mengatur filter wilayah & role secara berjenjang (Bappeda/Kecamatan/Kelurahan).",
+      "ProfileController": "index(), updateProfile(), updatePassword(). Digunakan semua role.",
       "BappedaController": "Verifikasi konsep, bukti (5E.1), penolakan (5E.2), perpanjangan (5E.3), rekap kota (5E.4), setting siklus.",
       "OperatorSkpdController": "5 aksi SKPD + unggahBuktiPerbaikan().",
       "WargaAuthController": "Login OTP, Registrasi (formDaftar, prosesDaftar).",
@@ -130,8 +133,10 @@
       "KewenanganService": "analisis($item) -> Cek Perwal (Kelurahan/Kecamatan/SKPD)."
     },
     "views_kunci": {
-      "Layout Operator": "components/layouts/operator.blade.php. Sidebar membedakan menu BAPPEDA (Operasional + Master) dan ADMIN (Tenant).",
+      "Layout Operator": "components/layouts/operator.blade.php. Sidebar membedakan menu BAPPEDA (Operasional + Master), ADMIN (Tenant), Kecamatan/Kelurahan (Manajemen User).",
       "Layout Auth": "components/layouts/auth.blade.php (Dark Glass).",
+      "Profil": "profil/index.blade.php. Menggunakan dynamic layout (Warga vs Operator).",
+      "Manajemen User": "operator/user/index.blade.php & _table.blade.php. Modal ter-center (top-1/2 left-1/2 -translate).",
       "SKPD Detail": "operator/skpd/detail.blade.php (Dropzone upload perbaikan, preview file).",
       "Manajemen Wilayah": "operator/admin/wilayah.blade.php & _table.blade.php (AJAX No-Refresh).",
       "Manajemen SKPD": "operator/admin/skpd.blade.php & _table-skpd.blade.php (AJAX No-Refresh).",
@@ -142,7 +147,10 @@
     "routes": {
       "admin": "/admin (Hanya Role ADMIN, Manajemen Tenant).",
       "bappeda_operasional": "/operator/bappeda/... (Verifikasi, Rekap, Setting).",
-      "bappeda_master": "/operator/bappeda/master/wilayah, /skpd, /kamus, /user (Manajemen Data Master).",
+      "bappeda_master": "/operator/bappeda/master/wilayah, /skpd, /kamus, /user.",
+      "kecamatan_user": "/operator/kecamatan/user (Manajemen user berjenjang).",
+      "kelurahan_user": "/operator/kelurahan/user (Manajemen user berjenjang).",
+      "profil": "/profil (Universal).",
       "api": "/api/wilayah/kelurahan/{id}, /api/sipd/program/{id}, dll."
     }
   },
@@ -152,6 +160,16 @@
       "trap": "Login Gagal: 'Email atau password salah' (Padahal Password Benar)",
       "cause": "Trait BelongsToTenant memfilter user berdasarkan tenant_id, padahal saat login belum ada tenant yang aktif.",
       "fix": "Gunakan `User::withoutGlobalScopes()->where('email', $email)->first()` di AuthService. Lalu daftarkan tenant via `app()->instance('tenant', $tenant)` setelah login."
+    },
+    {
+      "trap": "Modal/Dialog Tidak Berada di Tengah Layar",
+      "cause": "Tailwind mereset default style `<dialog>` sehingga `m-auto` gagal.",
+      "fix": "Gunakan class `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2` pada tag `<dialog>`."
+    },
+    {
+      "trap": "RouteNotFoundException setelah memindahkan rute",
+      "cause": "View atau Controller masih memanggil nama route lama (misal `admin.wilayah.index` padahal sudah pindah ke `operator.bappeda.wilayah.index`).",
+      "fix": "Jalankan `grep -rn 'route(\\'admin.' resources/views/` lalu ganti manual atau dengan `sed`. Jalankan `php artisan view:clear`."
     },
     {
       "trap": "Git Bash: 'stdout is not a tty' atau '$var' terpotong",
@@ -169,11 +187,6 @@
       "fix": "Gunakan `public function collection(): \\Illuminate\\Support\\Enumerable`."
     },
     {
-      "trap": "RouteNotFoundException setelah memindahkan rute",
-      "cause": "View atau Controller masih memanggil nama route lama (misal `admin.wilayah.index` padahal sudah pindah ke `operator.bappeda.wilayah.index`).",
-      "fix": "Jalankan `grep -rn 'route(\\'admin.' resources/views/` lalu ganti manual atau dengan `sed`. Jalankan `php artisan view:clear`."
-    },
-    {
       "trap": "Tabel: Isi kolom Aksi hilang setelah render AJAX",
       "cause": "Menggunakan `<td class='flex'>` (merusak layout tabel) atau Lucide gagal render.",
       "fix": "Gunakan `<td class='text-right'><div class='flex justify-end'>...</div></td>` dan gunakan SVG Inline untuk ikon di tabel dinamis."
@@ -182,11 +195,6 @@
       "trap": "Tom Select: Placeholder berwarna putih dan tidak hilang",
       "cause": "allowEmptyOption true membuat <option value=''> dianggap sebagai chip.",
       "fix": "Ubah JS global: `allowEmptyOption: el.dataset.allowEmpty === 'false'`. Pastikan <option value=''></option> kosong tanpa teks."
-    },
-    {
-      "trap": "Laravel Excel v4: 'Declaration of ... must be compatible'",
-      "cause": "Interface FromCollection membutuhkan return type eksplisit di method collection().",
-      "fix": "Gunakan `public function collection(): \\Illuminate\\Support\\Enumerable`."
     }
   ],
 
@@ -194,31 +202,34 @@
     "fase_a_b_c": "✅ OK",
     "5D_1_2": "✅ OK — Dashboard & 5 Aksi SKPD",
     "5E_1_to_4": "✅ OK — Verifikasi Bukti, Penolakan, Perpanjangan, Rekap Kota",
-    "Tuning": "✅ OK — Auto-cancel perpanjangan, Upload Bukti Perbaikan (Dropzone, Preview, Maks 3x)",
+    "Tuning": "✅ OK — Auto-cancel, Upload Bukti Perbaikan (Dropzone, Maks 3x)",
     "Multi_Tenant_Fix": "✅ OK — Login tanpa halangan Global Scope",
     "Role_Separation": "✅ OK — ADMIN (SaaS) vs BAPPEDA (Master Data)",
+    "Hierarchical_RBAC": "✅ OK — Manajemen User berjenjang (Bappeda/Kecamatan/Kelurahan) + Delete + Modal Center",
+    "Universal_Profile": "✅ OK — Halaman Profil & Ganti Password untuk semua role",
     "Admin_Master_Data": "✅ OK — CRUD, Import/Export Excel, Toggle Aktif (Wilayah, SKPD)",
     "Kamus_SIPD": "✅ OK — Cascading Dropdown, Simpan Kewenangan Default",
-    "Warga_Register": "✅ OK — Registrasi NIK + RT/RW + Wilayah + OTP"
+    "Warga_Register": "✅ OK — Registrasi NIK + RT/RW + Wilayah (Perlu verifikasi Kelurahan)"
   },
 
   "testing_credentials": {
     "super_admin": "admin@test.local (password123)",
     "bappeda": "bappeda@test.local (password123)",
-    "operator_skpd": "dpupkp@test.local (password123)",
     "operator_kecamatan": "kec@test.local (password123)",
     "operator_kelurahan": "op@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
     "warga_nik": "3471000000000099 (OTP via log: tail -f storage/logs/laravel.log)"
   },
 
   "immediate_next_steps": {
-    "fase_saat_ini": "Menyelesaikan Alur Warga (Pintu Depan) — Integrasi AI Form Usulan",
+    "fase_saat_ini": "Menyelesaikan Alur Warga (Pintu Depan) & Manajemen Kamus AI",
     "tasks": [
       "1. Menyambungkan UI input.blade.php dengan API rekomendasi AI (apiRekomendasi di WargaUsulanController).",
       "2. Membuat form detail usulan (Foto, Titik Koordinat PostGIS, Volume) setelah AI memilih Kamus.",
       "3. Menyimpan usulan ke DB dengan status awal USULAN_BARU dan mengirim notifikasi ke Operator Kelurahan.",
       "4. Fitur Bank Usulan: Menyimpan usulan yang tidak ada di Kamus (flag USULAN_DI_LUAR_KAMUS).",
-      "5. Menyelesaikan Manajemen Kamus: Fitur Import Excel & Generate AI Embedding (pgvector)."
+      "5. Menyelesaikan Manajemen Kamus: Fitur Import Excel & Generate AI Embedding (pgvector).",
+      "6. Mendesain ulang Beranda Warga (UI Light Mode) dan memastikan halaman profil warga berfungsi."
     ]
   },
 

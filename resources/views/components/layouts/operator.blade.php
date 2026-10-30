@@ -91,6 +91,11 @@
                     @endif
                 </a>
 
+                <a href="{{ route('operator.kelurahan.user.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'role' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Manajemen User</span>
+                </a>
+
                 <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Statistik</span>
@@ -146,6 +151,11 @@
                     @if ($cntTotal > 0)
                         <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntTotal }}</span>
                     @endif
+                </a>
+
+                <a href="{{ route('operator.kecamatan.user.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'role' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Manajemen User</span>
                 </a>
 
                 <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
@@ -314,7 +324,7 @@
                     {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
                 </div>
                 <div class="sidebar-label flex-1 min-w-0">
-                    <div class="text-xs font-semibold text-white truncate">{{ auth()->user()->name }}</div>
+                    <a href="{{ route('profil.index') }}" class="text-xs font-semibold text-white hover:text-primary-400 transition truncate block">{{ auth()->user()->name }}</a>
                     <div class="text-[10px] text-white/60 dark:text-slate-500 truncate">{{ auth()->user()->role?->label() }}</div>
                 </div>
             </div>

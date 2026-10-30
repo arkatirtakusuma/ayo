@@ -64,6 +64,7 @@ class WargaAuthController extends Controller
                 'is_verified' => false, // Belum verifikasi
                 'role' => \App\Enums\Role::WARGA,
                 'tenant_id' => 1, // Pastikan tenant_id terisi
+                'aktif' => false, // Menunggu verifikasi Kelurahan
             ]);
 
             // 2. Kirim OTP ke No HP

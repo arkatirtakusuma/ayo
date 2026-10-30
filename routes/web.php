@@ -104,6 +104,12 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         
         Route::get('/beranda/umum', [DashboardController::class, 'operator'])->name('operator.beranda.umum');
 
+        Route::middleware(['auth'])->prefix('profil')->name('profil.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\ProfileController::class, 'index'])->name('index');
+            Route::put('/', [\App\Http\Controllers\ProfileController::class, 'updateProfile'])->name('update');
+            Route::put('/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('password');
+        });
+
         // --- Operator Kelurahan ---
         Route::middleware('role:OP_KELURAHAN')->prefix('kelurahan')->group(function () {
             Route::get('/antrean', [OperatorKelurahanController::class, 'antrean'])->name('operator.kelurahan.antrean');
@@ -115,7 +121,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/konsep/simpan', [OperatorKelurahanController::class, 'simpanKonsep'])->name('operator.kelurahan.konsep.simpan');
             Route::post('/konsep/permintaan/{id}/tanggapi', [OperatorKelurahanController::class, 'tanggapiPermintaan'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.tanggapi');
             Route::post('/konsep/kampung', [OperatorKelurahanController::class, 'simpanKampung'])->name('operator.kelurahan.konsep.kampung.simpan');
-            Route::post('/konsep/kampung/{id}/hapus', [OperatorKelurahanController::class, 'hapusKampung'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.kampung.hapus');       
+            Route::post('/konsep/kampung/{id}/hapus', [OperatorKelurahanController::class, 'hapusKampung'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.kampung.hapus');
+            Route::get('/user', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
+            Route::post('/user', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
+            Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('operator.kelurahan.user.destroy');
+            Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kelurahan.user.toggle');       
         });
 
         // --- Operator Kecamatan ---
@@ -131,6 +141,10 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/konsep/{id}/minta-perbaikan', [OperatorKecamatanController::class, 'mintaPerbaikan'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.minta');
             Route::post('/konsep/{id}/verifikasi', [OperatorKecamatanController::class, 'verifikasiKonsep'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.verifikasi-konsep');
             Route::post('/konsep/permintaan/{id}/verifikasi', [OperatorKecamatanController::class, 'verifikasiPermintaan'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.verifikasi');
+            Route::get('/user', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('operator.kecamatan.user.index');
+            Route::post('/user', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kecamatan.user.store');
+            Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('operator.kecamatan.user.destroy');
+            Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kecamatan.user.toggle');
         });
 
         // --- Operator SKPD ---
@@ -195,8 +209,10 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             });
 
             Route::prefix('master/user')->name('operator.bappeda.user.')->group(function () {
-                Route::get('/', [AdminRoleController::class, 'index'])->name('index');
-                Route::put('/{id}', [AdminRoleController::class, 'updateRole'])->name('update');
+                Route::get('/', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('index');
+                Route::post('/', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('store');
+                 Route::delete('/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('destroy');
+                Route::patch('/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('toggle');
             });
         });
 
