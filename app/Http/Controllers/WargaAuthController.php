@@ -30,41 +30,54 @@ class WargaAuthController extends Controller
     public function formDaftar()
     {
         if (Auth::check()) return redirect()->route('warga.beranda');
+
+        // Pastikan diakses dari subdomain tenant
+        if (!app()->bound('tenant')) {
+            abort(404, 'Silakan akses halaman pendaftaran melalui subdomain Pemda Anda (contoh: pemda.ayo.test).');
+        }
+
         return view('auth.warga-daftar');
     }
 
     public function prosesDaftar(Request $request)
     {
+        if (!app()->bound('tenant')) {
+            return back()->withErrors(['error' => 'Sesi Pemda tidak valid.']);
+        }
+
+        $tenantId = app('tenant')->id;
+        
         $validated = $request->validate([
             'nik' => 'required|string|size:16|unique:users,nik',
             'name' => 'required|string|max:150',
+            'alamat' => 'required|string|max:255',
             'no_hp' => 'required|string|max:20|unique:users,no_hp',
             'password' => 'required|string|min:6',
-            'id_kecamatan' => 'required|exists:wilayah,id',
-            'id_kelurahan' => 'required|exists:wilayah,id',
+            // Validasi id_wilayah harus milik tenant ini
+            'id_wilayah' => [
+                'required',
+                \Illuminate\Validation\Rule::exists('wilayah', 'id')->where(function ($query) use ($tenantId) {
+                    return $query->where('tenant_id', $tenantId)->where('level', 'KELURAHAN');
+                }),
+            ],
             'rt' => 'required|string|max:5',
             'rw' => 'required|string|max:5',
-        ], [], [
-            // Parameter ke-3 adalah custom attributes (nama field yang tampil di pesan error)
-            'id_kecamatan' => label_wilayah(),
-            'id_kelurahan' => label_kelurahan(),
         ]);
 
         try {
             // 1. Buat User (belum terverifikasi)
             $user = \App\Models\User::create([
+                'tenant_id' => $tenantId, // <-- Gunakan ID Tenant dari subdomain
                 'nik' => $validated['nik'],
                 'name' => $validated['name'],
+                'alamat' => $validated['alamat'],
                 'no_hp' => $validated['no_hp'],
                 'password' => bcrypt($validated['password']),
-                'id_kecamatan' => $validated['id_kecamatan'],
-                'id_kelurahan' => $validated['id_kelurahan'],
+                'id_wilayah' => $validated['id_wilayah'],
                 'rt' => $validated['rt'],
                 'rw' => $validated['rw'],
-                'is_verified' => false, // Belum verifikasi
+                'aktif' => false, 
                 'role' => \App\Enums\Role::WARGA,
-                'tenant_id' => 1, // Pastikan tenant_id terisi
-                'aktif' => false, // Menunggu verifikasi Kelurahan
             ]);
 
             // 2. Kirim OTP ke No HP
@@ -100,11 +113,25 @@ class WargaAuthController extends Controller
         $validated = $request->validate([
             'metode' => 'required|in:NIK,HP',
             'identifier' => 'required|string|max:20',
-            'nama' => 'nullable|string|max:150',
         ]);
 
         $channel = $validated['metode'];
         $identifier = trim($validated['identifier']);
+
+        // Cek apakah user ini terdaftar di tenant (subdomain) ini
+        if (app()->bound('tenant')) {
+            $tenantId = app('tenant')->id;
+            $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
+            
+            $userExists = \App\Models\User::withoutGlobalScopes()
+                ->where($kolom, $identifier)
+                ->where('tenant_id', $tenantId)
+                ->exists();
+
+            if (!$userExists) {
+                return back()->withErrors(['identifier' => "Akun tidak terdaftar di " . app('tenant')->nama_pemda . "."])->withInput();
+            }
+        }
 
         $purpose = $channel === 'NIK'
             ? PurposeOtp::LOGIN_NIK

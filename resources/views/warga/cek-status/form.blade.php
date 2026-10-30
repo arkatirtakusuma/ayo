@@ -1,63 +1,31 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cek Status Usulan — AYO</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-md">
+<x-layouts.app title="Lacak Usulan — AYO">
+    <div class="max-w-2xl mx-auto py-12 px-4 sm:px-6">
         <div class="text-center mb-8">
-            <h1 class="text-3xl font-bold text-blue-700">AYO</h1>
-            <p class="text-sm text-gray-600">Aspirasi YOgyakarta</p>
+            <div class="w-16 h-16 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="search" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Lacak Status Usulan</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Masukkan Kode Usulan (Kode AYO) yang Anda terima.</p>
         </div>
 
-        @if ($errors->any())
-            <div class="mb-4 rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-800">
-                @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach
-            </div>
-        @endif
-
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h2 class="text-xl font-semibold text-gray-900 mb-1">Cek Status Usulan</h2>
-            <p class="text-sm text-gray-600 mb-6">Masukkan kode usulan yang Anda terima saat submit.</p>
-
-            <form method="POST" action="{{ route('cek-status.cari') }}">
-                @csrf
-
-                <div class="mb-4">
-                    <label for="kode" class="block text-sm font-medium text-gray-700 mb-1">
-                        Kode Usulan
-                    </label>
-                    <input type="text"
-                           name="kode"
-                           id="kode"
-                           value="{{ old('kode', $kode) }}"
-                           placeholder="YOG-A7B2C9"
-                           required
-                           maxlength="20"
-                           autofocus
-                           style="text-transform: uppercase;"
-                           class="w-full text-center text-lg tracking-widest font-mono rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500">
-                    <p class="text-xs text-gray-500 mt-1">Format: XXX-XXXXXX (huruf kapital & angka)</p>
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-6 sm:p-8 shadow-sm">
+            @if ($errors->any())
+                <div class="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm border border-red-200">
+                    @foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach
                 </div>
+            @endif
 
-                <button type="submit"
-                        class="w-full rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 transition">
-                    Cek Status
+            <form method="POST" action="{{ route('cek-status.cari') }}" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-sm font-semibold text-slate-900 dark:text-white mb-2">Kode Usulan</label>
+                    <input type="text" name="kode" value="{{ old('kode', $kode) }}" required placeholder="Contoh: AYO-YOG-2027-A04EA"
+                           class="w-full text-center font-mono text-lg tracking-widest rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition uppercase">
+                </div>
+                <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-xl px-4 py-3 transition shadow-sm">
+                    Cari Usulan
                 </button>
             </form>
-
-            <div class="mt-6 pt-6 border-t border-gray-100 text-center space-y-2">
-                <a href="{{ route('warga.masuk') }}" class="block text-sm text-gray-600 hover:text-gray-900">
-                    Masuk sebagai warga →
-                </a>
-                <a href="{{ route('beranda') }}" class="block text-sm text-gray-600 hover:text-gray-900">
-                    ← Kembali ke beranda
-                </a>
-            </div>
         </div>
     </div>
-</body>
-</html>
+</x-layouts.app>

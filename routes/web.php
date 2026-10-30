@@ -23,11 +23,20 @@ use App\Http\Controllers\NotifikasiController;
 |--------------------------------------------------------------------------
 */
 Route::get('/', function () {
-    if (auth()->check()) {
+    // Jika ada error tenant, JANGAN redirect ke dashboard meskipun sudah login
+    $hasError = request()->query('err') === 'tenant';
+
+    if (auth()->check() && !$hasError) {
         return auth()->user()->isWarga()
             ? redirect()->route('warga.beranda')
             : redirect()->route('operator.beranda');
     }
+
+    if (app()->bound('tenant')) {
+        $tenant = app('tenant');
+        return view('tenant-welcome', compact('tenant'));
+    }
+
     return view('welcome-ayo');
 })->name('beranda');
 
@@ -37,33 +46,44 @@ Route::post('/cek-status', [CekStatusController::class, 'cari'])->middleware('th
 Route::get('/cek-status/{kode}', [CekStatusController::class, 'detail'])->where('kode', '[A-Za-z0-9\-]+')->name('cek-status.detail');
 Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])->where('kode', '[A-Za-z0-9\-]+')->middleware('throttle:5,1')->name('cek-status.tanya');
 
+// ============ PROFIL (Semua Role) ============
+Route::middleware(['auth', \App\Http\Middleware\RequireTenant::class])->prefix('profil')->name('profil.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ProfileController::class, 'index'])->name('index');
+    Route::put('/', [\App\Http\Controllers\ProfileController::class, 'updateProfile'])->name('update');
+    Route::put('/password', [\App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('password');
+});
+
 // Logout (Shared)
 Route::post('/keluar', [WargaAuthController::class, 'keluar'])->middleware('auth')->name('keluar');
 
 /*
 |--------------------------------------------------------------------------
-| 2. AUTH ROUTES (Login & Register)
+| 2. AUTH ROUTES (Membutuhkan Subdomain Tenant)
 |--------------------------------------------------------------------------
 */
-// Warga Auth
-Route::get('/masuk', [WargaAuthController::class, 'form'])->name('warga.masuk');
-Route::post('/masuk/kirim-otp', [WargaAuthController::class, 'kirimOtp'])->name('warga.kirim-otp');
-Route::get('/masuk/verifikasi', [WargaAuthController::class, 'formVerifikasi'])->name('warga.verifikasi');
-Route::post('/masuk/verifikasi', [WargaAuthController::class, 'verifikasi'])->name('warga.verifikasi.submit');
-Route::post('/masuk/kirim-ulang', [WargaAuthController::class, 'kirimUlang'])->name('warga.kirim-ulang');
-Route::get('/daftar', [WargaAuthController::class, 'formDaftar'])->name('warga.daftar');
-Route::post('/daftar', [WargaAuthController::class, 'prosesDaftar'])->name('warga.daftar.submit');
+Route::middleware([\App\Http\Middleware\RequireTenant::class])->group(function () {
+    
+    // Warga Auth
+    Route::get('/masuk', [WargaAuthController::class, 'form'])->name('warga.masuk');
+    Route::post('/masuk/kirim-otp', [WargaAuthController::class, 'kirimOtp'])->name('warga.kirim-otp');
+    Route::get('/masuk/verifikasi', [WargaAuthController::class, 'formVerifikasi'])->name('warga.verifikasi');
+    Route::post('/masuk/verifikasi', [WargaAuthController::class, 'verifikasi'])->name('warga.verifikasi.submit');
+    Route::post('/masuk/kirim-ulang', [WargaAuthController::class, 'kirimUlang'])->name('warga.kirim-ulang');
+    Route::get('/daftar', [WargaAuthController::class, 'formDaftar'])->name('warga.daftar');
+    Route::post('/daftar', [WargaAuthController::class, 'prosesDaftar'])->name('warga.daftar.submit');
 
-// Operator Auth
-Route::get('/operator/masuk', [OperatorAuthController::class, 'form'])->name('operator.masuk');
-Route::post('/operator/masuk', [OperatorAuthController::class, 'masuk'])->name('operator.masuk.submit');
+    // Operator Auth
+    Route::get('/operator/masuk', [OperatorAuthController::class, 'form'])->name('operator.masuk');
+    Route::post('/operator/masuk', [OperatorAuthController::class, 'masuk'])->name('operator.masuk.submit');
+    
+});
 
 /*
 |--------------------------------------------------------------------------
 | 3. WARGA ROUTES (Butuh Login sebagai WARGA)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:WARGA'])->prefix('warga')->group(function () {
+Route::middleware(['auth', 'role:WARGA', \App\Http\Middleware\RequireTenant::class])->prefix('warga')->group(function () {
     Route::get('/beranda', [DashboardController::class, 'warga'])->name('warga.beranda');
     // --- RUTE USULAN WARGA ---
     // 1. Tampilkan Form Input
@@ -87,7 +107,7 @@ Route::middleware(['auth', 'role:WARGA'])->prefix('warga')->group(function () {
 | 4. OPERATOR ROUTES (Butuh Login sebagai Operator/SKPD/Bappeda/Admin)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN'])
+Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN', \App\Http\Middleware\RequireTenant::class])
     ->prefix('operator')
     ->group(function () {
         
@@ -265,3 +285,7 @@ Route::prefix('api')->group(function () {
         Route::get('/kategori/{id_sub}', fn($id) => response()->json(\App\Models\KategoriItem::where('id_sub_kegiatan', $id)->where('aktif', true)->get(['id', 'nama_kategori'])));
     });
 });
+
+// --- SAAS ONBOARDING (Pendaftaran Pemda Baru) ---
+Route::get('/daftar-pemda', [\App\Http\Controllers\SaaSController::class, 'registerForm'])->name('saas.register');
+Route::post('/daftar-pemda', [\App\Http\Controllers\SaaSController::class, 'registerSubmit'])->name('saas.register.submit');

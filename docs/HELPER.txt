@@ -10,6 +10,7 @@ Password: password123
 admin@test.local | password123
 
 
+AYO-YOG-2027-A04EA
 
 // DAFTAR WARGA:
 NIK: 3471000000000099
@@ -17,14 +18,15 @@ NIK: 3471000000000099
 // PERINTAH UNTUK CARI KODE OTP
 tail -20 storage/logs/laravel.log
 
+php artisan optimize:clear
+
 Ukuran file ini jauh lebih besar karena semua detail dari v2.2, v8.0, v9.0, dan pencapaian alur Warga hari ini digabungkan secara utuh tanpa ada yang dipotong.
 
 
 Satu catatan kecil untuk UX nanti
 Secara alur bisnis, agak janggal kalau perpanjangan bisa disetujui untuk usulan yang kemudian ditolak. Idealnya, begitu SKPD menolak, pengajuan perpanjangan yang pending otomatis di-cancel. Ini bukan bug 5E.3, tapi edge case untuk tuning nanti. Catat di TODO, jangan dikerjakan sekarang.
 
-upgrade execution state-capsule AYO menjadi versi "Ultra-Detailed Execution-State Capsule". Capsule ini tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, struktur file, nama class, dan jebakan (bug) yang pernah terjadi agar AI di chat baru tidak perlu mengulang kesalahan yang sama.
-
+sudah beres, sekarang update dulu state capsule yang memuat semua detail dari v2.2, v8.0, v9.0, dan pencapaian sampai dengan titik ini digabungkan secara utuh tanpa ada yang dipotong dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, struktur file, nama class, dan jebakan (bug) yang pernah terjadi agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
 
 
 

@@ -24,11 +24,12 @@ class ProfileController extends Controller
         
         $validated = $request->validate([
             'name' => 'required|string|max:150',
+            'alamat' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $user->id,
             'no_hp' => 'nullable|string|max:20',
             'nik' => 'nullable|string|size:16|unique:users,nik,' . $user->id,
-            'rt' => 'nullable|string|max:5',
-            'rw' => 'nullable|string|max:5',
+            'rt' => 'nullable|string|max:5',  // <-- Pastikan ini ada
+            'rw' => 'nullable|string|max:5',  // <-- Pastikan ini ada
             'id_wilayah' => 'nullable|exists:wilayah,id',
         ]);
 

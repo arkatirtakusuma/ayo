@@ -22,6 +22,10 @@
         <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>
     @endif
 
+    @if (session('error'))
+        <x-alert type="error" class="mb-4" title="Gagal">{{ session('error') }}</x-alert>
+    @endif
+
     <div x-data="userFilter()" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden">
         <div class="p-4 border-b border-slate-200 dark:border-white/5 flex items-center justify-between">
             <div class="w-full md:w-64">

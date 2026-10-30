@@ -1,14 +1,5 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Status {{ $usulan->kode_unik_warga }} — AYO</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-gray-50">
-    <header class="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+<x-layouts.app title="Detail Usulan — AYO" activeMenu="lacak">
+    <div class="max-w-4xl mx-auto py-6">
             <a href="{{ route('cek-status.form') }}" class="text-gray-600 hover:text-gray-900">←</a>
             <h1 class="font-semibold text-gray-900">Status Usulan</h1>
         </div>
@@ -147,6 +138,7 @@
         @endif
 
         {{-- Tanya Progres --}}
+        @auth
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 mb-4">
             <h3 class="text-sm font-semibold text-gray-900 mb-3">Tanya Progres</h3>
 
@@ -172,7 +164,7 @@
                     @endforeach
                 </div>
             @endif
-
+             
             <form method="POST" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}">
                 @csrf
 
@@ -209,6 +201,7 @@
                     Kirim Pertanyaan
                 </button>
             </form>
+            @endauth
         </div>
 
         {{-- Actions --}}
@@ -222,6 +215,4 @@
                 Cek Kode Lain
             </a>
         </div>
-    </main>
-</body>
-</html>
+    </x-layouts.app>

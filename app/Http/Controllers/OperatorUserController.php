@@ -140,6 +140,10 @@ class OperatorUserController extends Controller
         $authUser = auth()->user();
         $targetUser = User::findOrFail($id);
 
+        if ($authUser->id === $targetUser->id) {
+            return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
+        }
+
         // Keamanan Berjenjang
         if ($authUser->role === Role::OP_KELURAHAN && ($targetUser->role !== Role::WARGA || $targetUser->id_wilayah !== $authUser->id_wilayah)) abort(403);
         

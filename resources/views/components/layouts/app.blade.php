@@ -1,6 +1,6 @@
 @props([
     'title' => 'AYO — Aspirasi Yang Otentik',
-    'transparentNav' => false,
+    'activeMenu' => 'beranda',
 ])
 
 <!DOCTYPE html>
@@ -15,125 +15,215 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
+    <script>
+        // Set theme awal SEBELUM render, agar tidak flash (Default Light untuk Warga)
+        (function() {
+            const stored = localStorage.getItem('ayo-theme-warga');
+            if (stored === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // Set sidebar state untuk desktop
+            if (localStorage.getItem('ayo-sidebar-collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed-early');
+            }
+        })();
+    </script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-white text-slate-900 antialiased">
+<body class="bg-slate-50 dark:bg-[#0F1014] text-slate-900 dark:text-slate-200 antialiased min-h-screen {{ request()->cookie('sidebar_collapsed') == '1' ? 'sidebar-collapsed' : '' }}">
 
-    {{-- NAVBAR --}}
-    <nav class="{{ $transparentNav ? 'absolute inset-x-0 top-0 z-50' : 'sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-slate-200/60' }}">
-        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+@auth
+    {{-- ========================================================= --}}
+    {{-- TAMPILAN JIKA WARGA SUDAH LOGIN (PAKAI SIDEBAR SEPERTI OPERATOR) --}}
+    {{-- ========================================================= --}}
+    <div class="flex min-h-screen">
+
+        {{-- SIDEBAR --}}
+        <aside id="sidebar"
+               class="w-64 border-r border-white/10 dark:border-white/5 flex flex-col fixed h-screen z-30 transition-[width] duration-300 ease-out
+                      bg-[#0A0F1E] bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A]
+                      dark:bg-none dark:bg-[#16171C]">
+
+            {{-- Logo --}}
+            <div class="px-3 py-5 border-b border-white/10 dark:border-white/5">
+                <a href="{{ route('warga.beranda') }}" class="sidebar-logo-link flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center shadow-lg shadow-primary-600/30 flex-shrink-0">
+                        <span class="text-white font-extrabold text-sm">A</span>
+                    </div>
+                    <div class="sidebar-label min-w-0">
+                        <div class="font-bold text-sm tracking-tight text-white">AYO Warga</div>
+                        <div class="text-[9px] uppercase tracking-widest text-white/60 dark:text-slate-500 -mt-0.5">Aspirasi Yang Otentik</div>
+                    </div>
+                </a>
+            </div>
+
+            {{-- Nav --}}
+            <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden">
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Menu Utama</div>
+
+                <a href="{{ route('warga.beranda') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'beranda' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Beranda</span>
+                </a>
+
+                <a href="{{ route('warga.usulan.input') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'usulan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="plus-circle" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Buat Usulan</span>
+                </a>
+                
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
+
+                <a href="{{ route('profil.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'profil' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="user" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Profil Saya</span>
+                </a>
+
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Bantuan</div>
+
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="book" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Panduan</span>
+                </a>
+                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                    <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">FAQ</span>
+                </a>
+            </nav>
+
+            {{-- User menu --}}
+            <div class="border-t border-white/10 dark:border-white/5 p-3">
+                <div class="flex items-center gap-2.5 px-2 py-1.5">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                        {{ strtoupper(substr(auth()->user()?->name ?? 'W', 0, 1)) }}
+                    </div>
+                    <div class="sidebar-label flex-1 min-w-0">
+                        <a href="{{ route('profil.index') }}" class="text-xs font-semibold text-white hover:text-primary-400 transition truncate block">{{ auth()->user()?->name ?? 'Warga' }}</a>
+                        <div class="text-[10px] text-white/60 dark:text-slate-500 truncate">{{ label_kelurahan() }} {{ auth()->user()?->wilayah?->nama ?? '-' }}</div>
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('keluar') }}" class="mt-2">
+                    @csrf
+                    <button type="submit" class="sidebar-nav-link w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 flex-shrink-0"></i>
+                        <span class="sidebar-label">Keluar</span>
+                    </button>
+                </form>
+            </div>
+
+            {{-- Toggle button — floating di kanan sidebar --}}
+            <button type="button" id="sidebar-toggle" title="Sembunyikan sidebar" class="absolute top-1/2 -translate-y-1/2 -right-3 z-40 w-6 h-6 rounded-full bg-white dark:bg-[#16171C] border-2 border-slate-200 dark:border-white/10 shadow-md flex items-center justify-center hover:scale-110 transition">
+                <i data-lucide="chevron-left" class="w-3 h-3 text-slate-600 dark:text-slate-400 sidebar-icon-expanded"></i>
+                <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600 dark:text-slate-400 sidebar-icon-collapsed hidden"></i>
+            </button>
+        </aside>
+
+        {{-- MAIN AREA (JIKA LOGIN) --}}
+        <div id="main-area" class="flex-1 ml-64 transition-[margin] duration-300 ease-out">
+            <header class="bg-white/80 dark:bg-[#0F1014]/80 backdrop-blur border-b border-slate-200 dark:border-white/5 sticky top-0 z-20">
+                <div class="flex items-center justify-between px-6 py-3">
+                    <div class="flex-1 max-w-lg">
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ $title }}</h2>
+                    </div>
+                    <div class="flex items-center gap-2 ml-4">
+                        <button type="button" id="theme-toggle" title="Toggle theme" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                            <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
+                            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+                        </button>
+                        <a href="{{ route('warga.usulan.input') }}" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition shadow-sm shadow-primary-600/20">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Buat Usulan
+                        </a>
+                    </div>
+                </div>
+            </header>
+            <main class="p-6">
+                {{ $slot }}
+            </main>
+        </div>
+    </div>
+
+@else
+    {{-- ========================================================= --}}
+    {{-- TAMPILAN JIKA BELUM LOGIN (PUBLIK / LACAK USULAN) --}}
+    {{-- ========================================================= --}}
+    <nav class="bg-white/90 dark:bg-[#16171C]/90 backdrop-blur dark:border-white/5 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
             <a href="{{ route('beranda') }}" class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl {{ $transparentNav ? 'bg-white shadow-lg shadow-white/10' : 'bg-primary-600 shadow-sm shadow-primary-600/30' }} flex items-center justify-center">
-                    <span class="{{ $transparentNav ? 'text-primary-600' : 'text-white' }} font-extrabold text-lg">A</span>
+                <div class="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center shadow-sm">
+                    <span class="text-white font-extrabold text-lg">A</span>
                 </div>
                 <div>
-                    <div class="font-extrabold text-lg tracking-tight {{ $transparentNav ? 'text-white' : 'text-slate-900' }}">AYO</div>
-                    <div class="text-[10px] uppercase tracking-widest {{ $transparentNav ? 'text-white/60' : 'text-slate-500' }} -mt-0.5">Aspirasi Yang Otentik</div>
+                    <div class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">AYO</div>
+                    <div class="text-[9px] uppercase tracking-widest text-slate-500 -mt-0.5">Aspirasi Yang Otentik</div>
                 </div>
             </a>
 
-            @if ($transparentNav)
-                <div class="hidden md:flex items-center gap-8 text-sm font-medium text-white/80">
-                    <a href="#cara-kerja" class="hover:text-white transition">Cara Kerja</a>
-                    <a href="#fitur" class="hover:text-white transition">Fitur</a>
-                    <a href="#statistik" class="hover:text-white transition">Statistik</a>
-                </div>
-            @endif
-
             <div class="flex items-center gap-2">
-                <a href="{{ route('cek-status.form') }}" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium {{ $transparentNav ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-slate-700 hover:text-primary-600 hover:bg-slate-100' }} px-3 py-2 rounded-lg transition">
-                    <i data-lucide="search" class="w-4 h-4"></i>
-                    Cek Status
+                <button type="button" id="theme-toggle" title="Ganti Tema" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 transition">
+                    <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
+                    <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+                </button>
+                <a href="{{ route('cek-status.form') }}" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 px-3 py-2 transition">
+                    <i data-lucide="search" class="w-4 h-4"></i> Cek Status
                 </a>
-                @auth
-                    <a href="{{ auth()->user()->isWarga() ? route('warga.beranda') : route('operator.beranda') }}" class="{{ $transparentNav ? 'bg-white text-primary-600 hover:bg-slate-100 shadow-lg shadow-black/30' : 'bg-primary-600 hover:bg-primary-700 text-white shadow-sm shadow-primary-600/20' }} inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-lg transition">
-                        Beranda
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </a>
-                @else
-                    <a href="{{ route('warga.masuk') }}" class="{{ $transparentNav ? 'bg-white text-primary-600 hover:bg-slate-100 shadow-lg shadow-black/30' : 'bg-primary-600 hover:bg-primary-700 text-white shadow-sm shadow-primary-600/20' }} inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-lg transition">
-                        Masuk
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </a>
-                @endauth
+                <a href="{{ route('warga.masuk') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold bg-primary-600 hover:bg-primary-700 text-white px-5 py-2.5 rounded-lg transition shadow-sm shadow-primary-600/20">
+                    Masuk
+                </a>
             </div>
         </div>
     </nav>
 
-    <main>
+    <main class="min-h-screen">
         {{ $slot }}
     </main>
+@endauth
 
-    {{-- FOOTER --}}
-    <footer class="bg-slate-50 border-t border-slate-200">
-        <div class="max-w-7xl mx-auto px-6 py-12">
-            <div class="grid md:grid-cols-4 gap-8">
-                <div class="md:col-span-2">
-                    <div class="flex items-center gap-2.5 mb-4">
-                        <div class="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center">
-                            <span class="text-white font-extrabold text-lg">A</span>
-                        </div>
-                        <div>
-                            <div class="font-extrabold text-lg">AYO</div>
-                            <div class="text-[10px] uppercase tracking-widest text-slate-500">Aspirasi Yang Otentik</div>
-                        </div>
-                    </div>
-                    <p class="text-sm text-slate-500 max-w-md">
-                        Sistem Musrenbang kewilayahan Pemerintah Kota Yogyakarta. Suarakan usulanmu untuk kota yang lebih baik.
-                    </p>
-                </div>
-                <div>
-                    <h4 class="font-bold text-slate-900 mb-3 text-sm">Layanan</h4>
-                    <ul class="space-y-2 text-sm text-slate-600">
-                        <li><a href="{{ route('warga.masuk') }}" class="hover:text-primary-600 transition">Buat Usulan</a></li>
-                        <li><a href="{{ route('cek-status.form') }}" class="hover:text-primary-600 transition">Cek Status</a></li>
-                        <li><a href="{{ route('operator.masuk') }}" class="hover:text-primary-600 transition">Login Operator</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-bold text-slate-900 mb-3 text-sm">Bantuan</h4>
-                    <ul class="space-y-2 text-sm text-slate-600">
-                        <li><a href="#" class="hover:text-primary-600 transition">Panduan</a></li>
-                        <li><a href="#" class="hover:text-primary-600 transition">FAQ</a></li>
-                        <li><a href="#" class="hover:text-primary-600 transition">Hubungi Kami</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="border-t border-slate-200 mt-12 pt-6 text-center text-xs text-slate-500">
-                © 2026 Pemerintah Kota Yogyakarta. AYO — Aspirasi Yang Otentik.
-            </div>
-        </div>
-    </footer>
+<script>
+    // ===== Theme toggle =====
+    document.getElementById('theme-toggle')?.addEventListener('click', function() {
+        const html = document.documentElement;
+        if (html.classList.contains('dark')) {
+            html.classList.remove('dark');
+            localStorage.setItem('ayo-theme-warga', 'light');
+        } else {
+            html.classList.add('dark');
+            localStorage.setItem('ayo-theme-warga', 'dark');
+        }
+        if (window.lucide) lucide.createIcons();
+    });
 
-    {{-- Back to Top --}}
-    <button type="button" id="back-to-top" aria-label="Kembali ke atas"
-            class="fixed bottom-6 right-6 z-40 w-11 h-11 rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/30 hover:bg-slate-800 hover:-translate-y-0.5 transition-all duration-200 opacity-0 translate-y-4 pointer-events-none flex items-center justify-center">
-        <i data-lucide="arrow-up" class="w-5 h-5"></i>
-    </button>
+    // ===== Sidebar toggle =====
+    (function() {
+        const body = document.body;
+        const toggleBtn = document.getElementById('sidebar-toggle');
+        const saved = localStorage.getItem('ayo-sidebar-collapsed');
 
-    <script>
-        (function() {
-            var btn = document.getElementById('back-to-top');
-            if (!btn) return;
-            function toggle() {
-                if (window.scrollY > 600) {
-                    btn.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
-                    btn.classList.add('opacity-100', 'translate-y-0');
-                } else {
-                    btn.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
-                    btn.classList.remove('opacity-100', 'translate-y-0');
-                }
+        function updateIconButtons(collapsed) {
+            document.querySelectorAll('.sidebar-icon-expanded').forEach(el => el.classList.toggle('hidden', collapsed));
+            document.querySelectorAll('.sidebar-icon-collapsed').forEach(el => el.classList.toggle('hidden', !collapsed));
+            if (toggleBtn) {
+                toggleBtn.title = collapsed ? 'Tampilkan sidebar' : 'Sembunyikan sidebar';
             }
-            window.addEventListener('scroll', toggle, { passive: true });
-            toggle();
-            btn.addEventListener('click', function() {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
-        })();
-    </script>
+        }
 
-    {{-- Tambahkan baris ini --}}
-    @stack('scripts')
+        function setCollapsed(collapsed) {
+            body.classList.toggle('sidebar-collapsed', collapsed);
+            localStorage.setItem('ayo-sidebar-collapsed', collapsed ? '1' : '0');
+            updateIconButtons(collapsed);
+        }
+
+        if (saved === '1') setCollapsed(true);
+
+        toggleBtn?.addEventListener('click', function() {
+            setCollapsed(!body.classList.contains('sidebar-collapsed'));
+        });
+    })();
+</script>
+
+@stack('scripts')
 
 </body>
 </html>

@@ -40,14 +40,6 @@
             />
         </div>
 
-        <div class="mb-6">
-            <x-input
-                name="nama"
-                label="Nama (opsional)"
-                placeholder="Nama lengkap"
-            />
-        </div>
-
         <x-button type="submit" variant="primary" size="lg" class="w-full" icon-right="arrow-right">
             Kirim Kode OTP
         </x-button>

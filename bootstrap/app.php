@@ -26,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             return route('warga.masuk');
         });
+
+        $middleware->web(append: [
+            \App\Http\Middleware\ResolveTenant::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

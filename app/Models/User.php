@@ -15,8 +15,8 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name', 'email', 'password',
-        'nik', 'no_hp', 'verifikasi_identitas',
-        'role', 'id_wilayah', 'id_skpd', 'aktif',
+        'nik', 'no_hp', 'alamat', 'rt', 'rw', 'verifikasi_identitas',
+        'role', 'id_wilayah', 'id_skpd', 'aktif', 'tenant_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];
