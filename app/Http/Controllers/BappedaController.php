@@ -747,30 +747,34 @@ class BappedaController extends Controller
     public function rekapKota(Request $request)
     {
         $status = $request->query('status', 'semua');
-
-        // 1. Ambil tahun siklus secara DINAMIS dari database
-        // (Mengambil tahun tertinggi yang ada di tabel usulan)
         $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
-
-        // 2. Siapkan filter
-        $filter = ['tahun' => $tahunAktif];
         
+        $filter = ['tahun' => $tahunAktif];
         if ($status === 'layak') {
             $filter['layak'] = true;
         } elseif ($status === 'belum') {
             $filter['layak'] = false;
         }
 
-        // 3. Panggil Service dengan parameter tahun yang dinamis
-        $rekap = $this->rekapSvc->getDaftarRekapKota($filter);
-    
-        // Ambil stats dari service
-        $stats = $this->rekapSvc->getRingkasanRekapKota($tahunAktif);
+        // Ambil data (Berupa Collection, bukan Paginator)
+        $rekapCollection = $this->rekapSvc->getDaftarRekapKota($filter);
         
-        // Override angka "Belum Diputuskan" agar menghitung yang layak_musrenbang_kota = false
+        // Hitung statistik
+        $stats = $this->rekapSvc->getRingkasanRekapKota($tahunAktif);
         $stats['belum_diputuskan'] = \App\Models\RekapKota::where('layak_musrenbang_kota', false)
             ->whereHas('usulan', fn($q) => $q->where('tahun_siklus', $tahunAktif))
             ->count();
+
+        // BUNGKUS COLLECTION MENJADI PAGINATOR SECARA MANUAL
+        $page = $request->input('page', 1);
+        $perPage = 15;
+        $rekap = new \Illuminate\Pagination\LengthAwarePaginator(
+            $rekapCollection->forPage($page, $perPage),
+            $rekapCollection->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('operator.bappeda.rekap-kota.index', compact('rekap', 'status', 'stats'));
     }

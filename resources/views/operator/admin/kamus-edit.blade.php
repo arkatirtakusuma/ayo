@@ -12,7 +12,7 @@
     @endphp
 
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 max-w-4xl" x-data="{ kewenangan: '{{ $kewenanganVal }}' }">
-        <form method="POST" action="{{ route('operator.bappeda.kamus.update', $item->id) }}" class="space-y-4">
+        <form id="formEditKamus" method="POST" action="{{ route('operator.bappeda.kamus.update', $item->id) }}" class="space-y-4">
             @csrf @method('PUT')
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -90,15 +90,16 @@
                     </select>
                 </div>
 
-                {{-- Definisi & Syarat --}}
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-medium mb-1">Definisi Operasional</label>
-                    <textarea name="definisi_operasional" rows="3" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->definisi_operasional }}</textarea>
+                <div class="md:col-span-2 mb-4">
+                    <label class="block text-xs font-medium mb-2">Definisi Operasional</label>
+                    <input type="hidden" name="definisi_operasional" id="input_definisi_edit" value="{{ $item->definisi_operasional }}">
+                    <div id="editor_definisi_edit"></div>
                 </div>
 
-                <div class="md:col-span-2">
-                    <label class="block text-xs font-medium mb-1">Syarat & Ketentuan</label>
-                    <textarea name="syarat_ketentuan" rows="3" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->syarat_ketentuan }}</textarea>
+                <div class="md:col-span-2 mb-4">
+                    <label class="block text-xs font-medium mb-2">Syarat & Ketentuan</label>
+                    <input type="hidden" name="syarat_ketentuan" id="input_syarat_edit" value="{{ $item->syarat_ketentuan }}">
+                    <div id="editor_syarat_edit"></div>
                 </div>
             </div>
 
@@ -108,4 +109,28 @@
             </div>
         </form>
     </div>
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Inisialisasi Quill dengan konten dari database
+            const quillEditDefinisi = new Quill('#editor_definisi_edit', {
+                theme: 'snow',
+                modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+            });
+            quillEditDefinisi.root.innerHTML = document.getElementById('input_definisi_edit').value;
+
+            const quillEditSyarat = new Quill('#editor_syarat_edit', {
+                theme: 'snow',
+                modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+            });
+            quillEditSyarat.root.innerHTML = document.getElementById('input_syarat_edit').value;
+
+            // 2. Sinkronisasi sebelum submit
+            document.getElementById('formEditKamus').addEventListener('submit', function() {
+                document.getElementById('input_definisi_edit').value = quillEditDefinisi.root.innerHTML;
+                document.getElementById('input_syarat_edit').value = quillEditSyarat.root.innerHTML;
+            });
+        });
+    </script>
+    @endpush
 </x-layouts.operator>

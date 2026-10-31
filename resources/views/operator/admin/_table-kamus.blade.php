@@ -70,5 +70,5 @@
     </table>
 </div>
 @if ($items->hasPages())
-    <div class="p-4 border-t border-slate-200 dark:border-white/5">{{ $items->appends(request()->query())->paginate(20) }}</div>
+    <div class="p-4 border-t border-slate-200 dark:border-white/5">{{ $items->appends(request()->query())->links() }}</div>
 @endif

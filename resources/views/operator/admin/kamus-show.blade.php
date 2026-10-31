@@ -23,16 +23,16 @@
             {{-- Definisi Operasional (Mendukung List) --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Definisi Operasional</h3>
-                <div class="text-sm text-slate-900 dark:text-white whitespace-pre-line leading-relaxed">
-                    {!! $item->definisi_operasional ? nl2br(e($item->definisi_operasional)) : '<span class="text-slate-400 italic">-</span>' !!}
+                <div class="text-sm text-slate-900 dark:text-white leading-relaxed wysiwyg-content">
+                    {!! $item->definisi_operasional ?: '<span class="text-slate-400 italic">-</span>' !!}
                 </div>
             </div>
 
             {{-- Syarat & Ketentuan (Mendukung List) --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Syarat & Ketentuan</h3>
-                <div class="text-sm text-slate-900 dark:text-white whitespace-pre-line leading-relaxed">
-                    {!! $item->syarat_ketentuan ? nl2br(e($item->syarat_ketentuan)) : '<span class="text-slate-400 italic">-</span>' !!}
+                <div class="text-sm text-slate-900 dark:text-white leading-relaxed wysiwyg-content">
+                    {!! $item->syarat_ketentuan ?: '<span class="text-slate-400 italic">-</span>' !!}
                 </div>
             </div>
             

@@ -43,9 +43,14 @@ class AdminKategoriController extends Controller
 
     public function show($id)
     {
-        // Ambil kategori beserta item kamusnya
+        // Ubah logika orderBy untuk item kamus
         $kategori = KategoriItem::with(['items' => function($q) {
-            $q->orderBy('urutan_dalam_kategori')->orderBy('nama_item');
+            $q->orderByRaw("
+                CASE 
+                    WHEN kode ~ '^[0-9]+\.[0-9]+$' THEN CAST(SPLIT_PART(kode, '.', 2) AS INTEGER)
+                    ELSE 999999 
+                END ASC
+            ");
         }])->findOrFail($id);
 
         return view('operator.admin.kategori-show', compact('kategori'));

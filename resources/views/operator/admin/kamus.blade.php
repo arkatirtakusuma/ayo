@@ -70,10 +70,14 @@
         <div x-data="kamusFilter()" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden">
             <div class="p-4 border-b border-slate-200 dark:border-white/5 flex flex-wrap items-center justify-between gap-4">
                 <div class="flex flex-wrap items-center gap-3 flex-1">
-                    <div class="relative flex-1 max-w-xs min-w-[150px]">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" x-model="search" x-on:change="fetchData" placeholder="Cari nama atau kode item..." 
-                               class="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg focus:outline-none focus:border-primary-500">
+                    {{-- 1. Pencarian Item (Dropdown Searchable) --}}
+                    <div class="flex-1 min-w-[200px] max-w-sm">
+                        <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama atau kode item..." class="w-full">
+                            <option value=""></option>
+                            @foreach($allItems as $item)
+                                <option value="{{ $item->kode }}">{{ $item->kode }} - {{ $item->nama_item }}</option>
+                            @endforeach
+                        </select>
                     </div>
 
                     <div class="w-72 shrink-0">
@@ -107,17 +111,31 @@
 
         {{-- MODAL TAMBAH ITEM (ALPINE) --}}
         <div x-show="modalOpen" class="relative z-50" style="display: none;" 
-             x-data="{ kewenangan: '{{ old('kewenangan') }}' }"
              x-init="$watch('modalOpen', value => { 
                  if(value) { 
                      setTimeout(() => { 
+                         // 1. Inisialisasi Tom Select
                          ['kategori-modal', 'skpd-modal'].forEach(id => {
                              let el = document.getElementById(id); 
                              if(el && !el.tomselect) { 
                                  new TomSelect(el, { placeholder: 'Cari...', allowEmptyOption: false }); 
                              } 
                          });
-                     }, 100); 
+                         
+                         // 2. Inisialisasi Quill Editor
+                         if (!window.quillDefinisi) {
+                             window.quillDefinisi = new Quill('#editor_definisi', {
+                                 theme: 'snow',
+                                 modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+                             });
+                         }
+                         if (!window.quillSyarat) {
+                             window.quillSyarat = new Quill('#editor_syarat', {
+                                 theme: 'snow',
+                                 modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+                             });
+                         }
+                     }, 150); 
                  } 
              })">
             <div x-show="modalOpen" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
@@ -128,7 +146,7 @@
                         <button @click="modalOpen = false" class="text-slate-500 hover:text-slate-800 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
                     </div>
                     
-                    <form method="POST" action="{{ route('operator.bappeda.kamus.store') }}" class="p-6 space-y-4">
+                    <form id="formTambahKamus" method="POST" action="{{ route('operator.bappeda.kamus.store') }}" class="p-6 space-y-4">
                         @csrf
                         <input type="hidden" name="tahun_kamus" value="{{ $tahun }}">
                         
@@ -183,14 +201,16 @@
                                 <input type="text" name="nama_item" value="{{ old('nama_item') }}" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
                             </div>
                             
-                            <div class="md:col-span-2">
-                                <label class="block text-xs font-medium mb-1">Definisi Operasional</label>
-                                <textarea name="definisi_operasional" rows="2" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">{{ old('definisi_operasional') }}</textarea>
+                            <div class="md:col-span-2 mb-4">
+                                <label class="block text-xs font-medium mb-2">Definisi Operasional</label>
+                                <input type="hidden" name="definisi_operasional" id="input_definisi">
+                                <div id="editor_definisi"></div>
                             </div>
 
-                            <div class="md:col-span-2">
-                                <label class="block text-xs font-medium mb-1">Syarat & Ketentuan</label>
-                                <textarea name="syarat_ketentuan" rows="2" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">{{ old('syarat_ketentuan') }}</textarea>
+                            <div class="md:col-span-2 mb-4">
+                                <label class="block text-xs font-medium mb-2">Syarat & Ketentuan</label>
+                                <input type="hidden" name="syarat_ketentuan" id="input_syarat">
+                                <div id="editor_syarat"></div>
                             </div>
 
                             <div>
@@ -264,9 +284,12 @@
                 tahun: @json($tahun),
                 kategori: @json($kategoriFilter ?? ''),
                 isLoading: false,
+                
                 fetchData() {
                     this.isLoading = true;
-                    fetch(`{{ route('operator.bappeda.kamus.index') }}?q=${this.search}&tahun=${this.tahun}&kategori=${this.kategori}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    fetch(`{{ route('operator.bappeda.kamus.index') }}?q=${this.search}&tahun=${this.tahun}&kategori=${this.kategori}`, { 
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' } 
+                    })
                     .then(res => res.text())
                     .then(html => {
                         document.getElementById('table-container').innerHTML = html;
@@ -275,16 +298,74 @@
                     })
                     .catch(() => { this.isLoading = false; });
                 },
+
                 resetFilter() {
                     this.search = '';
                     this.kategori = '';
-                    document.querySelectorAll('select[data-searchable-select]').forEach(el => {
+                    // Reset semua Tom Select (Pencarian & Kategori)
+                    const selects = document.querySelectorAll('select[data-searchable-select]');
+                    selects.forEach(el => {
                         if (el.tomselect) el.tomselect.clear();
                     });
                     this.fetchData();
                 }
             }
         }
+
+        // ===== INISIALISASI QUILL UNTUK MODAL TAMBAH =====
+        let quillDefinisi, quillSyarat;
+
+        function initQuillModal() {
+            if (!quillDefinisi) {
+                quillDefinisi = new Quill('#editor_definisi', {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            ['bold', 'italic', 'underline'],
+                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                            ['clean']
+                        ]
+                    }
+                });
+            }
+            if (!quillSyarat) {
+                quillSyarat = new Quill('#editor_syarat', {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            ['bold', 'italic', 'underline'],
+                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                            ['clean']
+                        ]
+                    }
+                });
+            }
+        }
+
+        // Sinkronisasi data Quill ke input hidden sebelum form disubmit
+        document.addEventListener('DOMContentLoaded', function() {
+            const formTambah = document.getElementById('formTambahKamus');
+            if (formTambah) {
+                formTambah.addEventListener('submit', function() {
+                    // Pastikan editor sudah terinisialisasi sebelum mengambil nilainya
+                    if (window.quillDefinisi && window.quillSyarat) {
+                        document.getElementById('input_definisi').value = window.quillDefinisi.root.innerHTML;
+                        document.getElementById('input_syarat').value = window.quillSyarat.root.innerHTML;
+                    }
+                });
+            }
+        });
+
+        // Panggil inisialisasi saat modal dibuka (x-init)
+        document.addEventListener('alpine:init', () => {
+            // Anda bisa memanggil ini di dalam x-init modal Alpine Anda
+        });
+
+        // Sinkronisasi data Quill ke input hidden sebelum form disubmit
+        document.getElementById('formTambahKamus')?.addEventListener('submit', function() {
+            document.getElementById('input_definisi').value = quillDefinisi.root.innerHTML;
+            document.getElementById('input_syarat').value = quillSyarat.root.innerHTML;
+        });
     </script>
     @endpush
 </x-layouts.operator>

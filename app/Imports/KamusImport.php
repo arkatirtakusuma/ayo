@@ -42,12 +42,12 @@ class KamusImport implements ToModel, WithHeadingRow
 
         if (empty($kode)) {
             // Generate otomatis jika kolom kode di Excel kosong
-            $prefixKategori = $kategori ? $kategori->kode_kategori : '99'; // '99' jika kategori tidak ditemukan
+            // ABAIKAN kolom kode dari Excel, buat kode baru berdasarkan Kategori
+            $prefixKategori = $kategori->kode_kategori ?? '99';
             
-            // Cari urutan terakhir di kategori ini
             $lastItem = ItemKamusUsulan::where('tenant_id', $this->tenantId)
                 ->where('tahun_kamus', $this->tahun)
-                ->where('id_kategori_item', $kategori?->id)
+                ->where('id_kategori_item', $kategori->id)
                 ->whereRaw("kode ~ '^[0-9.]+$'")
                 ->orderByRaw("CAST(SPLIT_PART(kode, '.', 2) AS INTEGER) DESC")
                 ->first();

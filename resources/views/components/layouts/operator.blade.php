@@ -14,6 +14,77 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Tambahkan Quill.js CDN -->
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+
+    <style>
+        /* Kustomisasi Quill agar selaras dengan Tema Gelap AYO */
+        .ql-toolbar.ql-snow {
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem;
+            padding: 8px !important;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .ql-container.ql-snow {
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            border-bottom-left-radius: 0.5rem;
+            border-bottom-right-radius: 0.5rem;
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+            font-size: 14px !important;
+            background-color: transparent !important;
+            height: 160px !important; /* KUNCI: Memaksa tinggi kotak editor */
+        }
+        .ql-editor {
+            min-height: 120px !important; /* KUNCI: Area ketik minimal */
+            padding: 12px 16px !important;
+        }
+        /* Dark mode text and icons */
+        .dark .ql-editor { color: #e2e8f0 !important; }
+        .dark .ql-snow .ql-stroke { stroke: #cbd5e1 !important; }
+        .dark .ql-snow .ql-fill, .dark .ql-snow .ql-stroke.ql-fill { fill: #cbd5e1 !important; }
+        .dark .ql-snow .ql-picker { color: #cbd5e1 !important; }
+        .dark .ql-snow .ql-picker-options { background-color: #16171C !important; border-color: rgba(255, 255, 255, 0.1) !important; }
+        .dark .ql-snow.ql-toolbar button:hover .ql-stroke, .dark .ql-snow.ql-toolbar button.ql-active .ql-stroke { stroke: #60A5FA !important; }
+        /* =========================================
+       RESTORE STYLE UNTUK TAMPILAN WYSIWYG (QUILL)
+       ========================================= */
+    .wysiwyg-content ul { 
+        list-style-type: disc !important; 
+        padding-left: 1.5rem !important; 
+        margin-top: 0.5rem !important; 
+        margin-bottom: 0.5rem !important; 
+    }
+    .wysiwyg-content ol { 
+        list-style-type: decimal !important; 
+        padding-left: 1.5rem !important; 
+        margin-top: 0.5rem !important; 
+        margin-bottom: 0.5rem !important; 
+    }
+    .wysiwyg-content li { 
+        margin-bottom: 0.25rem !important; 
+        display: list-item !important;
+    }
+    .wysiwyg-content p { 
+        margin-bottom: 0.5rem !important; 
+    }
+    .wysiwyg-content strong, .wysiwyg-content b { 
+        font-weight: bold !important; 
+    }
+    .wysiwyg-content em, .wysiwyg-content i { 
+        font-style: italic !important; 
+    }
+    .wysiwyg-content u { 
+        text-decoration: underline !important; 
+    }
+    /* Agar Quill menyisipkan class ini ke HTML-nya */
+    .ql-editor ul { list-style-type: disc !important; padding-left: 1.5rem !important; }
+    .ql-editor ol { list-style-type: decimal !important; padding-left: 1.5rem !important; }
+    </style>
 
     <script>
         // Set theme awal SEBELUM render, agar tidak flash

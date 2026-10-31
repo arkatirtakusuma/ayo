@@ -19,7 +19,7 @@
         <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
             <thead class="bg-slate-50 dark:bg-white/[0.02] text-xs uppercase font-semibold text-slate-500">
                 <tr>
-                    <th class="px-4 py-3">Kode AYO</th>
+                    <th class="px-4 py-3">Kode Kamus</th>
                     <th class="px-4 py-3">Nama Item</th>
                     <th class="px-4 py-3">Definisi Operasional</th>
                     <th class="px-4 py-3">Status</th>
@@ -27,17 +27,26 @@
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                 @forelse($kategori->items as $item)
-                    <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                        <td class="px-4 py-3 font-mono text-xs font-bold text-slate-900 dark:text-white">
-                            {{ $item->kode_ayo }}
+                    {{-- Tambahkan class align-top di sini --}}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02] align-top">
+                        
+                        {{-- Kolom Kode --}}
+                        <td class="px-4 py-4 font-mono text-xs font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                            {{ $item->kode }}
                         </td>
-                        <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                        
+                        {{-- Kolom Nama Item --}}
+                        <td class="px-4 py-4 font-medium text-slate-900 dark:text-white min-w-[200px]">
                             {{ $item->nama_item }}
                         </td>
-                        <td class="px-4 py-3 text-xs line-clamp-2 max-w-xs">
+                        
+                        {{-- Kolom Definisi (Hapus line-clamp, tambahkan leading-relaxed agar enak dibaca) --}}
+                        <td class="px-4 py-4 text-xs text-slate-600 dark:text-slate-400 max-w-md leading-relaxed whitespace-normal">
                             {{ $item->definisi_operasional ?? '-' }}
                         </td>
-                        <td class="px-4 py-3">
+                        
+                        {{-- Kolom Status --}}
+                        <td class="px-4 py-4">
                             <span class="text-xs font-semibold {{ $item->aktif ? 'text-emerald-600' : 'text-red-500' }}">
                                 {{ $item->aktif ? 'Aktif' : 'Non-Aktif' }}
                             </span>

@@ -13,28 +13,41 @@ class AdminKamusController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $search = $request->query('q');
         $tahun = $request->query('tahun', \App\Models\Usulan::max('tahun_siklus') ?? 2027);
-        $kategoriFilter = $request->query('kategori'); // <-- Tangkap filter kategori
+        $kategoriFilter = $request->query('kategori');
 
-        $kategoris = KategoriItem::where('tenant_id', $tenantId)
+        // 1. Ambil data Kategori untuk Dropdown
+        $kategoris = \App\Models\KategoriItem::where('tenant_id', $tenantId)
             ->where('tahun_kamus', $tahun)
             ->where('aktif', true)
             ->orderBy('nama_kategori')
             ->get();
 
+        // 2. Hitung Statistik
         $stats = [
-            'total_item' => ItemKamusUsulan::where('tenant_id', $tenantId)->where('tahun_kamus', $tahun)->count(),
-            'total_terpakai' => ItemKamusUsulan::where('tenant_id', $tenantId)
+            'total_item' => \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)->where('tahun_kamus', $tahun)->count(),
+            'total_terpakai' => \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)
                 ->where('tahun_kamus', $tahun)
                 ->whereHas('usulan', fn($q) => $q->where('tahun_siklus', $tahun))->count(),
         ];
 
-        $query = ItemKamusUsulan::where('tenant_id', $tenantId)
+        // 3. Query Tabel Utama dengan Sorting Kode (XX.YY)
+        $query = \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)
             ->where('tahun_kamus', $tahun)
             ->with('kategori')
             ->withCount(['usulan' => fn($q) => $q->where('tahun_siklus', $tahun)])
-            ->orderByRaw("CASE WHEN kode ~ '^[0-9.]+$' THEN CAST(SPLIT_PART(kode, '.', 2) AS INTEGER) ELSE 999999 END ASC");
+            ->orderByRaw("
+                CASE 
+                    WHEN kode ~ '^[0-9]+\.[0-9]+$' THEN CAST(SPLIT_PART(kode, '.', 1) AS INTEGER)
+                    ELSE 999999 
+                END ASC
+            ")
+            ->orderByRaw("
+                CASE 
+                    WHEN kode ~ '^[0-9]+\.[0-9]+$' THEN CAST(SPLIT_PART(kode, '.', 2) AS INTEGER)
+                    ELSE 999999 
+                END ASC
+            ");
 
-        // Filter Pencarian Teks
         if ($search) {
             $query->where(function($q) use ($search) {
                 $q->where('nama_item', 'ilike', "%{$search}%")
@@ -42,22 +55,29 @@ class AdminKamusController extends Controller
             });
         }
 
-        // Filter Kategori (BARU)
         if ($kategoriFilter) {
             $query->where('id_kategori_item', $kategoriFilter);
         }
 
         $items = $query->paginate(20)->withQueryString();
 
-        // TAMBAHKAN INI: Ambil data SKPD untuk dropdown
-        $allSkpd = \App\Models\Skpd::where('tenant_id', $tenantId)->where('aktif', true)->orderBy('nama')->get();
+        // 4. Ambil data untuk Dropdown Filter & Form
+        $allItems = \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)
+            ->where('tahun_kamus', $tahun)
+            ->orderBy('kode')
+            ->get(['kode', 'nama_item']);
 
+        $allSkpd = \App\Models\Skpd::where('tenant_id', $tenantId)
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get();
+
+        // 5. Return View (AJAX atau Normal)
         if ($request->ajax()) {
             return view('operator.admin._table-kamus', compact('items'))->render();
         }
 
-        // Masukkan $allSkpd ke compact
-        return view('operator.admin.kamus', compact('items', 'stats', 'search', 'tahun', 'kategoris', 'kategoriFilter', 'allSkpd'));
+        return view('operator.admin.kamus', compact('items', 'stats', 'search', 'tahun', 'kategoris', 'kategoriFilter', 'allSkpd', 'allItems'));
     }
 
     public function store(Request $request)
@@ -85,8 +105,8 @@ class AdminKamusController extends Controller
         // Generate Kode (XX.YY)
         $kode = $request->kode;
         if (empty($kode)) {
-            // Pastikan prefix tidak kosong, gunakan '99' jika kode_kategori null
-            $prefixKategori = $kategori->kode_kategori ?? '99'; 
+            // Abaikan input manual dari form, paksa sistem membuat format Kategori.Urutan
+            $prefixKategori = $kategori->kode_kategori ?? '99';
             
             $lastItem = ItemKamusUsulan::where('tenant_id', $tenantId)
                 ->where('tahun_kamus', $tahun)
@@ -94,12 +114,11 @@ class AdminKamusController extends Controller
                 ->whereRaw("kode ~ '^[0-9.]+$'")
                 ->orderByRaw("CAST(SPLIT_PART(kode, '.', 2) AS INTEGER) DESC")
                 ->first();
-                
+
             $nextNum = 1;
             if ($lastItem && str_contains($lastItem->kode, '.')) {
                 $nextNum = ((int) explode('.', $lastItem->kode)[1]) + 1;
             }
-            // Gabungkan kode kategori dengan urutan (misal: 01.01)
             $kode = $prefixKategori . '.' . str_pad($nextNum, 2, '0', STR_PAD_LEFT);
         }
 
