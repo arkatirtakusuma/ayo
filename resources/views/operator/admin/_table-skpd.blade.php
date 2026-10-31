@@ -2,19 +2,27 @@
     <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
         <thead class="bg-slate-50 dark:bg-white/[0.02] text-xs uppercase font-semibold text-slate-500">
             <tr>
-                <th class="px-4 py-3">Nama SKPD</th>
+                {{-- TAMBAHKAN KOLOM KODE --}}
+                <th class="px-4 py-3">Kode</th>
                 <th class="px-4 py-3">Singkatan</th>
+                <th class="px-4 py-3">Nama SKPD</th>
                 <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-center">Aksi</th>
+                <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-white/5">
             @forelse($skpds as $s)
                 <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                    <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">{{ $s->nama }}</td>
-                    <td class="px-4 py-3 font-mono text-xs font-bold text-slate-900 dark:text-white">
+                    {{-- TAMPILKAN KODE DENGAN whitespace-nowrap --}}
+                    <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                            {{ $s->kode ?? '-' }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs">
                         {{ $s->singkatan ?? '-' }}
                     </td>
+                    <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">{{ $s->nama }}</td>
                     <td class="px-4 py-3">
                         <span class="text-xs font-semibold {{ $s->aktif ? 'text-emerald-600' : 'text-red-500' }}">
                             {{ $s->aktif ? 'Aktif' : 'Non-Aktif' }}
@@ -47,7 +55,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="px-4 py-8 text-center text-slate-500">Data SKPD tidak ditemukan.</td></tr>
+                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Data SKPD tidak ditemukan.</td></tr>
             @endforelse
         </tbody>
     </table>

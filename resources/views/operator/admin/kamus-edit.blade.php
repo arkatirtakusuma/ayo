@@ -2,60 +2,108 @@
     <div class="mb-6">
         <a href="{{ route('operator.bappeda.kamus.index') }}" class="text-sm text-primary-600 hover:underline mb-2 inline-block">&larr; Kembali</a>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Edit Item Kamus</h1>
-        <p class="text-sm text-slate-500">Kode: {{ $item->kode_ayo }}</p>
+        <p class="text-sm text-slate-500">Kode: {{ $item->kode }}</p>
     </div>
 
-    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 max-w-3xl">
+    @php
+        $krit = $item->kriteria->first();
+        $kewenanganVal = $krit?->kewenangan_hasil?->value ?? '';
+        $skpdVal = $krit?->id_skpd_pelaksana ?? '';
+    @endphp
+
+    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 max-w-4xl" x-data="{ kewenangan: '{{ $kewenanganVal }}' }">
         <form method="POST" action="{{ route('operator.bappeda.kamus.update', $item->id) }}" class="space-y-4">
             @csrf @method('PUT')
             
-            <div>
-                <label class="block text-xs font-medium mb-1">Nama Item</label>
-                <input type="text" name="nama_item" value="{{ $item->nama_item }}" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
-            </div>
-            <div>
-                <label class="block text-xs font-medium mb-1">Kategori</label>
-                <select name="id_kategori_item" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
-                    @foreach($kategoris as $kat)
-                        <option value="{{ $kat->id }}" {{ $item->id_kategori_item == $kat->id ? 'selected' : '' }}>{{ $kat->nama_kategori }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-medium mb-1">Definisi Operasional</label>
-                <textarea name="definisi_operasional" rows="3" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->definisi_operasional }}</textarea>
-            </div>
-            <div>
-                <label class="block text-xs font-medium mb-1">Syarat & Ketentuan</label>
-                <textarea name="syarat_ketentuan" rows="3" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->syarat_ketentuan }}</textarea>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-medium mb-1">Harga Min</label>
-                    <input type="number" name="harga_satuan_min" value="{{ $item->harga_satuan_min }}" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{-- Kategori & Kode --}}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium mb-1">Kategori</label>
+                    <select name="id_kategori_item" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                        @foreach($kategoris as $kat)
+                            <option value="{{ $kat->id }}" {{ $item->id_kategori_item == $kat->id ? 'selected' : '' }}>{{ $kat->kode_kategori }} - {{ $kat->nama_kategori }}</option>
+                        @endforeach
+                    </select>
                 </div>
+
                 <div>
-                    <label class="block text-xs font-medium mb-1">Harga Max</label>
-                    <input type="number" name="harga_satuan_max" value="{{ $item->harga_satuan_max }}" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    <label class="block text-xs font-medium mb-1">Kode Item</label>
+                    <input type="text" value="{{ $item->kode }}" disabled class="w-full rounded-lg border-slate-200 bg-slate-100 dark:bg-white/10 dark:border-white/5 text-sm px-3 py-2 text-slate-500 cursor-not-allowed">
                 </div>
-            </div>
-            <div class="grid grid-cols-2 gap-4">
+
+                <div>
+                    <label class="block text-xs font-medium mb-1">Status Perubahan</label>
+                    <select name="status_perubahan" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                        <option value="BARU" {{ $item->status_perubahan == 'BARU' ? 'selected' : '' }}>BARU</option>
+                        <option value="BERUBAH" {{ $item->status_perubahan == 'BERUBAH' ? 'selected' : '' }}>BERUBAH</option>
+                        <option value="TETAP" {{ $item->status_perubahan == 'TETAP' ? 'selected' : '' }}>TETAP</option>
+                    </select>
+                </div>
+
+                {{-- Nama Item --}}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium mb-1">Nama Item</label>
+                    <input type="text" name="nama_item" value="{{ $item->nama_item }}" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                </div>
+
+                {{-- Satuan & Harga --}}
                 <div>
                     <label class="block text-xs font-medium mb-1">Satuan</label>
                     <input type="text" name="satuan" value="{{ $item->satuan }}" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                 </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Harga Min</label>
+                        <input type="number" name="harga_satuan_min" value="{{ $item->harga_satuan_min }}" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Harga Max</label>
+                        <input type="number" name="harga_satuan_max" value="{{ $item->harga_satuan_max }}" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    </div>
+                </div>
+
+                {{-- Harga Teks --}}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium mb-1">Harga Satuan Teks (Alternatif)</label>
+                    <textarea name="harga_satuan_teks" rows="2" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->harga_satuan_teks }}</textarea>
+                </div>
+
+                {{-- Kewenangan & SKPD --}}
                 <div>
                     <label class="block text-xs font-medium mb-1">Kewenangan</label>
-                    <select name="kewenangan" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    <select name="kewenangan" x-model="kewenangan" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                         <option value="">Belum diatur</option>
-                        <option value="KELURAHAN" {{ $item->kriteria->first()?->kewenangan_hasil?->value == 'KELURAHAN' ? 'selected' : '' }}>Kelurahan</option>
-                        <option value="KECAMATAN" {{ $item->kriteria->first()?->kewenangan_hasil?->value == 'KECAMATAN' ? 'selected' : '' }}>Kecamatan</option>
-                        <option value="SKPD" {{ $item->kriteria->first()?->kewenangan_hasil?->value == 'SKPD' ? 'selected' : '' }}>SKPD</option>
+                        <option value="KELURAHAN">Kelurahan</option>
+                        <option value="KECAMATAN">Kecamatan</option>
+                        <option value="SKPD">SKPD</option>
                     </select>
+                </div>
+
+                <div x-show="kewenangan === 'SKPD'" x-transition style="display: none;">
+                    <label class="block text-xs font-medium mb-1">SKPD Pengampu</label>
+                    <select name="id_skpd_pelaksana" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                        <option value="">Pilih SKPD...</option>
+                        @foreach($allSkpd as $skpd)
+                            <option value="{{ $skpd->id }}" {{ $skpdVal == $skpd->id ? 'selected' : '' }}>{{ $skpd->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Definisi & Syarat --}}
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium mb-1">Definisi Operasional</label>
+                    <textarea name="definisi_operasional" rows="3" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->definisi_operasional }}</textarea>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium mb-1">Syarat & Ketentuan</label>
+                    <textarea name="syarat_ketentuan" rows="3" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ $item->syarat_ketentuan }}</textarea>
                 </div>
             </div>
 
-            <div class="flex justify-end pt-4">
+            <div class="flex justify-end pt-4 gap-2 border-t border-slate-100 dark:border-white/5 mt-6">
+                <a href="{{ route('operator.bappeda.kamus.index') }}" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 rounded-lg">Batal</a>
                 <button type="submit" class="px-6 py-2 text-sm text-white bg-primary-600 hover:bg-primary-700 rounded-lg">Simpan Perubahan</button>
             </div>
         </form>

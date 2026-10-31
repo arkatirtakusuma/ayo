@@ -225,17 +225,40 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             });
 
             Route::prefix('master/kamus')->name('operator.bappeda.kamus.')->group(function () {
-                Route::get('/', [AdminKamusController::class, 'index'])->name('index');
-                Route::post('/', [AdminKamusController::class, 'store'])->name('store');
-                Route::get('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'show'])->name('show');
-                Route::get('/{id}/edit', [\App\Http\Controllers\AdminKamusController::class, 'edit'])->name('edit');
-                Route::put('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'update'])->name('update');
-                Route::delete('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'destroy'])->name('destroy');
-                Route::patch('/{id}/toggle', [AdminKamusController::class, 'toggleAktif'])->name('toggle');
-                Route::post('/embed', [\App\Http\Controllers\AdminKamusController::class, 'generateEmbedding'])->name('embed');
+                Route::get('/', [\App\Http\Controllers\AdminKamusController::class, 'index'])->name('index');
+                Route::post('/', [\App\Http\Controllers\AdminKamusController::class, 'store'])->name('store');
+                
+                // RUTE STATIS
                 Route::get('/export', [\App\Http\Controllers\AdminKamusController::class, 'export'])->name('export');
                 Route::post('/import', [\App\Http\Controllers\AdminKamusController::class, 'import'])->name('import');
+                
+                // TAMBAHKAN RUTE INI UNTUK GENERATE AI
+                Route::post('/embed', [\App\Http\Controllers\AdminKamusController::class, 'generateEmbedding'])->name('embed');
+                
+                // RUTE DINAMIS
+                Route::get('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'show'])->where('id', '[0-9]+')->name('show');
+                Route::get('/{id}/edit', [\App\Http\Controllers\AdminKamusController::class, 'edit'])->where('id', '[0-9]+')->name('edit');
+                Route::put('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'update'])->where('id', '[0-9]+')->name('update');
+                Route::delete('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'destroy'])->where('id', '[0-9]+')->name('destroy');
+                Route::patch('/{id}/toggle', [\App\Http\Controllers\AdminKamusController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('toggle');
             });
+
+            Route::prefix('master/kategori')->name('operator.bappeda.kategori.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\AdminKategoriController::class, 'index'])->name('index');
+                Route::post('/', [\App\Http\Controllers\AdminKategoriController::class, 'store'])->name('store');
+                Route::patch('/{id}/toggle', [\App\Http\Controllers\AdminKategoriController::class, 'toggleAktif'])->name('toggle');
+                Route::delete('/{id}', [\App\Http\Controllers\AdminKategoriController::class, 'destroy'])->name('destroy');
+                Route::get('/export', [\App\Http\Controllers\AdminKategoriController::class, 'export'])->name('export');
+                Route::post('/import', [\App\Http\Controllers\AdminKategoriController::class, 'import'])->name('import');
+                Route::get('/{id}', [\App\Http\Controllers\AdminKategoriController::class, 'show'])->name('show');
+            });
+
+            /*
+            Route::prefix('master/nomenklatur')->name('operator.bappeda.nomenklatur.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\AdminNomenklaturController::class, 'index'])->name('index');
+                Route::post('/', [\App\Http\Controllers\AdminNomenklaturController::class, 'store'])->name('store');
+            });
+            */
 
             Route::prefix('master/user')->name('operator.bappeda.user.')->group(function () {
                 Route::get('/', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('index');
@@ -278,12 +301,14 @@ Route::prefix('api')->group(function () {
     });
 
     // API SIPD (Untuk Cascading Dropdown Manajemen Kamus)
+    /*
     Route::prefix('sipd')->group(function () {
         Route::get('/program/{id_bidang}', fn($id) => response()->json(\App\Models\Program::where('id_bidang_urusan', $id)->get(['id', 'nama'])));
         Route::get('/kegiatan/{id_program}', fn($id) => response()->json(\App\Models\Kegiatan::where('id_program', $id)->get(['id', 'nama'])));
         Route::get('/sub-kegiatan/{id_kegiatan}', fn($id) => response()->json(\App\Models\SubKegiatan::where('id_kegiatan', $id)->get(['id', 'nama'])));
         Route::get('/kategori/{id_sub}', fn($id) => response()->json(\App\Models\KategoriItem::where('id_sub_kegiatan', $id)->where('aktif', true)->get(['id', 'nama_kategori'])));
     });
+    */
 });
 
 // --- SAAS ONBOARDING (Pendaftaran Pemda Baru) ---

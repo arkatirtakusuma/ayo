@@ -14,7 +14,7 @@ class ItemKamusUsulan extends Model
     protected $table = 'item_kamus_usulan';
 
     protected $fillable = [
-        'tahun_kamus', 'id_kategori_item', 'kode_ayo',
+        'tahun_kamus', 'id_kategori_item', 'kode',
         'urutan_dalam_kategori', 'nama_item', 'definisi_operasional',
         'syarat_ketentuan', 'harga_satuan_teks', 'harga_satuan_min',
         'harga_satuan_max', 'satuan', 'id_item_induk',
@@ -54,6 +54,11 @@ class ItemKamusUsulan extends Model
     public function induk(): BelongsTo
     {
         return $this->belongsTo(ItemKamusUsulan::class, 'id_item_induk');
+    }
+
+    public function usulan(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Usulan::class, 'id_item_kamus');
     }
 
     /**

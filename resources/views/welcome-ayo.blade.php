@@ -62,10 +62,6 @@
                 <a href="{{ route('saas.register') }}" class="bg-white text-primary-600 hover:bg-slate-100 shadow-lg shadow-black/30 inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-lg transition">
                     Daftarkan Pemda Anda
                 </a>    
-                <a href="{{ route('warga.masuk') }}" class="bg-white/10 backdrop-blur border border-white/20 text-white hover:bg-white/20 text-primary-600 hover:bg-slate-100 shadow-lg shadow-black/30 inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2.5 rounded-lg transition">
-                        Masuk
-                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                    </a>
                 @endauth
             </div>
         </div>
@@ -92,17 +88,14 @@
                         </div>
                         <h1 class="text-4xl md:text-5xl lg:text-5xl font-extrabold tracking-tight leading-[1.05]">
                             Suarakan usulanmu<br>
-                            untuk <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">Yogyakarta</span> yang lebih baik.
+                            untuk <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">Pembangunan</span> yang lebih baik.
                         </h1>
                         <p class="mt-6 text-lg text-white/70 leading-relaxed max-w-lg">
                             AYO membantu warga menyampaikan aspirasi dan usulannya dalam pembangunan wilayahnya dengan bahasa sehari-hari. AI akan memandu, prosesnya transparan.
                         </p>
                         <div class="mt-8 flex flex-col sm:flex-row gap-3">
-                            <a href="{{ route('saas.register') }}" class="inline-flex items-center justify-center gap-2 bg-white text-primary-600 hover:bg-slate-100 font-semibold px-6 py-3.5 rounded-xl shadow-xl shadow-black/40 transition">
+                            <a href="{{ route('saas.register') }}" class="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur border border-white/20 text-white hover:bg-white/20 font-semibold px-6 py-3.5 rounded-xl transition">
                                 Daftarkan Pemda Anda
-                            </a>
-                            <a href="{{ route('warga.masuk') }}" class="inline-flex items-center justify-center gap-2 bg-white/10 backdrop-blur border border-white/20 text-white hover:bg-white/20 font-semibold px-6 py-3.5 rounded-xl transition">
-                                Mulai Buat Usulan
                                 <i data-lucide="arrow-right" class="w-5 h-5"></i>
                             </a>
                         </div>
@@ -351,8 +344,8 @@
                 <p class="mt-4 text-lg text-slate-600">
                     Ambil bagian dalam Musrenbang 2027. Gratis, cepat, transparan.
                 </p>
-                <a href="{{ route('warga.masuk') }}" class="inline-flex items-center gap-2 mt-8 bg-primary-600 hover:bg-primary-700 text-white font-semibold px-8 py-4 rounded-xl shadow-lg shadow-primary-600/25 transition">
-                    Buat Usulan Sekarang
+                <a href="{{ route('saas.register') }}" class="inline-flex items-center gap-2 mt-8 bg-primary-600 hover:bg-primary-700 text-white font-semibold px-8 py-4 rounded-xl shadow-lg shadow-primary-600/25 transition">
+                    Daftarkan Pemda Anda
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </a>
             </div>
@@ -374,7 +367,7 @@
                         </div>
                     </div>
                     <p class="text-sm text-slate-500 max-w-md">
-                        Sistem Musrenbang kewilayahan Pemerintah Kota Yogyakarta. Suarakan usulanmu untuk kota yang lebih baik.
+                        Sistem Musrenbang kewilayahan Pemerintah Daerah. Suarakan usulanmu untuk pembangunan yang lebih baik.
                     </p>
                 </div>
                 <div>
@@ -398,7 +391,7 @@
                 </div>
             </div>
             <div class="border-t border-slate-200 mt-12 pt-6 text-center text-xs text-slate-500">
-                © {{ date('Y') }} Pemerintah Kota Yogyakarta. AYO — Aspirasi Yang Otentik.
+                © {{ date('Y') }} AYO — Aspirasi Yang Otentik.
             </div>
         </div>
     </footer>

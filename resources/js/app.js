@@ -23,8 +23,8 @@ import {
     Mail, Lock, KeyRound, Phone, User, Users,
     // Operator dashboard
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
-    Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
-    TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
+    Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
+    TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2, Briefcase,
     // Utility
     Loader2, MapPinned, Camera, Image, Save,
@@ -39,8 +39,8 @@ const icons = {
     MapPin, Clock, MessageCircle,
     Mail, Lock, KeyRound, Phone, User, Users,
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
-    Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen,
-    TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target,
+    Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
+    TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2, Briefcase,
     Loader2, MapPinned, Camera, Image, Save,
 };

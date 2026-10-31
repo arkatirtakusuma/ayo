@@ -33,4 +33,19 @@
         </x-button>
     </form>
 
+    {{-- Tautan Navigasi Bawah (Sejajar Kiri & Kanan) --}}
+    <div class="mt-8 flex justify-between items-center w-full border-t border-white/10 pt-6">
+        {{-- Sisi Kiri: Kembali ke Beranda --}}
+        <a href="{{ route('beranda') }}" class="text-xs font-medium text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-3 h-3"></i>
+            Kembali
+        </a>
+        
+        {{-- Sisi Kanan: Masuk sebagai Warga --}}
+        <a href="{{ route('warga.masuk') }}" class="text-xs font-medium text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+            Masuk sebagai Warga
+            <i data-lucide="arrow-right" class="w-3 h-3"></i>
+        </a>
+    </div>
+
 </x-layouts.auth>

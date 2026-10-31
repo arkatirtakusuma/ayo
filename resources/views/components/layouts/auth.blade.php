@@ -1,7 +1,5 @@
 @props([
     'title' => 'AYO — Aspirasi Yang Otentik',
-    'alternateLink' => null,
-    'alternateLinkLabel' => null,
 ])
 
 <!DOCTYPE html>
@@ -53,30 +51,29 @@
 
                 </div>
 
-                {{-- Link alternate (opsional) — misal "Masuk sebagai operator" --}}
-                @if ($alternateLink && $alternateLinkLabel)
-                    <div class="mt-6 text-center">
-                        <a href="{{ $alternateLink }}"
-                           class="inline-flex items-center gap-1.5 text-sm text-white/60 hover:text-white transition">
-                            {{ $alternateLinkLabel }}
-                        </a>
-                    </div>
-                @endif
-
-                {{-- Link kembali ke beranda — SELALU ada, di bawah link alternate --}}
-                <div class="mt-4 text-center">
-                    <a href="{{ route('beranda') }}"
-                       class="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white/70 transition">
-                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                        Kembali ke Beranda
-                    </a>
-                </div>
+                {{-- Catatan: Tautan alternate dan "Kembali" sudah dihapus dari sini 
+                     agar tidak tumpang tindih dengan yang ada di dalam view (warga-masuk). --}}
 
             </div>
         </main>
 
+        {{-- Footer Dinamis Mengikuti Tenant --}}
         <footer class="relative py-6 text-center text-xs text-white/30">
-            © 2026 Pemerintah Kota Yogyakarta · AYO
+            @php
+                if (app()->bound('tenant')) {
+                    $rawNama = app('tenant')->nama_pemda;
+                    
+                    // Cek apakah di awal nama sudah ada kata "Pemerintah" (tidak peka huruf besar/kecil)
+                    if (stripos(ltrim($rawNama), 'Pemerintah') === 0) {
+                        $namaFooter = $rawNama; 
+                    } else {
+                        $namaFooter = 'Pemerintah ' . $rawNama;
+                    }
+                } else {
+                    $namaFooter = '';
+                }
+            @endphp
+            © {{ date('Y') }} {{ $namaFooter }} · AYO
         </footer>
 
     </div>

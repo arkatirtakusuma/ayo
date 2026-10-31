@@ -113,29 +113,32 @@ class WargaAuthController extends Controller
         $validated = $request->validate([
             'metode' => 'required|in:NIK,HP',
             'identifier' => 'required|string|max:20',
+            'password' => 'required|string', // <-- Tambahkan validasi password
         ]);
 
         $channel = $validated['metode'];
         $identifier = trim($validated['identifier']);
+        $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
 
-        // Cek apakah user ini terdaftar di tenant (subdomain) ini
-        if (app()->bound('tenant')) {
-            $tenantId = app('tenant')->id;
-            $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
-            
-            $userExists = \App\Models\User::withoutGlobalScopes()
-                ->where($kolom, $identifier)
-                ->where('tenant_id', $tenantId)
-                ->exists();
+        // 1. Cari User berdasarkan NIK/HP di tenant yang sedang aktif
+        $tenantId = app()->bound('tenant') ? app('tenant')->id : 1;
+        $user = \App\Models\User::withoutGlobalScopes()
+            ->where($kolom, $identifier)
+            ->where('tenant_id', $tenantId)
+            ->first();
 
-            if (!$userExists) {
-                return back()->withErrors(['identifier' => "Akun tidak terdaftar di " . app('tenant')->nama_pemda . "."])->withInput();
-            }
+        // 2. Jika user tidak ada atau password salah
+        if (!$user || !\Illuminate\Support\Facades\Hash::check($validated['password'], $user->password)) {
+            return back()->withErrors(['identifier' => 'Kredensial tidak valid. Periksa NIK/HP dan Password Anda.'])->withInput();
         }
 
-        $purpose = $channel === 'NIK'
-            ? PurposeOtp::LOGIN_NIK
-            : PurposeOtp::LOGIN_HP;
+        // 3. Jika user dinonaktifkan
+        if (!$user->aktif) {
+            return back()->withErrors(['identifier' => 'Akun Anda belum diverifikasi atau dinonaktifkan.'])->withInput();
+        }
+
+        // 4. Lanjut kirim OTP
+        $purpose = $channel === 'NIK' ? \App\Enums\PurposeOtp::LOGIN_NIK : \App\Enums\PurposeOtp::LOGIN_HP;
 
         try {
             $hasil = $this->otp->kirim($identifier, $channel, $purpose);
@@ -151,12 +154,11 @@ class WargaAuthController extends Controller
         session([
             'otp_identifier' => $identifier,
             'otp_channel' => $channel,
-            'otp_nama' => $validated['nama'] ?? null,
             'otp_expires_at' => $hasil['expires_at'],
         ]);
 
         return redirect()->route('warga.verifikasi')
-            ->with('sukses', 'Kode OTP telah dikirim ke ' . $this->mask($identifier) . '.');
+            ->with('sukses', 'Password benar. Kode OTP telah dikirim ke ' . $this->mask($identifier) . '.');
     }
 
     /**
@@ -180,33 +182,37 @@ class WargaAuthController extends Controller
      */
     public function verifikasi(Request $request)
     {
-        $request->validate([
-            'kode' => 'required|digits:6',
-        ]);
+        $request->validate(['kode' => 'required|digits:6']);
 
         $identifier = session('otp_identifier');
         $channel = session('otp_channel');
         $nama = session('otp_nama');
+        $userId = session('otp_user_id'); // ID dari proses pendaftaran
 
         if (! $identifier || ! $channel) {
             return redirect()->route('warga.masuk')
                 ->withErrors(['identifier' => 'Sesi OTP berakhir. Silakan mulai dari awal.']);
         }
 
+        // --- 1. AKTIFKAN USER TERLEBIH DAHULU (Karena ini alur pendaftaran) ---
+        if ($userId) {
+            $userToActivate = \App\Models\User::withoutGlobalScopes()->find($userId);
+            if ($userToActivate) {
+                $userToActivate->update([
+                    'aktif' => true,
+                    // Gunakan Enum yang sesuai, jika OTP_HP error, gunakan cases()[0]->value
+                    'verifikasi_identitas' => \App\Enums\MetodeVerifikasi::cases()[0]->value 
+                ]);
+            }
+        }
+
+        // --- 2. BARU LAKUKAN LOGIN ---
         $hasil = $channel === 'NIK'
             ? $this->auth->loginWargaNIK($identifier, $request->kode, $nama)
             : $this->auth->loginWargaHP($identifier, $request->kode, $nama);
 
         if (! $hasil['success']) {
             return back()->withErrors(['kode' => $hasil['message']]);
-        }
-
-        // --- TAMBAHAN BARU: Aktifkan akun jika ini dari alur registrasi ---
-        if (session()->has('otp_user_id')) {
-            $user = \App\Models\User::find(session('otp_user_id'));
-            if ($user) {
-                $user->update(['is_verified' => true]);
-            }
         }
 
         // Bersihkan session OTP

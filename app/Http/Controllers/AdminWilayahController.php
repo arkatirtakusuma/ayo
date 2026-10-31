@@ -18,8 +18,12 @@ class AdminWilayahController extends Controller
         $query = Wilayah::where('tenant_id', $tenantId)
             ->whereIn('level', ['KECAMATAN', 'KELURAHAN'])
             ->with('induk')
-            ->orderByRaw("CASE WHEN level = 'KECAMATAN' THEN 1 ELSE 2 END")
-            ->orderBy('nama');
+            // Urutkan Level: KECAMATAN dulu, KELURAHAN kemudian
+            ->orderByRaw("CASE WHEN level = 'KECAMATAN' THEN 1 ELSE 2 END ASC")
+            // Urutkan Kode: HANYA jika formatnya benar (Huruf-Angka), jika tidak (seperti 8E0AD) taruh di akhir
+            ->orderByRaw("CASE WHEN kode ~ '^[A-Za-z]+-[0-9]+$' THEN CAST(SPLIT_PART(kode, '-', 2) AS INTEGER) ELSE 999999 END ASC")
+            // Fallback jika ada kode yang sama persis
+            ->orderBy('nama', 'asc');
 
         if ($search) {
             $query->where('nama', 'ilike', "%{$search}%");
@@ -31,14 +35,8 @@ class AdminWilayahController extends Controller
 
         $wilayah = $query->paginate(20)->withQueryString();
 
-        // JIKA REQUEST DARI AJAX, HANYA KEMBALIKAN TABELNYA
-        if ($request->ajax()) {
-            return view('operator.admin._table', compact('wilayah'))->render();
-        }
-
         $kecamatan = Wilayah::where('tenant_id', $tenantId)
             ->where('level', 'KECAMATAN')
-            ->where('aktif', true)
             ->orderBy('nama')
             ->get();
 
@@ -56,24 +54,41 @@ class AdminWilayahController extends Controller
             'level' => 'required|in:KECAMATAN,KELURAHAN',
             'nama' => 'required|string|max:100',
             'id_induk' => 'required_if:level,KELURAHAN|nullable|exists:wilayah,id',
-        ], [], [
-            'id_induk' => 'Induk ' . label_wilayah(),
-            'nama' => 'Nama ' . label_wilayah(),
         ]);
 
-        $kode = $request->level === 'KECAMATAN' 
-            ? 'KEC-' . strtoupper(substr(uniqid(), -5)) 
-            : 'KEL-' . strtoupper(substr(uniqid(), -5));
+        $tenantId = auth()->user()->tenant_id ?? 1;
+
+        // Generate Kode Berurutan (Sama seperti logika Import)
+        if ($request->level === 'KECAMATAN') {
+            $maxKode = Wilayah::where('tenant_id', $tenantId)
+                ->where('level', 'KECAMATAN')
+                ->where('kode', 'like', 'KEC-%')
+                ->selectRaw("MAX(CAST(SUBSTRING(kode FROM 5) AS INTEGER)) as max_num")
+                ->value('max_num');
+            
+            $nextNum = ($maxKode ?? 0) + 1;
+            $kode = 'KEC-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+        } else {
+            $maxKode = Wilayah::where('tenant_id', $tenantId)
+                ->where('level', 'KELURAHAN')
+                ->where('kode', 'like', 'KEL-%')
+                ->selectRaw("MAX(CAST(SUBSTRING(kode FROM 5) AS INTEGER)) as max_num")
+                ->value('max_num');
+            
+            $nextNum = ($maxKode ?? 0) + 1;
+            $kode = 'KEL-' . str_pad($nextNum, 3, '0', STR_PAD_LEFT);
+        }
 
         Wilayah::create([
-            'tenant_id' => auth()->user()->tenant_id ?? 1,
+            'tenant_id' => $tenantId,
             'level' => $request->level,
             'kode' => $kode,
             'nama' => $request->nama,
             'id_induk' => $request->level === 'KELURAHAN' ? $request->id_induk : null,
+            'aktif' => true,
         ]);
 
-        return back()->with('sukses', 'Data wilayah berhasil ditambahkan.');
+        return back()->with('sukses', 'Data wilayah berhasil ditambahkan dengan Kode: ' . $kode);
     }
 
     public function edit($id)

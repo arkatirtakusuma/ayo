@@ -82,6 +82,13 @@
                             <td class="px-4 py-3">
                                 <div class="font-mono text-xs text-slate-900 dark:text-white">{{ $u->kode_ayo }}</div>
                                 <div class="text-[10px] text-slate-500 mt-0.5">{{ $u->created_at->format('d M Y') }}</div>
+                                
+                                {{-- PENANDA DIKEMBALIKAN SKPD --}}
+                                @if($u->status->value === 'DIKEMBALIKAN_KE_KECAMATAN')
+                                    <span class="inline-flex items-center gap-1 text-[9px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 px-1.5 py-0.5 rounded mt-1">
+                                        <i data-lucide="undo-2" class="w-3 h-3"></i> Dari SKPD
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-4 py-3 max-w-md">
                                 <p class="text-sm text-slate-700 dark:text-slate-300 line-clamp-2">"{{ $u->permasalahan }}"</p>

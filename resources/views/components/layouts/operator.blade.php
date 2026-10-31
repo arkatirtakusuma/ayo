@@ -114,7 +114,7 @@
                     <span class="sidebar-label">Antrean</span>
                     @php
                         $idKel = \App\Models\Wilayah::where('level','KELURAHAN')->where('id_induk', auth()->user()->id_wilayah)->pluck('id');
-                        $cntAntrean = \App\Models\Usulan::whereIn('id_wilayah', $idKel)->where('status', 'DITERUSKAN_KE_KECAMATAN')->count();
+                        $cntAntrean = \App\Models\Usulan::whereIn('id_wilayah', $idKel)->where('status', 'DITERUSKAN_KE_KECAMATAN', 'DIKEMBALIKAN_KE_KECAMATAN')->count();
                     @endphp
                     <span class="sidebar-label ml-auto bg-primary-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntAntrean }}</span>
                 </a>
@@ -284,6 +284,18 @@
                 <a href="{{ route('operator.bappeda.skpd.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'skpd' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="briefcase" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Manajemen SKPD</span>
+                </a>
+
+                {{--
+                <a href="{{ route('operator.bappeda.nomenklatur.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'nomenklatur' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="FileText" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Nomenklatur SIPD</span>
+                </a>
+                --}}
+
+                <a href="{{ route('operator.bappeda.kategori.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kategori' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="tags" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Manajemen Kategori</span>
                 </a>
 
                 <a href="{{ route('operator.bappeda.kamus.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kamus' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
@@ -651,14 +663,21 @@
         }));
     });
 
-    // ===== Tom Select — auto-init untuk semua select[data-searchable-select] =====
     document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
             if (el.tomselect) return;
 
+            // Cek apakah select ini berada di dalam modal <dialog>
+            let dropdownParent = 'body';
+            const dialog = el.closest('dialog');
+            if (dialog && dialog.id) {
+                dropdownParent = dialog.id; // Tempelkan ke dalam dialog agar muncul di atas
+            }
+
             new TomSelect(el, {
                 placeholder: el.dataset.placeholder || 'Cari...',
                 allowEmptyOption: el.dataset.allowEmpty === 'false',
+                dropdownParent: dropdownParent, // <-- Gunakan variabel ini
                 maxOptions: null,
                 searchField: ['text', 'optgroup'],
                 sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
