@@ -1,7 +1,8 @@
-// DAFTAR OPERATOR:
-['nik' => '3471000000000100', 'name' => 'Sri Wulandari', 'email' => 'op@test.local', 'role' => 'OP_KELURAHAN', 'id_wilayah' => $kel?->id],
-            ['nik' => '3471000000000101', 'name' => 'Budi Kecamatan', 'email' => 'kec@test.local', 'role' => 'OP_KECAMATAN'],
-            ['nik' => '3471000000000102', 'name' => 'Andi Bappeda', 'email' => 'bappeda@test.local', 'role' => 'BAPPEDA'],
+COBA KIRIM OTP KE WA:
+https://fonnte.com/
+user: mr.tirtakusuma@gmail.com
+pass: #aRKa@171717*
+TOKEN: vWUtc3kpKXndXDqxo4XC
 
 name: Budi Kecamatan
 email: kec@test.local
@@ -20,13 +21,65 @@ tail -20 storage/logs/laravel.log
 
 php artisan optimize:clear
 
-Ukuran file ini jauh lebih besar karena semua detail dari v2.2, v8.0, v9.0, dan pencapaian alur Warga hari ini digabungkan secara utuh tanpa ada yang dipotong.
+Base URL API: https://api.groq.com/openai/v1
+Nama Model AI: openai/gpt-oss-20b
+Groq AI
+https://console.groq.com/home
+qroq API for SIGAP:
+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 
 
+Gemini API
+AIzaSyDLY6fJqCNYv8E-RyKng8yLtMUyQ3JLBJ0
 
 Satu catatan kecil untuk UX nanti
 Secara alur bisnis, agak janggal kalau perpanjangan bisa disetujui untuk usulan yang kemudian ditolak. Idealnya, begitu SKPD menolak, pengajuan perpanjangan yang pending otomatis di-cancel. Ini bukan bug 5E.3, tapi edge case untuk tuning nanti. Catat di TODO, jangan dikerjakan sekarang.
 
-sudah beres, sekarang update dulu state capsule yang memuat semua detail dari v2.2, v8.0, v9.0, dan pencapaian sampai dengan titik ini digabungkan secara utuh tanpa ada yang dipotong dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, struktur file, nama class, dan jebakan (bug) yang pernah terjadi agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
+sudah beres, sekarang update dulu state capsule yang memuat semua detail dari v2.2, v8.0, v9.0, v.10, v.10.1, v.11, v.12, v.13 dan pencapaian sampai dengan titik ini digabungkan secara lengkap dan utuh tanpa ada yang dipotong dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, penambahan fitur2-fitur baru, struktur file, nama class, jebakan (bug) yang pernah terjadi, dll agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
+
+
+    function kamusFilter() {
+        return {
+            search: @json($search),
+            tahun: @json($tahun),
+            kategori: @json($kategoriFilter), // <-- Tambahkan ini
+            isLoading: false,
+            
+            fetchData() {
+                this.isLoading = true;
+                // Kirim parameter kategori ke URL
+                fetch(`{{ route('operator.bappeda.kamus.index') }}?q=${this.search}&tahun=${this.tahun}&kategori=${this.kategori}`, { 
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' } 
+                })
+                .then(res => res.text())
+                .then(html => {
+                    document.getElementById('table-container').innerHTML = html;
+                    this.isLoading = false;
+                    if(window.lucide) lucide.createIcons();
+                })
+                .catch(() => { this.isLoading = false; });
+            },
+
+            resetFilter() {
+                this.search = '';
+                this.kategori = '';
+                // Reset Tom Select UI
+                const selects = document.querySelectorAll('select[data-searchable-select]');
+                selects.forEach(el => {
+                    if (el.tomselect) el.tomselect.clear();
+                });
+                this.fetchData();
+            }
+        }
+    }
+
+// Cegah double submit
+    document.querySelector('form[action*="embed"]').addEventListener('submit', function() {
+        const btn = this.querySelector('button');
+        btn.innerHTML = 'Memproses AI... (Harap Tunggu)';
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        btn.disabled = true;
+    });
+
 
 
 

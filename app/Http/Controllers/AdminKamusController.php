@@ -12,7 +12,7 @@ class AdminKamusController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $search = $request->query('q');
-        $tahun = $request->query('tahun', \App\Models\Usulan::max('tahun_siklus') ?? 2027);
+        $tahun = $request->query('tahun', tahun_siklus_aktif());
         $kategoriFilter = $request->query('kategori');
 
         // 1. Ambil data Kategori untuk Dropdown
@@ -245,22 +245,21 @@ class AdminKamusController extends Controller
 
     public function generateEmbedding(Request $request)
     {
+        $tahun = $request->input('tahun', tahun_siklus_aktif());
+        
         try {
-            $tahun = $request->input('tahun', 2027);
-            
-            // Panggil Service AI Anda. 
-            // Pastikan method embedSemuaKamus() di AiMatchingService mengembalikan array hasil (misal: ['sukses' => 150, 'gagal' => 8])
             $aiSvc = app(\App\Services\AiMatchingService::class);
-            $hasil = $aiSvc->embedSemuaKamus($tahun, false); 
             
-            // Jika hasilnya array, kita bisa format pesan suksesnya
-            $pesan = is_array($hasil) 
-                ? "Berhasil memproses " . ($hasil['total'] ?? 'semua') . " item kamus."
-                : "Proses embedding AI selesai.";
+            // UBAH 'false' MENJADI 'true' AGAR SELALU RE-GENERATE
+            $hasil = $aiSvc->embedSemuaKamus($tahun, true); 
+            
+            $pesan = "Berhasil memproses " . $hasil['berhasil'] . " dari " . $hasil['total'] . " item kamus.";
+            if ($hasil['gagal'] > 0) {
+                $pesan .= " (" . $hasil['gagal'] . " gagal)";
+            }
 
             return back()->with('sukses', $pesan);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Embedding Error: ' . $e->getMessage());
             return back()->with('error', 'Gagal memproses AI: ' . $e->getMessage());
         }
     }
@@ -268,7 +267,7 @@ class AdminKamusController extends Controller
     public function export(Request $request)
     {
         $tenantId = auth()->user()->tenant_id ?? 1;
-        $tahun = $request->query('tahun', 2027);
+        $tahun = $request->query('tahun', tahun_siklus_aktif());
         
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\KamusExport($tenantId, $tahun), 

@@ -85,28 +85,36 @@
                     },
                     body: JSON.stringify({ text: text })
                 })
-                .then(res => res.json())
+                .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
                 .then(data => {
+                    if (data.error) {
+                        resultsBox.innerHTML = '<div class="text-xs text-red-500">Error AI: ' + data.error + '</div>';
+                        return;
+                    }
                     resultsBox.innerHTML = '';
                     if (data.length === 0) {
-                        resultsBox.innerHTML = '<div class="text-xs text-blue-700 italic">Belum ada item kamus yang cocok. Anda tetap bisa melanjutkan pengisian manual.</div>';
+                        resultsBox.innerHTML = '<div class="text-xs text-blue-700 dark:text-blue-300 italic">Belum ada item kamus yang cocok. Anda tetap bisa melanjutkan pengisian manual.</div>';
                         return;
                     }
 
                     data.forEach(item => {
                         resultsBox.innerHTML += `
-                            <label class="flex items-center gap-3 p-3 bg-white border border-blue-100 rounded-lg cursor-pointer hover:border-blue-300 transition">
+                            <label class="flex items-center gap-3 p-3 bg-white dark:bg-[#16171C] border border-blue-100 dark:border-blue-500/30 rounded-lg cursor-pointer hover:border-blue-300 dark:hover:border-blue-400 transition">
                                 <input type="radio" name="pilihan_kamus" value="${item.id}" class="text-primary-600 focus:ring-primary-500" onchange="document.getElementById('id_kamus').value = this.value">
                                 <div>
-                                    <div class="text-sm font-semibold text-slate-900">${item.nama_item}</div>
-                                    <div class="text-[10px] text-slate-500 mt-0.5">Kewenangan: ${item.kewenangan} | ${item.kategori}</div>
+                                    <div class="text-sm font-semibold text-slate-900 dark:text-white">${item.nama_item}</div>
+                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Kewenangan: ${item.kewenangan} | ${item.kategori} | Kecocokan: ${item.similarity}</div>
                                 </div>
                             </label>
                         `;
                     });
                 })
-                .catch(() => {
-                    resultsBox.innerHTML = '<div class="text-xs text-red-500">Gagal memuat rekomendasi AI.</div>';
+                .catch(err => {
+                    console.error(err);
+                    resultsBox.innerHTML = '<div class="text-xs text-red-500">Gagal: ' + err.message + '</div>';
                 });
             }, 800); // Debounce 800ms
         });

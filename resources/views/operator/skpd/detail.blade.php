@@ -265,7 +265,7 @@
                                 </label>
                                 <input type="text" name="bukti_path" required maxlength="255"
                                        value="{{ old('bukti_path') }}"
-                                       placeholder="mis. bukti/2027/trotoar-v1.jpg"
+                                       placeholder="mis. bukti/{{ tahun_siklus_aktif() }}/trotoar-v1.jpg"
                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-500/20">
                                 <p class="text-[10px] text-slate-500 mt-1">Sementara pakai placeholder path — upload file fisik akan ditambahkan nanti.</p>
                             </div>

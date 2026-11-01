@@ -168,9 +168,9 @@
                     </h2>
 
                     {{-- Item Kamus --}}
-                    <div class="mb-3">
+                    <div class="mb-4">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Kategori & Item <span class="text-red-500">*</span>
+                            Kategori & Item Kamus <span class="text-red-500">*</span>
                         </label>
                         <select name="id_item_kamus" id="selectItem" required
                                 data-searchable-select
@@ -183,12 +183,15 @@
                                     @foreach ($items as $item)
                                         <option value="{{ $item->id }}"
                                                 {{ (int) old('id_item_kamus', $usulan->id_item_kamus) === (int) $item->id ? 'selected' : '' }}>
-                                            {{ $item->nama_item }}
+                                            {{ $item->kode ?? '-' }} - {{ $item->nama_item }}
                                         </option>
                                     @endforeach
                                 </optgroup>
                             @endforeach
                         </select>
+                        <p class="text-[10px] text-slate-500 mt-1">
+                            ⓘ Item ini otomatis terpilih dari usulan warga. Anda bisa menggantinya jika ada pencocokan yang lebih tepat.
+                        </p>
                     </div>
 
                     {{-- Mode --}}
@@ -288,6 +291,33 @@
                                     class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white"
                                     placeholder="Catatan verifikasi...">{{ old('catatan') }}</textarea>
                     </div>
+
+                    {{-- TAMBAHKAN INPUT PEMBIAYAAN DI SINI --}}
+                    <div class="mt-4 mb-4 pt-4 border-t border-slate-200 dark:border-white/10">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Rekapitulasi Pembiayaan (Form 2)</h4>
+                        {{-- UBAH MENJADI grid-cols-1 --}}
+                        <div class="grid grid-cols-1 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan Kelurahan (Rp)</label>
+                                <input type="number" name="pembiayaan_kelurahan" min="0" placeholder="0"
+                                    value="{{ old('pembiayaan_kelurahan', $usulan->pembiayaan_kelurahan ?? 0) }}"
+                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan PD / Kemantren (Rp)</label>
+                                <input type="number" name="pembiayaan_pd" min="0" placeholder="0"
+                                    value="{{ old('pembiayaan_pd', $usulan->pembiayaan_pd ?? 0) }}"
+                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan Lain-lain (Rp)</label>
+                                <input type="number" name="pembiayaan_lain" min="0" placeholder="0"
+                                    value="{{ old('pembiayaan_lain', $usulan->pembiayaan_lain ?? 0) }}"
+                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                            </div>
+                        </div>
+                    </div>
+                    {{-- BATAS AKHIR INPUT PEMBIAYAAN --}}
 
                     <button type="submit"
                             class="w-full rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold py-2.5 transition">

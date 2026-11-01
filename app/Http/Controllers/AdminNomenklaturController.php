@@ -51,7 +51,7 @@ class AdminNomenklaturController extends Controller
                     SubKegiatan::create(['tenant_id' => $tenantId, 'id_kegiatan' => $induk, 'nama' => $nama, 'kode' => 'SUB-' . rand(10,99)]);
                     break;
                 case 'KATEGORI':
-                    KategoriItem::create(['tenant_id' => $tenantId, 'id_sub_kegiatan' => $induk, 'nama_kategori' => $nama, 'kode_kategori' => 'KAT-' . rand(10,99), 'tahun_kamus' => 2027]);
+                    KategoriItem::create(['tenant_id' => $tenantId, 'id_sub_kegiatan' => $induk, 'nama_kategori' => $nama, 'kode_kategori' => 'KAT-' . rand(10,99), 'tahun_kamus' => tahun_siklus_aktif()]);
                     break;
             }
             return back()->with('sukses', 'Nomenklatur berhasil ditambahkan.');

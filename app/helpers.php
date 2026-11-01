@@ -236,3 +236,22 @@ if (! function_exists('format_induk')) {
         return format_wilayah_induk($nama);
     }
 }
+
+if (! function_exists('tahun_siklus_aktif')) {
+    /**
+     * Mendapatkan tahun siklus perencanaan (N+1 atau N+2).
+     * Jika bulan Okt-Des, maka perencanaan untuk 2 tahun ke depan.
+     * Jika bulan Jan-Sep, maka perencanaan untuk 1 tahun ke depan.
+     */
+    function tahun_siklus_aktif(): int
+    {
+        $bulan = (int) date('n');
+        $tahun = (int) date('Y');
+
+        if ($bulan >= 10) {
+            return $tahun + 2; // Okt-Des (Persiapan Musrenbang tahun depan)
+        }
+        
+        return $tahun + 1; // Jan-Sep
+    }
+}

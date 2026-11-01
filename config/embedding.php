@@ -9,7 +9,7 @@ return [
     | Pilihan: "fake", "ollama", "openai"
     */
 
-    'default' => env('EMBEDDING_PROVIDER', 'fake'),
+    'default' => env('EMBEDDING_PROVIDER', 'gemini'),
 
     /*
     |--------------------------------------------------------------------------
@@ -47,6 +47,14 @@ return [
             'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
             'model' => env('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small'),
             'timeout' => (int) env('OPENAI_TIMEOUT', 30),
+        ],
+
+        'gemini' => [
+            'driver' => 'gemini',
+            'api_key' => env('GEMINI_API_KEY'),
+            'base_url' => 'https://generativelanguage.googleapis.com/v1beta/openai/',
+            'model' => 'gemini-embedding-001',
+            'timeout' => 30,
         ],
     ],
 ];

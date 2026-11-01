@@ -19,8 +19,7 @@
                 @csrf
                 <div>
                     <label class="block text-sm font-semibold text-slate-900 dark:text-white mb-2">Kode Usulan</label>
-                    <input type="text" name="kode" value="{{ old('kode', $kode) }}" required placeholder="Contoh: AYO-YOG-2027-A04EA"
-                           class="w-full text-center font-mono text-lg tracking-widest rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition uppercase">
+                    <input type="text" name="kode" value="{{ old('kode', $kode) }}" required placeholder="Contoh: AYO-YOG-{{ tahun_siklus_aktif() }}-A04EA" class="w-full text-center font-mono text-lg tracking-widest rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-4 py-3 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition uppercase">
                 </div>
                 <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-xl px-4 py-3 transition shadow-sm">
                     Cari Usulan

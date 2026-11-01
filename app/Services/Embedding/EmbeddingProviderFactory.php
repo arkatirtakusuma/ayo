@@ -37,6 +37,13 @@ class EmbeddingProviderFactory
                 timeout: $config['timeout'],
             ),
 
+            'gemini' => new GeminiEmbeddingProvider(
+                apiKey: config('services.gemini.api_key'),
+                baseUrl: config('services.gemini.base_url'),
+                model: config('services.gemini.embedding_model'),
+                dimensions: 768 // Sesuaikan dengan kebutuhan database
+            ),
+
             default => throw new InvalidArgumentException(
                 "Driver embedding '{$config['driver']}' belum didukung."
             ),

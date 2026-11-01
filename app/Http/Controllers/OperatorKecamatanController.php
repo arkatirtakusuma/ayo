@@ -325,7 +325,7 @@ class OperatorKecamatanController extends Controller
 
         $konsep = KonsepKelurahan::with(['wilayah', 'kampung', 'permintaanPerbaikan'])
             ->whereIn('id_wilayah', $idKelurahan)
-            ->where('tahun_siklus', 2027)
+            ->where('tahun_siklus', tahun_siklus_aktif())
             ->get()
             ->sortBy(fn ($k) => $k->wilayah?->nama);
 

@@ -110,7 +110,7 @@
                                     </div>
                                     <div>
                                         <div class="text-xs text-white/50">Usulan Anda</div>
-                                        <div class="text-sm font-semibold text-white">AYO-{{ $tenant->kode_tenant }}-2027-001234</div>
+                                        <div class="text-sm font-semibold text-white">AYO-{{ $tenant->kode_tenant }}-{{ tahun_siklus_aktif() }}-001234</div>
                                     </div>
                                 </div>
                                 <span class="bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-semibold px-2.5 py-1 rounded-full">Diproses</span>

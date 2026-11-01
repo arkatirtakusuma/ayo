@@ -8,6 +8,7 @@ use App\Models\UsulanRekomendasiAi;
 use App\Services\Embedding\EmbeddingProvider;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AiMatchingService
 {
@@ -25,21 +26,28 @@ class AiMatchingService
         $vec = $this->embedding->embed($teksBebas);
         $vecStr = '[' . implode(',', $vec) . ']';
 
-        $hasil = DB::select(
-            "SELECT i.id, i.id_kategori_item, i.kode_ayo, i.nama_item, k.nama_kategori,
-                1 - (i.embedding_vector <=> ?::vector) AS similarity
-             FROM item_kamus_usulan i
-             LEFT JOIN kategori_item k ON k.id = i.id_kategori_item
-             WHERE i.tenant_id = ?
-               AND i.tahun_kamus = ?
-               AND i.aktif = TRUE
-               AND i.embedding_vector IS NOT NULL
-             ORDER BY i.embedding_vector <=> ?::vector
-             LIMIT ?",
-            [$vecStr, $tenantId, $tahunKamus, $vecStr, $n]
-        );
+        try {
+            $hasil = DB::select(
+                // PERBAIKAN 1: Ubah i.kode_ayo menjadi i.kode
+                "SELECT i.id, i.id_kategori_item, i.kode, i.nama_item, k.nama_kategori,
+                    1 - (i.embedding_vector <=> ?::vector) AS similarity
+                 FROM item_kamus_usulan i
+                 LEFT JOIN kategori_item k ON k.id = i.id_kategori_item
+                 WHERE i.tenant_id = ?
+                   AND i.tahun_kamus = ?
+                   AND i.aktif = TRUE
+                   AND i.embedding_vector IS NOT NULL
+                 ORDER BY i.embedding_vector <=> ?::vector
+                 LIMIT ?",
+                [$vecStr, $tenantId, $tahunKamus, $vecStr, $n]
+            );
 
-        return collect($hasil);
+            return collect($hasil);
+        } catch (\Throwable $e) {
+            // Log error agar jika ada masalah SQL, kita bisa tahu dari laravel.log
+            Log::error('AI Matching SQL Error: ' . $e->getMessage());
+            return collect([]);
+        }
     }
 
     public function rekomendasikanUntukUsulan(Usulan $usulan, int $n = 3): Collection
@@ -97,11 +105,17 @@ class AiMatchingService
 
     public function embedItem(ItemKamusUsulan $item): void
     {
-        $teks = trim(
-            $item->nama_item . ' '
-            . ($item->kategori?->nama_kategori ?? '') . ' '
-            . ($item->definisi_operasional ?? '')
-        );
+        // PERBAIKAN 2: Bersihkan HTML tag dari WYSIWYG menggunakan strip_tags()
+        $namaItem = strip_tags($item->nama_item ?? '');
+        $kategori = strip_tags($item->kategori?->nama_kategori ?? '');
+        $definisi = strip_tags($item->definisi_operasional ?? '');
+        $syarat = strip_tags($item->syarat_ketentuan ?? '');
+
+        // Gabungkan semua teks yang relevan untuk mendapatkan vektor yang akurat
+        $teks = trim("{$namaItem} {$kategori} {$definisi} {$syarat}");
+        
+        // Maksimal 8192 karakter (batas aman untuk sebagian besar model embedding)
+        $teks = substr($teks, 0, 8000);
 
         $vec = $this->embedding->embed($teks);
         $vecStr = '[' . implode(',', $vec) . ']';
@@ -144,6 +158,7 @@ class AiMatchingService
             } catch (\Throwable $e) {
                 $gagal++;
                 $errors[$item->id] = $e->getMessage();
+                Log::error("Gagal embed item ID {$item->id}: " . $e->getMessage());
             }
         }
 

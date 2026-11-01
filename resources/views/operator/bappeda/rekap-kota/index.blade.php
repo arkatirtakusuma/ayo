@@ -157,7 +157,8 @@
                                         </label>
                                         <textarea name="alasan_kelayakan" rows="2" required minlength="5" maxlength="500"
                                                   class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500"
-                                                  placeholder="Contoh: Sesuai dengan prioritas pembangunan Kota 2027..."></textarea>
+                                                  placeholder="Contoh: Sesuai dengan prioritas pembangunan Kota {{ tahun_siklus_aktif() }}...">
+                                                </textarea>
                                     </div>
                                     <button type="submit" class="w-full sm:w-auto rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-6 py-2 transition">
                                         Simpan Kelayakan

@@ -37,7 +37,8 @@ class BappedaController extends Controller
         $tab = $request->query('tab', 'perlu_verifikasi');
 
         $query = KonsepKelurahan::with(['wilayah.induk', 'kampung', 'verifikatorKecamatan'])
-            ->where('tahun_siklus', 2027);
+            ->where('tahun_siklus', tahun_siklus_aktif());
+
 
         if ($tab === 'perlu_verifikasi') {
             $query->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value);
@@ -52,12 +53,12 @@ class BappedaController extends Controller
             ->paginate(20);
 
         $stats = [
-            'perlu_verifikasi' => KonsepKelurahan::where('tahun_siklus', 2027)
+            'perlu_verifikasi' => KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
                 ->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value)->count(),
-            'final' => KonsepKelurahan::where('tahun_siklus', 2027)
+            'final' => KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
                 ->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value)->count(),
             'perbaikan_aktif' => KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', function ($q) {
-                $q->where('tahun_siklus', 2027);
+                $q->where('tahun_siklus', tahun_siklus_aktif());
             })->where('asal_permintaan', 'BAPPEDA')
                 ->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI'])
                 ->count(),

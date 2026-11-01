@@ -84,7 +84,7 @@
                     <div>
                         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full pl-1.5 pr-3 py-1 mb-6">
                             <span class="bg-accent-400 text-accent-700 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">Baru</span>
-                            <span class="text-xs font-medium text-white/90">Musrenbang 2027 sudah dibuka</span>
+                            <span class="text-xs font-medium text-white/90">Musrenbang untuk TA {{ tahun_siklus_aktif() }} sudah dibuka</span>
                         </div>
                         <h1 class="text-4xl md:text-5xl lg:text-5xl font-extrabold tracking-tight leading-[1.05]">
                             Suarakan usulanmu<br>
@@ -112,7 +112,7 @@
                                     </div>
                                     <div>
                                         <div class="text-xs text-white/50">Usulan Anda</div>
-                                        <div class="text-sm font-semibold text-white">AYO-YOG-2027-001234</div>
+                                        <div class="text-sm font-semibold text-white">AYO-YOG-{{ tahun_siklus_aktif() }}-001234</div>
                                     </div>
                                 </div>
                                 <span class="bg-blue-500/20 text-blue-300 border border-blue-400/30 text-xs font-semibold px-2.5 py-1 rounded-full">Diproses</span>
@@ -342,7 +342,7 @@
                     Usulanmu bisa mengubah daerahmu.
                 </h2>
                 <p class="mt-4 text-lg text-slate-600">
-                    Ambil bagian dalam Musrenbang 2027. Gratis, cepat, transparan.
+                    Ambil bagian dalam Musrenbang untuk TA {{ tahun_siklus_aktif() }}. Gratis, cepat, transparan.
                 </p>
                 <a href="{{ route('saas.register') }}" class="inline-flex items-center gap-2 mt-8 bg-primary-600 hover:bg-primary-700 text-white font-semibold px-8 py-4 rounded-xl shadow-lg shadow-primary-600/25 transition">
                     Daftarkan Pemda Anda

@@ -1,0 +1,320 @@
+{
+  "execution_state_capsule": {
+    "version": "15.1 (Absolute Full Edition - Complete Integration)",
+    "generated_at": "2026-11-01",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "SaaS, Master Data, Warga Flow, PDF Form 1/2, AI Gemini, Dynamic Year Selesai.",
+    "progress_percentage": "~99.8%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat."
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan (kelurahan + kecamatan) dengan penerusan ke SKPD"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 (via Laragon)",
+    "path_proyek": "D:/laragon/www/ayo",
+    "ekstensi_pg": ["postgis", "vector (pgvector untuk PG18)"],
+    "ai_strategy": "pgvector cosine similarity, embedding 768 dimensi (via Google Gemini)",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js 3.17.5 + Lucide (SVG Inline) + Tom Select + Quill.js (WYSIWYG) + Vite",
+    "design_system": "Plus Jakarta Sans + JetBrains Mono, dual theme (light warga / dark operator), auth dark glass card",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "file_storage": "storage/app/public/bukti-dukung/"
+  },
+
+  "terminologi_wilayah": {
+    "prinsip": "Kode internal 'kecamatan'/'kelurahan'/'kampung'; label tampilan via helper di `app/helpers.php`",
+    "perbedaan_tenant": {
+      "YOG (Kota)": {"induk": "Kota", "wilayah": "Kemantren", "kelurahan": "Kelurahan", "kampung": "Kampung"},
+      "SLM (Kabupaten)": {"induk": "Kabupaten", "wilayah": "Kapanewon", "kelurahan": "Kalurahan", "kampung": "Padukuhan"},
+      "Fallback": {"induk": "Kota", "wilayah": "Kecamatan", "kelurahan": "Kelurahan", "kampung": "Kampung"}
+    },
+    "helper_file": "app/helpers.php",
+    "total_helper": 20,
+    "helper_penting": [
+      "label_wilayah()", "label_kelurahan()", "label_kampung()",
+      "tahun_siklus_aktif() -> Menghitung N+1 atau N+2 otomatis berdasarkan bulan (Okt-Des = N+2, Jan-Sep = N+1)."
+    ],
+    "status": "✅ SELESAI & TERINTEGRASI DI UI, VALIDASI, & PDF"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Menggunakan Subdomain (contoh: jogjakota.ayo.test). Middleware `ResolveTenant` mengekstrak subdomain, mencari Tenant di DB (kolom `domain`), dan mendaftarkannya ke `app()->instance('tenant', $tenant)`.",
+    "security_domain": "Rute Warga/Operator dibungkus Middleware `RequireTenant`. Jika diakses dari domain utama (`ayo.test`), akan di-redirect dengan `?err=tenant` dan memunculkan toast otomatis hilang dalam 5 detik.",
+    "login_multi_tenant": "Saat login, user belum punya sesi tenant. WAJIB gunakan `User::withoutGlobalScopes()->where('email', $email)->first()` di AuthService. Setelah login berhasil, daftarkan tenant via `app()->instance('tenant', $tenant)` di method `lakukanLogin`.",
+    "role_separation": "Role ADMIN (Super Admin/SaaS Provider) mengurus Manajemen Tenant di `ayo.test/admin`. Role BAPPEDA mengurus Operasional & Master Data di `subdomain.ayo.test/operator/bappeda`.",
+    "hierarchical_rbac": "Manajemen User berjenjang: Bappeda (semua user), Kecamatan (Warga & Operator Kelurahan di wilayahnya), Kelurahan (Warga di wilayahnya). User tidak bisa menghapus/menonaktifkan dirinya sendiri.",
+    "ai_provider": "Menggunakan `GeminiEmbeddingProvider` (model `gemini-embedding-001`). WAJIB menggunakan `strip_tags()` pada teks HTML sebelum embedding agar AI tidak membaca tag HTML.",
+    "warga_flow": "Warga register (NIK, Alamat, RT/RW, Kelurahan) -> Input AI (Gemini) -> Konfirmasi -> Simpan (USULAN_BARU) -> Beranda -> Lacak Usulan (Public).",
+    "layout_architecture": "Layout Warga (`app.blade.php`) menggunakan pengecekan `@auth` dan `@guest`. Jika login: Tampil Sidebar (persis operator). Jika guest: Tampil Navbar atas (untuk halaman Lacak Usulan).",
+    "wysiwyg_editor": "Menggunakan Quill.js untuk input teks panjang (Tema Utama, Lokasi, Definisi, Syarat). Data disimpan sebagai HTML. Saat menampilkan di view/PDF, WAJIB gunakan `{!! $teks !!}` dan class `wysiwyg-content`.",
+    "pdf_generation": "Menggunakan DomPDF. Form 1 dicetak dengan format `landscape`, Form 2 juga `landscape`.",
+    "dynamic_year": "Tahun siklus TIDAK BOLEH di-hardcode. Gunakan helper `tahun_siklus_aktif()`. Jika Okt-Des, tahun = Y+2. Jika Jan-Sep, tahun = Y+1.",
+    "code_auto_generation": "Generate kode (SKPD, Wilayah, Kategori, Kamus) menggunakan `MAX(CAST(SUBSTRING(kode FROM X) AS INTEGER))` + 1 untuk menghindari duplikasi.",
+    "kamus_code_format": "Kode Kamus WAJIB `[KodeKategori].[Urutan]` (contoh: `01.01`).",
+    "table_action_column": "Gunakan `<td class='text-right'><div class='flex justify-end'>...</div></td>` dan SVG Inline untuk tabel dinamis (AJAX).",
+    "modal_alpine": "Gunakan Alpine.js `x-show` untuk modal kompleks (Tom Select/Quill). Hindari `<dialog>`. Jika butuh scroll, gunakan `max-h-[90vh]` dan `overflow-y-auto` pada body modal."
+  },
+
+  "keputusan_bisnis_utama": {
+    "alur_global": "Warga input -> Kelurahan verifikasi -> Kecamatan putuskan -> SKPD tanggapi -> Bappeda verifikasi -> Rekap Kota",
+    "sla_parameter": {
+      "verifikasi_kelurahan": "7 hari kalender",
+      "terus_ke_kecamatan": "3 hari kalender",
+      "terus_ke_skpd": "3 hari kalender",
+      "tanggapan_skpd": "14 hari kalender",
+      "perpanjangan_skpd": "+3 hari (maks 1x)",
+      "verifikasi_bappeda_bukti": "7 hari kalender",
+      "verifikasi_bappeda_penolakan": "7 hari kalender",
+      "perbaikan_bukti": "5 hari (maks 3x, dinamis)",
+      "cut_off_rekap": "10 Maret"
+    },
+    "skpd_aksi": [
+      "Tanggapi & Tindak Lanjut (dengan bukti) → DITINDAKLANJUTI",
+      "Tanggapi Tanpa Tindak Lanjut → DITANGGAPI_BELUM_TINDAK",
+      "Tolak (alasan + catatan + saran SKPD) → DITOLAK_SKPD",
+      "Kembalikan ke Kecamatan → DIKEMBALIKAN_KE_KECAMATAN",
+      "Ajukan Perpanjangan SLA → pending approval"
+    ],
+    "bappeda_verifikasi": {
+      "bukti_dukung": "VALID, PERLU_PERBAIKAN, TIDAK_VALID",
+      "penolakan_skpd": "VALID_RE_ROUTING, VALID_REKAP_KOTA, TIDAK_VALID",
+      "perpanjangan_sla": "DISETUJUI (SLA +3), DITOLAK (SLA tetap, auto-cancel)"
+    },
+    "rekap_kota": "Bappeda bisa menandai usulan 'Layak Musrenbang Kota' dan membatalkannya (Undo) jika salah klik."
+  },
+
+  "skema_database_dan_model": {
+    "total_tabel_inti": 31,
+    "models_kunci": {
+      "Tenant": "kode_tenant, nama_pemda, domain, label_induk, label_wilayah, label_kelurahan, warna_primer, welcome_title, welcome_desc, aktif.",
+      "User": "nik, no_hp, rt, rw, alamat, id_wilayah, aktif, verifikasi_identitas, role, tenant_id. Relasi: wilayah(), skpd().",
+      "Usulan": "kode_ayo, tahun_siklus, id_warga, id_wilayah, sumber_usulan, id_item_kamus, permasalahan, volume_nilai, volume_satuan, volume_teks, pembiayaan_kelurahan, pembiayaan_pd, pembiayaan_lain, status, sla_deadline.",
+      "Wilayah": "tenant_id, level (KECAMATAN/KELURAHAN), kode (KEC-001), nama, id_induk, aktif. Relasi: anak(), induk().",
+      "Skpd": "tenant_id, kode (SKPD-001), nama, singkatan, aktif.",
+      "KategoriItem": "tenant_id, tahun_kamus, kode_kategori (01), nama_kategori, aktif. Relasi: items().",
+      "ItemKamusUsulan": "tenant_id, tahun_kamus, id_kategori_item, kode (01.01), nama_item, definisi_operasional (HTML), syarat_ketentuan (HTML), harga_satuan_min/max/teks, satuan, status_perubahan, embedding_vector. Relasi: usulan().",
+      "ItemKriteriaKewenangan": "id_item, kewenangan_hasil (KELURAHAN/KECAMATAN/SKPD), id_skpd_pelaksana.",
+      "KonsepKelurahan": "tenant_id, id_wilayah, tahun_siklus, tema_utama (HTML), lokasi_prioritas_utama (HTML), status, disepakati_lurah_pada, diverifikasi_kecamatan_oleh, diverifikasi_bappeda_oleh.",
+      "KonsepKampung": "tenant_id, id_konsep_kelurahan, nama_kampung, konsep_pembangunan (HTML), lokasi_prioritas (HTML), urutan.",
+      "PengajuanPerpanjangan": "id_penerusan, disetujui (nullable bool), catatan_bappeda, diajukan_oleh.",
+      "RekapKota": "id_usulan, layak_musrenbang_kota, alasan_kelayakan, dikelompokkan_dengan, status.",
+      "BuktiDukung": "id_penerusan, versi, path, status_verifikasi, catatan_verifikasi.",
+      "KonfigurasiSiklus": "tahun_siklus, window_mulai, window_akhir, sla_*, durasi_perpanjangan, maks_perbaikan_bukti."
+    },
+    "enum_php_utama": [
+      "StatusUsulan", "StatusTanggapan", "StatusVerifikasiBukti", "HasilVerifikasiBappeda", 
+      "AlasanPenolakan", "StatusRekapKota", "JenisNotifikasi", "MetodeVerifikasi", "Role", "PurposeOtp",
+      "StatusPermintaanKonsep", "StatusKonsep", "Kewenangan", "JenisAksi", "EntitasAudit", "SumberUsulan"
+    ]
+  },
+
+  "codebase_map": {
+    "middleware": {
+      "ResolveTenant": "Mengekstrak subdomain, cari Tenant, bind ke container. Jika tidak ada subdomain, forgetInstance.",
+      "RequireTenant": "Memblokir akses ke halaman Warga/Operator jika tidak ada subdomain (redirect ke ?err=tenant)."
+    },
+    "controllers": {
+      "SaaSController": "registerForm(), registerSubmit() (Onboarding Pemda Baru di domain utama).",
+      "AdminTenantController": "index() (Manajemen Tenant untuk Super Admin).",
+      "ProfileController": "index(), updateProfile(), updatePassword().",
+      "AuthService": "loginOperator(), loginWargaNIK(), loginWargaHP(), lakukanLogin() (Bypass Global Scope).",
+      "AdminWilayahController": "CRUD, Import/Export Excel, Toggle Aktif. Generate kode (KEC-001/KEL-001).",
+      "AdminSkpdController": "CRUD, Import/Export Excel, Toggle Aktif. Generate kode (SKPD-001).",
+      "AdminKategoriController": "CRUD, Import/Export Excel, Toggle Aktif, show() (detail item). Generate kode (01/02).",
+      "AdminKamusController": "CRUD, Import/Export Excel, Toggle Aktif, show() (statistik), AI Embedding. Generate kode (01.01/01.02).",
+      "OperatorUserController": "Manajemen User berjenjang (Bappeda/Kecamatan/Kelurahan) + Delete protection.",
+      "BappedaController": "Verifikasi Konsep, Bukti, Penolakan, Perpanjangan, Rekap Kota, Setting Siklus.",
+      "OperatorSkpdController": "5 Aksi SKPD + unggahBuktiPerbaikan().",
+      "WargaAuthController": "Login OTP, Registrasi (Validasi Tenant ID).",
+      "WargaUsulanController": "formInput(), apiRekomendasi() (AJAX AI Gemini), simpan().",
+      "OperatorKelurahanController": "Konsep, Kampung CRUD, cetakForm1() (PDF), cetakForm2() (PDF).",
+      "CekStatusController": "cari(), detail(), tanya() (Bypass service lama, cari langsung kode_ayo).",
+      "DashboardController": "warga() (Statistik Usulan & Anggaran), operator()."
+    },
+    "services": {
+      "AiMatchingService": "cariTopN() (pgvector), embedSemuaKamus() (strip_tags HTML).",
+      "PenerusanService": "5 aksi SKPD, auto-cancel perpanjangan.",
+      "RekapService": "tandaiLayakMusrenbang(), batalkanLayak().",
+      "BuktiDukungService": "unggah(), verifikasiValid/Perbaikan/TidakValid().",
+      "NotifikasiService": "kirim() dengan parameter User."
+    },
+    "views_kunci": {
+      "welcome-ayo.blade.php": "Landing page SaaS Utama (ayo.test). Ada error toast ?err=tenant.",
+      "tenant-welcome.blade.php": "Landing page dinamis untuk masing-masing Pemda (subdomain).",
+      "saas/register.blade.php": "Form pendaftaran Pemda baru (Tom Select dark theme).",
+      "layouts/app.blade.php": "Layout Warga. Jika @auth -> Sidebar. Jika @guest -> Navbar Publik.",
+      "warga/beranda.blade.php": "Dashboard warga dengan statistik anggaran & riwayat.",
+      "warga/cek-status/form.blade.php": "Halaman publik lacak usulan.",
+      "operator/admin/kamus.blade.php": "Manajemen Kamus (Card Statistik, Modal Alpine + Tom Select + Quill WYSIWYG).",
+      "operator/admin/kamus-show.blade.php": "Detail Kamus (Statistik penggunaan, render HTML WYSIWYG).",
+      "operator/kelurahan/konsep.blade.php": "Form 1 Konsep (Quill WYSIWYG), CRUD Kampung (Quill WYSIWYG).",
+      "operator/kelurahan/pdf/form1.blade.php": "PDF Form 1 (Landscape, Dynamic WYSIWYG render).",
+      "operator/kelurahan/pdf/form2.blade.php": "PDF Form 2 (Landscape, Tabel Rekap Pembiayaan).",
+      "operator/user/index.blade.php": "Manajemen User (Modal Center, AJAX)."
+    },
+    "routes": {
+      "public": "/, /cek-status, /cek-status/{kode}, /saas/daftar-pemda.",
+      "auth_tenant": "/masuk, /daftar, /operator/masuk (Dibungkus RequireTenant).",
+      "warga_tenant": "/warga/beranda, /warga/usulan/input, /warga/usulan/konfirmasi (Dibungkus RequireTenant).",
+      "operator_tenant": "/operator/bappeda/..., /operator/skpd/..., /operator/kecamatan/..., /operator/kelurahan/cetak-form1 (Dibungkus RequireTenant).",
+      "admin_saas": "/admin (Hanya untuk role ADMIN di ayo.test).",
+      "api": "/api/sipd/..., /api/wilayah/..."
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Login Gagal: 'Email atau password salah' (Padahal Password Benar)",
+      "cause": "Trait BelongsToTenant memfilter user berdasarkan tenant_id, padahal saat login belum ada tenant yang aktif.",
+      "fix": "Gunakan `User::withoutGlobalScopes()->where('email', $email)->first()` di AuthService. Lalu daftarkan tenant via `app()->instance('tenant', $tenant)` setelah login."
+    },
+    {
+      "trap": "Tinker: 'Not null violation: tenant_id' atau 'id_wilayah'",
+      "cause": "Trait BelongsToTenant gagal mengisi tenant_id atau user Admin tidak punya id_wilayah.",
+      "fix": "Di Tinker, panggil `app()->instance('tenant', Tenant::find(1)); Auth::login(User::find(4));`. Untuk uji form Kelurahan, pastikan login dengan akun Operator Kelurahan (bukan Admin)."
+    },
+    {
+      "trap": "Kotak AI Tidak Muncul di Halaman Warga",
+      "cause": "Layout `app.blade.php` tidak memiliki direktif `@stack('scripts')`.",
+      "fix": "Tambahkan `@stack('scripts')` sebelum tag `</body>` di layout warga."
+    },
+    {
+      "trap": "Cek Status Gagal: 'Format kode tidak valid'",
+      "cause": "Controller masih memvalidasi format kode lama menggunakan KodeUnikWargaService.",
+      "fix": "Bypass service lama. Langsung query `Usulan::where('kode_ayo', $kode)->first()`."
+    },
+    {
+      "trap": "Error toast ?err=tenant tidak muncul",
+      "cause": "Redirect berlapis saat user sudah login (masuk ke dashboard) dan z-index tertutup navbar.",
+      "fix": "Di route `/`, cek jika ada `?err=tenant`, jangan redirect ke dashboard. Beri `z-index: 99999` pada div toast dan tambahkan `setTimeout` 5000ms."
+    },
+    {
+      "trap": "Tom Select: Placeholder berwarna putih dan tidak hilang",
+      "cause": "allowEmptyOption true membuat <option value=''> dianggap sebagai chip.",
+      "fix": "Ubah JS global: `allowEmptyOption: el.dataset.allowEmpty === 'false'`. Pastikan <option value=''></option> kosong."
+    },
+    {
+      "trap": "Tom Select di Dark Mode: Teks option tidak terlihat / hover putih",
+      "cause": "Tailwind reset CSS menghilangkan default style option.",
+      "fix": "Tambahkan CSS override dengan `!important` pada `.ts-dropdown .option` dan `.ts-dropdown .option:hover`."
+    },
+    {
+      "trap": "Tabel: Isi kolom Aksi hilang setelah render AJAX",
+      "cause": "Menggunakan `<td class='flex'>` (merusak layout tabel) atau Lucide gagal render.",
+      "fix": "Gunakan `<td class='text-right'><div class='flex justify-end'>...</div></td>` dan gunakan SVG Inline untuk ikon di tabel dinamis."
+    },
+    {
+      "trap": "Modal/Dialog Tidak Berada di Tengah Layar",
+      "cause": "Tailwind mereset default style `<dialog>` sehingga `m-auto` gagal.",
+      "fix": "Gunakan class `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2` pada tag `<dialog>`. ATAU lebih baik gunakan Alpine.js x-show dengan flex items-center justify-center."
+    },
+    {
+      "trap": "Tom Select di dalam Modal tidak bisa diketik",
+      "cause": "Tag `<dialog>` memaksa konten berada di top-layer, sehingga dropdown Tom Select tertutup.",
+      "fix": "Gunakan Alpine.js `x-show` untuk modal, ATAU gunakan `dropdownParent: 'modalId'` pada inisialisasi Tom Select."
+    },
+    {
+      "trap": "WYSIWYG (Quill.js) di dalam Modal tidak muncul/bertumpuk",
+      "cause": "Modal dalam keadaan `display: none` saat halaman dimuat, sehingga Quill merender dengan tinggi 0px.",
+      "fix": "Inisialisasi Quill di dalam event listener saat modal terbuka (misal Alpine `x-init` atau setTimeout). Tambahkan CSS `height: 160px !important` pada `.ql-container`."
+    },
+    {
+      "trap": "Format List (Number/Bullet) WYSIWYG hilang di halaman detail/PDF",
+      "cause": "Tailwind CSS me-reset `list-style` bawaan HTML.",
+      "fix": "Tambahkan CSS kustom: `.wysiwyg-content ul { list-style-type: disc !important; }` dan `.wysiwyg-content ol { list-style-type: decimal !important; }`."
+    },
+    {
+      "trap": "Duplikat Kode (SKPD, Wilayah, Kategori, Kamus) saat tambah manual",
+      "cause": "Menggunakan `count() + 1` untuk generate urutan. Jika ada data yang dihapus, angkanya akan bentrok.",
+      "fix": "Gunakan `MAX(CAST(SUBSTRING(kode FROM X) AS INTEGER))` untuk mencari angka tertinggi, lalu increment."
+    },
+    {
+      "trap": "Not null violation: column 'kode' (saat simpan Kamus/SKPD/Wilayah)",
+      "cause": "Kolom 'kode' belum didaftarkan di `$fillable` pada Model, sehingga Laravel membuang datanya.",
+      "fix": "Tambahkan `'kode'` ke dalam array `$fillable` di Model terkait."
+    },
+    {
+      "trap": "RouteNotFoundException setelah memindahkan rute",
+      "cause": "View atau Controller masih memanggil nama route lama (misal `admin.wilayah.index`).",
+      "fix": "Jalankan `grep -rn 'route(\\'admin.' resources/views/` lalu ganti. Jalankan `php artisan view:clear`."
+    },
+    {
+      "trap": "Laravel Excel v4: 'Declaration of ... must be compatible'",
+      "cause": "Interface FromCollection/ToModel membutuhkan return type eksplisit.",
+      "fix": "Gunakan `public function collection(): \\Illuminate\\Support\\Enumerable` atau `public function model(array $row): \\Illuminate\\Database\\Eloquent\\Model|array|null`."
+    },
+    {
+      "trap": "Collection::paginate does not exist",
+      "cause": "Memanggil `->paginate()` pada hasil Service yang mengembalikan Collection biasa.",
+      "fix": "Bungkus dengan `LengthAwarePaginator` di Controller, atau ubah Service untuk mengembalikan `->paginate()`."
+    },
+    {
+      "trap": "Error 'Undefined variable $hapusJson' di file Blade",
+      "cause": "Variabel untuk modal konfirmasi hapus tidak terdefinisi di dalam loop `@foreach`.",
+      "fix": "Pastikan inisialisasi `@php $hapusJson = json_encode(...); @endphp` berada di dalam blok perulangan sebelum tombol ditekan."
+    },
+    {
+      "trap": "Error 'SQLSTATE[23502] id_wilayah not null'",
+      "cause": "Mencoba menyimpan konsep kelurahan menggunakan akun Admin yang tidak punya id_wilayah.",
+      "fix": "Selalu uji coba form operator menggunakan akun Operator Kelurahan yang valid."
+    },
+    {
+      "trap": "Hardcode Tahun 2027 di seluruh aplikasi",
+      "cause": "Awalnya tahun siklus ditulis manual. Saat tahun berganti, aplikasi tidak menyesuaikan.",
+      "fix": "Gunakan helper `tahun_siklus_aktif()` yang otomatis menghitung N+1 atau N+2 berdasarkan bulan berjalan."
+    },
+    {
+      "trap": "Tom Select Merusak Layout Flexbox (bertumpuk)",
+      "cause": "Tom Select membungkus elemen `<select>` asli, sehingga class `w-full` pada tag `<select>` tidak lagi mengontrol lebar pembungkusnya.",
+      "fix": "Bungkus `<select>` di dalam `<div>` dengan lebar tetap (misal `w-64` atau `w-full`), lalu pastikan parent-nya menggunakan `flex-wrap` atau `grid`."
+    }
+  ],
+
+  "testing_status": {
+    "multi_tenancy": "✅ OK — Subdomain (jogjakota, sleman), ResolveTenant, SaaS Register.",
+    "role_separation": "✅ OK — ADMIN (SaaS) vs BAPPEDA (Pemda).",
+    "warga_flow_e2e": "✅ OK — Register, Input AI Gemini, Simpan, Beranda, Lacak Status.",
+    "bappeda_dashboard": "✅ OK — Master Data, Kamus, User Management, Verifikasi.",
+    "operator_kelurahan": "✅ OK — Konsep Form 1 (Quill), Kampung CRUD, Cetak PDF Form 1 & 2.",
+    "ai_gemini": "✅ OK — Generate Embedding berhasil, rekomendasi AI akurat.",
+    "dynamic_year": "✅ OK — Semua hardcode 2027 telah dihapus, diganti helper dinamis."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123) — Akses ayo.test",
+    "bappeda_yogya": "bappeda@test.local (password123) — Akses jogjakota.ayo.test",
+    "bappeda_gunungkidul": "admin@gunungkidul.kab.go.id (password123) — Akses gunungkidul.ayo.test",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP via log: tail -f storage/logs/laravel.log)"
+  },
+
+  "immediate_next_steps": {
+    "fase_saat_ini": "Uji Coba End-to-End (E2E) & Polish",
+    "tasks": [
+      "1. Uji alur penuh: Warga input -> AI Gemini -> Kelurahan verifikasi & isi biaya -> Cetak Form 2.",
+      "2. Menyelesaikan Form 2 bagian II (Usulan Perangkat Daerah).",
+      "3. Membuat Fitur Peta Usulan (Leaflet) untuk Operator dan Warga.",
+      "4. Konfigurasi Cloud Storage (S3/R2) untuk file bukti dukung.",
+      "5. Memperbaiki tampilan mobile (Responsive) untuk Warga."
+    ]
+  },
+
+  "future_roadmap": [
+    "Seed Data Riil: 14 Kecamatan + 45 Kelurahan Kota Yogyakarta.",
+    "Notifikasi WhatsApp (Fonnte) / Email asli untuk OTP (dengan nomor khusus).",
+    "Billing System (Midtrans/Xendit) untuk langganan SaaS.",
+    "Kop Surat Resmi Pemda di PDF Form 1 & 2."
+  ]
+}

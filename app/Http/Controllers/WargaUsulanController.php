@@ -164,44 +164,63 @@ class WargaUsulanController extends Controller
 
     public function apiRekomendasi(Request $request)
     {
-        $request->validate([
-            'text' => 'required|string|min:10',
-        ]);
+        // 1. Pastikan tenant aktif
+        if (auth()->check() && auth()->user()->tenant_id) {
+            $tenant = \App\Models\Tenant::find(auth()->user()->tenant_id);
+            if ($tenant) app()->instance('tenant', $tenant);
+        }
+
+        $request->validate(['text' => 'required|string|min:10']);
 
         try {
-            // 1. Dapatkan tahun kamus aktif
-            $tahunKamus = \App\Models\KonfigurasiSiklus::first()?->tahun_siklus 
+            // 2. Ambil tahun secara dinamis
+            $tahunKamus = \App\Models\ItemKamusUsulan::max('tahun_kamus') 
                 ?? \App\Models\Usulan::max('tahun_siklus') 
                 ?? (int) now()->format('Y');
 
-            // 2. Panggil AI Matching (Ambil Top 3)
+            // 3. Panggil AI
             $aiSvc = app(\App\Services\AiMatchingService::class);
             $rekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 3);
 
-            // 3. Format Data untuk Frontend
-            $results = [];
-            $kewenanganSvc = app(\App\Services\KewenanganService::class);
+            if ($rekomendasi->isEmpty()) {
+                return response()->json([]);
+            }
 
-            foreach ($rekomendasi as $item) {
-                // Dapatkan info kewenangan (Kelurahan/Kecamatan/SKPD)
-                $analisisKewenangan = $kewenanganSvc->analisis($item);
-                $kewenanganLabel = is_array($analisisKewenangan) 
-                    ? ($analisisKewenangan['kewenangan']->value ?? $analisisKewenangan['kewenangan'] ?? '—') 
-                    : '—';
+            // 4. Ambil model asli untuk mendapatkan kewenangan
+            $ids = $rekomendasi->pluck('id')->toArray();
+            $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
+                ->with(['kategori', 'kriteria'])
+                ->get()
+                ->keyBy('id');
+
+            $results = [];
+            foreach ($rekomendasi as $row) {
+                $item = $models->get($row->id);
+                if (!$item) continue;
+
+                // Ambil kewenangan dari kriteria (jika ada)
+                $kewenanganLabel = '—';
+                $kriteria = $item->kriteria->first();
+                if ($kriteria && $kriteria->kewenangan_hasil) {
+                    $kewenanganLabel = $kriteria->kewenangan_hasil->value ?? $kriteria->kewenangan_hasil;
+                }
 
                 $results[] = [
                     'id' => $item->id,
-                    'nama_item' => $item->nama_item ?? $item->nama ?? 'Item Tanpa Nama',
+                    'nama_item' => $item->nama_item,
                     'kategori' => $item->kategori?->nama_kategori ?? 'Umum',
-                    'kewenangan' => str_replace('_', ' ', $kewenanganLabel),
+                    'kewenangan' => str_replace('_', ' ', (string) $kewenanganLabel),
+                    'similarity' => round($row->similarity * 100, 1) . '%',
                 ];
             }
 
             return response()->json($results);
 
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('API AI Error: ' . $e->getMessage());
-            return response()->json([], 500);
+            \Illuminate\Support\Facades\Log::error('API AI Error: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 }

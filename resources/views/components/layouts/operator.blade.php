@@ -205,7 +205,7 @@
 
                         // 1. Konsep baru DISEPAKATI_FORUM yang perlu di-cek
                         $cntKonsepBaru = \App\Models\KonsepKelurahan::whereIn('id_wilayah', $idKelKonsep)
-                            ->where('tahun_siklus', 2027)
+                            ->where('tahun_siklus', tahun_siklus_aktif())
                             ->where('status', \App\Enums\StatusKonsep::DISEPAKATI_FORUM->value)
                             ->whereDoesntHave('permintaanPerbaikan', function ($q) {
                                 $q->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI']);
@@ -282,7 +282,7 @@
                     <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Verifikasi Konsep</span>
                     @php
-                        $cntPerluVerifBappeda = \App\Models\KonsepKelurahan::where('tahun_siklus', 2027)
+                        $cntPerluVerifBappeda = \App\Models\KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
                             ->where('status', \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN->value)
                             ->count();
                     @endphp

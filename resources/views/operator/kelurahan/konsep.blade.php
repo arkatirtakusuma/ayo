@@ -66,41 +66,28 @@
     @endif
 
     {{-- ============ TEMA UTAMA (form submit terpisah) ============ --}}
-    <form method="POST" action="{{ route('operator.kelurahan.konsep.simpan') }}" class="mb-4">
-        @csrf
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="text-sm font-bold text-slate-900 dark:text-white">Tema Utama {{ label_kelurahan() }}</h2>
-                <button type="submit"
-                        class="inline-flex items-center gap-1.5 text-xs font-semibold bg-primary-600 hover:bg-primary-700 text-white px-3 py-2 rounded-lg transition">
-                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                    Simpan Tema
-                </button>
+    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 mb-6">
+        <form method="POST" action="{{ route('operator.kelurahan.konsep.simpan') }}" id="formKonsepUtama">
+            @csrf
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Tema Utama Kelurahan</label>
+                <input type="hidden" name="tema_utama" id="input_tema_utama" value="{{ old('tema_utama', $konsep->tema_utama ?? '') }}">
+                <div id="editor_tema_utama" class="bg-white dark:bg-white/5 min-h-[150px]"></div>
             </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                        Tema Utama <span class="text-red-500">*</span>
-                    </label>
-                    <textarea name="tema_utama" rows="3" required minlength="20" maxlength="2000"
-                              class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20"
-                              placeholder="Contoh: Kelurahan Wisata Rakyat yang mengutamakan keberlanjutan...">{{ old('tema_utama', $konsep?->tema_utama) }}</textarea>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                        Lokasi Prioritas Utama <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" name="lokasi_prioritas_utama" required maxlength="1000"
-                           value="{{ old('lokasi_prioritas_utama', $konsep?->lokasi_prioritas_utama) }}"
-                           class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20"
-                           placeholder="Contoh: Jalur Riverside, Desa Budaya, Kampung Wisata Hijau, dll">
-                </div>
+        
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Lokasi Prioritas Pembangunan</label>
+                <input type="hidden" name="lokasi_prioritas_utama" id="input_lokasi_prioritas" value="{{ old('lokasi_prioritas_utama', $konsep->lokasi_prioritas_utama ?? '') }}">
+                <div id="editor_lokasi_prioritas" class="bg-white dark:bg-white/5 min-h-[150px]"></div>
             </div>
-        </div>
-    </form>
+        
+            <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold px-6 py-2 rounded-lg transition">Simpan Konsep</button>
+        </form>
+    </div>
 
     {{-- ============ KONSEP KAMPUNG (CRUD per item) ============ --}}
-    <div x-data="konsepKampung" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+    <div x-data="konsepKampung()" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h2 class="text-sm font-bold text-slate-900 dark:text-white">Konsep {{ label_kampung() }}</h2>
@@ -125,6 +112,7 @@
         <div class="space-y-2">
             @foreach ($konsep->kampung as $k)
                 @php
+                    // Gunakan nama kolom database yang benar: konsep_pembangunan & lokasi_prioritas
                     $editJson = json_encode(
                         [
                             'id' => $k->id,
@@ -143,11 +131,19 @@
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex-1 min-w-0">
                             <div class="font-semibold text-sm text-slate-900 dark:text-white">{{ $k->nama_kampung }}</div>
+                            
+                            {{-- TAMPILKAN HTML DENGAN {!! !!} --}}
                             @if ($k->konsep_pembangunan)
-                                <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ $k->konsep_pembangunan }}</p>
+                                <div class="text-xs text-slate-600 dark:text-slate-400 mt-1 wysiwyg-content line-clamp-2">
+                                    {!! $k->konsep_pembangunan !!}
+                                </div>
                             @endif
+                            
                             @if ($k->lokasi_prioritas)
-                                <p class="text-[11px] text-slate-500 dark:text-slate-500 mt-1">📍 {{ $k->lokasi_prioritas }}</p>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-500 mt-1 wysiwyg-content line-clamp-2 flex items-start gap-1">
+                                    <i data-lucide="map-pin" class="w-3 h-3 mt-0.5 flex-shrink-0"></i>
+                                    <div>{!! $k->lokasi_prioritas !!}</div>
+                                </div>
                             @endif
                         </div>
                         <div class="flex items-center gap-1 flex-shrink-0">
@@ -177,11 +173,13 @@
              style="display: none;">
             <form method="POST" action="{{ route('operator.kelurahan.konsep.kampung.simpan') }}"
                   x-on:click.outside="showModal = false"
-                  class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 dark:border-white/10 overflow-hidden">
+                  x-on:submit="syncQuillKampung()"
+                  class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 dark:border-white/10 flex flex-col max-h-[90vh]">
                 @csrf
                 <input type="hidden" name="id_kampung" x-model="formData.id_kampung">
 
-                <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                {{-- Header --}}
+                <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between shrink-0">
                     <h3 class="text-base font-bold text-slate-900 dark:text-white"
                         x-text="formData.id_kampung ? 'Edit {{ label_kampung() }}' : 'Tambah {{ label_kampung() }}'"></h3>
                     <button type="button" x-on:click="showModal = false"
@@ -190,7 +188,8 @@
                     </button>
                 </div>
 
-                <div class="p-6 space-y-3">
+                {{-- Body (Scrollable) --}}
+                <div class="p-6 space-y-4 overflow-y-auto">
                     <div>
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                             Nama {{ label_kampung() }} <span class="text-red-500">*</span>
@@ -199,21 +198,22 @@
                                placeholder="Contoh: Petinggen"
                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Konsep Pembangunan</label>
-                        <textarea name="konsep_pembangunan" x-model="formData.konsep_pembangunan" rows="3" maxlength="1000"
-                                  placeholder="Contoh: Kampung Hijau, Asri, Kreatif dan Mandiri"
-                                  class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20"></textarea>
+                    
+                    <div class="mb-3">
+                        <label class="block text-xs font-medium mb-1">Tema Utama Kampung</label>
+                        <input type="hidden" name="konsep_pembangunan" id="input_tema_kampung">
+                        <div id="editor_tema_kampung" class="bg-white dark:bg-white/5 min-h-[100px]"></div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Lokasi Prioritas</label>
-                        <input type="text" name="lokasi_prioritas" x-model="formData.lokasi_prioritas" maxlength="1000"
-                               placeholder="Contoh: Kampung Urban Farming dan Riverside"
-                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
+                    
+                    <div class="mb-3">
+                        <label class="block text-xs font-medium mb-1">Lokasi Prioritas Kampung</label>
+                        <input type="hidden" name="lokasi_prioritas" id="input_lokasi_kampung">
+                        <div id="editor_lokasi_kampung" class="bg-white dark:bg-white/5 min-h-[100px]"></div>
                     </div>
                 </div>
 
-                <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2 bg-slate-50 dark:bg-white/[0.02]">
+                {{-- Footer --}}
+                <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2 bg-slate-50 dark:bg-white/[0.02] rounded-b-2xl shrink-0">
                     <button type="button" x-on:click="showModal = false"
                             class="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-lg hover:bg-slate-50 dark:hover:bg-white/10 transition">
                         Batal
@@ -269,6 +269,44 @@
         $hapusUrlTemplate = route('operator.kelurahan.konsep.kampung.hapus', ['id' => '__ID__']);
     @endphp
     <script>
+        // Variabel Global untuk Quill Modal
+        let quillTemaKampung = null;
+        let quillLokasiKampung = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Inisialisasi Quill Form Utama
+            const quillTemaUtama = new Quill('#editor_tema_utama', {
+                theme: 'snow',
+                modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+            });
+            const quillLokasiUtama = new Quill('#editor_lokasi_prioritas', {
+                theme: 'snow',
+                modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+            });
+
+            // Isi konten lama ke Quill Utama
+            const valTemaUtama = document.getElementById('input_tema_utama').value;
+            if(valTemaUtama) quillTemaUtama.clipboard.dangerouslyPasteHTML(valTemaUtama);
+
+            const valLokasiUtama = document.getElementById('input_lokasi_prioritas').value;
+            if(valLokasiUtama) quillLokasiUtama.clipboard.dangerouslyPasteHTML(valLokasiUtama);
+
+            // Sinkronisasi Form Utama
+            document.getElementById('formKonsepUtama').addEventListener('submit', function() {
+                document.getElementById('input_tema_utama').value = quillTemaUtama.root.innerHTML;
+                document.getElementById('input_lokasi_prioritas').value = quillLokasiUtama.root.innerHTML;
+            });
+        });
+
+        // Fungsi Sinkronisasi Quill Modal (dipanggil Alpine)
+        function syncQuillKampung() {
+            if (quillTemaKampung && quillLokasiKampung) {
+                document.getElementById('input_tema_kampung').value = quillTemaKampung.root.innerHTML;
+                document.getElementById('input_lokasi_kampung').value = quillLokasiKampung.root.innerHTML;
+            }
+        }
+
+        // 2. Inisialisasi Alpine
         document.addEventListener('alpine:init', () => {
             Alpine.data('konsepKampung', () => ({
                 showModal: false,
@@ -276,18 +314,38 @@
                 formData: {
                     id_kampung: '',
                     nama_kampung: '',
-                    konsep_pembangunan: '',
-                    lokasi_prioritas: '',
+                    konsep_pembangunan: '', // Gunakan nama kolom database
+                    lokasi_prioritas: '',   // Gunakan nama kolom database
                     hapusUrl: '',
                     hapusNama: '',
                 },
                 hapusUrlTemplate: {!! json_encode($hapusUrlTemplate) !!},
 
+                initQuill() {
+                    if (!quillTemaKampung) {
+                        quillTemaKampung = new Quill('#editor_tema_kampung', {
+                            theme: 'snow',
+                            modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+                        });
+                        quillLokasiKampung = new Quill('#editor_lokasi_kampung', {
+                            theme: 'snow',
+                            modules: { toolbar: [ ['bold', 'italic', 'underline'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['clean'] ] }
+                        });
+                    }
+                },
+
                 openTambah() {
                     this.formData = { id_kampung: '', nama_kampung: '', konsep_pembangunan: '', lokasi_prioritas: '', hapusUrl: '', hapusNama: '' };
                     this.showModal = true;
-                    setTimeout(() => window.lucide && lucide.createIcons(), 50);
+                    
+                    setTimeout(() => {
+                        this.initQuill();
+                        quillTemaKampung.root.innerHTML = '';
+                        quillLokasiKampung.root.innerHTML = '';
+                        window.lucide && lucide.createIcons();
+                    }, 100);
                 },
+
                 openEdit(k) {
                     this.formData = {
                         id_kampung: k.id,
@@ -298,8 +356,15 @@
                         hapusNama: '',
                     };
                     this.showModal = true;
-                    setTimeout(() => window.lucide && lucide.createIcons(), 50);
+                    
+                    setTimeout(() => {
+                        this.initQuill();
+                        quillTemaKampung.clipboard.dangerouslyPasteHTML(k.konsep_pembangunan || '');
+                        quillLokasiKampung.clipboard.dangerouslyPasteHTML(k.lokasi_prioritas || '');
+                        window.lucide && lucide.createIcons();
+                    }, 100);
                 },
+
                 openHapus(k) {
                     this.formData.hapusUrl = this.hapusUrlTemplate.replace('__ID__', k.id);
                     this.formData.hapusNama = k.nama_kampung;

@@ -147,7 +147,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/user', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
             Route::post('/user', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
             Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('operator.kelurahan.user.destroy');
-            Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kelurahan.user.toggle');       
+            Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kelurahan.user.toggle');
+            Route::get('/usulan/cetak-form1', [OperatorKelurahanController::class, 'cetakForm1'])->name('operator.kelurahan.cetak-form1');
+            Route::get('/usulan/cetak-form2', [OperatorKelurahanController::class, 'cetakForm2'])->name('operator.kelurahan.cetak-form2');       
         });
 
         // --- Operator Kecamatan ---

@@ -13,8 +13,12 @@ class KonsepKampung extends Model
     protected $table = 'konsep_kampung';
 
     protected $fillable = [
-        'id_konsep_kelurahan', 'nama_kampung',
-        'konsep_pembangunan', 'lokasi_prioritas', 'urutan',
+        'tenant_id',
+        'id_konsep_kelurahan',
+        'nama_kampung',
+        'konsep_pembangunan',
+        'lokasi_prioritas',
+        'urutan',
     ];
 
     public function konsepKelurahan(): BelongsTo

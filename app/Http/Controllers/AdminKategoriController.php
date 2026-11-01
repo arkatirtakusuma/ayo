@@ -11,7 +11,7 @@ class AdminKategoriController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $search = $request->query('q');
-        $tahun = \App\Models\Usulan::max('tahun_siklus') ?? 2027;
+        $tahun = tahun_siklus_aktif();
 
         // Tambahkan withCount('items') untuk menghitung jumlah item kamus di tiap kategori
         $query = KategoriItem::withCount('items')
@@ -64,7 +64,7 @@ class AdminKategoriController extends Controller
         ]);
 
         $tenantId = auth()->user()->tenant_id;
-        $tahun = $request->input('tahun_kamus', 2027);
+        $tahun = $request->input('tahun_kamus', tahun_siklus_aktif());
 
         // Logika Kode Kategori (Angka 01, 02, dst)
         $kode = $request->kode_kategori;
@@ -117,7 +117,7 @@ class AdminKategoriController extends Controller
     public function export(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
-        $tahun = $request->query('tahun', \App\Models\Usulan::max('tahun_siklus') ?? 2027);
+        $tahun = $request->query('tahun', tahun_siklus_aktif());
         
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\KategoriExport($tenantId, $tahun), 
