@@ -139,7 +139,7 @@
                     <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Antrean</span>
                     <span class="sidebar-label ml-auto bg-primary-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                        {{ \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->whereIn('status', ['USULAN_BARU', 'DIVERIFIKASI'])->count() }}
+                        {{ \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->whereIn('status', ['USULAN_BARU', 'DIVERIFIKASI', 'DIKEMBALIKAN_KE_KELURAHAN'])->count() }}
                     </span>
                 </a>
 
@@ -167,7 +167,7 @@
                     <span class="sidebar-label">Manajemen User</span>
                 </a>
 
-                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                <a href="{{ route('operator.kelurahan.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Statistik</span>
                 </a>
@@ -234,7 +234,7 @@
                     <span class="sidebar-label">Musrenbang {{ label_wilayah() }}</span>
                 </a>
 
-                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                <a href="{{ route('operator.kecamatan.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Statistik</span>
                 </a>
@@ -265,7 +265,7 @@
                     <span class="sidebar-label">Semua Usulan</span>
                 </a>
 
-                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                <a href="{{ route('operator.skpd.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Statistik</span>
                 </a>
@@ -331,7 +331,7 @@
                     <span class="sidebar-label">Rekap Kota</span>
                 </a>
 
-                <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                <a href="{{ route('operator.bappeda.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="trending-up" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Statistik</span>
                 </a>

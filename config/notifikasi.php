@@ -54,6 +54,13 @@ return [
             'target_roles' => ['OP_KECAMATAN', 'WARGA'],
         ],
 
+        'USULAN_DIKEMBALIKAN_KE_KELURAHAN' => [
+            'judul' => 'Usulan dikembalikan ke Kelurahan',
+            'pesan' => 'Usulan :kode_ayo dikembalikan oleh Kecamatan. Catatan: :catatan',
+            'kanal' => ['IN_APP'],
+            'target_roles' => ['OP_KELURAHAN'],
+        ],
+
         'USULAN_DITINDAKLANJUTI' => [
             'judul' => 'Usulan ditindaklanjuti',
             'pesan' => 'Usulan :kode_ayo telah ditindaklanjuti. Silakan periksa bukti dukung.',
@@ -143,6 +150,13 @@ return [
             'pesan' => 'Pertanyaan Anda tentang usulan :kode_ayo telah dijawab: :jawaban',
             'kanal' => ['IN_APP'],
             'target_roles' => ['WARGA'],
+        ],
+
+        'KONSEP_DIAJUKAN' => [
+            'judul' => 'Pengajuan Konsep Kelurahan',
+            'pesan' => 'Kelurahan :kelurahan telah menyepakati Konsep Pembangunan di forum. Mohon verifikasi.',
+            'kanal' => ['IN_APP'],
+            'target_roles' => ['OP_KECAMATAN'],
         ],
     ],
 ];

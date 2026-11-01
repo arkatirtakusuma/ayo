@@ -100,12 +100,35 @@ class OperatorKecamatanController extends Controller
         $user = $request->user();
         $idKelurahan = $this->idKelurahanDiKecamatan($user);
 
-        $usulan = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->whereIn('id_wilayah', $idKelurahan)
-            ->orderByDesc('created_at')
-            ->paginate(20);
+        $search = $request->query('q');
+        $status = $request->query('status'); // <-- Tambahkan ini
 
-        return view('operator.kecamatan.semua', compact('usulan'));
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
+            ->whereIn('id_wilayah', $idKelurahan)
+            ->orderByDesc('created_at');
+
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('kode_ayo', 'ilike', "%{$search}%")
+                  ->orWhere('permasalahan', 'ilike', "%{$search}%");
+            });
+        }
+
+        // Tambahkan filter status
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        $usulan = $query->paginate(20)->withQueryString();
+
+        $stats = [
+            'total' => Usulan::whereIn('id_wilayah', $idKelurahan)->count(),
+            'anggaran' => Usulan::whereIn('id_wilayah', $idKelurahan)
+                ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
+        ];
+
+        // Pastikan 'status' masuk ke dalam compact
+        return view('operator.kecamatan.semua', compact('usulan', 'stats', 'search', 'status'));
     }
 
     public function detail(Request $request, int $id)
@@ -603,5 +626,113 @@ class OperatorKecamatanController extends Controller
 
         return redirect()->route('operator.kecamatan.konsep.detail', $id)
             ->with('sukses', 'Konsep berhasil diverifikasi dan diteruskan ke Bappeda.');
+    }
+
+    public function statistik()
+    {
+        $idKelurahan = $this->idKelurahanDiKecamatan(auth()->user());
+        $usulans = Usulan::whereIn('id_wilayah', $idKelurahan)->get();
+
+        $stats = [
+            'total' => $usulans->count(),
+            'anggaran' => $usulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+        ];
+
+        $statusData = $usulans->groupBy('status.value')->map->count();
+        
+        return view('operator.kecamatan.statistik', compact('stats', 'statusData'));
+    }
+
+    public function kembalikanKeKelurahan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $usulan = Usulan::whereIn('id_wilayah', $this->idKelurahanDiKecamatan($user))->findOrFail($id);
+
+        $request->validate([
+            'catatan_pengembalian' => 'required|string|min:10|max:1000',
+        ]);
+
+        $usulan->update([
+            'status' => \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN,
+        ]);
+
+        \App\Models\RiwayatStatus::create([
+            'id_usulan' => $usulan->id,
+            'status_lama' => $usulan->getOriginal('status')->value ?? $usulan->status->value,
+            'status_baru' => \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
+            'aktor' => $user->id,
+            'waktu' => now(),
+            'catatan' => "Dikembalikan oleh Kecamatan: " . $request->catatan_pengembalian,
+        ]);
+
+        try {
+            $operatorKelurahan = \App\Models\User::where('role', 'OP_KELURAHAN')
+                ->where('id_wilayah', $usulan->id_wilayah)
+                ->where('aktif', true)
+                ->get();
+
+            foreach ($operatorKelurahan as $op) {
+                \App\Models\Notifikasi::create([
+                    'id_user' => $op->id,
+                    'id_usulan' => $usulan->id,
+                    'jenis' => 'USULAN_DIKEMBALIKAN_KE_KELURAHAN', // <-- Ganti string-nya
+                    'pesan' => "Usulan dikembalikan ke Kelurahan\n\nUsulan {$usulan->kode_ayo} dikembalikan oleh Kecamatan. Catatan: {$request->catatan_pengembalian}", // <-- Sesuaikan teks pesan (format template)
+                    'url' => route('operator.kelurahan.detail', $usulan->id),
+                    'kanal' => 'IN_APP',
+                    'terkirim_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi pengembalian: ' . $e->getMessage());
+        }
+
+        return back()->with('sukses', 'Usulan telah dikembalikan ke Kelurahan untuk diperbaiki.');
+    }
+
+    public function cetakForm3()
+    {
+        $user = auth()->user();
+        $idKecamatan = $user->id_wilayah;
+        $tahun = tahun_siklus_aktif();
+
+        // 1. Ambil semua Kelurahan di bawah Kecamatan ini
+        $kelurahans = \App\Models\Wilayah::where('level', 'KELURAHAN')
+            ->where('id_induk', $idKecamatan)
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get();
+
+        $dataKelurahan = [];
+
+        foreach ($kelurahans as $kel) {
+            // 2. Ambil Konsep Pembangunan Kelurahan
+            $konsep = \App\Models\KonsepKelurahan::where('id_wilayah', $kel->id)
+                ->where('tahun_siklus', $tahun)
+                ->first();
+
+            // 3. Ambil Usulan yang diteruskan/diproses dari Kelurahan tersebut
+            $statusValid = [
+                \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
+                \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
+            ];
+
+            $usulans = \App\Models\Usulan::with(['itemKamus', 'penerusanSkpd.skpd'])
+                ->where('id_wilayah', $kel->id)
+                ->whereIn('status', $statusValid)
+                ->orderBy('id_item_kamus')
+                ->get();
+
+            $dataKelurahan[] = [
+                'kelurahan' => $kel,
+                'konsep' => $konsep,
+                'usulans' => $usulans,
+            ];
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kecamatan.pdf.form3', compact('user', 'dataKelurahan', 'tahun'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Form-3-Musrenbang-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
     }
 }

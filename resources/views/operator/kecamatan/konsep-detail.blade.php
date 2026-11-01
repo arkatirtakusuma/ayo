@@ -34,35 +34,44 @@
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
                     Tema Utama {{ label_kelurahan() }}
                 </h2>
-                <p class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed">
-                    {{ $konsep->tema_utama ?: '— Belum diisi —' }}
-                </p>
+                <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content">
+                    {!! $konsep->tema_utama ?? '-' !!}
+                </div>
 
                 @if ($konsep->lokasi_prioritas_utama)
                     <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
-                        <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-500 mb-1">Lokasi Prioritas</h3>
-                        <p class="text-sm text-slate-700 dark:text-slate-300">{{ $konsep->lokasi_prioritas_utama }}</p>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Lokasi Prioritas</h2>
+                        <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content">
+                            {!! $konsep->lokasi_prioritas_utama ?? '-' !!}
+                        </div>
                     </div>
                 @endif
             </div>
 
             @if ($konsep->kampung->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
-                        Konsep {{ label_kampung() }} ({{ $konsep->kampung->count() }})
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-4">
+                        Konsep {{ label_kampung() }} ({{ $konsep->kampung->count() }} Konsep)
                     </h2>
-                    <div class="space-y-3">
+                    <div class="space-y-4">
                         @foreach ($konsep->kampung as $k)
-                            <div class="p-3 rounded-lg border border-slate-200 dark:border-white/5">
-                                <div class="font-semibold text-sm text-slate-900 dark:text-white mb-1">
-                                    {{ $k->nama_kampung }}
+                            {{-- Border ditaruh di sini, dengan padding bottom agar ada jarak --}}
+                            <div class="pb-4 border-b border-slate-200 dark:border-white/5 last:border-b-0 last:pb-0">
+                                
+                                <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-2">
+                                    Konsep {{ $k->nama_kampung }}
+                                </h3>
+                                <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content mb-4">
+                                    {!! $k->konsep_pembangunan ?: '<span class="text-slate-400 italic">Belum diisi</span>' !!}
                                 </div>
-                                @if ($k->konsep_pembangunan)
-                                    <p class="text-xs text-slate-700 dark:text-slate-300 mb-1">{{ $k->konsep_pembangunan }}</p>
-                                @endif
-                                @if ($k->lokasi_prioritas)
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-500">📍 {{ $k->lokasi_prioritas }}</p>
-                                @endif
+
+                                <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-2">
+                                    Lokasi Prioritas {{ $k->nama_kampung }}
+                                </h3>
+                                <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content">
+                                    {!! $k->lokasi_prioritas ?: '<span class="text-slate-400 italic">Belum diisi</span>' !!}
+                                </div>
+
                             </div>
                         @endforeach
                     </div>

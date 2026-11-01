@@ -292,6 +292,40 @@
                                     placeholder="Catatan verifikasi...">{{ old('catatan') }}</textarea>
                     </div>
 
+                    {{-- INPUT KELOMPOK SASARAN --}}
+                    <div class="mt-4 pt-4 border-t border-slate-200 dark:border-white/10">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Kelompok Sasaran (Form 2)</h4>
+                        
+                        <div class="mb-3">
+                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Uraian Kelompok Penerima Manfaat</label>
+                            <textarea name="uraian_kelompok_sasaran" rows="2" placeholder="Contoh: Masyarakat sekitar bantaran sungai, kelompok pelajar SMP"
+                                      class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white">{{ old('uraian_kelompok_sasaran', $usulan->uraian_kelompok_sasaran) }}</textarea>
+                        </div>
+
+                        <div class="flex flex-wrap gap-4">
+                            <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="sasaran_miskin" value="1" {{ old('sasaran_miskin', $usulan->sasaran_miskin) ? 'checked' : '' }} class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                M (Miskin)
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="sasaran_difabel" value="1" {{ old('sasaran_difabel', $usulan->sasaran_difabel) ? 'checked' : '' }} class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                D (Difabel)
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="sasaran_anak" value="1" {{ old('sasaran_anak', $usulan->sasaran_anak) ? 'checked' : '' }} class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                A (Anak)
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="sasaran_perempuan" value="1" {{ old('sasaran_perempuan', $usulan->sasaran_perempuan) ? 'checked' : '' }} class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                P (Perempuan)
+                            </label>
+                            <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input type="checkbox" name="sasaran_lansia" value="1" {{ old('sasaran_lansia', $usulan->sasaran_lansia) ? 'checked' : '' }} class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                L (Lansia)
+                            </label>
+                        </div>
+                    </div>
+
                     {{-- TAMBAHKAN INPUT PEMBIAYAAN DI SINI --}}
                     <div class="mt-4 mb-4 pt-4 border-t border-slate-200 dark:border-white/10">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Rekapitulasi Pembiayaan (Form 2)</h4>

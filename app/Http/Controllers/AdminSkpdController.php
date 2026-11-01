@@ -127,4 +127,52 @@ class AdminSkpdController extends Controller
         $tenantId = auth()->user()->tenant_id ?? 1;
         return Excel::download(new \App\Exports\SkpdExport($tenantId), 'data-skpd-' . date('Ymd') . '.xlsx');
     }
+
+    public function semua(Request $request)
+    {
+        $user = $request->user();
+        $search = $request->query('q');
+        $status = $request->query('status');
+
+        $query = \App\Models\PenerusanSkpd::with(['usulan.wilayah', 'usulan.itemKamus', 'usulan.warga'])
+            ->where('id_skpd', $user->id_skpd)
+            ->orderByDesc('tanggal_terus');
+
+        if ($search) {
+            $query->whereHas('usulan', function($q) use ($search) {
+                $q->where('kode_ayo', 'ilike', "%{$search}%")
+                  ->orWhere('permasalahan', 'ilike', "%{$search}%");
+            });
+        }
+
+        if ($status) {
+            $query->where('status_tanggapan', $status);
+        }
+
+        $penerusan = $query->paginate(20)->withQueryString();
+
+        $stats = [
+            'total' => \App\Models\PenerusanSkpd::where('id_skpd', $user->id_skpd)->count(),
+            'menunggu' => \App\Models\PenerusanSkpd::where('id_skpd', $user->id_skpd)->where('status_tanggapan', 'MENUNGGU')->count(),
+        ];
+
+        return view('operator.skpd.semua', compact('penerusan', 'stats', 'search', 'status'));
+    }
+
+    public function statistik()
+    {
+        $user = auth()->user();
+        $penerusan = \App\Models\PenerusanSkpd::with('usulan')->where('id_skpd', $user->id_skpd)->get();
+
+        $stats = [
+            'total' => $penerusan->count(),
+            'anggaran' => $penerusan->sum(function($p) {
+                return ($p->usulan->pembiayaan_kelurahan ?? 0) + ($p->usulan->pembiayaan_pd ?? 0) + ($p->usulan->pembiayaan_lain ?? 0);
+            }),
+        ];
+
+        $statusData = $penerusan->groupBy('status_tanggapan.value')->map->count();
+
+        return view('operator.skpd.statistik', compact('stats', 'statusData'));
+    }
 }

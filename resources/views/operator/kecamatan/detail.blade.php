@@ -325,6 +325,34 @@
                     </button>
                 </form>
 
+                {{-- Form Kembalikan ke Kelurahan (Accordion) --}}
+                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
+                    <details>
+                        <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
+                            <i data-lucide="undo-2" class="w-4 h-4"></i>
+                            Kembalikan ke Kelurahan
+                        </summary>
+                        <form method="POST" action="{{ route('operator.kecamatan.kembalikan-kelurahan', $usulan->id) }}" class="mt-3 space-y-3">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Catatan Perbaikan <span class="text-red-500">*</span>
+                                </label>
+                                <textarea name="catatan_pengembalian" required minlength="10" maxlength="1000" rows="3"
+                                          class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                                          placeholder="Jelaskan apa yang harus diperbaiki oleh Kelurahan..."></textarea>
+                            </div>
+                            <p class="text-[10px] text-amber-600 dark:text-amber-400">
+                                ⚠ Usulan akan dikembalikan ke Kelurahan. SLA Kelurahan akan berjalan kembali.
+                            </p>
+                            <button type="submit"
+                                    class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2.5 transition">
+                                Kirim ke Kelurahan
+                            </button>
+                        </form>
+                    </details>
+                </div>
+
                 {{-- Form Tolak --}}
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     <details>

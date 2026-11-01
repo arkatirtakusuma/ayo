@@ -28,11 +28,11 @@ class OperatorKelurahanController extends Controller
     ) {}
 
     /**
-     * Mendapatkan tahun siklus aktif secara dinamis
+     * Mendapatkan tahun siklus aktif secara dinamis via helper
      */
     private function getTahunSiklus(): int
     {
-        return (int) (Usulan::max('tahun_siklus') ?? (date('Y') + 2));
+        return tahun_siklus_aktif();
     }
 
     public function antrean(Request $request)
@@ -44,6 +44,7 @@ class OperatorKelurahanController extends Controller
             ->whereIn('status', [
                 StatusUsulan::USULAN_BARU->value,
                 StatusUsulan::DIVERIFIKASI->value,
+                StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value, // Tambahkan ini
             ]);
 
         $tab = $request->query('tab', 'semua');
@@ -51,6 +52,8 @@ class OperatorKelurahanController extends Controller
             $query->where('status', StatusUsulan::USULAN_BARU->value);
         } elseif ($tab === 'perlu_pencocokan') {
             $query->whereNull('id_item_kamus');
+        } elseif ($tab === 'dikembalikan') {
+            $query->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value);
         }
 
         $usulan = $query->orderBy('sla_deadline')->paginate(20);
@@ -64,6 +67,8 @@ class OperatorKelurahanController extends Controller
                 ->whereNotIn('status', ['SELESAI', 'DIARSIPKAN', 'LEWAT_SLA'])->count(),
             'lewat_sla' => Usulan::where('id_wilayah', $user->id_wilayah)
                 ->where('status', StatusUsulan::LEWAT_SLA->value)->count(),
+            'dikembalikan' => Usulan::where('id_wilayah', $user->id_wilayah)
+                ->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value)->count(),
             'selesai_bulan_ini' => Usulan::where('id_wilayah', $user->id_wilayah)
                 ->where('status', StatusUsulan::SELESAI->value)
                 ->whereMonth('updated_at', now()->month)
@@ -77,13 +82,33 @@ class OperatorKelurahanController extends Controller
     public function semua(Request $request)
     {
         $user = $request->user();
+        $search = $request->query('q');
+        $status = $request->query('status');
 
-        $usulan = Usulan::with(['warga', 'itemKamus', 'wilayah'])
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
             ->where('id_wilayah', $user->id_wilayah)
-            ->orderByDesc('created_at')
-            ->paginate(20);
+            ->orderByDesc('created_at');
 
-        return view('operator.kelurahan.semua', compact('usulan'));
+        if ($search) {
+            $query->where(function($q) use ($search) {
+                $q->where('kode_ayo', 'ilike', "%{$search}%")
+                  ->orWhere('permasalahan', 'ilike', "%{$search}%");
+            });
+        }
+
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        $usulan = $query->paginate(20)->withQueryString();
+
+        $stats = [
+            'total' => Usulan::where('id_wilayah', $user->id_wilayah)->count(),
+            'anggaran' => Usulan::where('id_wilayah', $user->id_wilayah)
+                ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
+        ];
+
+        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status'));
     }
 
     public function konsep(Request $request)
@@ -138,6 +163,55 @@ class OperatorKelurahanController extends Controller
 
         return redirect()->route('operator.kelurahan.konsep')
             ->with('sukses', 'Tema utama ' . label_kelurahan_lower() . ' berhasil disimpan.');
+    }
+
+    public function ajukanKonsep(Request $request, int $id)
+    {
+        $user = $request->user();
+        $tahun = $this->getTahunSiklus();
+
+        $konsep = KonsepKelurahan::where('id', $id)
+            ->where('id_wilayah', $user->id_wilayah)
+            ->where('tahun_siklus', $tahun)
+            ->firstOrFail();
+
+        if ($konsep->status !== \App\Enums\StatusKonsep::DRAFT) {
+            return back()->withErrors(['error' => 'Konsep tidak dalam status Draft.']);
+        }
+
+        // Validasi minimal
+        if (empty($konsep->tema_utama) || empty($konsep->lokasi_prioritas_utama)) {
+            return back()->withErrors(['error' => 'Tema Utama dan Lokasi Prioritas wajib diisi sebelum diajukan ke Kemantren.']);
+        }
+
+        $konsep->update([
+            'status' => \App\Enums\StatusKonsep::DISEPAKATI_FORUM,
+            'disepakati_forum_pada' => now(),
+        ]);
+
+        // Notifikasi ke Operator Kecamatan
+        try {
+            $operatorKecamatan = \App\Models\User::where('role', 'OP_KECAMATAN')
+                ->where('id_wilayah', $konsep->wilayah->id_induk)
+                ->where('aktif', true)
+                ->get();
+
+            foreach ($operatorKecamatan as $op) {
+                \App\Models\Notifikasi::create([
+                    'id_user' => $op->id,
+                    'id_usulan' => null,
+                    'jenis' => 'KONSEP_DIAJUKAN',
+                    'pesan' => "Kelurahan {$konsep->wilayah->nama} telah menyepakati Konsep Pembangunan di forum. Mohon verifikasi.",
+                    'url' => route('operator.kecamatan.konsep.detail', $konsep->id),
+                    'kanal' => 'IN_APP',
+                    'terkirim_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi pengajuan konsep: ' . $e->getMessage());
+        }
+
+        return back()->with('sukses', 'Konsep berhasil diajukan ke Kemantren. Menunggu verifikasi.');
     }
 
     public function tanggapiPermintaan(Request $request, int $id)
@@ -249,6 +323,7 @@ class OperatorKelurahanController extends Controller
         $canProcess = in_array($usulan->status->value, [
             StatusUsulan::USULAN_BARU->value,
             StatusUsulan::DIVERIFIKASI->value,
+            StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ]);
 
         return view('operator.kelurahan.detail', compact(
@@ -264,13 +339,14 @@ class OperatorKelurahanController extends Controller
         if (! in_array($usulan->status->value, [
             StatusUsulan::USULAN_BARU->value,
             StatusUsulan::DIVERIFIKASI->value,
+            StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value, // <-- TAMBAHKAN INI
         ])) {
             return back()->withErrors(['putuskan' => 'Usulan tidak dalam status yang bisa diputuskan.']);
         }
 
         $mode = $request->input('mode');
 
-        // PERBAIKAN: Gabungkan validasi pembiayaan dan kewenangan ke dalam satu array $rules
+        // VALIDASI: Pembiayaan, Kelompok Sasaran, dan Kewenangan
         $rules = [
             'id_item_kamus' => 'required|exists:item_kamus_usulan,id',
             'mode' => 'required|in:kriteria,manual',
@@ -278,6 +354,12 @@ class OperatorKelurahanController extends Controller
             'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
             'pembiayaan_pd' => 'nullable|numeric|min:0',
             'pembiayaan_lain' => 'nullable|numeric|min:0',
+            'uraian_kelompok_sasaran' => 'nullable|string|max:500',
+            'sasaran_miskin' => 'nullable|boolean',
+            'sasaran_difabel' => 'nullable|boolean',
+            'sasaran_anak' => 'nullable|boolean',
+            'sasaran_perempuan' => 'nullable|boolean',
+            'sasaran_lansia' => 'nullable|boolean',
         ];
 
         if ($mode === 'kriteria') {
@@ -306,12 +388,18 @@ class OperatorKelurahanController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($usulan, $validated, $user, $mode) {
-                // SIMPAN PEMBIAYAAN
+            DB::transaction(function () use ($usulan, $validated, $user, $mode, $request) {
+                // 1. SIMPAN PEMBIAYAAN & KELOMPOK SASARAN
                 $usulan->update([
                     'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
                     'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
+                    'uraian_kelompok_sasaran' => $validated['uraian_kelompok_sasaran'] ?? null,
+                    'sasaran_miskin' => $request->has('sasaran_miskin'),
+                    'sasaran_difabel' => $request->has('sasaran_difabel'),
+                    'sasaran_anak' => $request->has('sasaran_anak'),
+                    'sasaran_perempuan' => $request->has('sasaran_perempuan'),
+                    'sasaran_lansia' => $request->has('sasaran_lansia'),
                 ]);
 
                 $item = ItemKamusUsulan::findOrFail($validated['id_item_kamus']);
@@ -510,7 +598,7 @@ class OperatorKelurahanController extends Controller
             ->first();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form1', compact('user', 'konsep'))
-            ->setPaper('a4', 'landscape'); // <-- UBAH MENJADI LANDSCAPE
+            ->setPaper('a4', 'landscape');
             
         return $pdf->stream('Form-1-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
     }
@@ -549,5 +637,21 @@ class OperatorKelurahanController extends Controller
             ->setPaper('a4', 'landscape');
             
         return $pdf->stream('Form-2-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
+    }
+
+    public function statistik()
+    {
+        $idWilayah = auth()->user()->id_wilayah;
+        $usulans = Usulan::where('id_wilayah', $idWilayah)->get();
+
+        $stats = [
+            'total' => $usulans->count(),
+            'anggaran' => $usulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+        ];
+
+        // Data Chart
+        $statusData = $usulans->groupBy('status.value')->map->count();
+        
+        return view('operator.kelurahan.statistik', compact('stats', 'statusData'));
     }
 }

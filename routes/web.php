@@ -144,12 +144,16 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/konsep/permintaan/{id}/tanggapi', [OperatorKelurahanController::class, 'tanggapiPermintaan'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.tanggapi');
             Route::post('/konsep/kampung', [OperatorKelurahanController::class, 'simpanKampung'])->name('operator.kelurahan.konsep.kampung.simpan');
             Route::post('/konsep/kampung/{id}/hapus', [OperatorKelurahanController::class, 'hapusKampung'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.kampung.hapus');
+            Route::post('/konsep/{id}/ajukan', [OperatorKelurahanController::class, 'ajukanKonsep'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.konsep.ajukan');
             Route::get('/user', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
             Route::post('/user', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
             Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('operator.kelurahan.user.destroy');
             Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kelurahan.user.toggle');
             Route::get('/usulan/cetak-form1', [OperatorKelurahanController::class, 'cetakForm1'])->name('operator.kelurahan.cetak-form1');
-            Route::get('/usulan/cetak-form2', [OperatorKelurahanController::class, 'cetakForm2'])->name('operator.kelurahan.cetak-form2');       
+            Route::get('/usulan/cetak-form2', [OperatorKelurahanController::class, 'cetakForm2'])->name('operator.kelurahan.cetak-form2');
+            Route::get('/statistik', [OperatorKelurahanController::class, 'statistik'])->name('operator.kelurahan.statistik');       
         });
 
         // --- Operator Kecamatan ---
@@ -160,6 +164,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/usulan/{id}/putuskan', [OperatorKecamatanController::class, 'putuskan'])->where('id', '[0-9]+')->name('operator.kecamatan.putuskan');
             Route::post('/usulan/{id}/tolak', [OperatorKecamatanController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.kecamatan.tolak');
             Route::post('/usulan/{id}/tarik', [OperatorKecamatanController::class, 'tarik'])->where('id', '[0-9]+')->name('operator.kecamatan.tarik');
+            Route::post('/usulan/{id}/kembalikan-kelurahan', [OperatorKecamatanController::class, 'kembalikanKeKelurahan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.kembalikan-kelurahan');
             Route::get('/konsep', [OperatorKecamatanController::class, 'konsep'])->name('operator.kecamatan.konsep');
             Route::get('/konsep/{id}', [OperatorKecamatanController::class, 'konsepDetail'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.detail');
             Route::post('/konsep/{id}/minta-perbaikan', [OperatorKecamatanController::class, 'mintaPerbaikan'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.minta');
@@ -169,6 +176,8 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/user', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kecamatan.user.store');
             Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('operator.kecamatan.user.destroy');
             Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kecamatan.user.toggle');
+            Route::get('/statistik', [OperatorKecamatanController::class, 'statistik'])->name('operator.kecamatan.statistik');
+            Route::get('/cetak-form3', [OperatorKecamatanController::class, 'cetakForm3'])->name('operator.kecamatan.cetak-form3');
         });
 
         // --- Operator SKPD ---
@@ -182,6 +191,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/penerusan/{id}/kembalikan', [OperatorSkpdController::class, 'kembalikan'])->where('id', '[0-9]+')->name('operator.skpd.kembalikan');
             Route::post('/penerusan/{id}/ajukan-perpanjangan', [OperatorSkpdController::class, 'ajukanPerpanjangan'])->where('id', '[0-9]+')->name('operator.skpd.ajukan-perpanjangan');
             Route::post('/penerusan/{id}/unggah-bukti-perbaikan', [OperatorSkpdController::class, 'unggahBuktiPerbaikan'])->where('id', '[0-9]+')->name('operator.skpd.unggah-bukti-perbaikan');
+            Route::get('/statistik', [OperatorSkpdController::class, 'statistik'])->name('operator.skpd.statistik');
         });
 
         // --- Bappeda ---
@@ -202,6 +212,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/rekap-kota/{id}/batal-layak', [BappedaController::class, 'batalkanLayakRekap'])->where('id', '[0-9]+')->name('operator.bappeda.rekap-kota.batal-layak');
             Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
             Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
+            Route::get('/statistik', [BappedaController::class, 'statistik'])->name('operator.bappeda.statistik');
 
             // Master Data Bappeda
             Route::prefix('master/wilayah')->name('operator.bappeda.wilayah.')->group(function () {

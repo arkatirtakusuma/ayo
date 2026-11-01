@@ -16,6 +16,7 @@ use App\Services\BuktiDukungService;
 use App\Enums\StatusVerifikasiBukti;
 use App\Services\RekapService;
 use App\Models\RekapKota;
+use App\Models\Usulan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -899,5 +900,19 @@ class BappedaController extends Controller
             \Illuminate\Support\Facades\Log::error('Gagal update setting: ' . $e->getMessage());
             return back()->with('error', 'Gagal menyimpan pengaturan: ' . $e->getMessage());
         }
+    }
+
+    public function statistik()
+    {
+        $usulans = Usulan::where('tenant_id', auth()->user()->tenant_id)->get();
+
+        $stats = [
+            'total' => $usulans->count(),
+            'anggaran' => $usulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+        ];
+
+        $statusData = $usulans->groupBy('status.value')->map->count();
+        
+        return view('operator.bappeda.statistik', compact('stats', 'statusData'));
     }
 }

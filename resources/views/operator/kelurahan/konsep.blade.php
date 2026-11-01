@@ -16,6 +16,35 @@
         </p>
     </div>
 
+    {{-- BANNER AJUKAN KE KEMANTREN --}}
+    @if($konsep && $konsep->status === \App\Enums\StatusKonsep::DRAFT)
+        <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6">
+            <div class="flex items-start gap-3">
+                <i data-lucide="info" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                    <h3 class="text-sm font-semibold text-blue-900 dark:text-blue-200">Konsep masih berstatus Draft</h3>
+                    <p class="text-xs text-blue-700 dark:text-blue-300 mt-1 mb-3">
+                        Lengkapi Tema Utama dan Konsep Kampung. Jika sudah disepakati di forum, ajukan ke Kemantren untuk diverifikasi.
+                    </p>
+                    <form method="POST" action="{{ route('operator.kelurahan.konsep.ajukan', $konsep->id) }}">
+                        @csrf
+                        <button type="submit" onclick="return confirm('Ajukan konsep ke Kemantren? Pastikan sudah disepakati di forum.')" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+                            Ajukan ke Kemantren
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @elseif($konsep && $konsep->status === \App\Enums\StatusKonsep::DISEPAKATI_FORUM)
+        <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-center gap-3">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+            <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                Konsep sudah diajukan ke Kemantren pada {{ $konsep->disepakati_forum_pada?->format('d M Y, H:i') }}. Menunggu verifikasi.
+            </p>
+        </div>
+    @endif
+
     {{-- Permintaan Perbaikan --}}
     @if ($permintaanAktif->isNotEmpty())
         <div class="mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">

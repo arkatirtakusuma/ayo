@@ -25,7 +25,8 @@ import {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
-    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2, Briefcase,
+    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
+    Undo2, Briefcase, Printer, Cpu,
     // Utility
     Loader2, MapPinned, Camera, Image, Save,
 } from 'lucide';
@@ -41,7 +42,8 @@ const icons = {
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
-    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle, Undo2, Briefcase,
+    ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
+    Undo2, Briefcase, Printer, Cpu,
     Loader2, MapPinned, Camera, Image, Save,
 };
 

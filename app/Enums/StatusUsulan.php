@@ -23,6 +23,7 @@ enum StatusUsulan: string
     case MASUK_REKAP_KOTA = 'MASUK_REKAP_KOTA';
     case SELESAI = 'SELESAI';
     case DIARSIPKAN = 'DIARSIPKAN';
+    case DIKEMBALIKAN_KE_KELURAHAN = 'DIKEMBALIKAN_KE_KELURAHAN';
 
     public function label(): string
     {
@@ -32,6 +33,7 @@ enum StatusUsulan: string
             self::KEWENANGAN_KELURAHAN => 'Kewenangan Kelurahan',
             self::DITERUSKAN_KE_KECAMATAN => 'Diteruskan ke Kecamatan',
             self::KEWENANGAN_KECAMATAN => 'Kewenangan Kecamatan',
+            self::DIKEMBALIKAN_KE_KELURAHAN => 'Dikembalikan ke Kelurahan',
             self::DITERUSKAN_KE_SKPD => 'Diteruskan ke SKPD',
             self::PERPANJANGAN_SLA => 'Perpanjangan SLA',
             self::DITINDAKLANJUTI => 'Ditindaklanjuti',

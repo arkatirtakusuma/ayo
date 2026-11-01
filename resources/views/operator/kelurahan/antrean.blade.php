@@ -17,18 +17,18 @@
     </div>
 
     {{-- Stat cards --}}
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
         @php
             $cards = [
-                ['label' => 'Baru', 'value' => $stats['baru'], 'icon' => 'inbox', 'color' => 'blue', 'trend' => 'Menunggu verifikasi'],
+                ['label' => 'Baru', 'value' => $stats['baru'], 'icon' => 'inbox', 'color' => 'blue', 'trend' => 'Perlu diputuskan'],
                 ['label' => 'Hampir SLA', 'value' => $stats['hampir_sla'], 'icon' => 'clock', 'color' => 'amber', 'trend' => '≤ 2 hari', 'alert' => $stats['hampir_sla'] > 0],
-                ['label' => 'Lewat SLA', 'value' => $stats['lewat_sla'], 'icon' => 'alert-triangle', 'color' => 'red', 'trend' => 'Perlu tindakan segera', 'alert' => $stats['lewat_sla'] > 0],
-                ['label' => 'Selesai Bulan Ini', 'value' => $stats['selesai_bulan_ini'], 'icon' => 'check-circle-2', 'color' => 'emerald', 'trend' => now()->translatedFormat('F Y')],
+                ['label' => 'Lewat SLA', 'value' => $stats['lewat_sla'], 'icon' => 'alert-triangle', 'color' => 'red', 'trend' => 'Perlu tindakan', 'alert' => $stats['lewat_sla'] > 0],
+                ['label' => 'Dikembalikan', 'value' => $stats['dikembalikan'], 'icon' => 'undo-2', 'color' => 'purple', 'trend' => 'Perlu perbaikan', 'alert' => $stats['dikembalikan'] > 0],
+                ['label' => 'Selesai Bulan Ini', 'value' => $stats['selesai_bulan_ini'], 'icon' => 'check-circle-2', 'color' => 'emerald', 'trend' => 'Total'],
             ];
         @endphp
-
         @foreach ($cards as $card)
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4 min-w-0">
                 <div class="flex items-center justify-between mb-3">
                     <div class="w-8 h-8 rounded-lg bg-{{ $card['color'] }}-500/10 flex items-center justify-center">
                         <i data-lucide="{{ $card['icon'] }}" class="w-4 h-4 text-{{ $card['color'] }}-600 dark:text-{{ $card['color'] }}-400"></i>
@@ -38,8 +38,8 @@
                     @endif
                 </div>
                 <div class="text-2xl font-bold text-slate-900 dark:text-white">{{ $card['value'] }}</div>
-                <div class="text-xs text-slate-500 dark:text-slate-500 mt-0.5">{{ $card['label'] }}</div>
-                <div class="text-[10px] text-slate-400 dark:text-slate-600 mt-2">{{ $card['trend'] }}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-500 mt-0.5 truncate">{{ $card['label'] }}</div>
+                <div class="text-[10px] text-slate-400 dark:text-slate-600 mt-2 truncate">{{ $card['trend'] }}</div>
             </div>
         @endforeach
     </div>
@@ -60,6 +60,9 @@
            class="text-xs font-medium px-3 py-1.5 rounded-lg transition
                   {{ $tab === 'perlu_pencocokan' ? 'bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5' }}">
             Perlu Pencocokan
+        </a>
+        <a href="{{ route('operator.kelurahan.antrean', ['tab' => 'dikembalikan']) }}" class="text-xs font-medium px-3 py-1.5 rounded-lg transition {{ $tab === 'dikembalikan' ? 'bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5' }}">
+            Dikembalikan ({{ $stats['dikembalikan'] }})
         </a>
         <div class="flex-1"></div>
         <div class="flex items-center gap-2 text-xs text-slate-500">
