@@ -17,9 +17,28 @@ AYO-YOG-2027-A04EA
 NIK: 3471000000000099
 
 // PERINTAH UNTUK CARI KODE OTP
-tail -20 storage/logs/laravel.log
+tail -5 storage/logs/laravel.log
 
 php artisan optimize:clear
+
+
+PERINTAH BUAT DIREKTORI DAN FILE:
+mkdir -p resources/views/operator/bappeda/kamus-tahun
+touch app/Services/KamusService.php
+touch app/Http/Controllers/KamusTahunController.php
+touch resources/views/operator/bappeda/kamus-tahun/index.blade.php
+touch resources/views/operator/bappeda/kamus-tahun/timeline.blade.php
+
+Catatan Penting
+AdminKamusController@index menerima ?tahun=? Kalau belum, tombol "Item" akan membuka halaman default (tahun aktif). Untuk Phase 2 ini tidak masalah — admin masih bisa edit item tahun aktif. Kalau Anda mau halaman Manajemen Kamus bisa filter per tahun, itu masuk Phase 2.5 (bisa diminta terpisah).
+
+Clone hanya jika tahun target kosong. Kalau admin perlu menambah item ke tahun yang sudah ada, gunakan import Excel (fitur existing) atau edit manual.
+
+Embedding disalin otomatis untuk item TETAP (definisi sama = vector sama). Untuk item BERUBAH yang diedit admin di fase clone, admin perlu jalankan generateEmbedding() manual atau via fitur existing (mungkin ada tombol "Generate Embedding" di halaman edit).
+
+status_perubahan clone = TETAP default. Admin harus ubah manual jadi BERUBAH atau BARU sesuai praktik Anda (via edit form atau import Excel).
+
+Timeline highlight hanya mendeteksi perubahan nama, definisi, harga. Untuk perubahan syarat_ketentuan atau field lain, akan ditambahkan di iterasi berikutnya kalau perlu.
 
 Base URL API: https://api.groq.com/openai/v1
 Nama Model AI: openai/gpt-oss-20b
@@ -31,10 +50,20 @@ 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
 Gemini API
 AIzaSyDLY6fJqCNYv8E-RyKng8yLtMUyQ3JLBJ0
 
-Satu catatan kecil untuk UX nanti
-Secara alur bisnis, agak janggal kalau perpanjangan bisa disetujui untuk usulan yang kemudian ditolak. Idealnya, begitu SKPD menolak, pengajuan perpanjangan yang pending otomatis di-cancel. Ini bukan bug 5E.3, tapi edge case untuk tuning nanti. Catat di TODO, jangan dikerjakan sekarang.
+sudah beres, sekarang update dan tambahkan isi dari Master Ultra-Detailed Execution-State Capsule v16.2, yang memuat semua detail dari v2.2, v8.0, v9.0, v10, v10.1, v11, v.12, v.13, v.14, v15.1, v.16.2 dan pencapaian sampai dengan titik ini digabungkan secara LENGKAP DAN UTUH (seharusnya ukuran file lebih besar dari v16.2) TANPA DIPOTONG< TANPA PENGURANGAN dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, penambahan fitur2-fitur baru, struktur file, nama class, jebakan (bug) yang pernah terjadi, dll agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
 
-sudah beres, sekarang update dulu state capsule yang memuat semua detail dari v2.2, v8.0, v9.0, v.10, v.10.1, v.11, v.12, v.13 dan pencapaian sampai dengan titik ini digabungkan secara lengkap dan utuh tanpa ada yang dipotong dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, penambahan fitur2-fitur baru, struktur file, nama class, jebakan (bug) yang pernah terjadi, dll agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
+
+
+sekarang masalah yang lain: kemantren minta perbaikan atas usulan kelurahan, dan kelurahan sudah memperbaiki, namun setelah dikirim perbaikan tidak ada notif di kemantren bahwa sudah diperbaiki dan minta verif ulang
+
+<div class="flex flex-wrap gap-2">
+        <a href="{{ route('operator.kelurahan.cetak-form1') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Cetak Form 1
+        </a>
+        <a href="{{ route('operator.kelurahan.cetak-form2') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
+            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Form 2
+        </a>
+    </div>
 
 
     function kamusFilter() {
@@ -81,6 +110,7 @@ sudah beres, sekarang update dulu state capsule yang memuat semua detail dari v2
     });
 
 
+grep -rn "2027" app/Models/
 
 
 

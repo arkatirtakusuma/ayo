@@ -1,27 +1,59 @@
 <x-layouts.operator title="Manajemen Kamus Usulan — AYO" active-menu="kamus">
     {{-- Jika ada error validasi, otomatis buka modal saat halaman dimuat --}}
-    <div x-data="{ modalOpen: {{ $errors->any() ? 'true' : 'false' }} }">
+    <div x-data="{ 
+        modalOpen: {{ $errors->any() ? 'true' : 'false' }},
+        tahunForm: {{ (int) old('tahun_kamus', $tahun) }},
+        kewenangan: '{{ old('kewenangan', '') }}'
+    }">
         <div class="mb-6 flex items-start justify-between flex-wrap gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Kamus Usulan</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola daftar item usulan untuk tahun siklus {{ $tahun }}.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Kelola daftar item usulan untuk tahun siklus <strong>{{ $tahun }}</strong>.
+                </p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 items-center">
+                {{-- Year Selector (v17.0) --}}
+                <div class="flex items-center gap-1.5">
+                    <label class="text-xs font-medium text-slate-600 dark:text-slate-400">Tahun:</label>
+                    <select onchange="(() => { const u = new URL(window.location.href); u.searchParams.set('tahun', this.value); window.location.href = u.toString(); })()"
+                            class="rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500">
+                        @foreach ($tahunTersedia as $t)
+                            <option value="{{ $t->tahun }}" {{ $t->tahun == $tahun ? 'selected' : '' }}>
+                                {{ $t->tahun }}
+                                @if ($t->status === \App\Enums\StatusKamusTahun::DRAFT)
+                                    (Draft)
+                                @elseif ($t->status === \App\Enums\StatusKamusTahun::CLOSED)
+                                    (Ditutup)
+                                @endif
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Generate AI (selalu tampil) --}}
                 <form method="POST" action="{{ route('operator.bappeda.kamus.embed') }}" onsubmit="return confirm('Proses ini akan memakan waktu beberapa menit. Lanjutkan?');">
                     @csrf
+                    <input type="hidden" name="tahun" value="{{ $tahun }}">
                     <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition">
                         <i data-lucide="cpu" class="w-4 h-4"></i> Generate AI
                     </button>
                 </form>
+
+                {{-- Export (selalu tampil, read-only) --}}
                 <a href="{{ route('operator.bappeda.kamus.export', ['tahun' => $tahun]) }}" class="inline-flex items-center gap-2 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 px-4 py-2 text-sm font-semibold transition border border-emerald-200 dark:border-emerald-500/30">
                     <i data-lucide="download" class="w-4 h-4"></i> Export
                 </a>
-                <button type="button" onclick="document.getElementById('modalImport').showModal()" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-semibold transition">
-                    <i data-lucide="upload" class="w-4 h-4"></i> Import
-                </button>
-                <button type="button" @click="modalOpen = true" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-semibold transition">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Tambah Item
-                </button>
+
+                {{-- Import + Tambah (hanya jika tahun belum ditutup) --}}
+                @if (! $isReadonly)
+                    <button type="button" onclick="document.getElementById('modalImport').showModal()" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-semibold transition">
+                        <i data-lucide="upload" class="w-4 h-4"></i> Import
+                    </button>
+                    <button type="button" @click="modalOpen = true" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-semibold transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Item
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -31,7 +63,21 @@
         @if (session('error'))
             <x-alert type="error" class="mb-4" title="Gagal">{{ session('error') }}</x-alert>
         @endif
-        
+
+        {{-- Banner Readonly (v17.0) --}}
+        @if ($isReadonly)
+            <div class="mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 flex items-start gap-2">
+                <i data-lucide="lock" class="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-amber-800 dark:text-amber-300">Tahun {{ $tahun }} Sudah Ditutup</p>
+                    <p class="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                        Item kamus hanya bisa dilihat. Untuk menambah atau mengubah item,
+                        ganti ke tahun yang masih <strong>DRAFT</strong> atau <strong>OPEN</strong> melalui dropdown tahun di atas.
+                    </p>
+                </div>
+            </div>
+        @endif
+
         {{-- MENAMPILKAN ERROR VALIDASI --}}
         @if ($errors->any())
             <div class="mb-4 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl text-sm text-red-800 dark:text-red-400">
@@ -89,10 +135,7 @@
                         </select>
                     </div>
 
-                    <div class="w-20 shrink-0">
-                        <input type="number" x-model="tahun" x-on:change="fetchData" placeholder="Tahun"
-                               class="w-full py-2 px-3 text-sm text-center bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg focus:outline-none focus:border-primary-500">
-                    </div>
+                    {{-- Year input dihapus: sudah ada selector di header --}}
                 </div>
 
                 <div class="flex items-center gap-3 shrink-0">
@@ -105,11 +148,12 @@
             </div>
 
             <div id="table-container">
-                @include('operator.admin._table-kamus', ['items' => $items])
+                @include('operator.admin._table-kamus', ['items' => $items, 'isReadonly' => $isReadonly])
             </div>
         </div>
 
         {{-- MODAL TAMBAH ITEM (ALPINE) --}}
+        @if (! $isReadonly)
         <div x-show="modalOpen" class="relative z-50" style="display: none;" 
              x-init="$watch('modalOpen', value => { 
                  if(value) { 
@@ -142,23 +186,51 @@
             <div class="fixed inset-0 flex items-center justify-center p-4">
                 <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-3xl max-h-[90vh] overflow-y-auto relative" @click.outside="modalOpen = false">
                     <div class="sticky top-0 bg-white dark:bg-[#16171C] px-6 py-4 border-b border-slate-200 dark:border-white/5 flex justify-between items-center z-10">
-                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tambah Item Kamus</h3>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tambah Item Baru di Kamus</h3>
                         <button @click="modalOpen = false" class="text-slate-500 hover:text-slate-800 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
                     </div>
                     
                     <form id="formTambahKamus" method="POST" action="{{ route('operator.bappeda.kamus.store') }}" class="p-6 space-y-4">
                         @csrf
-                        <input type="hidden" name="tahun_kamus" value="{{ $tahun }}">
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
+                            {{-- Tahun Kamus (v17.0: dropdown, bukan hidden) --}}
+                            <div>
+                                <label class="block text-xs font-medium mb-1">Tahun Kamus <span class="text-red-500">*</span></label>
+                                <select name="tahun_kamus" required
+                                        x-model="tahunForm"
+                                        x-on:change="window.refreshKategoriForYear($event.target.value)"
+                                        class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                                    @foreach ($tahunTersedia as $t)
+                                        @if ($t->status !== \App\Enums\StatusKamusTahun::CLOSED)
+                                            <option value="{{ $t->tahun }}" {{ (int) old('tahun_kamus', $tahun) === $t->tahun ? 'selected' : '' }}>
+                                                {{ $t->tahun }}
+                                                @if ($t->status === \App\Enums\StatusKamusTahun::DRAFT)
+                                                    (Draft)
+                                                @endif
+                                            </option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                <p class="text-[10px] text-slate-500 mt-1">Hanya tahun DRAFT/OPEN yang bisa dipilih.</p>
+                            </div>
+
+                            {{-- Kategori --}}
+                            <div>
                                 <label class="block text-xs font-medium mb-1">Kategori Item <span class="text-red-500">*</span></label>
                                 <select id="kategori-modal" name="id_kategori_item" required class="w-full">
                                     <option value=""></option>
-                                    @foreach($kategoris as $kat)
-                                        <option value="{{ $kat->id }}" {{ old('id_kategori_item') == $kat->id ? 'selected' : '' }}>{{ $kat->kode_kategori }} - {{ $kat->nama_kategori }}</option>
+                                    @foreach($kategorisEditable->groupBy('tahun_kamus') as $t => $kats)
+                                        <optgroup label="Tahun {{ $t }}">
+                                            @foreach($kats as $kat)
+                                                <option value="{{ $kat->id }}" {{ old('id_kategori_item') == $kat->id ? 'selected' : '' }}>
+                                                    {{ $kat->kode_kategori }} - {{ $kat->nama_kategori }}
+                                                </option>
+                                            @endforeach
+                                        </optgroup>
                                     @endforeach
                                 </select>
+                                <p class="text-[10px] text-slate-500 mt-1">Kategori dikelompokkan per tahun. Pastikan sesuai dengan tahun di atas.</p>
                             </div>
 
                             <div>
@@ -166,15 +238,6 @@
                                 <input type="text" name="kode" value="{{ old('kode') }}" placeholder="Kosongkan untuk otomatis (01.01)" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
                             </div>
                             
-                            <div>
-                                <label class="block text-xs font-medium mb-1">Status Perubahan <span class="text-red-500">*</span></label>
-                                <select name="status_perubahan" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
-                                    <option value="BARU" {{ old('status_perubahan') == 'BARU' ? 'selected' : '' }}>BARU</option>
-                                    <option value="BERUBAH" {{ old('status_perubahan') == 'BERUBAH' ? 'selected' : '' }}>BERUBAH</option>
-                                    <option value="TETAP" {{ old('status_perubahan') == 'TETAP' ? 'selected' : '' }}>TETAP</option>
-                                </select>
-                            </div>
-
                             <div>
                                 <label class="block text-xs font-medium mb-1">Kewenangan</label>
                                 <select name="kewenangan" x-model="kewenangan" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
@@ -231,7 +294,6 @@
 
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-medium mb-1">Harga Satuan Teks (Alternatif)</label>
-                                {{-- GANTI MENJADI TEXTAREA --}}
                                 <textarea name="harga_satuan_teks" rows="2" placeholder="Misal: Sesuai HPS atau Rp 1.500.000 / m2" 
                                           class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">{{ old('harga_satuan_teks') }}</textarea>
                                 <p class="text-[10px] text-slate-500 mt-1">Isi ini jika harga tidak berupa angka murni.</p>
@@ -246,10 +308,11 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- Modal Import --}}
+        @if (! $isReadonly)
         <dialog id="modalImport" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95%] max-w-lg bg-transparent backdrop:bg-black/50">
-            {{-- (Kode modal import tetap sama) --}}
             <div class="bg-white dark:bg-[#16171C] rounded-2xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl" x-data="{ fileName: '' }">
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Import Kamus dari Excel</h3>
                 <form method="POST" action="{{ route('operator.bappeda.kamus.import') }}" enctype="multipart/form-data" class="space-y-4">
@@ -260,6 +323,9 @@
                         Wajib ada kolom: <code>nama_item</code>, <code>nama_kategori</code>, <code>kewenangan</code>.<br>
                         Opsional: <code>kode</code> (kosongkan untuk otomatis), <code>definisi_operasional</code>, <code>satuan</code>, <code>harga_satuan_teks</code>.
                     </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Import akan menambahkan item ke tahun <strong>{{ $tahun }}</strong>.
+                    </p>
                     <label for="file-excel-kamus" class="flex flex-col items-center justify-center w-full h-32 border-2 border-blue-300 dark:border-blue-500/50 border-dashed rounded-lg cursor-pointer bg-blue-50/50 hover:bg-blue-100 transition">
                         <div class="flex flex-col items-center justify-center pt-5 pb-6">
                             <i data-lucide="file-spreadsheet" class="w-8 h-8 mb-3 text-blue-500"></i>
@@ -274,27 +340,48 @@
                 </form>
             </div>
         </dialog>
+        @endif
     </div>
 
     @push('scripts')
     <script>
+        // ===== v17.0: Kategori per tahun (untuk filtering Tom Select) =====
+        window.__kategorisByTahun = @json(
+            $kategorisEditable->groupBy('tahun_kamus')->map(fn ($ks) => 
+                $ks->map(fn ($k) => [
+                    'value' => (string) $k->id,
+                    'text'  => $k->kode_kategori . ' - ' . $k->nama_kategori,
+                ])->values()->all()
+            )->all()
+        );
+
+        window.refreshKategoriForYear = function (tahun) {
+            const sel = document.getElementById('kategori-modal');
+            if (!sel || !sel.tomselect) return;
+            sel.tomselect.clearOptions();
+            sel.tomselect.clear();
+            const opts = window.__kategorisByTahun[tahun] || window.__kategorisByTahun[String(tahun)] || [];
+            opts.forEach(o => sel.tomselect.addOption(o));
+            sel.tomselect.refreshOptions();
+        };
+
+        // ===== Filter & AJAX =====
         function kamusFilter() {
             return {
                 search: @json($search),
-                tahun: @json($tahun),
                 kategori: @json($kategoriFilter ?? ''),
                 isLoading: false,
-                
+
                 fetchData() {
                     this.isLoading = true;
-                    fetch(`{{ route('operator.bappeda.kamus.index') }}?q=${this.search}&tahun=${this.tahun}&kategori=${this.kategori}`, { 
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' } 
+                    fetch(`{{ route('operator.bappeda.kamus.index') }}?q=${this.search}&tahun={{ $tahun }}&kategori=${this.kategori}`, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
                     })
                     .then(res => res.text())
                     .then(html => {
                         document.getElementById('table-container').innerHTML = html;
                         this.isLoading = false;
-                        if(window.lucide) lucide.createIcons();
+                        if (window.lucide) lucide.createIcons();
                     })
                     .catch(() => { this.isLoading = false; });
                 },
@@ -302,7 +389,6 @@
                 resetFilter() {
                     this.search = '';
                     this.kategori = '';
-                    // Reset semua Tom Select (Pencarian & Kategori)
                     const selects = document.querySelectorAll('select[data-searchable-select]');
                     selects.forEach(el => {
                         if (el.tomselect) el.tomselect.clear();
@@ -312,59 +398,19 @@
             }
         }
 
-        // ===== INISIALISASI QUILL UNTUK MODAL TAMBAH =====
+        // ===== Quill sync =====
         let quillDefinisi, quillSyarat;
 
-        function initQuillModal() {
-            if (!quillDefinisi) {
-                quillDefinisi = new Quill('#editor_definisi', {
-                    theme: 'snow',
-                    modules: {
-                        toolbar: [
-                            ['bold', 'italic', 'underline'],
-                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                            ['clean']
-                        ]
-                    }
-                });
-            }
-            if (!quillSyarat) {
-                quillSyarat = new Quill('#editor_syarat', {
-                    theme: 'snow',
-                    modules: {
-                        toolbar: [
-                            ['bold', 'italic', 'underline'],
-                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                            ['clean']
-                        ]
-                    }
-                });
-            }
-        }
-
-        // Sinkronisasi data Quill ke input hidden sebelum form disubmit
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             const formTambah = document.getElementById('formTambahKamus');
             if (formTambah) {
-                formTambah.addEventListener('submit', function() {
-                    // Pastikan editor sudah terinisialisasi sebelum mengambil nilainya
+                formTambah.addEventListener('submit', function () {
                     if (window.quillDefinisi && window.quillSyarat) {
                         document.getElementById('input_definisi').value = window.quillDefinisi.root.innerHTML;
                         document.getElementById('input_syarat').value = window.quillSyarat.root.innerHTML;
                     }
                 });
             }
-        });
-
-        // Panggil inisialisasi saat modal dibuka (x-init)
-        document.addEventListener('alpine:init', () => {
-            // Anda bisa memanggil ini di dalam x-init modal Alpine Anda
-        });
-
-        // Sinkronisasi data Quill ke input hidden sebelum form disubmit
-        document.getElementById('formTambahKamus')?.addEventListener('submit', function() {
-            document.getElementById('input_definisi').value = quillDefinisi.root.innerHTML;
-            document.getElementById('input_syarat').value = quillSyarat.root.innerHTML;
         });
     </script>
     @endpush

@@ -32,12 +32,20 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium mb-1">Status Perubahan</label>
-                    <select name="status_perubahan" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
-                        <option value="BARU" {{ $item->status_perubahan == 'BARU' ? 'selected' : '' }}>BARU</option>
-                        <option value="BERUBAH" {{ $item->status_perubahan == 'BERUBAH' ? 'selected' : '' }}>BERUBAH</option>
-                        <option value="TETAP" {{ $item->status_perubahan == 'TETAP' ? 'selected' : '' }}>TETAP</option>
+                    <label class="block text-xs font-medium mb-1">Status Perubahan <span class="text-red-500">*</span></label>
+                    <select name="status_perubahan" required
+                            class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                        <option value="TETAP" {{ old('status_perubahan', $item->status_perubahan) === 'TETAP' ? 'selected' : '' }}>
+                            TETAP — tidak ada perubahan material dari tahun sebelumnya
+                        </option>
+                        <option value="BERUBAH" {{ old('status_perubahan', $item->status_perubahan) === 'BERUBAH' ? 'selected' : '' }}>
+                            BERUBAH — ada perubahan definisi, harga, atau syarat
+                        </option>
                     </select>
+                    <p class="text-[10px] text-slate-500 mt-1">
+                        Pilih <strong>BERUBAH</strong> jika mengubah definisi operasional, harga, atau syarat ketentuan
+                        dibanding tahun sebelumnya. Pilih <strong>TETAP</strong> untuk koreksi kosmetik/typo.
+                    </p>
                 </div>
 
                 {{-- Nama Item --}}

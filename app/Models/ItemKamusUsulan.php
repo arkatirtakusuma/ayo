@@ -21,6 +21,7 @@ class ItemKamusUsulan extends Model
         'status_perubahan', 'kode_nasional_lengkap',
         'perlu_mapping_nasional', 'aktif',
         'embedding_model', 'embedding_updated_at',
+        'kode_konsep',
     ];
 
     protected $casts = [
@@ -34,6 +35,60 @@ class ItemKamusUsulan extends Model
 
     // Sembunyikan embedding dari JSON default (bisa besar)
     protected $hidden = ['embedding_vector'];
+
+    /**
+     * Generate kode_konsep unik untuk tenant ini berdasarkan nama item.
+     * Contoh: "Drainase Tertutup" → "DRAINASE_TERTUTUP"
+     */
+    public function generateKodeKonsep(): string
+    {
+        $base = strtoupper(\Illuminate\Support\Str::slug($this->nama_item, '_'));
+
+        if ($base === '') {
+            $base = 'ITEM';
+        }
+
+        // Tidak ada truncation — kolom kode_konsep bertipe TEXT (unlimited).
+        // Nama item sepanjang apapun akan tersimpan utuh.
+
+        $kode = $base;
+        $counter = 1;
+
+        while (static::withoutGlobalScopes()
+            ->where('tenant_id', $this->tenant_id)
+            ->where('kode_konsep', $kode)
+            ->where('id', '!=', $this->id)
+            ->exists()
+        ) {
+            $kode = $base . '_' . (++$counter);
+        }
+
+        return $kode;
+    }
+
+    /**
+     * Semua versi item ini di tahun lain (timeline view).
+     */
+    public function versiSemua()
+    {
+        if (! $this->kode_konsep) {
+            return collect([$this]);
+        }
+
+        return static::withoutGlobalScope()
+            ->where('tenant_id', $this->tenant_id)
+            ->where('kode_konsep', $this->kode_konsep)
+            ->orderBy('tahun_kamus')
+            ->get();
+    }
+
+    /**
+ * Versi tahun sebelumnya berdasarkan id_item_induk.
+    */
+    public function induk()
+    {
+        return $this->belongsTo(static::class, 'id_item_induk');
+    }
 
     public function kategori(): BelongsTo
     {
@@ -49,11 +104,6 @@ class ItemKamusUsulan extends Model
     public function regulasi(): HasMany
     {
         return $this->hasMany(KamusRegulasi::class, 'id_item');
-    }
-
-    public function induk(): BelongsTo
-    {
-        return $this->belongsTo(ItemKamusUsulan::class, 'id_item_induk');
     }
 
     public function usulan(): \Illuminate\Database\Eloquent\Relations\HasMany

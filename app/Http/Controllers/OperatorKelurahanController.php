@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\AlasanPenolakan;
 use App\Enums\Kewenangan;
 use App\Enums\LevelPenolakan;
+use App\Enums\StatusKonsep;
 use App\Enums\StatusUsulan;
 use App\Models\ItemKamusUsulan;
 use App\Models\ItemKriteriaKewenangan;
@@ -35,6 +36,34 @@ class OperatorKelurahanController extends Controller
         return tahun_siklus_aktif();
     }
 
+    /**
+     * Guard v16.7: Pastikan konsep tidak terkunci sebelum diubah.
+     *
+     * Konsep terkunci jika:
+     *  - Status BUKAN DRAFT (sudah diajukan ke Kemantren/Bappeda/final), DAN
+     *  - TIDAK ADA permintaan perbaikan aktif (MENUNGGU / SEDANG_DIPERBAIKI).
+     *
+     * Jika ada permintaan perbaikan aktif → otomatis UNLOCK agar operator
+     * bisa memperbaiki. Ini melengkapi UI disable di konsep.blade.php.
+     */
+    private function pastikanKonsepTidakTerkunci(KonsepKelurahan $konsep): void
+    {
+        if ($konsep->status === StatusKonsep::DRAFT) {
+            return; // Draft bebas diedit
+        }
+
+        $adaPermintaanAktif = $konsep->permintaanPerbaikan()
+            ->whereIn('status', [
+                StatusPermintaanKonsep::MENUNGGU->value,
+                StatusPermintaanKonsep::SEDANG_DIPERBAIKI->value,
+            ])
+            ->exists();
+
+        if (! $adaPermintaanAktif) {
+            abort(403, 'Konsep sedang terkunci menunggu verifikasi ' . label_wilayah() . '.');
+        }
+    }
+
     public function antrean(Request $request)
     {
         $user = $request->user();
@@ -44,7 +73,7 @@ class OperatorKelurahanController extends Controller
             ->whereIn('status', [
                 StatusUsulan::USULAN_BARU->value,
                 StatusUsulan::DIVERIFIKASI->value,
-                StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value, // Tambahkan ini
+                StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
             ]);
 
         $tab = $request->query('tab', 'semua');
@@ -90,7 +119,7 @@ class OperatorKelurahanController extends Controller
             ->orderByDesc('created_at');
 
         if ($search) {
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('kode_ayo', 'ilike', "%{$search}%")
                   ->orWhere('permasalahan', 'ilike', "%{$search}%");
             });
@@ -111,10 +140,65 @@ class OperatorKelurahanController extends Controller
         return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status'));
     }
 
+    /**
+     * Helper: apakah siklus tahun ini boleh diisi?
+     * - Tahun harus = tahun_siklus_aktif()
+     * - Jika KonfigurasiSiklus ada: cek window_mulai & window_akhir
+     * - Jika KonfigurasiSiklus tidak ada: fallback = boleh (backward compatible)
+     */
+    private function isPeriodeAktif(int $tahun): bool
+    {
+        if ($tahun !== $this->getTahunSiklus()) {
+            return false;
+        }
+
+        $konfig = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
+
+        // Belum ada KonfigurasiSiklus → izinkan (backward compatible).
+        // Ubah ke `return false;` jika ingin strict (Bappeda wajib buat dulu).
+        if (! $konfig) {
+            return true;
+        }
+
+        $now = now();
+        if ($konfig->window_mulai && $now->lt($konfig->window_mulai)) return false;
+        if ($konfig->window_akhir && $now->gt($konfig->window_akhir)) return false;
+
+        return true;
+    }
+
+    /**
+     * INDEX: daftar semua konsep per tahun untuk kelurahan ini.
+     */
     public function konsep(Request $request)
     {
         $user = $request->user();
-        $tahun = $this->getTahunSiklus();
+        $tahunAktif = $this->getTahunSiklus();
+
+        $konsepList = KonsepKelurahan::with('kampung')
+            ->where('id_wilayah', $user->id_wilayah)
+            ->orderByDesc('tahun_siklus')
+            ->get();
+
+        $adaKonsepTahunIni = $konsepList->firstWhere('tahun_siklus', $tahunAktif);
+        $periodeAktif = $this->isPeriodeAktif($tahunAktif);
+        $bolehBuatBaru = ! $adaKonsepTahunIni && $periodeAktif;
+
+        return view('operator.kelurahan.konsep-index', compact(
+            'konsepList', 'tahunAktif', 'adaKonsepTahunIni', 'periodeAktif', 'bolehBuatBaru'
+        ));
+    }
+
+    /**
+     * FORM: tampilkan / edit konsep untuk tahun tertentu.
+     * Readonly jika bukan tahun aktif atau periode tidak aktif.
+     */
+    public function konsepForm(Request $request, int $tahun)
+    {
+        $user = $request->user();
+        $tahunAktif = $this->getTahunSiklus();
+        $isTahunAktif = $tahun === $tahunAktif;
+        $periodeAktif = $this->isPeriodeAktif($tahun);
 
         $konsep = KonsepKelurahan::with(['kampung', 'permintaanPerbaikan.peminta'])
             ->where('id_wilayah', $user->id_wilayah)
@@ -122,11 +206,24 @@ class OperatorKelurahanController extends Controller
             ->first();
 
         $permintaanAktif = $konsep
-            ? $konsep->permintaanPerbaikan
-                ->whereIn('status', [StatusPermintaanKonsep::MENUNGGU, StatusPermintaanKonsep::SEDANG_DIPERBAIKI])
+            ? $konsep->permintaanPerbaikan->whereIn('status', [
+                StatusPermintaanKonsep::MENUNGGU,
+                StatusPermintaanKonsep::SEDANG_DIPERBAIKI,
+            ])
             : collect();
 
-        return view('operator.kelurahan.konsep', compact('konsep', 'permintaanAktif', 'tahun'));
+        // Konsep terkunci = sudah diajukan dan tidak ada permintaan perbaikan aktif
+        $isLocked = $konsep
+            && $konsep->status !== \App\Enums\StatusKonsep::DRAFT
+            && $permintaanAktif->isEmpty();
+
+        // Readonly final = bukan tahun aktif ATAU periode tidak aktif ATAU terkunci
+        $isReadonly = ! $isTahunAktif || ! $periodeAktif || $isLocked;
+
+        return view('operator.kelurahan.konsep', compact(
+            'konsep', 'permintaanAktif', 'tahun', 'tahunAktif',
+            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly'
+        ));
     }
 
     public function simpanKonsep(Request $request)
@@ -143,7 +240,10 @@ class OperatorKelurahanController extends Controller
             ->where('tahun_siklus', $tahun)
             ->first();
 
+        // Guard: cegah edit saat terkunci (menunggu verifikasi Kemantren)
         if ($existing) {
+            $this->pastikanKonsepTidakTerkunci($existing);
+
             $existing->forceFill([
                 'tema_utama' => $validated['tema_utama'],
                 'lokasi_prioritas_utama' => $validated['lokasi_prioritas_utama'],
@@ -161,12 +261,17 @@ class OperatorKelurahanController extends Controller
             ]);
         }
 
-        return redirect()->route('operator.kelurahan.konsep')
-            ->with('sukses', 'Tema utama ' . label_kelurahan_lower() . ' berhasil disimpan.');
+        return redirect()
+        ->route('operator.kelurahan.konsep.form', ['tahun' => $tahun])
+        ->with('sukses', 'Tema utama ' . label_kelurahan_lower() . ' berhasil disimpan.');
     }
 
     public function ajukanKonsep(Request $request, int $id)
     {
+        if (! $this->isPeriodeAktif($this->getTahunSiklus())) {
+            abort(403, 'Periode perencanaan tahun ini belum dibuka atau sudah ditutup.');
+        }
+        
         $user = $request->user();
         $tahun = $this->getTahunSiklus();
 
@@ -276,7 +381,7 @@ class OperatorKelurahanController extends Controller
 
         return back()->with('sukses', 'Perbaikan konsep telah dikirim ke ' . label_wilayah_lower() . ' untuk verifikasi.');
     }
-    
+
     public function detail(Request $request, int $id)
     {
         $user = $request->user();
@@ -339,7 +444,7 @@ class OperatorKelurahanController extends Controller
         if (! in_array($usulan->status->value, [
             StatusUsulan::USULAN_BARU->value,
             StatusUsulan::DIVERIFIKASI->value,
-            StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value, // <-- TAMBAHKAN INI
+            StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ])) {
             return back()->withErrors(['putuskan' => 'Usulan tidak dalam status yang bisa diputuskan.']);
         }
@@ -513,6 +618,10 @@ class OperatorKelurahanController extends Controller
 
     public function simpanKampung(Request $request)
     {
+        if (! $this->isPeriodeAktif($this->getTahunSiklus())) {
+            abort(403, 'Periode perencanaan tahun ini belum dibuka atau sudah ditutup.');
+        }
+        
         $user = $request->user();
         $tahun = $this->getTahunSiklus();
 
@@ -528,6 +637,11 @@ class OperatorKelurahanController extends Controller
         $konsep = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', $tahun)
             ->first();
+
+        // Guard: cegah edit saat terkunci (menunggu verifikasi Kemantren)
+        if ($konsep) {
+            $this->pastikanKonsepTidakTerkunci($konsep);
+        }
 
         if (! $konsep) {
             $konsep = KonsepKelurahan::create([
@@ -570,12 +684,19 @@ class OperatorKelurahanController extends Controller
 
     public function hapusKampung(Request $request, int $id)
     {
+        if (! $this->isPeriodeAktif($this->getTahunSiklus())) {
+            abort(403, 'Periode perencanaan tahun ini belum dibuka atau sudah ditutup.');
+        }
+        
         $user = $request->user();
         $tahun = $this->getTahunSiklus();
 
         $konsep = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', $tahun)
             ->firstOrFail();
+
+        // Guard: cegah hapus saat terkunci (menunggu verifikasi Kemantren)
+        $this->pastikanKonsepTidakTerkunci($konsep);
 
         $kampung = KonsepKampung::where('id', $id)
             ->where('id_konsep_kelurahan', $konsep->id)
@@ -587,20 +708,35 @@ class OperatorKelurahanController extends Controller
         return back()->with('sukses', label_kampung() . " \"{$nama}\" berhasil dihapus.");
     }
 
-    public function cetakForm1()
+    public function cetakForm1(Request $request)
     {
         $user = auth()->user();
-        $tahun = $this->getTahunSiklus();
+        $tahunAktif = $this->getTahunSiklus();
+        $tahun = (int) $request->query('tahun', $tahunAktif);
 
-        $konsep = KonsepKelurahan::with('kampung')
+        $konsep = KonsepKelurahan::with(['kampung', 'wilayah'])
             ->where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', $tahun)
             ->first();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form1', compact('user', 'konsep'))
-            ->setPaper('a4', 'landscape');
-            
-        return $pdf->stream('Form-1-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
+        if (! $konsep) {
+            abort(404, "Konsep tahun {$tahun} tidak ditemukan.");
+        }
+
+        $isPastYear = $tahun < $tahunAktif;
+        $isFinal = $konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA;
+
+        // Guard: hanya tahun lewat (arsip) atau final disetujui Bappeda
+        if (! $isPastYear && ! $isFinal) {
+            abort(403, 'Form 1 hanya bisa dicetak setelah Konsep disetujui final oleh Bappeda, atau untuk tahun yang sudah lewat.');
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
+            'operator.kelurahan.pdf.form1',
+            compact('user', 'konsep')
+        )->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Form-1-' . $tahun . '-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
     }
 
     public function cetakForm2()
@@ -623,12 +759,12 @@ class OperatorKelurahanController extends Controller
             ->get();
 
         // Pisahkan Usulan Wilayah dan Usulan Perangkat Daerah
-        $usulanWilayah = $allUsulans->filter(function($u) {
+        $usulanWilayah = $allUsulans->filter(function ($u) {
             $keputusan = $u->keputusanKewenangan->last();
-            return !$keputusan || ($keputusan->kewenangan !== \App\Enums\Kewenangan::SKPD);
+            return ! $keputusan || ($keputusan->kewenangan !== \App\Enums\Kewenangan::SKPD);
         });
 
-        $usulanPd = $allUsulans->filter(function($u) {
+        $usulanPd = $allUsulans->filter(function ($u) {
             $keputusan = $u->keputusanKewenangan->last();
             return $keputusan && $keputusan->kewenangan === \App\Enums\Kewenangan::SKPD;
         });
@@ -646,7 +782,7 @@ class OperatorKelurahanController extends Controller
 
         $stats = [
             'total' => $usulans->count(),
-            'anggaran' => $usulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+            'anggaran' => $usulans->sum(fn ($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
         ];
 
         // Data Chart

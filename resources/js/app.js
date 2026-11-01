@@ -14,19 +14,20 @@ import {
     Search, ArrowRight, ArrowUp, ArrowLeft, ArrowDown,
     ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsUpDown,
     Menu, X, Plus, Trash2, Edit, Download, Upload, Filter, ExternalLink,
+    CopyPlus,
     // Hero & section
     Sparkles, Eye, ShieldCheck, PenLine, Send, MessageSquare,
-    Check, CheckCircle2, AlertCircle, AlertTriangle, Info,
+    Check, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
     // Fitur
-    MapPin, Clock, MessageCircle,
+    MapPin, Clock, MessageCircle, Bug,
     // Form & auth
-    Mail, Lock, KeyRound, Phone, User, Users,
+    Mail, Lock, KeyRound, Phone, User, Users, List,
     // Operator dashboard
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
-    Undo2, Briefcase, Printer, Cpu,
+    Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     // Utility
     Loader2, MapPinned, Camera, Image, Save,
 } from 'lucide';
@@ -35,15 +36,16 @@ const icons = {
     Search, ArrowRight, ArrowUp, ArrowLeft, ArrowDown,
     ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsUpDown,
     Menu, X, Plus, Trash2, Edit, Download, Upload, Filter, ExternalLink,
+    CopyPlus,
     Sparkles, Eye, ShieldCheck, PenLine, Send, MessageSquare,
-    Check, CheckCircle2, AlertCircle, AlertTriangle, Info,
-    MapPin, Clock, MessageCircle,
-    Mail, Lock, KeyRound, Phone, User, Users,
+    Check, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
+    MapPin, Clock, MessageCircle, Bug,
+    Mail, Lock, KeyRound, Phone, User, Users, List,
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
-    Undo2, Briefcase, Printer, Cpu,
+    Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Loader2, MapPinned, Camera, Image, Save,
 };
 

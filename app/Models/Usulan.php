@@ -37,10 +37,14 @@ class Usulan extends Model
         'lokasi_dalam_wilayah',
         'lokasi_pekerjaan_teks',
         'lokasi_pekerjaan_sumber',
-        'lokasi_dalam_wilayah',
         'lokasi_pekerjaan_diverifikasi_oleh',
         'lokasi_pekerjaan_diverifikasi_pada',
         'verifikasi_status', 'kode_unik_warga',
+        'nama_item_snapshot',
+        'harga_satuan_min_snapshot',
+        'harga_satuan_max_snapshot',
+        'satuan_snapshot',
+        'kode_item_snapshot',
     ];
 
     protected $casts = [
@@ -67,10 +71,14 @@ class Usulan extends Model
         'lokasi_akurasi_meter' => 'decimal:2',
         'lokasi_pekerjaan_sumber' => LokasiSumber::class,
         'lokasi_pekerjaan_diverifikasi_pada' => 'datetime',
-        'lokasi_dalam_wilayah' => 'boolean',
+        'harga_satuan_min_snapshot' => 'decimal:2',
+        'harga_satuan_max_snapshot' => 'decimal:2',
     ];
 
-    // Relasi
+    // ================================================================
+    // RELASI
+    // ================================================================
+
     public function warga(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_warga');
@@ -128,28 +136,6 @@ class Usulan extends Model
             ->orderByDesc('waktu');
     }
 
-    /**
-     * Ambil koordinat geotag sebagai [lat, lng].
-     * Kolom geography dikembalikan PostgreSQL sebagai WKT/hex, perlu ST_X/ST_Y.
-     */
-    public function getKoordinat(): ?array
-    {
-        $raw = $this->getRawOriginal('lokasi_usulan');
-        if (! $raw) {
-            return null;
-        }
-
-        $row = \DB::selectOne(
-            'SELECT ST_Y(lokasi_usulan::geometry) AS lat, ST_X(lokasi_usulan::geometry) AS lng
-             FROM usulan WHERE id = ?',
-            [$this->id]
-        );
-
-        return $row && $row->lat !== null
-            ? ['lat' => (float) $row->lat, 'lng' => (float) $row->lng]
-            : null;
-    }
-
     public function penerusanSkpd(): HasMany
     {
         return $this->hasMany(PenerusanSkpd::class, 'id_usulan')
@@ -166,13 +152,6 @@ class Usulan extends Model
         return $this->hasMany(Penolakan::class, 'id_usulan');
     }
 
-    public function penerusanAktif(): ?PenerusanSkpd
-    {
-        return $this->penerusanSkpd()
-            ->whereIn('status_tanggapan', ['MENUNGGU', 'LEWAT_SLA'])
-            ->orderByDesc('urutan')
-            ->first();
-    }
     public function rekapKota(): HasOne
     {
         return $this->hasOne(RekapKota::class, 'id_usulan');
@@ -203,6 +182,165 @@ class Usulan extends Model
     {
         return $this->hasMany(UsulanTerkait::class, 'id_usulan_b');
     }
+
+    // ================================================================
+    // HELPER: PENERUSAN / STATUS
+    // ================================================================
+
+    public function penerusanAktif(): ?PenerusanSkpd
+    {
+        return $this->penerusanSkpd()
+            ->whereIn('status_tanggapan', ['MENUNGGU', 'LEWAT_SLA'])
+            ->orderByDesc('urutan')
+            ->first();
+    }
+
+    /**
+     * Ambil koordinat geotag sebagai [lat, lng].
+     * Kolom geography dikembalikan PostgreSQL sebagai WKT/hex, perlu ST_X/ST_Y.
+     */
+    public function getKoordinat(): ?array
+    {
+        $raw = $this->getRawOriginal('lokasi_usulan');
+        if (! $raw) {
+            return null;
+        }
+
+        $row = \DB::selectOne(
+            'SELECT ST_Y(lokasi_usulan::geometry) AS lat, ST_X(lokasi_usulan::geometry) AS lng
+             FROM usulan WHERE id = ?',
+            [$this->id]
+        );
+
+        return $row && $row->lat !== null
+            ? ['lat' => (float) $row->lat, 'lng' => (float) $row->lng]
+            : null;
+    }
+
+    // ================================================================
+    // SNAPSHOT KAMUS (v17.0)
+    // ----------------------------------------------------------------
+    // Usulan menyimpan snapshot data kamus saat usulan dibuat, supaya
+    // perubahan kamus di masa depan TIDAK mengubah tampilan usulan lama.
+    // Backfill sudah dijalankan; untuk data baru, applySnapshotFromKamus()
+    // wajib dipanggil setelah id_item_kamus di-set.
+    // ================================================================
+
+    /**
+     * Apakah usulan ini sudah punya snapshot?
+     * Data lama yang belum di-backfill → false.
+     */
+    public function hasSnapshot(): bool
+    {
+        return $this->nama_item_snapshot !== null
+            && $this->nama_item_snapshot !== '';
+    }
+
+    /**
+     * Salin field material dari ItemKamusUsulan ke kolom snapshot di usulan ini.
+     * Dipanggil saat:
+     *   - Warga submit usulan (setelah id_item_kamus di-set)
+     *   - Operator Kelurahan mengganti item kamus usulan
+     *
+     * @param  bool  $save  Apakah langsung ->save(). Set false kalau caller
+     *                      mau mengontrol kapan save terjadi.
+     */
+    public function applySnapshotFromKamus(?ItemKamusUsulan $item, bool $save = true): void
+    {
+        if (! $item) {
+            return;
+        }
+
+        $this->forceFill([
+            'nama_item_snapshot'        => $item->nama_item,
+            'harga_satuan_min_snapshot' => $item->harga_satuan_min,
+            'harga_satuan_max_snapshot' => $item->harga_satuan_max,
+            'satuan_snapshot'           => $item->satuan,
+            'kode_item_snapshot'        => $item->kode,
+        ]);
+
+        if ($save) {
+            $this->save();
+        }
+    }
+
+    /**
+     * Nama item untuk tampilan.
+     * Prioritas: snapshot → relasi → fallback.
+     */
+    public function namaItemTampil(): string
+    {
+        return $this->nama_item_snapshot
+            ?? $this->itemKamus?->nama_item
+            ?? '—';
+    }
+
+    /**
+     * Harga minimum untuk tampilan.
+     */
+    public function hargaMinTampil(): ?float
+    {
+        $val = $this->harga_satuan_min_snapshot ?? $this->itemKamus?->harga_satuan_min;
+        return $val !== null ? (float) $val : null;
+    }
+
+    /**
+     * Harga maksimum untuk tampilan.
+     */
+    public function hargaMaxTampil(): ?float
+    {
+        $val = $this->harga_satuan_max_snapshot ?? $this->itemKamus?->harga_satuan_max;
+        return $val !== null ? (float) $val : null;
+    }
+
+    /**
+     * Satuan untuk tampilan.
+     */
+    public function satuanTampil(): string
+    {
+        return $this->satuan_snapshot
+            ?? $this->itemKamus?->satuan
+            ?? '—';
+    }
+
+    /**
+     * Kode item (mis. 01.02) untuk tampilan.
+     */
+    public function kodeItemTampil(): string
+    {
+        return $this->kode_item_snapshot
+            ?? $this->itemKamus?->kode
+            ?? '—';
+    }
+
+    /**
+     * Ringkasan harga + satuan untuk PDF / list.
+     * Contoh: "Rp 500.000 – Rp 750.000 / meter"
+     */
+    public function hargaSatuanTampil(bool $formatRupiah = true): string
+    {
+        $min = $this->hargaMinTampil();
+        $max = $this->hargaMaxTampil();
+        $satuan = $this->satuanTampil();
+
+        if ($min === null && $max === null) {
+            return '—';
+        }
+
+        $fmt = fn ($v) => $formatRupiah
+            ? 'Rp ' . number_format($v, 0, ',', '.')
+            : number_format($v, 0, ',', '.');
+
+        if ($min !== null && $max !== null && $min != $max) {
+            return $fmt($min) . ' – ' . $fmt($max) . ($satuan !== '—' ? ' / ' . $satuan : '');
+        }
+
+        return $fmt($min ?? $max) . ($satuan !== '—' ? ' / ' . $satuan : '');
+    }
+
+    // ================================================================
+    // ACCESSOR LEGACY
+    // ================================================================
 
     public function getKodeUnikWargaTampilAttribute(): ?string
     {

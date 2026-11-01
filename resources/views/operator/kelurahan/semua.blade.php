@@ -1,13 +1,34 @@
 <x-layouts.operator title="Semua Usulan — AYO" active-menu="semua">
+
+    @php
+        // Cek status konsep aktif untuk menentukan apakah Form 1 boleh dicetak
+        $konsepAktif = \App\Models\KonsepKelurahan::where('id_wilayah', auth()->user()->id_wilayah)
+            ->where('tahun_siklus', tahun_siklus_aktif())
+            ->first();
+            
+        $bolehCetakForm1 = $konsepAktif && $konsepAktif->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA;
+    @endphp
+
     <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Semua Usulan</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar seluruh usulan warga di {{ label_kelurahan() }} {{ auth()->user()->wilayah?->nama }}.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('operator.kelurahan.cetak-form1') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-500 hover:bg-slate-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
-                <i data-lucide="file-text" class="w-4 h-4"></i> Cetak Form 1
-            </a>
+            {{-- Tombol Form 1: Terkunci sampai diverifikasi final Bappeda --}}
+            @if ($bolehCetakForm1)
+                <a href="{{ route('operator.kelurahan.cetak-form1') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-500 hover:bg-slate-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Cetak Form 1
+                </a>
+            @else
+                <button type="button" disabled 
+                        title="Form 1 hanya bisa dicetak setelah Konsep disetujui final oleh Bappeda."
+                        class="inline-flex items-center gap-2 rounded-lg bg-slate-300 dark:bg-white/10 text-slate-500 dark:text-slate-400 px-4 py-2 text-sm font-semibold cursor-not-allowed opacity-70">
+                    <i data-lucide="lock" class="w-4 h-4"></i> Cetak Form 1
+                </button>
+            @endif
+
+            {{-- Tombol Form 2 --}}
             <a href="{{ route('operator.kelurahan.cetak-form2') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-600 hover:bg-slate-800 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i> Cetak Form 2
             </a>

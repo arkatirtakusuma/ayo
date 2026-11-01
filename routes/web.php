@@ -134,26 +134,89 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
         // --- Operator Kelurahan ---
         Route::middleware('role:OP_KELURAHAN')->prefix('kelurahan')->group(function () {
+
+            // === Antrean & Semua Usulan ===
             Route::get('/antrean', [OperatorKelurahanController::class, 'antrean'])->name('operator.kelurahan.antrean');
-            Route::get('/semua', [OperatorKelurahanController::class, 'semua'])->name('operator.kelurahan.semua');
-            Route::get('/konsep', [OperatorKelurahanController::class, 'konsep'])->name('operator.kelurahan.konsep');
-            Route::get('/usulan/{id}', [OperatorKelurahanController::class, 'detail'])->where('id', '[0-9]+')->name('operator.kelurahan.detail');
-            Route::post('/usulan/{id}/putuskan', [OperatorKelurahanController::class, 'putuskan'])->where('id', '[0-9]+')->name('operator.kelurahan.putuskan');
-            Route::post('/usulan/{id}/tolak', [OperatorKelurahanController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.kelurahan.tolak');
-            Route::post('/konsep/simpan', [OperatorKelurahanController::class, 'simpanKonsep'])->name('operator.kelurahan.konsep.simpan');
-            Route::post('/konsep/permintaan/{id}/tanggapi', [OperatorKelurahanController::class, 'tanggapiPermintaan'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.tanggapi');
-            Route::post('/konsep/kampung', [OperatorKelurahanController::class, 'simpanKampung'])->name('operator.kelurahan.konsep.kampung.simpan');
-            Route::post('/konsep/kampung/{id}/hapus', [OperatorKelurahanController::class, 'hapusKampung'])->where('id', '[0-9]+')->name('operator.kelurahan.konsep.kampung.hapus');
-            Route::post('/konsep/{id}/ajukan', [OperatorKelurahanController::class, 'ajukanKonsep'])
+            Route::get('/semua',   [OperatorKelurahanController::class, 'semua'])->name('operator.kelurahan.semua');
+
+            // === Konsep (Form 1) ===
+            // Index — daftar konsep per tahun
+            Route::get('/konsep',
+                [OperatorKelurahanController::class, 'konsep'])
+                ->name('operator.kelurahan.konsep');
+
+            // Form — tampilkan/edit konsep tahun tertentu (readonly jika arsip / periode tutup)
+            Route::get('/konsep/form/{tahun}',
+                [OperatorKelurahanController::class, 'konsepForm'])
+                ->where('tahun', '[0-9]{4}')
+                ->name('operator.kelurahan.konsep.form');
+
+            // Simpan tema utama
+            Route::post('/konsep/simpan',
+                [OperatorKelurahanController::class, 'simpanKonsep'])
+                ->name('operator.kelurahan.konsep.simpan');
+
+            // Tanggapi permintaan perbaikan (dari Kemantren / Bappeda)
+            Route::post('/konsep/permintaan/{id}/tanggapi',
+                [OperatorKelurahanController::class, 'tanggapiPermintaan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.konsep.tanggapi');
+
+            // CRUD Kampung
+            Route::post('/konsep/kampung',
+                [OperatorKelurahanController::class, 'simpanKampung'])
+                ->name('operator.kelurahan.konsep.kampung.simpan');
+
+            Route::post('/konsep/kampung/{id}/hapus',
+                [OperatorKelurahanController::class, 'hapusKampung'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.konsep.kampung.hapus');
+
+            // Ajukan ke Kemantren
+            Route::post('/konsep/{id}/ajukan',
+                [OperatorKelurahanController::class, 'ajukanKonsep'])
                 ->where('id', '[0-9]+')
                 ->name('operator.kelurahan.konsep.ajukan');
-            Route::get('/user', [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
-            Route::post('/user', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
-            Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('operator.kelurahan.user.destroy');
-            Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('operator.kelurahan.user.toggle');
-            Route::get('/usulan/cetak-form1', [OperatorKelurahanController::class, 'cetakForm1'])->name('operator.kelurahan.cetak-form1');
-            Route::get('/usulan/cetak-form2', [OperatorKelurahanController::class, 'cetakForm2'])->name('operator.kelurahan.cetak-form2');
-            Route::get('/statistik', [OperatorKelurahanController::class, 'statistik'])->name('operator.kelurahan.statistik');       
+
+            // === Usulan ===
+            Route::get('/usulan/{id}',
+                [OperatorKelurahanController::class, 'detail'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.detail');
+
+            Route::post('/usulan/{id}/putuskan',
+                [OperatorKelurahanController::class, 'putuskan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.putuskan');
+
+            Route::post('/usulan/{id}/tolak',
+                [OperatorKelurahanController::class, 'tolak'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.tolak');
+
+            // === Cetak PDF ===
+            Route::get('/usulan/cetak-form1',
+                [OperatorKelurahanController::class, 'cetakForm1'])
+                ->name('operator.kelurahan.cetak-form1');
+
+            Route::get('/usulan/cetak-form2',
+                [OperatorKelurahanController::class, 'cetakForm2'])
+                ->name('operator.kelurahan.cetak-form2');
+
+            // === Manajemen User Kelurahan ===
+            Route::get('/user',    [\App\Http\Controllers\OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
+            Route::post('/user',   [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
+            Route::delete('/user/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.user.destroy');
+            Route::patch('/user/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.user.toggle');
+
+            // === Statistik ===
+            Route::get('/statistik',
+                [OperatorKelurahanController::class, 'statistik'])
+                ->name('operator.kelurahan.statistik');
         });
 
         // --- Operator Kecamatan ---
@@ -213,6 +276,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
             Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
             Route::get('/statistik', [BappedaController::class, 'statistik'])->name('operator.bappeda.statistik');
+            // Timeline item (di grup kamus yang sudah ada)
+            Route::get('/kamus/{id}/timeline', [\App\Http\Controllers\KamusTahunController::class, 'timeline'])
+                ->whereNumber('id')
+                ->name('operator.bappeda.kamus-timeline');
+        
 
             // Master Data Bappeda
             Route::prefix('master/wilayah')->name('operator.bappeda.wilayah.')->group(function () {
@@ -247,7 +315,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 
                 // TAMBAHKAN RUTE INI UNTUK GENERATE AI
                 Route::post('/embed', [\App\Http\Controllers\AdminKamusController::class, 'generateEmbedding'])->name('embed');
-                
+
                 // RUTE DINAMIS
                 Route::get('/{id}', [\App\Http\Controllers\AdminKamusController::class, 'show'])->where('id', '[0-9]+')->name('show');
                 Route::get('/{id}/edit', [\App\Http\Controllers\AdminKamusController::class, 'edit'])->where('id', '[0-9]+')->name('edit');
@@ -278,6 +346,16 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 Route::post('/', [\App\Http\Controllers\OperatorUserController::class, 'store'])->name('store');
                  Route::delete('/{id}', [\App\Http\Controllers\OperatorUserController::class, 'destroy'])->name('destroy');
                 Route::patch('/{id}/toggle', [\App\Http\Controllers\OperatorUserController::class, 'toggleAktif'])->name('toggle');
+            });
+
+            // === Manajemen Tahun Kamus (v17.0) ===
+            Route::prefix('kamus-tahun')->name('operator.bappeda.kamus-tahun.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\KamusTahunController::class, 'index'])->name('index');
+                Route::post('/clone', [\App\Http\Controllers\KamusTahunController::class, 'clone'])->name('clone');
+                Route::post('/{tahun}/open', [\App\Http\Controllers\KamusTahunController::class, 'open'])
+                    ->whereNumber('tahun')->name('open');
+                Route::post('/{tahun}/close', [\App\Http\Controllers\KamusTahunController::class, 'close'])
+                    ->whereNumber('tahun')->name('close');
             });
         });
 

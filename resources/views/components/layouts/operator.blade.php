@@ -229,10 +229,12 @@
                     <span class="sidebar-label">Manajemen User</span>
                 </a>
 
+                {{--
                 <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                     <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Musrenbang {{ label_wilayah() }}</span>
                 </a>
+                --}}
 
                 <a href="{{ route('operator.kecamatan.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
@@ -374,6 +376,18 @@
                     <span class="sidebar-label">Manajemen Kamus</span>
                 </a>
 
+                <a href="{{ route('operator.bappeda.kamus-tahun.index') }}"
+                class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kamus-tahun' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="calendar-cog" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Tahun Kamus</span>
+                    @php
+                        $__kamusTahunDraft = \App\Models\KamusTahun::where('status', 'DRAFT')->count();
+                    @endphp
+                    @if ($__kamusTahunDraft > 0)
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__kamusTahunDraft }}</span>
+                    @endif
+                </a>
+
                 <a href="{{ route('operator.bappeda.user.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'role' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Manajemen User</span>
@@ -388,38 +402,21 @@
                     <span class="sidebar-label">Manajemen Tenant</span>
                 </a>
             @endif
-
-            <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
-                <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Preferensi</span>
-            </a>
-
-            <a href="#" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
-                <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label">Bantuan</span>
-            </a>
         </nav>
 
-        {{-- User menu --}}
+        {{-- SIDEBAR FOOTER — Dinamis per Tenant --}}
+        @php
+            $__tenant = app()->bound('tenant') ? app('tenant') : null;
+            $__namaPemda = $__tenant->nama_pemda ?? 'Daerah';
+            $__labelPemda = \Illuminate\Support\Str::startsWith($__namaPemda, ['Pemerintah', 'Pemkot', 'Pemkab'])
+                ? $__namaPemda
+                : 'Pemerintah ' . $__namaPemda;
+        @endphp
         <div class="border-t border-white/10 dark:border-white/5 p-3">
-            <div class="flex items-center gap-2.5 px-2 py-1.5">
-                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-                </div>
-                <div class="sidebar-label flex-1 min-w-0">
-                    <a href="{{ route('profil.index') }}" class="text-xs font-semibold text-white hover:text-primary-400 transition truncate block">{{ auth()->user()->name }}</a>
-                    <div class="text-[10px] text-white/60 dark:text-slate-500 truncate">{{ auth()->user()->role?->label() }}</div>
-                </div>
+            <div class="sidebar-label px-4 py-2 text-center text-[10px] text-white/50 dark:text-slate-500 leading-relaxed">
+                <span class="font-bold text-[12px]">AYO</span><br>
+                <span class="text-white/70 dark:text-slate-400">{{ $__labelPemda }}</span>
             </div>
-            <form method="POST" action="{{ route('operator.keluar') }}" class="mt-2">
-                @csrf
-                <button type="submit"
-                        class="sidebar-nav-link w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition
-                               text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
-                    <i data-lucide="log-out" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                    <span class="sidebar-label">Keluar</span>
-                </button>
-            </form>
         </div>
 
         {{-- Toggle button — floating di kanan sidebar --}}
@@ -441,10 +438,7 @@
             <div class="flex items-center justify-between px-6 py-3">
                 <div class="flex-1 max-w-lg">
                     <div class="relative">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" placeholder="Cari kode usulan, NIK, atau kata kunci..."
-                               class="w-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-lg pl-9 pr-16 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-primary-500 dark:focus:border-primary-500/50 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20 transition">
-                        <kbd class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded px-1.5 py-0.5">⌘K</kbd>
+                        <span class="text-xs text-slate-700 dark:text-slate-500">-- NANTI DIISI MENU ---</span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 ml-4">
@@ -547,6 +541,120 @@
                                     Tutup
                                 </button>
                             </div>
+                        </div>
+                    </div>
+
+                    {{-- ============ PROFILE DROPDOWN ============ --}}
+                    <div x-data="{ open: false }"
+                        x-on:keydown.escape.window="open = false"
+                        @click.outside="open = false"
+                        class="relative">
+
+                        <button type="button"
+                            x-on:click="open = !open"
+                            :aria-expanded="open"
+                            aria-haspopup="true"
+                            title="Menu akun"
+                            class="flex items-center gap-1.5 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                        </div>
+                        <i data-lucide="chevron-down"
+                            class="w-3 h-3 text-slate-500 dark:text-slate-400 transition-transform duration-200"
+                            :class="open ? 'rotate-180' : ''"></i>
+                        </button>
+
+                        <div x-show="open"
+                            x-cloak
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 -translate-y-1"
+                            x-transition:enter-end="opacity-100 translate-y-0"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 translate-y-0"
+                            x-transition:leave-end="opacity-0 -translate-y-1"
+                            class="absolute right-0 mt-2 w-72 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xl shadow-black/20 overflow-hidden z-50">
+
+                        {{-- Header user --}}
+                        <div class="px-4 py-3 border-b border-slate-200 dark:border-white/10 bg-gradient-to-br from-slate-50 to-white dark:from-white/[0.03] dark:to-transparent">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shadow-sm flex-shrink-0">
+                                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ auth()->user()->name }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ auth()->user()->email }}</div>
+                                    <div class="text-[10px] text-primary-600 dark:text-primary-400 font-semibold mt-0.5 uppercase tracking-wide">
+                                        {{ auth()->user()->role?->label() }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Grup: Akun --}}
+                        <div class="py-1">
+                            <a href="{{ route('profil.index') }}"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="user" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Profil Saya</span>
+                            </a>
+                            <a href="{{ route('profil.index') }}#password"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="key-round" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Ubah Password</span>
+                            </a>
+                            <a href="#" onclick="alert('Fitur Preferensi akan segera hadir.'); return false;"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="settings-2" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Preferensi Akun</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 font-semibold">Segera</span>
+                            </a>
+                            <a href="#" onclick="alert('Fitur Pengaturan Notifikasi akan segera hadir.'); return false;"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="bell" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Pengaturan Notifikasi</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 font-semibold">Segera</span>
+                            </a>
+                        </div>
+
+                        <div class="border-t border-slate-200 dark:border-white/10"></div>
+
+                        {{-- Grup: Bantuan --}}
+                        <div class="py-1">
+                            <a href="#" onclick="alert('Panduan akan segera hadir.'); return false;"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="book-open" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Panduan Penggunaan</span>
+                            </a>
+                            <a href="#" onclick="alert('FAQ akan segera hadir.'); return false;"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="help-circle" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">FAQ</span>
+                            </a>
+                            <a href="#" onclick="alert('Hubungi Support akan segera hadir.'); return false;"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="message-circle" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Hubungi Support</span>
+                            </a>
+                            <a href="#" onclick="alert('Lapor Masalah akan segera hadir.'); return false;"
+                                class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                <i data-lucide="bug" class="w-4 h-4 text-slate-400 dark:text-slate-500"></i>
+                                <span class="flex-1">Lapor Masalah</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 font-semibold">Segera</span>
+                            </a>
+                        </div>
+
+                        <div class="border-t border-slate-200 dark:border-white/10"></div>
+
+                        {{-- Logout --}}
+                        <div class="border-t border-slate-200 dark:border-white/10">
+                            <form method="POST" action="{{ route('operator.keluar') }}">
+                                @csrf
+                                <button type="submit"
+                                        class="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors duration-150">
+                                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                                    <span>Keluar</span>
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
