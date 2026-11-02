@@ -195,12 +195,23 @@ class AdminKamusController extends Controller
 
     public function show($id)
     {
-        $item = ItemKamusUsulan::with(['kategori', 'kriteria.skpdPelaksana'])->findOrFail($id);
+        $item = ItemKamusUsulan::with(['kategori', 'kriteria.skpdPelaksana', 'induk'])->findOrFail($id);
 
         $totalPenggunaan = $item->usulan()->count();
         $penggunaanTahunIni = $item->usulan()->where('tahun_siklus', $item->tahun_kamus)->count();
 
-        return view('operator.admin.kamus-show', compact('item', 'totalPenggunaan', 'penggunaanTahunIni'));
+        // v17.2: semua versi tahun lampau (untuk timeline di Meta)
+        $versiLampau = collect();
+        if ($item->kode_konsep) {
+            $versiLampau = ItemKamusUsulan::withoutGlobalScopes()
+                ->where('tenant_id', $item->tenant_id)
+                ->where('kode_konsep', $item->kode_konsep)
+                ->where('tahun_kamus', '<', $item->tahun_kamus)
+                ->orderByDesc('tahun_kamus')   // termuda → terlama
+                ->get(['id', 'tahun_kamus', 'nama_item', 'status_perubahan', 'kode']);
+        }
+
+        return view('operator.admin.kamus-show', compact('item', 'totalPenggunaan', 'penggunaanTahunIni', 'versiLampau'));
     }
 
     public function edit($id)
@@ -228,7 +239,7 @@ class AdminKamusController extends Controller
     {
         $item = ItemKamusUsulan::findOrFail($id);
 
-        // ===== GUARD v17.0: tolak update jika tahun CLOSED =====
+        // Guard CLOSED
         $kamusService = app(\App\Services\KamusService::class);
         if (! $kamusService->tahunBisaDiubah($item->tahun_kamus)) {
             return redirect()
@@ -244,8 +255,61 @@ class AdminKamusController extends Controller
             'status_perubahan' => 'nullable|in:TETAP,BERUBAH',
             'kewenangan' => 'nullable|string|in:KELURAHAN,KECAMATAN,SKPD,KOTA',
             'id_skpd_pelaksana' => 'nullable|exists:skpd,id',
+            '_diff_confirmed' => 'nullable|in:berubah,tetap',
         ]);
 
+        // ============ PHASE 4: Deteksi material diff ============
+        $newStatus = $request->status_perubahan ?? $item->status_perubahan;
+        $diffConfirmed = $request->input('_diff_confirmed');
+
+        // Bangun "proposed" item untuk deteksi tanpa save
+        $proposed = clone $item;
+        $proposed->forceFill([
+            'nama_item' => $request->nama_item,
+            'definisi_operasional' => $request->definisi_operasional,
+            'syarat_ketentuan' => $request->syarat_ketentuan,
+            'harga_satuan_min' => $request->harga_satuan_min,
+            'harga_satuan_max' => $request->harga_satuan_max,
+            'satuan' => $request->satuan,
+        ]);
+
+        $parent = $kamusService->findParentItem($item);
+        $diffs = $parent ? $kamusService->detectMaterialDiff($proposed, $parent) : [];
+
+        // Blok jika: ada diff + status TETAP + belum di-confirm
+        if (! empty($diffs) && $newStatus === 'TETAP' && ! $diffConfirmed) {
+            return back()
+                ->withInput()
+                ->with('_diff_warning', [
+                    'item_id' => $item->id,
+                    'item_nama' => $item->nama_item,
+                    'parent_year' => $parent->tahun_kamus,
+                    'parent_nama' => $parent->nama_item,
+                    'diffs' => $diffs,
+                ]);
+        }
+
+        // Apply flag keputusan admin
+        if ($diffConfirmed === 'berubah') {
+            $newStatus = 'BERUBAH';
+        }
+
+        // Bangun auto_diff_warning untuk audit jika admin pilih tetap TETAP
+        $autoDiffWarning = null;
+        if (! empty($diffs) && $newStatus === 'TETAP' && $diffConfirmed === 'tetap') {
+            $autoDiffWarning = json_encode([
+                'detected_at' => now()->toIso8601String(),
+                'detected_by' => auth()->id(),
+                'parent_year' => $parent?->tahun_kamus,
+                'parent_id' => $parent?->id,
+                'diffs' => array_map(fn ($d) => [
+                    'old' => is_string($d['old']) ? strip_tags($d['old']) : $d['old'],
+                    'new' => is_string($d['new']) ? strip_tags($d['new']) : $d['new'],
+                ], $diffs),
+            ], JSON_UNESCAPED_UNICODE);
+        }
+
+        // Simpan
         $item->update([
             'nama_item' => $request->nama_item,
             'id_kategori_item' => $request->id_kategori_item,
@@ -255,7 +319,8 @@ class AdminKamusController extends Controller
             'harga_satuan_max' => $request->harga_satuan_max,
             'harga_satuan_teks' => $request->harga_satuan_teks,
             'satuan' => $request->satuan,
-            'status_perubahan' => $request->status_perubahan ?? $item->status_perubahan,
+            'status_perubahan' => $newStatus,
+            'auto_diff_warning' => $autoDiffWarning,
         ]);
 
         if ($request->kewenangan) {
@@ -273,7 +338,8 @@ class AdminKamusController extends Controller
             );
         }
 
-        return redirect()->route('operator.bappeda.kamus.index')->with('sukses', 'Item Kamus berhasil diperbarui.');
+        return redirect()->route('operator.bappeda.kamus.edit', $item->id)
+            ->with('sukses', 'Item Kamus berhasil diperbarui.');
     }
 
     public function destroy($id)
@@ -356,6 +422,307 @@ class AdminKamusController extends Controller
             return back()->with('sukses', 'Data Kamus berhasil diimport dari Excel.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal import: ' . $e->getMessage());
+        }
+    }
+
+    public function importPreview(Request $request, \App\Services\ImportPreviewService $previewSvc)
+    {
+        $request->validate([
+            'file_excel' => 'required|mimes:xlsx,xls,csv|max:5120',
+            'tahun_kamus' => 'required|integer',
+        ]);
+
+        $tenantId = auth()->user()->tenant_id ?? 1;
+        $tahunKamus = (int) $request->tahun_kamus;
+
+        // Guard CLOSED
+        $kamusService = app(\App\Services\KamusService::class);
+        if (! $kamusService->tahunBisaDiubah($tahunKamus)) {
+            return back()->withErrors(['tahun_kamus' => "Tahun {$tahunKamus} sudah ditutup."])->withInput();
+        }
+
+        try {
+            // 1. Parse Excel ke array
+            $sheets = \Maatwebsite\Excel\Facades\Excel::toArray(
+                new \App\Imports\KamusPreviewImport,
+                $request->file('file_excel')
+            );
+            $rows = $sheets[0] ?? [];
+
+            if (empty($rows)) {
+                return back()->withErrors(['file_excel' => 'Excel tidak berisi data (sheet pertama kosong).']);
+            }
+
+            // 2. Proses setiap row: validasi + deteksi diff
+            $items = [];
+            $warnings = 0;
+            $newItems = 0;
+
+            foreach ($rows as $idx => $row) {
+                // Normalisasi & validasi minimal
+                $namaItem = trim((string) ($row['nama_item'] ?? ''));
+                if ($namaItem === '') {
+                    continue; // skip row kosong
+                }
+
+                $kodeKonsep = strtoupper(\Illuminate\Support\Str::slug($namaItem, '_')) ?: ('ITEM_' . $idx);
+
+                // Cari item existing (update) atau baru (create)
+                $existing = ItemKamusUsulan::where('tenant_id', $tenantId)
+                    ->where('tahun_kamus', $tahunKamus)
+                    ->where('kode_konsep', $kodeKonsep)
+                    ->first();
+
+                // Bangun "proposed" untuk deteksi
+                $proposed = new ItemKamusUsulan([
+                    'tenant_id' => $tenantId,
+                    'tahun_kamus' => $tahunKamus,
+                    'nama_item' => $namaItem,
+                    'definisi_operasional' => $row['definisi_operasional'] ?? null,
+                    'syarat_ketentuan' => $row['syarat_ketentuan'] ?? null,
+                    'harga_satuan_min' => $row['harga_satuan_min'] ?? null,
+                    'harga_satuan_max' => $row['harga_satuan_max'] ?? null,
+                    'satuan' => $row['satuan'] ?? null,
+                    'status_perubahan' => strtoupper((string) ($row['status_perubahan'] ?? 'TETAP')),
+                    'kode_konsep' => $kodeKonsep,
+                ]);
+                $proposed->id = $existing?->id;
+                $proposed->id_item_induk = $existing?->id_item_induk ?? null;
+
+                // Cari parent untuk deteksi diff
+                $parent = $existing
+                    ? $kamusService->findParentItem($existing)
+                    : $kamusService->findParentItem($proposed);
+
+                $diffs = $parent ? $kamusService->detectMaterialDiff($proposed, $parent) : [];
+                $hasWarning = ! empty($diffs) && $proposed->status_perubahan === 'TETAP';
+
+                if ($hasWarning) {
+                    $warnings++;
+                }
+                if (! $existing) {
+                    $newItems++;
+                }
+
+                $items[] = [
+                    'row_index' => $idx,
+                    'kode' => $row['kode'] ?? null,
+                    'kode_konsep' => $kodeKonsep,
+                    'nama_item' => $namaItem,
+                    'kode_kategori' => $row['kode_kategori'] ?? null,
+                    'nama_kategori' => $row['nama_kategori'] ?? null,
+                    'kewenangan' => $row['kewenangan'] ?? null,
+                    'id_skpd_pelaksana' => $row['id_skpd_pelaksana'] ?? null,
+                    'data' => [
+                        'nama_item' => $namaItem,
+                        'definisi_operasional' => $row['definisi_operasional'] ?? null,
+                        'syarat_ketentuan' => $row['syarat_ketentuan'] ?? null,
+                        'harga_satuan_min' => $row['harga_satuan_min'] ?? null,
+                        'harga_satuan_max' => $row['harga_satuan_max'] ?? null,
+                        'harga_satuan_teks' => $row['harga_satuan_teks'] ?? null,
+                        'satuan' => $row['satuan'] ?? null,
+                        'status_perubahan' => $proposed->status_perubahan,
+                    ],
+                    'action' => $existing ? 'update' : 'create',
+                    'existing_id' => $existing?->id,
+                    'parent_id' => $parent?->id,
+                    'diff' => $hasWarning ? $diffs : [],
+                    'has_warning' => $hasWarning,
+                    'resolved_action' => null,
+                ];
+            }
+
+            if (empty($items)) {
+                return back()->withErrors(['file_excel' => 'Tidak ada item valid yang bisa diimport.']);
+            }
+
+            // 3. Save ke temp JSON
+            $uuid = $previewSvc->save([
+                'tenant_id' => $tenantId,
+                'tahun_kamus' => $tahunKamus,
+                'user_id' => auth()->id(),
+                'summary' => [
+                    'total' => count($items),
+                    'warning' => $warnings,
+                    'new_items' => $newItems,
+                ],
+                'items' => $items,
+            ]);
+
+            return redirect()->route('operator.bappeda.kamus.import-preview-show', ['uuid' => $uuid]);
+
+        } catch (\Throwable $e) {
+            \Log::error('Import Preview Error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->withErrors(['file_excel' => 'Gagal parse Excel: ' . $e->getMessage()]);
+        }
+    }
+
+    public function importPreviewShow(string $uuid, \App\Services\ImportPreviewService $previewSvc)
+    {
+        $data = $previewSvc->load($uuid);
+
+        if (! $data || $data['tenant_id'] !== (auth()->user()->tenant_id ?? 1)) {
+            return redirect()->route('operator.bappeda.kamus.index')
+                ->with('error', 'Preview import tidak ditemukan atau sudah kedaluwarsa.');
+        }
+
+        return view('operator.admin.kamus-import-preview', [
+            'uuid' => $uuid,
+            'data' => $data,
+        ]);
+    }
+
+    public function importCommit(Request $request, \App\Services\ImportPreviewService $previewSvc)
+    {
+        $validated = $request->validate([
+            'uuid' => 'required|string',
+            'resolve' => 'nullable|array',
+            'resolve.*' => 'in:berubah,tetap',
+        ]);
+
+        $data = $previewSvc->load($validated['uuid']);
+
+        if (! $data || $data['tenant_id'] !== (auth()->user()->tenant_id ?? 1)) {
+            return redirect()->route('operator.bappeda.kamus.index')
+                ->with('error', 'Data preview sudah kedaluwarsa. Silakan upload ulang.');
+        }
+
+        // Validasi: semua warning harus punya resolusi
+        $resolveMap = $validated['resolve'] ?? [];
+        $belumResolve = [];
+        foreach ($data['items'] as $item) {
+            if ($item['has_warning'] && empty($resolveMap[$item['row_index']])) {
+                $belumResolve[] = $item['nama_item'];
+            }
+        }
+
+        if (! empty($belumResolve)) {
+            return back()->withErrors([
+                'resolve' => 'Masih ada ' . count($belumResolve) . ' warning yang belum dipilih: '
+                    . implode(', ', array_slice($belumResolve, 0, 3))
+                    . (count($belumResolve) > 3 ? ', ...' : ''),
+            ]);
+        }
+
+        $tenantId = $data['tenant_id'];
+        $tahunKamus = (int) $data['tahun_kamus'];
+        $kamusService = app(\App\Services\KamusService::class);
+
+        // Guard CLOSED (defensif)
+        if (! $kamusService->tahunBisaDiubah($tahunKamus)) {
+            return redirect()->route('operator.bappeda.kamus.index')
+                ->with('error', "Tahun {$tahunKamus} sudah ditutup. Import dibatalkan.");
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $created = 0;
+            $updated = 0;
+
+            foreach ($data['items'] as $item) {
+                $status = $item['data']['status_perubahan'];
+                $autoDiffWarning = null;
+
+                if ($item['has_warning']) {
+                    $resolution = $resolveMap[$item['row_index']];
+                    if ($resolution === 'berubah') {
+                        $status = 'BERUBAH';
+                    } elseif ($resolution === 'tetap') {
+                        $autoDiffWarning = json_encode([
+                            'detected_at' => now()->toIso8601String(),
+                            'detected_by' => auth()->id(),
+                            'source' => 'import_excel',
+                            'parent_id' => $item['parent_id'],
+                            'diffs' => array_map(fn ($d) => [
+                                'old' => is_string($d['old']) ? strip_tags($d['old']) : $d['old'],
+                                'new' => is_string($d['new']) ? strip_tags($d['new']) : $d['new'],
+                            ], $item['diff']),
+                        ], JSON_UNESCAPED_UNICODE);
+                    }
+                }
+
+                // Find or create kategori
+                $kategori = null;
+                if (! empty($item['kode_kategori'])) {
+                    $kategori = KategoriItem::firstOrCreate(
+                        [
+                            'tenant_id' => $tenantId,
+                            'tahun_kamus' => $tahunKamus,
+                            'kode_kategori' => $item['kode_kategori'],
+                        ],
+                        [
+                            'nama_kategori' => $item['nama_kategori'] ?? 'Lainnya',
+                            'aktif' => true,
+                        ]
+                    );
+                } else {
+                    // Fallback: ambil kategori pertama yang tersedia
+                    $kategori = KategoriItem::where('tenant_id', $tenantId)
+                        ->where('tahun_kamus', $tahunKamus)
+                        ->where('aktif', true)
+                        ->orderBy('kode_kategori')
+                        ->first();
+                }
+
+                if (! $kategori) {
+                    throw new \RuntimeException("Kategori tidak ditemukan untuk item: {$item['nama_item']}");
+                }
+
+                if ($item['action'] === 'update' && $item['existing_id']) {
+                    $existing = ItemKamusUsulan::find($item['existing_id']);
+                    if ($existing) {
+                        $existing->forceFill([
+                            'id_kategori_item' => $kategori->id,
+                            'nama_item' => $item['data']['nama_item'],
+                            'definisi_operasional' => $item['data']['definisi_operasional'],
+                            'syarat_ketentuan' => $item['data']['syarat_ketentuan'],
+                            'harga_satuan_min' => $item['data']['harga_satuan_min'],
+                            'harga_satuan_max' => $item['data']['harga_satuan_max'],
+                            'harga_satuan_teks' => $item['data']['harga_satuan_teks'],
+                            'satuan' => $item['data']['satuan'],
+                            'status_perubahan' => $status,
+                            'auto_diff_warning' => $autoDiffWarning,
+                        ])->save();
+                        $updated++;
+                        continue;
+                    }
+                }
+
+                // Create baru
+                $new = ItemKamusUsulan::create([
+                    'tenant_id' => $tenantId,
+                    'tahun_kamus' => $tahunKamus,
+                    'id_kategori_item' => $kategori->id,
+                    'kode' => $item['kode'],
+                    'kode_konsep' => $item['kode_konsep'],
+                    'urutan_dalam_kategori' => 1,
+                    'nama_item' => $item['data']['nama_item'],
+                    'definisi_operasional' => $item['data']['definisi_operasional'],
+                    'syarat_ketentuan' => $item['data']['syarat_ketentuan'],
+                    'harga_satuan_min' => $item['data']['harga_satuan_min'],
+                    'harga_satuan_max' => $item['data']['harga_satuan_max'],
+                    'harga_satuan_teks' => $item['data']['harga_satuan_teks'],
+                    'satuan' => $item['data']['satuan'],
+                    'status_perubahan' => $status,
+                    'auto_diff_warning' => $autoDiffWarning,
+                    'aktif' => true,
+                ]);
+                $created++;
+            }
+
+            DB::commit();
+
+            // Hapus temp file
+            $previewSvc->delete($validated['uuid']);
+
+            return redirect()->route('operator.bappeda.kamus.index', ['tahun' => $tahunKamus])
+                ->with('sukses', "Import berhasil: {$created} item baru, {$updated} item diperbarui.");
+
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            \Log::error('Import Commit Error: ' . $e->getMessage());
+            return back()->withErrors(['commit' => 'Gagal import: ' . $e->getMessage()]);
         }
     }
 }

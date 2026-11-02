@@ -212,20 +212,36 @@ class KamusService
             throw new \RuntimeException("Kamus tahun {$tahun} sudah berstatus OPEN.");
         }
 
+        // Guard: hanya DRAFT yang bisa dibuka (bukan CLOSED)
+        if ($kamus->status === StatusKamusTahun::CLOSED) {
+            throw new \RuntimeException("Kamus tahun {$tahun} sudah ditutup. Tidak bisa dibuka lagi kecuali di-revert ke Draft oleh Bappeda/Super Admin.");
+        }
+
         $jumlah = ItemKamusUsulan::where('tahun_kamus', $tahun)->where('aktif', true)->count();
         if ($jumlah === 0) {
             throw new \RuntimeException("Tidak bisa buka kamus {$tahun} karena belum ada item aktif.");
         }
 
-        $kamus->forceFill([
-            'status'       => StatusKamusTahun::OPEN->value,
-            'dibuka_oleh'  => $user->id,
-            'dibuka_pada'  => now(),
-            'ditutup_oleh' => null,
-            'ditutup_pada' => null,
-        ])->save();
+        DB::beginTransaction();
+        try {
+            $fromStatus = $kamus->status->value;
 
-        return $kamus;
+            $kamus->forceFill([
+                'status'       => StatusKamusTahun::OPEN->value,
+                'dibuka_oleh'  => $user->id,
+                'dibuka_pada'  => now(),
+                'ditutup_oleh' => null,
+                'ditutup_pada' => null,
+            ])->save();
+
+            $this->logTransition($kamus, $fromStatus, 'OPEN', 'BUKA', $user);
+
+            DB::commit();
+            return $kamus;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     public function close(int $tahun, User $user): KamusTahun
@@ -236,13 +252,24 @@ class KamusService
             throw new \RuntimeException("Kamus tahun {$tahun} sudah berstatus CLOSED.");
         }
 
-        $kamus->forceFill([
-            'status'       => StatusKamusTahun::CLOSED->value,
-            'ditutup_oleh' => $user->id,
-            'ditutup_pada' => now(),
-        ])->save();
+        DB::beginTransaction();
+        try {
+            $fromStatus = $kamus->status->value;
 
-        return $kamus;
+            $kamus->forceFill([
+                'status'       => StatusKamusTahun::CLOSED->value,
+                'ditutup_oleh' => $user->id,
+                'ditutup_pada' => now(),
+            ])->save();
+
+            $this->logTransition($kamus, $fromStatus, 'CLOSED', 'TUTUP', $user);
+
+            DB::commit();
+            return $kamus;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     /**
@@ -260,5 +287,177 @@ class KamusService
             ->where('kode_konsep', $item->kode_konsep)
             ->orderBy('tahun_kamus')
             ->get();
+    }
+
+    public const MATERIAL_FIELDS = [
+        'nama_item',
+        'definisi_operasional',
+        'syarat_ketentuan',
+        'harga_satuan_min',
+        'harga_satuan_max',
+        'satuan',
+    ];
+    
+    /**
+     * Deteksi perbedaan field material antara item baru vs parent (tahun lalu).
+     * Return array [field => ['old' => ..., 'new' => ...]].
+     * Kosong kalau tidak ada parent atau tidak ada diff material.
+     */
+    public function detectMaterialDiff(ItemKamusUsulan $new, ?ItemKamusUsulan $old): array
+    {
+        if (! $old) {
+            return [];
+        }
+    
+        $diffs = [];
+        foreach (self::MATERIAL_FIELDS as $field) {
+            $oldVal = $this->normalizeForDiff($field, $old->{$field} ?? null);
+            $newVal = $this->normalizeForDiff($field, $new->{$field} ?? null);
+    
+            if ($oldVal !== $newVal) {
+                $diffs[$field] = [
+                    'old' => $old->{$field} ?? null,
+                    'new' => $new->{$field} ?? null,
+                ];
+            }
+        }
+    
+        return $diffs;
+    }
+    
+    /**
+     * Cari item tahun sebelumnya sebagai pembanding.
+     * Prioritas: id_item_induk → kode_konsep tahun sebelumnya.
+     */
+    public function findParentItem(ItemKamusUsulan $item): ?ItemKamusUsulan
+    {
+        if ($item->id_item_induk) {
+            return ItemKamusUsulan::withoutGlobalScopes()->find($item->id_item_induk);
+        }
+    
+        if ($item->kode_konsep) {
+            return ItemKamusUsulan::withoutGlobalScopes()
+                ->where('tenant_id', $item->tenant_id)
+                ->where('kode_konsep', $item->kode_konsep)
+                ->where('tahun_kamus', '<', $item->tahun_kamus)
+                ->orderByDesc('tahun_kamus')
+                ->first();
+        }
+    
+        return null;
+    }
+    
+    /**
+     * Normalisasi nilai sebelum dibandingkan.
+     * Tujuan: cegah false positive dari formatting/kosmetik.
+     */
+    private function normalizeForDiff(string $field, $value)
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+    
+        if (in_array($field, ['definisi_operasional', 'syarat_ketentuan'], true)) {
+            $text = strip_tags((string) $value);
+            $text = preg_replace('/\s+/u', ' ', $text);
+            return trim($text);
+        }
+    
+        if (in_array($field, ['harga_satuan_min', 'harga_satuan_max'], true)) {
+            return is_numeric($value) ? (float) $value : null;
+        }
+    
+        return trim((string) $value);
+    }
+
+    /**
+     * Revert CLOSED → DRAFT.
+     *
+     * Aturan:
+     * - Hanya status CLOSED yang bisa di-revert.
+     * - Jika ada usulan di tahun tsb → hanya Super Admin (role ADMIN) yang bisa, dengan alasan wajib.
+     * - Jika tidak ada usulan → Bappeda bisa langsung (alasan opsional).
+     *
+     * @throws \RuntimeException
+     */
+    public function revertToDraft(int $tahun, User $user, ?string $alasan = null): KamusTahun
+    {
+        $kamus = KamusTahun::where('tahun_kamus', $tahun)->firstOrFail();
+
+        if ($kamus->status->value !== 'CLOSED') {
+            throw new \RuntimeException("Hanya kamus berstatus CLOSED yang bisa di-revert. Status saat ini: {$kamus->status->label()}.");
+        }
+
+        $adaUsulan = \App\Models\Usulan::withoutGlobalScopes()
+            ->where('tahun_siklus', $tahun)
+            ->exists();
+
+        $isSuperAdmin = $user->role === \App\Enums\Role::ADMIN;
+
+        if ($adaUsulan && ! $isSuperAdmin) {
+            throw new \RuntimeException(
+                "Tidak bisa revert: ada usulan yang tercatat di tahun {$tahun}. " .
+                "Revert memerlukan otorisasi Super Admin (SaaS Provider) dengan alasan wajib."
+            );
+        }
+
+        if ($adaUsulan && $isSuperAdmin && empty(trim((string) $alasan))) {
+            throw new \RuntimeException(
+                "Super Admin wajib menyertakan alasan revert saat ada usulan di tahun {$tahun}. " .
+                "Alasan akan tercatat di audit log."
+            );
+        }
+
+        DB::beginTransaction();
+        try {
+            $fromStatus = $kamus->status->value;
+
+            $kamus->forceFill([
+                'status'       => StatusKamusTahun::DRAFT->value,
+                'dibuka_oleh'  => null,
+                'dibuka_pada'  => null,
+                'ditutup_oleh' => null,
+                'ditutup_pada' => null,
+            ])->save();
+
+            $this->logTransition($kamus, $fromStatus, 'DRAFT', 'REVERT_DRAFT', $user, $alasan);
+
+            \Log::warning('Kamus tahun di-revert ke DRAFT', [
+                'tahun' => $tahun,
+                'user_id' => $user->id,
+                'role' => $user->role->value ?? 'unknown',
+                'ada_usulan' => $adaUsulan,
+                'alasan' => $alasan,
+            ]);
+
+            DB::commit();
+            return $kamus;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Catat transisi status kamus ke log audit.
+     */
+    private function logTransition(
+        KamusTahun $kamus,
+        ?string $fromStatus,
+        string $toStatus,
+        string $action,
+        User $user,
+        ?string $alasan = null,
+    ): void {
+        \App\Models\KamusTahunLog::create([
+            'tenant_id'      => $kamus->tenant_id,
+            'kamus_tahun_id' => $kamus->id,
+            'tahun_kamus'    => $kamus->tahun_kamus,
+            'action'         => $action,
+            'from_status'    => $fromStatus,
+            'to_status'      => $toStatus,
+            'alasan'         => $alasan,
+            'acted_by'       => $user->id,
+        ]);
     }
 }

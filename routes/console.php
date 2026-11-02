@@ -11,3 +11,8 @@ Schedule::command('ayo:arsip-notifikasi --days=90')->dailyAt('03:00');
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Schedule::command('ayo:cleanup-imports')
+    ->dailyAt('02:00')
+    ->timezone('Asia/Jakarta')
+    ->description('Cleanup temp import preview > 1 jam');

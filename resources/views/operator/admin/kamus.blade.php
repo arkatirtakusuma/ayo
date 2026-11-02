@@ -315,7 +315,7 @@
         <dialog id="modalImport" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95%] max-w-lg bg-transparent backdrop:bg-black/50">
             <div class="bg-white dark:bg-[#16171C] rounded-2xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl" x-data="{ fileName: '' }">
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Import Kamus dari Excel</h3>
-                <form method="POST" action="{{ route('operator.bappeda.kamus.import') }}" enctype="multipart/form-data" class="space-y-4">
+                <form method="POST" action="{{ route('operator.bappeda.kamus.import-preview') }}" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="tahun_kamus" value="{{ $tahun }}">
                     <div class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 rounded-lg text-xs text-blue-800 dark:text-blue-300">
@@ -325,6 +325,9 @@
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
                         Import akan menambahkan item ke tahun <strong>{{ $tahun }}</strong>.
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Setelah upload, Anda akan melihat preview item dan warning sebelum commit.
                     </p>
                     <label for="file-excel-kamus" class="flex flex-col items-center justify-center w-full h-32 border-2 border-blue-300 dark:border-blue-500/50 border-dashed rounded-lg cursor-pointer bg-blue-50/50 hover:bg-blue-100 transition">
                         <div class="flex flex-col items-center justify-center pt-5 pb-6">

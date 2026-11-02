@@ -141,7 +141,32 @@ class WargaUsulanController extends Controller
 
         $user = $request->user();
         $tenantId = $user->tenant_id;
-        $tahun = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+
+        // FIX v17.1: pakai helper, BUKAN max() dari tabel usulan
+        $tahun = tahun_siklus_aktif();
+
+        // FIX v17.1: validasi item kamus harus dari tahun yang sama
+        $idItemKamus = $data['id_item_kamus'] ?? $data['id_kamus'] ?? null;
+        $itemKamus = null;
+        $idKategori = null;
+
+        if ($idItemKamus) {
+            $itemKamus = \App\Models\ItemKamusUsulan::find($idItemKamus);
+
+            if (! $itemKamus) {
+                return redirect()->route('warga.usulan.input')
+                    ->withErrors(['id_item_kamus' => 'Item kamus tidak ditemukan. Silakan pilih ulang.']);
+            }
+
+            if ((int) $itemKamus->tahun_kamus !== (int) $tahun) {
+                return redirect()->route('warga.usulan.input')
+                    ->withErrors([
+                        'id_item_kamus' => "Item kamus yang dipilih dari tahun {$itemKamus->tahun_kamus}, padahal siklus aktif tahun {$tahun}. Silakan pilih ulang dari kamus tahun {$tahun}.",
+                    ]);
+            }
+
+            $idKategori = $itemKamus->id_kategori_item;
+        }
 
         try {
             // Buat Kode AYO
@@ -154,23 +179,21 @@ class WargaUsulanController extends Controller
                 'id_warga' => $user->id,
                 'id_wilayah' => $user->id_wilayah,
                 'sumber_usulan' => \App\Enums\SumberUsulan::WARGA,
-                'id_item_kamus' => $data['id_kamus'] ?? null,   // ← pakai ?? bukan ?:
+                'id_item_kamus' => $itemKamus?->id,
+                'id_kategori_item' => $idKategori,
                 'permasalahan' => $data['permasalahan'],
                 'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
                 'contact_person' => $request->contact_person,
                 'contact_hp' => $request->contact_hp,
                 'volume_nilai' => $request->volume,
                 'volume_satuan' => $request->satuan,
-                'volume_teks' => $request->volume . ' ' . $request->satuan,
+                'volume_teks' => trim($request->volume . ' ' . $request->satuan),
                 'status' => \App\Enums\StatusUsulan::USULAN_BARU,
             ]);
 
-            // SNAPSHOT v17.0: kunci data kamus ke usulan
-            if ($usulan->id_item_kamus) {
-                $itemKamus = \App\Models\ItemKamusUsulan::find($usulan->id_item_kamus);
-                if ($itemKamus) {
-                    $usulan->applySnapshotFromKamus($itemKamus);
-                }
+            // SNAPSHOT v17.0
+            if ($usulan->id_item_kamus && $itemKamus) {
+                $usulan->applySnapshotFromKamus($itemKamus);
             }
 
             // Kirim notifikasi ke Operator Kelurahan
@@ -179,12 +202,26 @@ class WargaUsulanController extends Controller
                 ->first();
 
             if ($operatorKelurahan) {
-                app(\App\Services\NotifikasiService::class)->kirim(
-                    jenis: \App\Enums\JenisNotifikasi::USULAN_BARU,
-                    user: $operatorKelurahan,
-                    usulan: $usulan,
-                    data: ['kode_ayo' => $kodeAyo]
-                );
+                try {
+                    app(\App\Services\NotifikasiService::class)->kirim(
+                        jenis: \App\Enums\JenisNotifikasi::USULAN_BARU,
+                        user: $operatorKelurahan,
+                        usulan: $usulan,
+                        data: [
+                            'kode_ayo'     => $kodeAyo,
+                            'nama_warga'   => $user->name,
+                            'nik'          => $user->nik ?? '-',
+                            'no_hp'        => $user->no_hp ?? '-',
+                            'judul_usulan' => \Illuminate\Support\Str::limit($data['permasalahan'], 60),
+                        ]
+                    );
+                } catch (\Throwable $e) {
+                    // Notifikasi gagal tidak boleh membatalkan usulan yang sudah tersimpan
+                    \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi USULAN_BARU', [
+                        'usulan_id' => $usulan->id,
+                        'error'     => $e->getMessage(),
+                    ]);
+                }
             }
 
             session()->forget('usulan_baru');
@@ -202,13 +239,23 @@ class WargaUsulanController extends Controller
      */
     public function sukses(string $kode)
     {
-        $usulan = \App\Models\Usulan::where('kode_unik_warga', $kode)->first();
+        // FIX v17.1: pakai kode_ayo (bukan kode_unik_warga yang sudah deprecated)
+        $usulan = \App\Models\Usulan::where('kode_ayo', $kode)->first();
 
         if (! $usulan) {
-            return redirect()->route('warga.beranda');
+            return redirect()->route('warga.beranda')
+                ->withErrors(['kode' => 'Usulan dengan kode tersebut tidak ditemukan.']);
         }
 
-        return view('warga.usulan.sukses', ['usulan' => $usulan]);
+        // Security check: pastikan usulan milik warga yang sedang login
+        if (auth()->check() && $usulan->id_warga !== auth()->id()) {
+            abort(403, 'Anda tidak berhak mengakses usulan ini.');
+        }
+
+        return view('warga.usulan.sukses', [
+            'usulan' => $usulan,
+            'kode'   => $usulan->kode_ayo,  // FIX: pass $kode explicitly
+        ]);
     }
 
     public function apiRekomendasi(Request $request)
@@ -222,12 +269,22 @@ class WargaUsulanController extends Controller
         $request->validate(['text' => 'required|string|min:10']);
 
         try {
-            // 2. Ambil tahun secara dinamis
-            $tahunKamus = \App\Models\ItemKamusUsulan::max('tahun_kamus') 
-                ?? \App\Models\Usulan::max('tahun_siklus') 
-                ?? (int) now()->format('Y');
+            // FIX v17.1: pakai tahun siklus aktif, BUKAN max() dari tabel
+            // (Bug lama: ItemKamusUsulan::max('tahun_kamus') mengembalikan 2029 setelah clone Phase 2)
+            $tahunKamus = tahun_siklus_aktif();
 
-            // 3. Panggil AI
+            // Cek apakah tahun aktif punya item kamus aktif
+            $adaKamusTahunIni = \App\Models\ItemKamusUsulan::where('tahun_kamus', $tahunKamus)
+                ->where('aktif', true)
+                ->exists();
+
+            if (! $adaKamusTahunIni) {
+                return response()->json([
+                    'error' => "Kamus tahun {$tahunKamus} belum tersedia. Hubungi operator untuk informasi jadwal.",
+                ], 422);
+            }
+
+            // 2. Panggil AI dengan tahun aktif
             $aiSvc = app(\App\Services\AiMatchingService::class);
             $rekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 3);
 
@@ -235,7 +292,7 @@ class WargaUsulanController extends Controller
                 return response()->json([]);
             }
 
-            // 4. Ambil model asli untuk mendapatkan kewenangan
+            // 3. Ambil model asli untuk mendapatkan kewenangan
             $ids = $rekomendasi->pluck('id')->toArray();
             $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
                 ->with(['kategori', 'kriteria'])

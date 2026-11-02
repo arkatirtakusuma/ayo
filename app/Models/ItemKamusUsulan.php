@@ -21,7 +21,7 @@ class ItemKamusUsulan extends Model
         'status_perubahan', 'kode_nasional_lengkap',
         'perlu_mapping_nasional', 'aktif',
         'embedding_model', 'embedding_updated_at',
-        'kode_konsep',
+        'kode_konsep', 'auto_diff_warning',
     ];
 
     protected $casts = [

@@ -78,4 +78,28 @@ class KamusTahunController extends Controller
 
         return view('operator.bappeda.kamus-tahun.timeline', compact('item', 'versiList'));
     }
+
+    public function revertToDraft(Request $request, int $tahun)
+    {
+        $validated = $request->validate([
+            'confirm' => "required|in:{$tahun}",
+            'alasan'  => 'nullable|string|min:10|max:500',
+        ], [
+            'confirm.in' => "Konfirmasi gagal. Ketik persis: {$tahun}",
+        ]);
+
+        try {
+            $this->kamus->revertToDraft(
+                $tahun,
+                $request->user(),
+                $validated['alasan'] ?? null,
+            );
+
+            return redirect()
+                ->route('operator.bappeda.kamus-tahun.index')
+                ->with('sukses', "Kamus {$tahun} berhasil dikembalikan ke DRAFT. Anda bisa mengedit item atau membukanya kembali.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage())->withInput();
+        }
+    }
 }

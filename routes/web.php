@@ -311,6 +311,15 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 // RUTE STATIS
                 Route::get('/export', [\App\Http\Controllers\AdminKamusController::class, 'export'])->name('export');
                 Route::post('/import', [\App\Http\Controllers\AdminKamusController::class, 'import'])->name('import');
+
+                // Phase 4: Import Preview (2 langkah — preview dulu, baru commit)
+                Route::post('/import/preview', [\App\Http\Controllers\AdminKamusController::class, 'importPreview'])
+                    ->name('import-preview');
+                Route::get('/import/preview/{uuid}', [\App\Http\Controllers\AdminKamusController::class, 'importPreviewShow'])
+                    ->where('uuid', '[a-f0-9\-]+')
+                    ->name('import-preview-show');
+                Route::post('/import/commit', [\App\Http\Controllers\AdminKamusController::class, 'importCommit'])
+                    ->name('import-commit');
                 
                 // TAMBAHKAN RUTE INI UNTUK GENERATE AI
                 Route::post('/embed', [\App\Http\Controllers\AdminKamusController::class, 'generateEmbedding'])->name('embed');
@@ -355,6 +364,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                     ->whereNumber('tahun')->name('open');
                 Route::post('/{tahun}/close', [\App\Http\Controllers\KamusTahunController::class, 'close'])
                     ->whereNumber('tahun')->name('close');
+                Route::post('/{tahun}/revert', [\App\Http\Controllers\KamusTahunController::class, 'revertToDraft'])
+                    ->whereNumber('tahun')
+                    ->name('revert');
             });
         });
 
