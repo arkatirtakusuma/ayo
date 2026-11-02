@@ -277,10 +277,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
             Route::get('/statistik', [BappedaController::class, 'statistik'])->name('operator.bappeda.statistik');
             // Timeline item (di grup kamus yang sudah ada)
-            Route::get('/kamus/{id}/timeline', [\App\Http\Controllers\KamusTahunController::class, 'timeline'])
+            Route::get('/kamus-tahun/item/{id}/timeline', [\App\Http\Controllers\KamusTahunController::class, 'timeline'])
                 ->whereNumber('id')
-                ->name('operator.bappeda.kamus-timeline');
-        
+                ->name('operator.bappeda.kamus-tahun.timeline');
 
             // Master Data Bappeda
             Route::prefix('master/wilayah')->name('operator.bappeda.wilayah.')->group(function () {

@@ -33,7 +33,7 @@
 
             {{-- ========== TEMA UTAMA ========== --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
                     Tema Utama {{ label_kelurahan() }}
                 </h2>
                 <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content">
@@ -42,7 +42,7 @@
 
                 @if ($konsep->lokasi_prioritas_utama)
                     <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
-                        <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-500 mb-2">Lokasi Prioritas</h3>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Lokasi Prioritas {{ label_kelurahan() }}</h2>
                         <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content">
                             {!! $konsep->lokasi_prioritas_utama !!}
                         </div>
@@ -53,26 +53,28 @@
             {{-- ========== KONSEP KAMPUNG ========== --}}
             @if ($konsep->kampung->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
                         Konsep {{ label_kampung() }} ({{ $konsep->kampung->count() }})
                     </h2>
                     <div class="space-y-3">
                         @foreach ($konsep->kampung as $k)
                             <div class="p-3 rounded-lg border border-slate-200 dark:border-white/5">
-                                <div class="font-semibold text-sm text-slate-900 dark:text-white mb-1">
+                                <div class="font-semibold text-base text-slate-900 dark:text-white mb-1">
                                     {{ $k->nama_kampung }}
                                 </div>
 
                                 {{-- Konsep Pembangunan (Quill HTML) --}}
-                                <div class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content mb-2">
+                                <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content mb-2">
                                     {!! $k->konsep_pembangunan ?: '<span class="text-slate-400 italic">Belum diisi</span>' !!}
                                 </div>
 
                                 {{-- Lokasi Prioritas (Quill HTML) --}}
                                 @if ($k->lokasi_prioritas)
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-500 leading-relaxed wysiwyg-content flex items-start gap-1">
-                                        <i data-lucide="map-pin" class="w-3 h-3 mt-0.5 flex-shrink-0"></i>
-                                        <div>{!! $k->lokasi_prioritas !!}</div>
+                                    <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed wysiwyg-content flex items-start gap-1">
+                                        <div>
+                                            <span class="font-semibold text-base text-slate-900 dark:text-white mb-1">Lokasi Prioritas</span><br>
+                                            {!! $k->lokasi_prioritas !!}
+                                        </div>
                                     </div>
                                 @endif
                             </div>

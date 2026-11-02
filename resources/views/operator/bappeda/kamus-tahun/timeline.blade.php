@@ -1,9 +1,16 @@
 <x-layouts.operator title="Timeline — {{ $item->nama_item }}" active-menu="kamus">
 
-    <a href="{{ route('operator.bappeda.kamus-tahun.index') }}"
-       class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-primary-600 mb-3">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Manajemen Tahun
-    </a>
+    <div class="flex items-center gap-2 mb-3">
+        <a href="{{ route('operator.bappeda.kamus.index', ['tahun' => $item->tahun_kamus]) }}"
+           class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-primary-600">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Manajemen Kamus
+        </a>
+        <span class="text-slate-300 dark:text-slate-600">·</span>
+        <a href="{{ route('operator.bappeda.kamus-tahun.index') }}"
+           class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-primary-600">
+            <i data-lucide="calendar-cog" class="w-4 h-4"></i> Tahun Kamus
+        </a>
+    </div>
 
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ $item->nama_item }}</h1>

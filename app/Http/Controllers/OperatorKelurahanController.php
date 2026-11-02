@@ -514,6 +514,9 @@ class OperatorKelurahanController extends Controller
                         'id_item_kamus' => $item->id,
                         'id_kategori_item' => $item->id_kategori_item,
                     ])->save();
+                
+                    // SNAPSHOT v17.0: refresh snapshot saat ganti item kamus
+                    $usulan->applySnapshotFromKamus($item);
                 }
 
                 if ($mode === 'kriteria') {

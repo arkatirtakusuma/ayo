@@ -17,10 +17,41 @@ class WargaUsulanController extends Controller
     ) {}
 
     /**
+     * Guard v17.0: pastikan kamus tahun aktif sudah dibuka.
+     * Return view/redirect jika belum, atau null jika boleh lanjut.
+     */
+    private function guardKamusDibuka(?string $redirectTo = null)
+    {
+        $tahun = tahun_siklus_aktif();
+
+        if (\App\Models\KamusTahun::terbukaUntuk($tahun)) {
+            return null;
+        }
+
+        $pesan = "Kamus tahun {$tahun} belum dibuka. Hubungi operator {$this->labelWilayah()} untuk informasi jadwal.";
+
+        if ($redirectTo) {
+            return redirect()->route($redirectTo)->with('error', $pesan);
+        }
+
+        return view('warga.usulan.kamus-tertutup', compact('tahun', 'pesan'));
+    }
+
+    private function labelWilayah(): string
+    {
+        return strtolower(label_wilayah());
+    }
+
+    /**
      * Form input usulan.
      */
     public function formInput()
     {
+        // GUARD v17.0
+        if ($guard = $this->guardKamusDibuka()) {
+            return $guard;
+        }
+        
         $konfigurasi = KonfigurasiSiklus::aktif();
 
         if (! $konfigurasi) {
@@ -67,6 +98,11 @@ class WargaUsulanController extends Controller
     // 2. Menampilkan form konfirmasi (Lokasi, Volume, dll)
     public function konfirmasi(Request $request)
     {
+        // GUARD v17.0 (defensive — user bisa skip URL)
+        if ($guard = $this->guardKamusDibuka('warga.usulan.input')) {
+            return $guard;
+        }
+        
         if (!session()->has('usulan_baru')) {
             return redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi berakhir, silakan isi ulang.']);
         }
@@ -85,6 +121,11 @@ class WargaUsulanController extends Controller
     // 3. Menyimpan usulan secara final ke database
     public function simpan(Request $request)
     {
+        // GUARD v17.0
+        if ($guard = $this->guardKamusDibuka('warga.usulan.input')) {
+            return $guard;
+        }
+
         $data = session('usulan_baru');
         if (!$data) {
             return redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi berakhir, silakan isi ulang.']);
@@ -110,19 +151,27 @@ class WargaUsulanController extends Controller
                 'tenant_id' => $tenantId,
                 'kode_ayo' => $kodeAyo,
                 'tahun_siklus' => $tahun,
-                'id_warga' => $user->id, // <-- Kolom yang benar
+                'id_warga' => $user->id,
                 'id_wilayah' => $user->id_wilayah,
-                'sumber_usulan' => \App\Enums\SumberUsulan::WARGA, // <-- Gunakan Enum
-                'id_item_kamus' => $data['id_kamus'] ?: null,
+                'sumber_usulan' => \App\Enums\SumberUsulan::WARGA,
+                'id_item_kamus' => $data['id_kamus'] ?? null,   // ← pakai ?? bukan ?:
                 'permasalahan' => $data['permasalahan'],
                 'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
                 'contact_person' => $request->contact_person,
                 'contact_hp' => $request->contact_hp,
-                'volume_nilai' => $request->volume,        // <-- Gunakan volume_nilai
-                'volume_satuan' => $request->satuan,       // <-- Gunakan volume_satuan
-                'volume_teks' => $request->volume . ' ' . $request->satuan, // Teks gabungan
+                'volume_nilai' => $request->volume,
+                'volume_satuan' => $request->satuan,
+                'volume_teks' => $request->volume . ' ' . $request->satuan,
                 'status' => \App\Enums\StatusUsulan::USULAN_BARU,
             ]);
+
+            // SNAPSHOT v17.0: kunci data kamus ke usulan
+            if ($usulan->id_item_kamus) {
+                $itemKamus = \App\Models\ItemKamusUsulan::find($usulan->id_item_kamus);
+                if ($itemKamus) {
+                    $usulan->applySnapshotFromKamus($itemKamus);
+                }
+            }
 
             // Kirim notifikasi ke Operator Kelurahan
             $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)

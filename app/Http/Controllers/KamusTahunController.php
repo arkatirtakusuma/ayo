@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ItemKamusUsulan;
 use App\Services\KamusService;
 use Illuminate\Http\Request;
 
@@ -13,7 +12,11 @@ class KamusTahunController extends Controller
     public function index()
     {
         $tahunList = $this->kamus->listTahun();
-        return view('operator.bappeda.kamus-tahun.index', compact('tahunList'));
+
+        // Tahun yang bisa jadi sumber clone (harus punya item)
+        $tahunSumberClone = $tahunList->filter(fn ($t) => $t->total_item > 0)->pluck('tahun')->values();
+
+        return view('operator.bappeda.kamus-tahun.index', compact('tahunList', 'tahunSumberClone'));
     }
 
     public function clone(Request $request)
@@ -30,9 +33,15 @@ class KamusTahunController extends Controller
                 $request->user(),
             );
 
+            $msg = "✅ Clone berhasil: {$r['cloned']} item dari {$r['source']} → {$r['target']}. "
+                . "Kategori baru: {$r['kategori']}. "
+                . "Kriteria kewenangan: {$r['kriteria']}. "
+                . "Embedding disalin: {$r['embedded']}. "
+                . "Tahun {$r['target']} sekarang berstatus DRAFT — silakan edit item lalu klik Buka.";
+
             return redirect()
                 ->route('operator.bappeda.kamus-tahun.index')
-                ->with('sukses', "Berhasil clone {$r['cloned']} item dari {$r['source']} ke {$r['target']} (embedding disalin: {$r['embedded']}). Silakan edit item melalui menu Manajemen Kamus.");
+                ->with('sukses', $msg);
         } catch (\Throwable $e) {
             return back()->withErrors(['clone' => $e->getMessage()])->withInput();
         }
@@ -44,7 +53,7 @@ class KamusTahunController extends Controller
             $this->kamus->open($tahun, $request->user());
             return redirect()
                 ->route('operator.bappeda.kamus-tahun.index')
-                ->with('sukses', "Kamus {$tahun} berhasil dibuka. Warga sekarang bisa submit usulan tahun {$tahun}.");
+                ->with('sukses', "Kamus {$tahun} berhasil dibuka. Warga sekarang bisa submit usulan untuk tahun {$tahun}.");
         } catch (\Throwable $e) {
             return back()->withErrors(['open' => $e->getMessage()]);
         }
@@ -56,7 +65,7 @@ class KamusTahunController extends Controller
             $this->kamus->close($tahun, $request->user());
             return redirect()
                 ->route('operator.bappeda.kamus-tahun.index')
-                ->with('sukses', "Kamus {$tahun} berhasil ditutup.");
+                ->with('sukses', "Kamus {$tahun} berhasil ditutup. Warga tidak bisa submit usulan baru untuk tahun ini.");
         } catch (\Throwable $e) {
             return back()->withErrors(['close' => $e->getMessage()]);
         }
@@ -64,7 +73,7 @@ class KamusTahunController extends Controller
 
     public function timeline(int $id)
     {
-        $item = ItemKamusUsulan::with('kategori')->findOrFail($id);
+        $item = \App\Models\ItemKamusUsulan::with('kategori')->findOrFail($id);
         $versiList = $this->kamus->timeline($item);
 
         return view('operator.bappeda.kamus-tahun.timeline', compact('item', 'versiList'));

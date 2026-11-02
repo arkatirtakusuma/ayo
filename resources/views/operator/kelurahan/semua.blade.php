@@ -101,7 +101,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <div class="line-clamp-1 max-w-xs font-medium text-slate-900 dark:text-white">{{ $u->permasalahan }}</div>
-                                <div class="text-[10px] text-slate-500 mt-0.5">{{ $u->itemKamus?->nama_item ?? 'Belum ada kamus' }}</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">{{ $u->hasSnapshot() ? $u->nama_item_snapshot : ($u->itemKamus?->nama_item ?? 'Belum ada kamus') }}</div>
                             </td>
                             <td class="px-4 py-3">
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10">

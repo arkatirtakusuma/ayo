@@ -377,14 +377,16 @@
                 </a>
 
                 <a href="{{ route('operator.bappeda.kamus-tahun.index') }}"
-                class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kamus-tahun' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu ?? '') === 'kamus-tahun' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="calendar-cog" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Tahun Kamus</span>
                     @php
                         $__kamusTahunDraft = \App\Models\KamusTahun::where('status', 'DRAFT')->count();
                     @endphp
                     @if ($__kamusTahunDraft > 0)
-                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__kamusTahunDraft }}</span>
+                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                            {{ $__kamusTahunDraft }}
+                        </span>
                     @endif
                 </a>
 

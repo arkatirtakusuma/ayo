@@ -72,7 +72,7 @@
                 <tr>
                     <td class="text-center">{{ $loop->iteration }}.0</td>
                     <td class="text-center">{{ $u->itemKamus?->kode ?? '-' }}</td>
-                    <td>{{ $u->itemKamus?->nama_item ?? $u->permasalahan }}</td>
+                    <td>{{ $u->namaItemTampil() !== '—' ? $u->namaItemTampil() : $u->permasalahan }}</td>
                     <td>{{ $u->permasalahan }}</td>
                     <td>{{ $u->manfaat ?? '-' }}</td>
                     <td>{{ $u->uraian_kelompok_sasaran ?? '-' }}</td>
@@ -113,7 +113,7 @@
                 <tr>
                     <td class="text-center">{{ $loop->iteration }}.0</td>
                     <td class="text-center">{{ $u->itemKamus?->kode ?? '-' }}</td>
-                    <td>{{ $u->itemKamus?->nama_item ?? $u->permasalahan }}</td>
+                    <td>{{ $u->namaItemTampil() !== '—' ? $u->namaItemTampil() : $u->permasalahan }}</td>
                     <td>{{ $u->permasalahan }}</td>
                     <td>{{ $u->manfaat ?? '-' }}</td>
                     <td>{{ $u->uraian_kelompok_sasaran ?? '-' }}</td>

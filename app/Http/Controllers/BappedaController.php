@@ -37,7 +37,12 @@ class BappedaController extends Controller
     {
         $tab = $request->query('tab', 'perlu_verifikasi');
 
-        $query = KonsepKelurahan::with(['wilayah.induk', 'kampung', 'verifikatorKecamatan'])
+        $query = KonsepKelurahan::with([
+            'wilayah.induk',
+            'kampung',
+            'verifikatorKecamatan',
+            'permintaanPerbaikan',
+            ])
             ->where('tahun_siklus', tahun_siklus_aktif());
 
 

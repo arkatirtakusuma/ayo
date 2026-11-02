@@ -695,6 +695,16 @@
       "trap": "Jam di box Konsep tampil 7 jam lebih awal (mis. klik 16:11 WIB, tampil 09:11)",
       "cause": "APP_TIMEZONE=UTC.",
       "fix": "Set APP_TIMEZONE=Asia/Jakarta. Verifikasi dengan php artisan tinker --execute='echo now()->format(\"H:i T\");'"
+    },
+    {
+      "trap": "Clone kamus gagal: duplicate key value violates unique constraint 'item_kamus_usulan_kode_ayo_unique' (kode 01.01)",
+      "cause": "Constraint unique pada kolom 'kode' saja (global), padahal '01.01' secara desain boleh muncul di tahun berbeda.",
+      "fix": "Drop constraint lama, buat unique baru: UNIQUE (tenant_id, tahun_kamus, kode). Nama constraint baru: item_kamus_usulan_tenant_tahun_kode_unique."
+    },
+    {
+      "trap": "KamusService::clone() tidak clone kategori_item → item 2028 pakai kategori 2027",
+      "cause": "Hanya clone item_kamus_usulan, tidak clone tabel kategori_item, kriteria_kewenangan.",
+      "fix": "Extended clone() — clone kategori dulu (map old_id → new_id by kode_kategori), baru clone items dengan id_kategori_item hasil mapping, lalu clone kriteria_kewenangan per item."
     }
   ],
 

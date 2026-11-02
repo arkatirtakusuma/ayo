@@ -203,15 +203,6 @@ class AdminKamusController extends Controller
         return view('operator.admin.kamus-show', compact('item', 'totalPenggunaan', 'penggunaanTahunIni'));
     }
 
-    public function timeline($id)
-    {
-        $item = ItemKamusUsulan::with('kategori')->findOrFail($id);
-        $kamusService = app(\App\Services\KamusService::class);
-        $versiList = $kamusService->timeline($item);
-
-        return view('operator.admin.kamus-timeline', compact('item', 'versiList'));
-    }
-
     public function edit($id)
     {
         $item = ItemKamusUsulan::with('kriteria')->findOrFail($id);
