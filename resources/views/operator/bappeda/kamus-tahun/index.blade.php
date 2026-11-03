@@ -131,17 +131,37 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5 flex-wrap justify-end">
-                                    @if ($bisaBuka)
-                                        <button type="button"
-                                                onclick="openBukaModal({{ $row->tahun }}, {{ $row->total_item }})"
-                                                class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition">
-                                            <i data-lucide="unlock" class="w-3 h-3"></i> Buka
-                                        </button>
+                                    {{-- Cek jika ada tahun lain yang sedang buka --}}
+                                    @if ($tahunOpen && $tahunOpen->tahun != $row->tahun)
+                                    {{-- Tampilkan tombol disabled dengan tooltip peringatan --}}
+                                    <button type="button" disabled
+                                            title="Tidak bisa dibuka. Kamus tahun {{ $tahunOpen->tahun }} masih berstatus OPEN. Tutup terlebih dahulu."
+                                            class="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 bg-slate-100 dark:bg-white/5 dark:text-slate-500 px-3 py-1.5 rounded-lg cursor-not-allowed opacity-70">
+                                        <i data-lucide="lock" class="w-3 h-3"></i> Buka
+                                    </button>
+                                    @elseif ($bisaBuka)
+                                    {{-- Tombol normal jika tidak ada tahun lain yang buka --}}
+                                    <button type="button" onclick="openBukaModal({{ $row->tahun }}, {{ $row->total_item }})"
+                                            class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded-lg transition">
+                                        <i data-lucide="unlock" class="w-3 h-3"></i> Buka
+                                    </button>
+                                    @elseif ($statusValue === 'DRAFT' && $row->total_item === 0)
+                                    <span class="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500 px-3 py-1.5" title="Tambah item dulu sebelum bisa dibuka">
+                                        <i data-lucide="lock" class="w-3 h-3"></i> Belum ada item
+                                    </span>
                                     @endif
 
                                     @if ($bisaTutup)
+                                        @php
+                                            $__siklus = $siklusMap->get($row->tahun);
+                                            $__siklusAktif = $__siklus && $__siklus->window_akhir && now()->lte($__siklus->window_akhir);
+                                            $__windowAkhir = $__siklus && $__siklus->window_akhir
+                                                ? $__siklus->window_akhir->translatedFormat('d M Y')
+                                                : '';
+                                            $__usulanCount = $usulanCounts->get($row->tahun) ?? 0; // ✅ Ambil jumlah usulan
+                                        @endphp
                                         <button type="button"
-                                                onclick="openTutupModal({{ $row->tahun }}, {{ $row->total_item }})"
+                                                onclick="openTutupModal({{ $row->tahun }}, {{ $row->total_item }}, {{ $__usulanCount }}, '{{ $__windowAkhir }}', {{ $__siklusAktif ? 'true' : 'false' }})"
                                                 class="inline-flex items-center gap-1 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded-lg transition">
                                             <i data-lucide="lock" class="w-3 h-3"></i> Tutup
                                         </button>
@@ -295,7 +315,7 @@
 
 {{-- ============ MODAL TUTUP (dengan ketik tahun) ============ --}}
 <div id="modal-tutup" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-    <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 dark:border-white/10">
+    <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl w-full max-w-2xl border border-slate-200 dark:border-white/10 max-h-[90vh] overflow-y-auto">
         <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
                 <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center flex-shrink-0">
@@ -309,14 +329,45 @@
         </div>
         <form method="POST" id="form-tutup" class="p-6 space-y-4">
             @csrf
+        
+            {{-- Info jumlah usulan --}}
             <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg p-3">
                 <p class="text-xs text-amber-800 dark:text-amber-300">
                     <strong id="tutup-info"></strong>
                 </p>
                 <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                    Setelah ditutup, warga tidak bisa submit usulan. Usulan yang ada tetap diproses.
+                    Setelah ditutup, warga tidak bisa submit usulan baru. Usulan yang sudah ada tetap diproses.
                 </p>
             </div>
+        
+            {{-- ✅ Warning jika window siklus masih aktif --}}
+            <div id="tutup-siklus-warning" class="hidden bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-lg p-3">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-xs font-bold text-red-800 dark:text-red-300">
+                            ⚠️ Perhatian: Window Siklus Masih Aktif
+                        </p>
+                        <p class="text-xs text-red-700 dark:text-red-400 mt-1" id="tutup-siklus-info"></p>
+                        <p class="text-xs text-red-600 dark:text-red-500 mt-2 italic">
+                            💡 Saran: Pertimbangkan untuk mengubah window siklus di menu <strong>Pengaturan Siklus</strong> terlebih dahulu agar konsisten dengan status kamus.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        
+            {{-- ✅ Textarea alasan (hanya tampil jika window masih aktif) --}}
+            <div id="tutup-alasan-wrapper" class="hidden">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                    Alasan Penutupan Lebih Awal <span class="text-red-500">*</span>
+                </label>
+                <textarea name="alasan_tutup_awal" id="tutup-alasan-input" rows="3" minlength="10" maxlength="500"
+                          placeholder="Contoh: Musrenbang dipercepat karena jadwal Pemilu / force majeure / keputusan pimpinan..."
+                          class="w-full rounded-lg border border-red-300 dark:border-red-500/30 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-red-500"></textarea>
+                <p class="text-[10px] text-slate-500 mt-1">Alasan akan tercatat di audit log sebagai "tutup lebih awal".</p>
+            </div>
+        
+            {{-- Konfirmasi ketik tahun --}}
             <div>
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                     Ketik <strong id="tutup-tahun-confirm"></strong> untuk konfirmasi:
@@ -325,6 +376,7 @@
                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                        placeholder="Ketik tahun di sini...">
             </div>
+        
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeTutupModal()"
                         class="px-4 py-2 text-sm text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 rounded-lg">
@@ -423,29 +475,72 @@
         });
 
         // ===== MODAL TUTUP =====
-        function openTutupModal(tahun, totalItem) {
+        function openTutupModal(tahun, totalItem, usulanCount, windowAkhir, siklusAktif) {
             const modal = document.getElementById('modal-tutup');
             document.getElementById('tutup-tahun').textContent = tahun;
             document.getElementById('tutup-tahun-confirm').textContent = tahun;
-            document.getElementById('tutup-info').textContent = totalItem > 0
-                ? `Sudah ada ${totalItem} usulan masuk untuk tahun ${tahun}.`
-                : `⚠ Belum ada usulan di tahun ${tahun}. Menutup sekarang akan "membuang" tahun ini.`;
+            
+            // ✅ Tampilkan info item kamus DAN usulan warga
+            document.getElementById('tutup-info').innerHTML = `
+                Terdapat <strong>${totalItem} item kamus</strong> dan <strong>${usulanCount} usulan warga</strong> untuk tahun ${tahun}.
+            `;
+            
             document.getElementById('form-tutup').action = `/operator/bappeda/kamus-tahun/${tahun}/close`;
             document.getElementById('tutup-confirm-input').value = '';
             document.getElementById('tutup-submit').disabled = true;
+
+            const warningEl    = document.getElementById('tutup-siklus-warning');
+            const alasanWrap   = document.getElementById('tutup-alasan-wrapper');
+            const alasanInput  = document.getElementById('tutup-alasan-input');
+
+            // Cek apakah window siklus masih aktif
+            if (siklusAktif && windowAkhir) {
+                document.getElementById('tutup-siklus-info').innerHTML =
+                    `Window input siklus tahun <strong>${tahun}</strong> masih berjalan hingga <strong>${windowAkhir}</strong>. ` +
+                    `Menutup kamus sekarang akan membuat warga <strong>TIDAK BISA</strong> submit usulan, ` +
+                    `padahal periode perencanaan masih berlangsung.`;
+
+                warningEl.classList.remove('hidden');
+                alasanWrap.classList.remove('hidden');
+                alasanInput.required = true;
+            } else {
+                warningEl.classList.add('hidden');
+                alasanWrap.classList.add('hidden');
+                alasanInput.required = false;
+                alasanInput.value = '';
+            }
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => window.lucide && lucide.createIcons(), 100);
         }
+
         function closeTutupModal() {
             document.getElementById('modal-tutup').classList.add('hidden');
             document.getElementById('modal-tutup').classList.remove('flex');
         }
-        document.getElementById('tutup-confirm-input')?.addEventListener('input', function () {
-            const target = document.getElementById('tutup-tahun-confirm').textContent.trim();
-            document.getElementById('tutup-submit').disabled = this.value.trim() !== target;
-        });
+
+        // Validasi submit button: wajib ketik tahun + (jika window aktif) alasan min 10 char
+        function __checkTutupValidity() {
+            const confirmInput = document.getElementById('tutup-confirm-input');
+            const alasanInput  = document.getElementById('tutup-alasan-input');
+            const alasanWrap   = document.getElementById('tutup-alasan-wrapper');
+            const submitBtn    = document.getElementById('tutup-submit');
+            const targetYear   = document.getElementById('tutup-tahun-confirm').textContent.trim();
+
+            const tahunValid  = confirmInput.value.trim() === targetYear;
+            
+            // Cek apakah textarea alasan sedang ditampilkan (artinya window masih aktif)
+            const alasanWajib = !alasanWrap.classList.contains('hidden');
+            const alasanValid = !alasanWajib || alasanInput.value.trim().length >= 10;
+
+            // Aktifkan tombol submit hanya jika tahun valid DAN alasan valid
+            submitBtn.disabled = !(tahunValid && alasanValid);
+        }
+
+        // Pasang listener ke input
+        document.getElementById('tutup-confirm-input')?.addEventListener('input', __checkTutupValidity);
+        document.getElementById('tutup-alasan-input')?.addEventListener('input', __checkTutupValidity);
 
         // ===== MODAL REVERT =====
         function openRevertModal(tahun) {

@@ -86,11 +86,13 @@ class WargaUsulanController extends Controller
             return $guard;
         }
         
-        $konfigurasi = KonfigurasiSiklus::aktif();
+        // FIX: Ambil konfigurasi berdasarkan tahun siklus aktif (2028)
+        $tahun = tahun_siklus_aktif();
+        $konfigurasi = KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
 
         if (! $konfigurasi) {
             return redirect()->route('warga.beranda')
-                ->withErrors(['siklus' => 'Belum ada siklus Musrenbang aktif. Hubungi Bappeda.']);
+                ->withErrors(['siklus' => "Belum ada siklus Musrenbang aktif untuk tahun {$tahun}. Hubungi Bappeda."]);
         }
 
         $hariIni = now()->startOfDay();
@@ -142,6 +144,7 @@ class WargaUsulanController extends Controller
         }
 
         $data = session('usulan_baru');
+        $tahun = tahun_siklus_aktif();
         
         // Ambil data kamus
         $kamus = null;
@@ -149,7 +152,6 @@ class WargaUsulanController extends Controller
             $kamus = \App\Models\ItemKamusUsulan::find($data['id_kamus']);
         }
 
-        // Cek apakah ini mode EDIT
         $editUsulanId = session('edit_usulan_id');
         $editUsulan = $editUsulanId ? \App\Models\Usulan::find($editUsulanId) : null;
 

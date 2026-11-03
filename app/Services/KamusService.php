@@ -212,9 +212,20 @@ class KamusService
             throw new \RuntimeException("Kamus tahun {$tahun} sudah berstatus OPEN.");
         }
 
-        // Guard: hanya DRAFT yang bisa dibuka (bukan CLOSED)
         if ($kamus->status === StatusKamusTahun::CLOSED) {
-            throw new \RuntimeException("Kamus tahun {$tahun} sudah ditutup. Tidak bisa dibuka lagi kecuali di-revert ke Draft oleh Bappeda/Super Admin.");
+            throw new \RuntimeException("Kamus tahun {$tahun} sudah ditutup. Tidak bisa dibuka lagi kecuali di-revert ke Draft.");
+        }
+
+        // TAMBAHKAN GUARD INI: Cek apakah ada tahun lain yang sedang OPEN
+        $tahunLainOpen = KamusTahun::where('status', StatusKamusTahun::OPEN->value)
+            ->where('tahun_kamus', '!=', $tahun)
+            ->first();
+
+        if ($tahunLainOpen) {
+            throw new \RuntimeException(
+                "Gagal membuka kamus {$tahun}. Kamus tahun {$tahunLainOpen->tahun_kamus} masih berstatus OPEN. " .
+                "Silakan tutup terlebih dahulu kamus tahun {$tahunLainOpen->tahun_kamus} sebelum membuka tahun {$tahun}."
+            );
         }
 
         $jumlah = ItemKamusUsulan::where('tahun_kamus', $tahun)->where('aktif', true)->count();
@@ -244,12 +255,36 @@ class KamusService
         }
     }
 
-    public function close(int $tahun, User $user): KamusTahun
+    public function close(int $tahun, User $user, ?string $alasanTutupAwal = null): KamusTahun
     {
         $kamus = KamusTahun::where('tahun_kamus', $tahun)->firstOrFail();
 
         if ($kamus->status === StatusKamusTahun::CLOSED) {
             throw new \RuntimeException("Kamus tahun {$tahun} sudah berstatus CLOSED.");
+        }
+
+        // ✅ Cek apakah window siklus masih berjalan
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
+        $windowMasihAktif = false;
+        $windowAkhirFormatted = null;
+
+        if ($konfigurasi && $konfigurasi->window_akhir) {
+            $windowMasihAktif = now()->lte($konfigurasi->window_akhir);
+            $windowAkhirFormatted = $konfigurasi->window_akhir->translatedFormat('d F Y');
+        }
+
+        // ✅ Jika window masih aktif, WAJIB alasan penutupan dini
+        if ($windowMasihAktif) {
+            if (empty(trim((string) $alasanTutupAwal))) {
+                throw new \RuntimeException(
+                    "Window input siklus untuk tahun {$tahun} masih berjalan hingga {$windowAkhirFormatted}. " .
+                    "Jika Anda yakin ingin menutup kamus lebih awal, harap isi alasan penutupan awal (minimal 10 karakter)."
+                );
+            }
+
+            if (strlen(trim((string) $alasanTutupAwal)) < 10) {
+                throw new \RuntimeException("Alasan penutupan awal minimal 10 karakter.");
+            }
         }
 
         DB::beginTransaction();
@@ -262,7 +297,12 @@ class KamusService
                 'ditutup_pada' => now(),
             ])->save();
 
-            $this->logTransition($kamus, $fromStatus, 'CLOSED', 'TUTUP', $user);
+            // Log dengan alasan jika tutup awal
+            $alasanLog = $alasanTutupAwal
+                ? "[DITUTUP LEBIH AWAL dari window {$windowAkhirFormatted}] " . trim($alasanTutupAwal)
+                : null;
+
+            $this->logTransition($kamus, $fromStatus, 'CLOSED', 'TUTUP', $user, $alasanLog);
 
             DB::commit();
             return $kamus;

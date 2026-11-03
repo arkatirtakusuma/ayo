@@ -272,12 +272,22 @@
                     </div>
                 @endif
 
-                {{-- 3. Actions --}}
+                {{-- Actions --}}
                 <div class="space-y-2">
                     @if(in_array($usulan->status->value, ['USULAN_BARU', 'DIKEMBALIKAN_KE_WARGA']))
+                        {{-- Tombol Edit --}}
                         <a href="{{ route('warga.usulan.edit', $usulan->id) }}" class="block w-full rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 text-center transition shadow-md shadow-primary-600/20">
                             Edit Usulan Ini
                         </a>
+                        
+                        {{-- Tombol Hapus --}}
+                        <form method="POST" action="{{ route('warga.usulan.destroy', $usulan->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus usulan ini secara permanen? Tindakan ini tidak dapat dibatalkan.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="w-full rounded-xl bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/20 border border-red-200 dark:border-red-500/30 font-bold py-3 text-center transition">
+                                Hapus Usulan
+                            </button>
+                        </form>
                     @else
                         <a href="{{ route('warga.usulan.input') }}" class="block w-full rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 text-center transition shadow-md shadow-primary-600/20">
                             Buat Usulan Baru

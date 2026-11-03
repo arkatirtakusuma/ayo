@@ -12,11 +12,21 @@ class KamusTahunController extends Controller
     public function index()
     {
         $tahunList = $this->kamus->listTahun();
-
-        // Tahun yang bisa jadi sumber clone (harus punya item)
         $tahunSumberClone = $tahunList->filter(fn ($t) => $t->total_item > 0)->pluck('tahun')->values();
+        $tahunOpen = $tahunList->firstWhere('status.value', \App\Enums\StatusKamusTahun::OPEN->value);
+        
+        $siklusMap = \App\Models\KonfigurasiSiklus::whereIn('tahun_siklus', $tahunList->pluck('tahun'))
+            ->get()
+            ->keyBy('tahun_siklus');
 
-        return view('operator.bappeda.kamus-tahun.index', compact('tahunList', 'tahunSumberClone'));
+        // ✅ TAMBAHKAN INI: Hitung usulan warga per tahun
+        $usulanCounts = \App\Models\Usulan::select('tahun_siklus', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
+            ->groupBy('tahun_siklus')
+            ->pluck('total', 'tahun_siklus');
+
+        return view('operator.bappeda.kamus-tahun.index', compact(
+            'tahunList', 'tahunSumberClone', 'tahunOpen', 'siklusMap', 'usulanCounts'
+        ));
     }
 
     public function clone(Request $request)
@@ -61,11 +71,24 @@ class KamusTahunController extends Controller
 
     public function close(Request $request, int $tahun)
     {
+        $validated = $request->validate([
+            'confirm'            => "required|in:{$tahun}",
+            'alasan_tutup_awal'  => 'nullable|string|min:10|max:500',
+        ], [
+            'confirm.in'               => "Konfirmasi gagal. Ketik persis: {$tahun}",
+            'alasan_tutup_awal.min'    => 'Alasan penutupan awal minimal 10 karakter.',
+        ]);
+
         try {
-            $this->kamus->close($tahun, $request->user());
+            $this->kamus->close(
+                $tahun,
+                $request->user(),
+                $validated['alasan_tutup_awal'] ?? null,
+            );
+
             return redirect()
                 ->route('operator.bappeda.kamus-tahun.index')
-                ->with('sukses', "Kamus {$tahun} berhasil ditutup. Warga tidak bisa submit usulan baru untuk tahun ini.");
+                ->with('sukses', "Kamus {$tahun} berhasil ditutup.");
         } catch (\Throwable $e) {
             return back()->withErrors(['close' => $e->getMessage()]);
         }
