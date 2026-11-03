@@ -36,6 +36,10 @@
                 <a href="#cara-kerja" class="hover:text-white transition">Cara Kerja</a>
                 <a href="#fitur" class="hover:text-white transition">Fitur</a>
                 <a href="#statistik" class="hover:text-white transition">Statistik</a>
+                <a href="{{ route('jadwal.musrenbang') }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white px-6 py-3 text-sm font-bold transition backdrop-blur-sm">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    Lihat Tatakala Musrenbang
+                </a>
             </div>
 
             {{-- Menu Kanan --}}
@@ -74,7 +78,9 @@
                     <div>
                         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full pl-1.5 pr-3 py-1 mb-6">
                             <span class="bg-accent-400 text-accent-700 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">Baru</span>
-                            <span class="text-xs font-medium text-white/90">Musrenbang {{ $namaPemda }} sudah dibuka</span>
+                            <span class="text-xs font-medium text-white/90">
+                                Musrenbang {{ $namaPemda }} sudah dibuka, lihat Jadwal
+                            </span>
                         </div>
                         <h1 class="text-4xl md:text-5xl lg:text-5xl font-extrabold tracking-tight leading-[1.05]">
                             @if($tenant->welcome_title)

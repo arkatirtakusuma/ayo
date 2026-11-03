@@ -24,6 +24,7 @@ enum StatusUsulan: string
     case SELESAI = 'SELESAI';
     case DIARSIPKAN = 'DIARSIPKAN';
     case DIKEMBALIKAN_KE_KELURAHAN = 'DIKEMBALIKAN_KE_KELURAHAN';
+    case DIKEMBALIKAN_KE_WARGA = 'DIKEMBALIKAN_KE_WARGA';
 
     public function label(): string
     {
@@ -48,6 +49,7 @@ enum StatusUsulan: string
             self::MASUK_REKAP_KOTA => 'Masuk Rekap Kota',
             self::SELESAI => 'Selesai',
             self::DIARSIPKAN => 'Diarsipkan',
+            self::DIKEMBALIKAN_KE_WARGA => 'Dikembalikan ke Warga (Perlu Perbaikan)',
         };
     }
 

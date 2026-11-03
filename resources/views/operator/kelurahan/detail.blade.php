@@ -132,6 +132,67 @@
                     </div>
                 </div>
             @endif
+
+            {{-- Card Konsultasi Warga --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 mt-6">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4 text-primary-500"></i>
+                    Konsultasi Warga
+                </h3>
+
+                @if($pertanyaanProgres->isEmpty())
+                    <p class="text-xs text-slate-500 italic">Belum ada pertanyaan dari warga.</p>
+                @else
+                    <div class="space-y-4">
+                        @foreach($pertanyaanProgres as $p)
+                            <div class="bg-slate-50 dark:bg-white/5 rounded-xl p-4 border border-slate-100 dark:border-white/5">
+                                {{-- Pertanyaan --}}
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center flex-shrink-0">
+                                        <i data-lucide="user" class="w-4 h-4 text-slate-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                {{ $p->id_user ? 'Warga' : ($p->nama_penanya ?? 'Anonim') }}
+                                            </span>
+                                            <span class="text-[10px] text-slate-400">{{ $p->diajukan_pada->format('d M Y, H:i') }}</span>
+                                        </div>
+                                        <p class="text-sm text-slate-700 dark:text-slate-300">{{ $p->pertanyaan }}</p>
+                                    </div>
+                                </div>
+
+                                {{-- Jawaban / Form Balas --}}
+                                @if($p->jawaban)
+                                    <div class="mt-3 pl-11">
+                                        <div class="bg-primary-50 dark:bg-primary-500/10 rounded-lg p-3 border border-primary-100 dark:border-primary-500/20">
+                                            <div class="flex items-center gap-1.5 mb-1">
+                                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-primary-600 dark:text-primary-400"></i>
+                                                <span class="text-[10px] font-bold text-primary-700 dark:text-primary-300">Balasan Petugas</span>
+                                            </div>
+                                            <p class="text-sm text-slate-800 dark:text-slate-200">{{ $p->jawaban }}</p>
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="mt-3 pl-11">
+                                        <form method="POST" action="{{ route('operator.kelurahan.jawab-pertanyaan', ['id' => $usulan->id, 'pertanyaan_id' => $p->id]) }}">
+                                            @csrf
+                                            <textarea name="jawaban" rows="3" required minlength="5"
+                                                    placeholder="Ketik balasan Anda untuk warga..."
+                                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-xs px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"></textarea>
+                                            <div class="flex justify-end mt-2">
+                                                <button type="submit" class="text-[11px] font-bold bg-primary-600 hover:bg-primary-700 text-white px-4 py-1.5 rounded-lg transition">
+                                                    Kirim Jawaban
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         </div>
 
         {{-- ============ KOLOM KANAN: AKSI ============ --}}
@@ -398,6 +459,35 @@
                         </form>
                     </details>
                 </div>
+
+                {{-- KEMBALIKAN KE WARGA (Accordion) --}}
+                @if(in_array($usulan->status->value, ['USULAN_BARU', 'DIVERIFIKASI']))
+                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4 mb-4">
+                    <details>
+                        <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
+                            <i data-lucide="corner-up-left" class="w-4 h-4"></i>
+                            Kembalikan ke Warga (Perlu Perbaikan)
+                        </summary>
+
+                        <form method="POST" action="{{ route('operator.kelurahan.kembalikan-warga', $usulan->id) }}" class="mt-3 space-y-3">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Alasan / Catatan Perbaikan <span class="text-red-500">*</span>
+                                </label>
+                                <textarea name="catatan" rows="3" required minlength="10" maxlength="500"
+                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:focus:ring-amber-500/20"
+                                        placeholder="Contoh: Mohon lengkapi foto lokasi dan perbaiki deskripsi volume pekerjaan."></textarea>
+                            </div>
+                            <button type="submit"
+                                    onclick="return confirm('Kembalikan usulan ini ke warga?')"
+                                    class="w-full text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg transition">
+                                Kirim & Kembalikan ke Warga
+                            </button>
+                        </form>
+                    </details>
+                </div>
+                @endif
             @else
                 <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-xl p-4 text-center">
                     <p class="text-sm text-slate-600 dark:text-slate-400">Usulan sudah diproses. Tidak ada aksi tersedia.</p>

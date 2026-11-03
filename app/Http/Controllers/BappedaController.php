@@ -754,7 +754,7 @@ class BappedaController extends Controller
     public function rekapKota(Request $request)
     {
         $status = $request->query('status', 'semua');
-        $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+        $tahunAktif = tahun_siklus_aktif();
         
         $filter = ['tahun' => $tahunAktif];
         if ($status === 'layak') {
@@ -845,7 +845,7 @@ class BappedaController extends Controller
     public function settingSiklus()
     {
         // Cari konfigurasi untuk tahun siklus terbaru di sistem, atau buat default jika belum ada
-        $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+        $tahunAktif = tahun_siklus_aktif();
         
         $konfigurasi = \App\Models\KonfigurasiSiklus::firstOrCreate(
             ['tahun_siklus' => $tahunAktif],
@@ -893,7 +893,7 @@ class BappedaController extends Controller
         ]);
 
         try {
-            $tahunAktif = \App\Models\Usulan::max('tahun_siklus') ?? (int) now()->format('Y');
+            $tahunAktif = tahun_siklus_aktif();
             $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahunAktif)->firstOrFail();
             
             $validated['dibuat_oleh'] = auth()->id();

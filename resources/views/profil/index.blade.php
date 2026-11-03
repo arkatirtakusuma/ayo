@@ -3,7 +3,7 @@
 @endphp
 
 <x-dynamic-component :component="$layout" title="Profil Saya — AYO" activeMenu="profil">
-    <div class="max-w-4xl mx-auto py-6">
+    <div class="max-w-7xl mx-auto space-y-6">
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Profil Saya</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola data diri, domisili, dan keamanan akun Anda.</p>

@@ -12,24 +12,56 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        /*
+        |------------------------------------------------------------------
+        | WEB MIDDLEWARE GROUP
+        |------------------------------------------------------------------
+        | Urutan eksekusi (outer → inner):
+        |   1. IdentifyTenant         — identifikasi tenant dari subdomain
+        |   2. ResolveTenant          — bind tenant ke container (app()->instance)
+        |   3. EnsureUserBelongsToTenant — Phase 4.7: cek user.tenant_id === tenant.id
+        |                                (kecuali ADMIN/SaaS). Cegah cross-tenant session.
+        |
+        | Konsolidasi: 2 append sebelumnya digabung, plus tambah middleware baru.
+        */
         $middleware->web(append: [
             \App\Http\Middleware\IdentifyTenant::class,
+            \App\Http\Middleware\ResolveTenant::class,
+            \App\Http\Middleware\EnsureUserBelongsToTenant::class,
         ]);
-    
+
+        /*
+        |------------------------------------------------------------------
+        | ROUTE MIDDLEWARE ALIAS
+        |------------------------------------------------------------------
+        | - role          : cek role user (dengan ADMIN bypass via EnsureRole)
+        | - require.tenant: blokir akses tanpa subdomain (existing, via RequireTenant)
+        |                   Catatan: kalau middleware ini belum didefinisikan sebagai alias,
+        |                   tambahkan di sini.
+        */
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
+            'require.tenant' => \App\Http\Middleware\RequireTenant::class,
+            // Phase 4.7: opsional, untuk pemakaian eksplisit di route (defense-in-depth).
+            // Meski sudah di-append global di atas, alias ini berguna kalau mau selective enforcement.
+            'ensure.belongs.tenant' => \App\Http\Middleware\EnsureUserBelongsToTenant::class,
         ]);
-    
+
+        /*
+        |------------------------------------------------------------------
+        | REDIRECT GUESTS
+        |------------------------------------------------------------------
+        | Guest (belum login) yang akses route berikut:
+        |   - /operator/*  → login operator (subdomain-aware)
+        |   - /admin/*     → login operator (SaaS admin pakai login yang sama)
+        |   - lainnya      → login warga
+        */
         $middleware->redirectGuestsTo(function ($request) {
-            if ($request->is('operator/*')) {
+            if ($request->is('operator/*') || $request->is('admin/*')) {
                 return route('operator.masuk');
             }
             return route('warga.masuk');
         });
-
-        $middleware->web(append: [
-            \App\Http\Middleware\ResolveTenant::class,
-        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

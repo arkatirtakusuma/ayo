@@ -1,5 +1,5 @@
 <x-layouts.app title="Detail Usulan — AYO">
-    <div class="max-w-2xl mx-auto px-4 py-8">
+    <div class="max-w-7xl mx-auto space-y-6">
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-slate-900">Lengkapi Detail Usulan</h1>
             <p class="text-sm text-slate-500 mt-1">Data ini diperlukan untuk memvalidasi usulan Anda.</p>
@@ -52,9 +52,22 @@
                 </div>
             </div>
 
-            <div class="pt-4 flex justify-between items-center">
-                <a href="{{ route('warga.usulan.input') }}" class="text-sm text-slate-500 hover:text-slate-800">Batal</a>
-                <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-xl px-8 py-3 transition shadow-sm">
+            <div class="flex items-center justify-end gap-3 mt-6">
+                {{-- TOMBOL BATAL --}}
+                @if(isset($editUsulan) && $editUsulan)
+                    <a href="{{ route('cek-status.detail', $editUsulan->kode_ayo) }}" 
+                       class="px-6 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl hover:bg-slate-50 dark:hover:bg-white/10 transition">
+                        Batal
+                    </a>
+                @else
+                    <a href="{{ route('warga.usulan.input') }}" 
+                       class="px-6 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 rounded-xl hover:bg-slate-50 dark:hover:bg-white/10 transition">
+                        Kembali
+                    </a>
+                @endif
+            
+                {{-- TOMBOL SUBMIT --}}
+                <button type="submit" class="px-6 py-2.5 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-xl shadow-md shadow-primary-600/20 transition">
                     Kirim Usulan
                 </button>
             </div>

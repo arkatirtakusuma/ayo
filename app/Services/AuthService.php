@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Enums\MetodeVerifikasi;
 use App\Enums\PurposeOtp;
 use App\Enums\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
@@ -17,129 +17,101 @@ class AuthService
     ) {}
 
     // ============================================================
-    // LOGIN WARGA VIA NIK
+    // LOGIN OPERATOR
+    // ============================================================
+
+    public function loginOperator(string $email, string $password, bool $remember = false): User
+    {
+        $user = User::withoutGlobalScopes()->where('email', $email)->first();
+
+        if (! $user || ! Hash::check($password, $user->password)) {
+            throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
+        }
+
+        if (! $user->aktif) {
+            throw ValidationException::withMessages(['email' => 'Akun Anda tidak aktif. Hubungi administrator.']);
+        }
+
+        $roleOperator = [Role::ADMIN, Role::BAPPEDA, Role::OP_KECAMATAN, Role::OP_KELURAHAN, Role::OP_SKPD];
+        if (! in_array($user->role, $roleOperator, true)) {
+            throw ValidationException::withMessages(['email' => 'Akun ini bukan akun operator.']);
+        }
+
+        $this->assertUserBelongsToCurrentTenant($user);
+        $this->lakukanLogin($user, $remember);
+        return $user;
+    }
+
+    // ============================================================
+    // LOGIN WARGA VIA NIK (FIX: $nama nullable)
     // ============================================================
 
     /**
      * Login warga dengan NIK + kode OTP.
-     * Jika user belum ada, otomatis dibuatkan.
+     *
+     * $nama opsional:
+     * - Kalau diisi → verifikasi bahwa NIK + nama match di DB (extra check)
+     * - Kalau null → cukup NIK + OTP. OTP adalah faktor keamanan utama.
+     *
+     * Untuk REGISTER (buat akun baru), pakai WargaAuthController@prosesDaftar
+     * yang memang wajib nama.
      */
-    public function loginWargaNIK(
-        string $nik,
-        string $kodeOtp,
-        ?string $nama = null,
-    ): array {
+    public function loginWargaNIK(string $nik, string $kodeOtp, ?string $nama = null): User
+    {
         $nik = trim($nik);
 
-        if (! preg_match('/^\d{16}$/', $nik)) {
-            return ['success' => false, 'message' => 'NIK harus 16 digit angka.'];
+        $this->verifikasiOtp($nik, $kodeOtp, PurposeOtp::LOGIN_NIK);
+
+        // FIX: filter nama hanya kalau $nama diisi
+        $query = User::withoutGlobalScopes()->where('nik', $nik);
+        if (! empty($nama)) {
+            $query->where('name', trim($nama));
         }
-
-        // Verifikasi OTP
-        $hasilOtp = $this->otp->verifikasi($nik, $kodeOtp, PurposeOtp::LOGIN_NIK);
-        if (! $hasilOtp['success']) {
-            return $hasilOtp;
-        }
-
-        // Cari atau buat user
-        $user = $this->cariAtauBuatUserWarga(
-            identifier: $nik,
-            channel: 'NIK',
-            nama: $nama,
-        );
-
-        if (! $user['success']) {
-            return $user;
-        }
-
-        return $this->lakukanLogin($user['user']);
-    }
-
-    // ============================================================
-    // LOGIN WARGA VIA NOMOR HP
-    // ============================================================
-
-    /**
-     * Login warga dengan nomor HP + kode OTP.
-     * Jika user belum ada, otomatis dibuatkan.
-     */
-    public function loginWargaHP(
-        string $noHp,
-        string $kodeOtp,
-        ?string $nama = null,
-    ): array {
-        $noHp = $this->normalisasiHp($noHp);
-
-        if (strlen($noHp) < 10 || strlen($noHp) > 15) {
-            return ['success' => false, 'message' => 'Nomor HP tidak valid.'];
-        }
-
-        // Verifikasi OTP
-        $hasilOtp = $this->otp->verifikasi($noHp, $kodeOtp, PurposeOtp::LOGIN_HP);
-        if (! $hasilOtp['success']) {
-            return $hasilOtp;
-        }
-
-        // Cari atau buat user
-        $user = $this->cariAtauBuatUserWarga(
-            identifier: $noHp,
-            channel: 'HP',
-            nama: $nama,
-        );
-
-        if (! $user['success']) {
-            return $user;
-        }
-
-        return $this->lakukanLogin($user['user']);
-    }
-
-    // ============================================================
-    // LOGIN OPERATOR (EMAIL + PASSWORD)
-    // ============================================================
-
-    /**
-     * Login operator dengan email + password.
-     * Hanya untuk role operator (bukan warga).
-     */
-    public function loginOperator(
-        string $email,
-        string $password,
-        bool $remember = false,
-    ): array {
-        $email = trim(strtolower($email));
-
-        $user = User::withoutGlobalScopes()->where('email', $email)->first();
+        $user = $query->first();
 
         if (! $user) {
-            return [
-                'success' => false,
-                'message' => 'Email atau password salah.',
-            ];
+            throw ValidationException::withMessages(['nik' => 'Data warga tidak ditemukan.']);
         }
 
         if (! $user->aktif) {
-            return [
-                'success' => false,
-                'message' => 'Akun Anda dinonaktifkan. Hubungi administrator.',
-            ];
+            throw ValidationException::withMessages(['nik' => 'Akun Anda tidak aktif.']);
         }
 
-        if ($user->isWarga()) {
-            return [
-                'success' => false,
-                'message' => 'Warga tidak dapat login dengan password. Gunakan NIK atau nomor HP.',
-            ];
+        $this->assertUserBelongsToCurrentTenant($user);
+        $this->lakukanLogin($user, false);
+        return $user;
+    }
+
+    // ============================================================
+    // LOGIN WARGA VIA HP (FIX: $nama nullable)
+    // ============================================================
+
+    /**
+     * Login warga dengan No HP + OTP. $nama opsional (sama seperti NIK).
+     */
+    public function loginWargaHP(string $noHp, string $kodeOtp, ?string $nama = null): User
+    {
+        $noHp = $this->normalisasiHp($noHp);
+
+        $this->verifikasiOtp($noHp, $kodeOtp, PurposeOtp::LOGIN_HP);
+
+        $query = User::withoutGlobalScopes()->where('no_hp', $noHp);
+        if (! empty($nama)) {
+            $query->where('name', trim($nama));
+        }
+        $user = $query->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages(['no_hp' => 'Data warga tidak ditemukan.']);
         }
 
-        if (! Hash::check($password, $user->password)) {
-            return [
-                'success' => false,
-                'message' => 'Email atau password salah.',
-            ];
+        if (! $user->aktif) {
+            throw ValidationException::withMessages(['no_hp' => 'Akun Anda tidak aktif.']);
         }
 
-        return $this->lakukanLogin($user, $remember);
+        $this->assertUserBelongsToCurrentTenant($user);
+        $this->lakukanLogin($user, false);
+        return $user;
     }
 
     // ============================================================
@@ -157,110 +129,82 @@ class AuthService
     }
 
     // ============================================================
+    // HELPER: VALIDASI TENANT (Phase 4.7)
+    // ============================================================
+
+    private function assertUserBelongsToCurrentTenant(User $user): void
+    {
+        // ADMIN bypass
+        if ($user->role === Role::ADMIN) {
+            return;
+        }
+
+        $tenant = app()->bound('tenant') ? app('tenant') : null;
+
+        if (! $tenant) {
+            \Log::warning('Login non-ADMIN ditolak: tidak ada tenant aktif', [
+                'user_id' => $user->id,
+                'user_email' => $user->email,
+                'user_role' => $user->role->value,
+                'host' => request()->getHost(),
+                'ip' => request()->ip(),
+                'timestamp' => now()->toIso8601String(),
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun ini bukan akun SaaS Administrator. Silakan login melalui subdomain Pemda Anda.',
+            ]);
+        }
+
+        if ((int) $user->tenant_id !== (int) $tenant->id) {
+            \Log::warning('Login cross-tenant DITOLAK', [
+                'attempted_email' => $user->email,
+                'user_role' => $user->role->value,
+                'user_tenant_id' => $user->tenant_id,
+                'subdomain_tenant_id' => $tenant->id,
+                'subdomain_tenant_kode' => $tenant->kode_tenant,
+                'host' => request()->getHost(),
+                'ip' => request()->ip(),
+                'timestamp' => now()->toIso8601String(),
+            ]);
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun ini terdaftar di Pemda lain. Silakan login melalui subdomain yang sesuai.',
+            ]);
+        }
+    }
+
+    // ============================================================
     // HELPER PRIVAT
     // ============================================================
 
-    /**
-     * Cari user warga berdasarkan identifier (NIK atau HP).
-     * Jika belum ada, buat baru.
-     */
-    private function cariAtauBuatUserWarga(
-        string $identifier,
-        string $channel,
-        ?string $nama,
-    ): array {
-        $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
-    
-        // KUNCI PERBAIKAN: Gunakan withoutGlobalScopes() agar bisa mencari lintas tenant
-        $user = User::withoutGlobalScopes()->where($kolom, $identifier)->first();
-    
-        if ($user) {
-            if (! $user->aktif) {
-                return [
-                    'success' => false,
-                    'message' => 'Akun Anda dinonaktifkan. Hubungi administrator.',
-                ];
-            }
-    
-            // Update metode verifikasi jika sebelumnya BELUM
-            $metodeBaru = $channel === 'NIK' ? MetodeVerifikasi::NIK : MetodeVerifikasi::OTP;
-    
-            if ($user->verifikasi_identitas !== $metodeBaru) {
-                $user->forceFill(['verifikasi_identitas' => $metodeBaru])->save();
-            }
-    
-            return ['success' => true, 'user' => $user];
-        }
-    
-        // Buat user baru
-        $tenant = app()->bound('tenant') ? app('tenant') : null;
-        if (! $tenant) {
-            return [
-                'success' => false,
-                'message' => 'Tenant tidak dikenali. Hubungi administrator.',
-            ];
-        }
-    
-        $dataBaru = [
-            'tenant_id' => $tenant->id,
-            'name' => $nama ?: ($channel === 'NIK' ? 'Warga' : 'Warga Anonim'),
-            'role' => Role::WARGA->value,
-            'verifikasi_identitas' => ($channel === 'NIK' ? MetodeVerifikasi::NIK : MetodeVerifikasi::OTP)->value,
-            'aktif' => true,
-            // email & password null — warga tidak login via password
-        ];
-    
-        if ($channel === 'NIK') {
-            $dataBaru['nik'] = $identifier;
-        } else {
-            $dataBaru['no_hp'] = $identifier;
-        }
-    
-        try {
-            $user = User::create($dataBaru);
-        } catch (\Throwable $e) {
-            return [
-                'success' => false,
-                'message' => 'Gagal membuat akun. Coba lagi.',
-            ];
-        }
-    
-        return ['success' => true, 'user' => $user];
-    }
-
-    /**
-     * Login user, regenerate session, return hasil.
-     */
-    private function lakukanLogin(User $user, bool $remember = false): array
+    private function lakukanLogin(User $user, bool $remember = false): void
     {
-        Auth::login($user, $remember);
-
-        // DAFTARKAN TENANT SETELAH LOGIN BERHASIL
         if ($user->tenant_id) {
-            $tenant = \App\Models\Tenant::find($user->tenant_id);
+            $tenant = Tenant::withoutGlobalScopes()->find($user->tenant_id);
             if ($tenant) {
                 app()->instance('tenant', $tenant);
             }
         }
 
-        return [
-            'success' => true,
-            'user' => $user,
-        ];
+        Auth::login($user, $remember);
+
+        if (request()->hasSession()) {
+            request()->session()->regenerate();
+        }
     }
 
-    /**
-     * Normalisasi nomor HP ke format 08xxx.
-     */
+    private function verifikasiOtp(string $identifier, string $kodeOtp, PurposeOtp $purpose): void
+    {
+        $this->otp->verifikasi($identifier, $kodeOtp, $purpose);
+    }
+
     private function normalisasiHp(string $noHp): string
     {
         $clean = preg_replace('/[^0-9]/', '', $noHp);
-
-        // +62812... → 0812...
         if (str_starts_with($clean, '62')) {
             $clean = '0' . substr($clean, 2);
         }
-
         return $clean;
     }
 }

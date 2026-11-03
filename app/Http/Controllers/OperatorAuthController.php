@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Role;
 use App\Services\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class OperatorAuthController extends Controller
 {
@@ -30,18 +30,29 @@ class OperatorAuthController extends Controller
             'remember' => 'nullable|boolean',
         ]);
 
-        $hasil = $this->auth->loginOperator(
-            $validated['email'],
-            $validated['password'],
-            (bool) ($validated['remember'] ?? false),
-        );
-
-        if (! $hasil['success']) {
-            return back()->withErrors(['email' => $hasil['message']])->withInput();
+        try {
+            // ✅ FIX: loginOperator return User object (bukan array)
+            // Kalau gagal (wrong password, cross-tenant, inactive), throw ValidationException
+            $user = $this->auth->loginOperator(
+                $validated['email'],
+                $validated['password'],
+                (bool) ($validated['remember'] ?? false),
+            );
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        } catch (\Throwable $e) {
+            \Log::error('Login operator gagal (unexpected)', [
+                'email' => $validated['email'],
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return back()->withErrors([
+                'email' => 'Terjadi kesalahan sistem. Coba lagi atau hubungi administrator.',
+            ])->withInput();
         }
 
         return redirect()->route('operator.beranda')
-            ->with('sukses', 'Selamat datang, ' . ($hasil['user']->name ?? 'Operator') . '!');
+            ->with('sukses', 'Selamat datang, ' . $user->name . '!');
     }
 
     public function keluar(Request $request)

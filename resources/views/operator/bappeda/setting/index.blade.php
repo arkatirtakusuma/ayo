@@ -8,7 +8,7 @@
     @endif
 
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pengaturan Siklus Musrenbang</h1>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pengaturan Siklus Musrenbang TA <strong>{{ $tahunAktif }}</strong></h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Konfigurasi parameter untuk Tahun Siklus <strong>{{ $tahunAktif }}</strong>. Perubahan akan langsung diterapkan ke sistem.
         </p>

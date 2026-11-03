@@ -16,6 +16,40 @@ class WargaUsulanController extends Controller
         private AiMatchingService $ai,
     ) {}
 
+    public function edit($id)
+    {
+        $usulan = \App\Models\Usulan::where('id_warga', auth()->id())->findOrFail($id);
+        
+        // Hanya bisa diedit jika masih USULAN_BARU
+        if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
+            return back()->withErrors(['error' => 'Usulan ini sudah diproses oleh Kelurahan dan tidak dapat diedit.']);
+        }
+
+        // Redirect ke form input dengan membawa data usulan (menggunakan session draft)
+        session(['edit_usulan_id' => $usulan->id]);
+        session(['usulan_baru' => [
+            'permasalahan' => $usulan->permasalahan,
+            'id_kamus' => $usulan->id_item_kamus,
+        ]]);
+
+        return redirect()->route('warga.usulan.konfirmasi');
+    }
+
+    public function destroy($id)
+    {
+        $usulan = \App\Models\Usulan::where('id_warga', auth()->id())->findOrFail($id);
+        
+        if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
+            return back()->withErrors(['error' => 'Usulan ini sudah diproses dan tidak dapat dihapus.']);
+        }
+
+        // Hapus relasi jika ada, lalu hapus usulan
+        \App\Models\RiwayatStatus::where('id_usulan', $usulan->id)->delete();
+        $usulan->delete();
+
+        return back()->with('sukses', 'Usulan berhasil dihapus.');
+    }
+
     /**
      * Guard v17.0: pastikan kamus tahun aktif sudah dibuka.
      * Return view/redirect jika belum, atau null jika boleh lanjut.
@@ -109,16 +143,20 @@ class WargaUsulanController extends Controller
 
         $data = session('usulan_baru');
         
-        // Jika user memilih kamus, ambil data kamusnya untuk ditampilkan
+        // Ambil data kamus
         $kamus = null;
         if (!empty($data['id_kamus'])) {
             $kamus = \App\Models\ItemKamusUsulan::find($data['id_kamus']);
         }
 
-        return view('warga.usulan.konfirmasi', compact('data', 'kamus'));
+        // Cek apakah ini mode EDIT
+        $editUsulanId = session('edit_usulan_id');
+        $editUsulan = $editUsulanId ? \App\Models\Usulan::find($editUsulanId) : null;
+
+        return view('warga.usulan.konfirmasi', compact('data', 'kamus', 'editUsulan'));
     }
 
-    // 3. Menyimpan usulan secara final ke database
+    // 3. Menyimpan usulan secara final ke database (Create / Update)
     public function simpan(Request $request)
     {
         // GUARD v17.0
@@ -141,11 +179,9 @@ class WargaUsulanController extends Controller
 
         $user = $request->user();
         $tenantId = $user->tenant_id;
-
-        // FIX v17.1: pakai helper, BUKAN max() dari tabel usulan
         $tahun = tahun_siklus_aktif();
 
-        // FIX v17.1: validasi item kamus harus dari tahun yang sama
+        // Validasi item kamus
         $idItemKamus = $data['id_item_kamus'] ?? $data['id_kamus'] ?? null;
         $itemKamus = null;
         $idKategori = null;
@@ -168,72 +204,116 @@ class WargaUsulanController extends Controller
             $idKategori = $itemKamus->id_kategori_item;
         }
 
+        // Siapkan array data yang akan disimpan (untuk Create maupun Update)
+        $dataToSave = [
+            'id_item_kamus' => $itemKamus?->id,
+            'id_kategori_item' => $idKategori,
+            'permasalahan' => $data['permasalahan'],
+            'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
+            'contact_person' => $request->contact_person,
+            'contact_hp' => $request->contact_hp,
+            'volume_nilai' => $request->volume,
+            'volume_satuan' => $request->satuan,
+            'volume_teks' => trim($request->volume . ' ' . $request->satuan),
+        ];
+
+        // Cek apakah ini proses EDIT atau CREATE
+        $editId = session('edit_usulan_id');
+
         try {
-            // Buat Kode AYO
-            $kodeAyo = 'AYO-' . strtoupper(substr(app('tenant')->kode_tenant ?? 'YOG', 0, 3)) . '-' . $tahun . '-' . strtoupper(substr(uniqid(), -5));
+            if ($editId) {
+                // ==========================================
+                // SKENARIO UPDATE (Warga mengedit usulan lama)
+                // ==========================================
+                $usulan = \App\Models\Usulan::where('id_warga', $user->id)->findOrFail($editId);
+                
+                // Pastikan statusnya masih USULAN_BARU (belum diproses Kelurahan)
+                if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
+                    session()->forget(['usulan_baru', 'edit_usulan_id']);
+                    return redirect()->route('warga.beranda')
+                        ->withErrors(['error' => 'Usulan ini sudah diproses oleh Kelurahan dan tidak dapat diedit.']);
+                }
 
-            $usulan = \App\Models\Usulan::create([
-                'tenant_id' => $tenantId,
-                'kode_ayo' => $kodeAyo,
-                'tahun_siklus' => $tahun,
-                'id_warga' => $user->id,
-                'id_wilayah' => $user->id_wilayah,
-                'sumber_usulan' => \App\Enums\SumberUsulan::WARGA,
-                'id_item_kamus' => $itemKamus?->id,
-                'id_kategori_item' => $idKategori,
-                'permasalahan' => $data['permasalahan'],
-                'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
-                'contact_person' => $request->contact_person,
-                'contact_hp' => $request->contact_hp,
-                'volume_nilai' => $request->volume,
-                'volume_satuan' => $request->satuan,
-                'volume_teks' => trim($request->volume . ' ' . $request->satuan),
-                'status' => \App\Enums\StatusUsulan::USULAN_BARU,
-            ]);
+                $usulan->update($dataToSave);
+                $pesanSukses = 'Usulan berhasil diperbarui.';
 
-            // SNAPSHOT v17.0
+            } else {
+                // ==========================================
+                // SKENARIO CREATE (Warga membuat usulan baru)
+                // ==========================================
+                $kodeAyo = 'AYO-' . strtoupper(substr(app('tenant')->kode_tenant ?? 'YOG', 0, 3)) . '-' . $tahun . '-' . strtoupper(substr(uniqid(), -5));
+
+                $usulan = \App\Models\Usulan::create(array_merge($dataToSave, [
+                    'tenant_id' => $tenantId,
+                    'kode_ayo' => $kodeAyo,
+                    'tahun_siklus' => $tahun,
+                    'id_warga' => $user->id,
+                    'id_wilayah' => $user->id_wilayah,
+                    'sumber_usulan' => \App\Enums\SumberUsulan::WARGA,
+                    'status' => \App\Enums\StatusUsulan::USULAN_BARU,
+                ]));
+                
+                $pesanSukses = 'Usulan berhasil dibuat.';
+            }
+
+            // SNAPSHOT v17.0 (Lakukan untuk Create maupun Update)
             if ($usulan->id_item_kamus && $itemKamus) {
                 $usulan->applySnapshotFromKamus($itemKamus);
             }
 
-            // Kirim notifikasi ke Operator Kelurahan
-            $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
-                ->where('id_wilayah', $user->id_wilayah)
-                ->first();
+            // ==========================================
+            // NOTIFIKASI (Hanya kirim jika ini usulan BARU)
+            // ==========================================
+            if (! $editId) {
+                $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
+                    ->where('id_wilayah', $user->id_wilayah)
+                    ->first();
 
-            if ($operatorKelurahan) {
-                try {
-                    app(\App\Services\NotifikasiService::class)->kirim(
-                        jenis: \App\Enums\JenisNotifikasi::USULAN_BARU,
-                        user: $operatorKelurahan,
-                        usulan: $usulan,
-                        data: [
-                            'kode_ayo'     => $kodeAyo,
-                            'nama_warga'   => $user->name,
-                            'nik'          => $user->nik ?? '-',
-                            'no_hp'        => $user->no_hp ?? '-',
-                            'judul_usulan' => \Illuminate\Support\Str::limit($data['permasalahan'], 60),
-                        ]
-                    );
-                } catch (\Throwable $e) {
-                    // Notifikasi gagal tidak boleh membatalkan usulan yang sudah tersimpan
-                    \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi USULAN_BARU', [
-                        'usulan_id' => $usulan->id,
-                        'error'     => $e->getMessage(),
-                    ]);
+                if ($operatorKelurahan) {
+                    try {
+                        app(\App\Services\NotifikasiService::class)->kirim(
+                            jenis: \App\Enums\JenisNotifikasi::USULAN_BARU,
+                            user: $operatorKelurahan,
+                            usulan: $usulan,
+                            data: [
+                                'kode_ayo'     => $usulan->kode_ayo,
+                                'nama_warga'   => $user->name,
+                                'nik'          => $user->nik ?? '-',
+                                'no_hp'        => $user->no_hp ?? '-',
+                                'judul_usulan' => \Illuminate\Support\Str::limit($data['permasalahan'], 60),
+                            ]
+                        );
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi USULAN_BARU', [
+                            'usulan_id' => $usulan->id,
+                            'error'     => $e->getMessage(),
+                        ]);
+                    }
                 }
             }
 
-            session()->forget('usulan_baru');
+            // Bersihkan SESSION
+            session()->forget(['usulan_baru', 'edit_usulan_id']);
 
-            return redirect()->route('warga.usulan.sukses', $kodeAyo);
+            // ==========================================
+            // REDIRECT BERDASARKAN AKSI (EDIT vs CREATE)
+            // ==========================================
+            if ($editId) {
+                // Jika sedang edit, kembali ke halaman Detail Usulan
+                return redirect()->route('cek-status.detail', $usulan->kode_ayo)
+                    ->with('sukses', 'Usulan Anda berhasil diperbarui.');
+            }
+
+            // Jika usulan baru, ke halaman Sukses
+            return redirect()->route('warga.usulan.sukses', $usulan->kode_ayo)
+                ->with('sukses', $pesanSukses);
 
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Simpan Usulan Error: ' . $e->getMessage());
             return back()->withErrors(['error' => 'Terjadi kesalahan sistem: ' . $e->getMessage()])->withInput();
         }
     }
-    
+
     /**
      * Halaman sukses.
      */
@@ -269,11 +349,8 @@ class WargaUsulanController extends Controller
         $request->validate(['text' => 'required|string|min:10']);
 
         try {
-            // FIX v17.1: pakai tahun siklus aktif, BUKAN max() dari tabel
-            // (Bug lama: ItemKamusUsulan::max('tahun_kamus') mengembalikan 2029 setelah clone Phase 2)
             $tahunKamus = tahun_siklus_aktif();
 
-            // Cek apakah tahun aktif punya item kamus aktif
             $adaKamusTahunIni = \App\Models\ItemKamusUsulan::where('tahun_kamus', $tahunKamus)
                 ->where('aktif', true)
                 ->exists();
@@ -284,15 +361,27 @@ class WargaUsulanController extends Controller
                 ], 422);
             }
 
-            // 2. Panggil AI dengan tahun aktif
+            // 2. Minta Top 20 rekomendasi (bukan hanya 3)
             $aiSvc = app(\App\Services\AiMatchingService::class);
-            $rekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 3);
+            $rawRekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 20);
 
-            if ($rekomendasi->isEmpty()) {
+            if ($rawRekomendasi->isEmpty()) {
                 return response()->json([]);
             }
 
-            // 3. Ambil model asli untuk mendapatkan kewenangan
+            // 3. Filter: Hanya ambil yang similarity >= 0.50 (50%)
+            // Catatan: Asumsi $row->similarity bernilai 0.0 s.d 1.0
+            $filtered = $rawRekomendasi->filter(function ($row) {
+                return $row->similarity >= 0.50;
+            });
+
+            // 4. Jika ada yang di atas 50%, gunakan itu. 
+            // Jika tidak ada yang di atas 50%, kembalikan ke 3 teratas (fallback).
+            $rekomendasi = $filtered->isNotEmpty() 
+                ? $filtered 
+                : $rawRekomendasi->take(3);
+
+            // 5. Ambil model asli untuk mendapatkan kewenangan
             $ids = $rekomendasi->pluck('id')->toArray();
             $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
                 ->with(['kategori', 'kriteria'])
@@ -304,7 +393,6 @@ class WargaUsulanController extends Controller
                 $item = $models->get($row->id);
                 if (!$item) continue;
 
-                // Ambil kewenangan dari kriteria (jika ada)
                 $kewenanganLabel = '—';
                 $kriteria = $item->kriteria->first();
                 if ($kriteria && $kriteria->kewenangan_hasil) {

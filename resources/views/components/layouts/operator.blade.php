@@ -747,7 +747,7 @@
 
             async fetchSilent() {
                 try {
-                    const res = await fetch('{{ route('operator.notifikasi.list') }}', {
+                    const res = await fetch('{{ route('notifikasi.list') }}', {
                         headers: {
                             'Accept': 'application/json',
                             'X-Requested-With': 'XMLHttpRequest',
@@ -777,7 +777,7 @@
             async fetch() {
                 this.loading = true;
                 try {
-                    const res = await fetch('{{ route('operator.notifikasi.list') }}', {
+                    const res = await fetch('{{ route('notifikasi.list') }}', {
                         headers: {
                             'Accept': 'application/json',
                             'X-Requested-With': 'XMLHttpRequest',
@@ -799,7 +799,7 @@
 
             async markRead(id) {
                 try {
-                    const res = await fetch(`{{ url('/operator/notifikasi') }}/${id}/read`, {
+                    const res = await fetch(`{{ url('/notifikasi') }}/${id}/read`, {
                         method: 'POST',
                         headers: {
                             'Accept': 'application/json',
@@ -827,7 +827,7 @@
 
             async markAllRead() {
                 try {
-                    const res = await fetch('{{ route('operator.notifikasi.mark-all-read') }}', {
+                    const res = await fetch('{{ route('notifikasi.mark-all-read') }}', {
                         method: 'POST',
                         headers: {
                             'Accept': 'application/json',

@@ -431,6 +431,14 @@ class OperatorKelurahanController extends Controller
             StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ]);
 
+        // Tambahkan baris ini di dalam method detail() sebelum return view
+        $pertanyaanProgres = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
+
+        return view('operator.kelurahan.detail', compact(
+            'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
+            'pertanyaanProgres' // <-- Tambahkan ini
+        ));
+
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess'
         ));
@@ -792,5 +800,98 @@ class OperatorKelurahanController extends Controller
         $statusData = $usulans->groupBy('status.value')->map->count();
         
         return view('operator.kelurahan.statistik', compact('stats', 'statusData'));
+    }
+
+    public function kembalikanWarga(Request $request, $id)
+    {
+        // Validasi input wajib diisi
+        $request->validate([
+            'catatan' => 'required|string|min:10|max:500',
+        ], [
+            'catatan.required' => 'Alasan perbaikan wajib diisi agar warga tahu apa yang harus diperbaiki.',
+            'catatan.min' => 'Alasan minimal 10 karakter.',
+        ]);
+    
+        $usulan = \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->findOrFail($id);
+        
+        if (!in_array($usulan->status->value, ['USULAN_BARU', 'DIVERIFIKASI'])) {
+            return back()->withErrors(['error' => 'Usulan tidak dalam status yang bisa dikembalikan.']);
+        }
+    
+        $statusLama = $usulan->status;
+    
+        try {
+            \DB::beginTransaction();
+    
+            // 1. Update Status Usulan
+            $usulan->update([
+                'status' => \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA,
+                'sla_deadline' => null, // Hentikan SLA karena menunggu warga
+            ]);
+    
+            // 2. Catat di Riwayat Status
+            \App\Models\RiwayatStatus::create([
+                'id_usulan' => $usulan->id,
+                'status_lama' => $statusLama->value,
+                'status_baru' => \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA->value,
+                'aktor' => auth()->id(),
+                'waktu' => now(),
+                'catatan' => "Dikembalikan ke Warga: " . $request->catatan,
+            ]);
+    
+            // 3. Kirim Notifikasi ke Warga
+            \App\Models\Notifikasi::create([
+                'id_user' => $usulan->id_warga,
+                'id_usulan' => $usulan->id,
+                'jenis' => 'USULAN_DIKEMBALIKAN',
+                'pesan' => "Usulan {$usulan->kode_ayo} dikembalikan oleh Kelurahan. Alasan: " . $request->catatan,
+                'url' => route('warga.beranda'),
+                'kanal' => 'IN_APP',
+                'terkirim_pada' => now(),
+            ]);
+    
+            \DB::commit();
+    
+            return back()->with('sukses', 'Usulan berhasil dikembalikan ke warga.');
+        } catch (\Throwable $e) {
+            \DB::rollBack();
+            \Log::error('Gagal kembalikan ke warga: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Terjadi kesalahan sistem.']);
+        }
+    }
+
+    public function jawabPertanyaan(Request $request, $usulanId, $pertanyaanId)
+    {
+        // Pastikan usulan ini milik wilayah operator yang login
+        $usulan = \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->findOrFail($usulanId);
+        
+        $pertanyaan = \App\Models\PertanyaanProgres::where('id_usulan', $usulan->id)->findOrFail($pertanyaanId);
+
+        $request->validate([
+            'jawaban' => 'required|string|min:5',
+        ]);
+
+        // Simpan Jawaban
+        $pertanyaan->update([
+            'jawaban' => $request->jawaban,
+            'dijawab_pada' => now(),
+        ]);
+
+        // Kirim Notifikasi Balik ke Warga
+        try {
+            \App\Models\Notifikasi::create([
+                'id_user' => $usulan->id_warga,
+                'id_usulan' => $usulan->id,
+                'jenis' => 'PERTANYAAN_DIJAWAB',
+                'pesan' => "Pertanyaan Anda terkait usulan {$usulan->kode_ayo} telah dijawab oleh Petugas.",
+                'url' => route('cek-status.detail', $usulan->kode_ayo), // Warga kembali ke detail
+                'kanal' => 'IN_APP',
+                'terkirim_pada' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi jawaban', ['error' => $e->getMessage()]);
+        }
+
+        return back()->with('sukses', 'Jawaban berhasil dikirim ke warga.');
     }
 }
