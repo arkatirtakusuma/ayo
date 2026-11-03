@@ -87,4 +87,22 @@ class User extends Authenticatable
     {
         return $this->verifikasi_identitas?->sudahTerverifikasi() ?? false;
     }
+
+    /**
+     * Phase 4.6: Apakah user ini Super Admin SaaS (bukan Bappeda biasa)?
+     * Berguna untuk cek akses di view/controller yang kompleks.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === \App\Enums\Role::ADMIN;
+    }
+
+    /**
+     * Phase 4.6: Apakah user bisa mengakses role tertentu?
+     * ADMIN bisa akses semua. Role lain hanya role-nya sendiri.
+     */
+    public function canActAs(\App\Enums\Role $targetRole): bool
+    {
+        return $this->isSuperAdmin() || $this->role === $targetRole;
+    }
 }

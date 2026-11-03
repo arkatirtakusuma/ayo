@@ -1,0 +1,408 @@
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Login Gagal: 'Email atau password salah' (Padahal Password Benar)",
+      "cause": "Trait BelongsToTenant memfilter user berdasarkan tenant_id, padahal saat login belum ada tenant aktif.",
+      "fix": "User::withoutGlobalScopes()->where('email', $email)->first() di AuthService. Bind tenant via app()->instance('tenant', $tenant) setelah login."
+    },
+    {
+      "trap": "Tinker: 'Not null violation: tenant_id' atau 'id_wilayah'",
+      "cause": "Trait BelongsToTenant gagal isi tenant_id atau Admin tidak punya id_wilayah.",
+      "fix": "Di Tinker: app()->instance('tenant', Tenant::find(1)); auth()->login(User::find(3)); explicit 'tenant_id' => $tenant->id di create(). Untuk form Kelurahan, login dengan akun Operator Kelurahan."
+    },
+    {
+      "trap": "Tinker: FK violation 'id_wilayah is not present in table wilayah'",
+      "cause": "Hardcode ID saat create data test (misal 'id_wilayah' => 1) padahal ID 1 tidak ada atau level salah.",
+      "fix": "SELALU query dulu: User::where('role','WARGA')->value('id') + Wilayah::where('level','KELURAHAN')->value('id'). Untuk usulan warga, pakai $warga->id_wilayah (bukan kelurahan random)."
+    },
+    {
+      "trap": "Kotak AI Tidak Muncul di Halaman Warga",
+      "cause": "Layout app.blade.php tidak ada @stack('scripts').",
+      "fix": "Tambahkan @stack('scripts') sebelum </body>."
+    },
+    {
+      "trap": "Cek Status Gagal: 'Format kode tidak valid'",
+      "cause": "Controller memvalidasi format kode lama via KodeUnikWargaService.",
+      "fix": "Bypass, langsung Usulan::where('kode_ayo', $kode)->first()."
+    },
+    {
+      "trap": "Error toast ?err=tenant tidak muncul",
+      "cause": "Redirect berlapis atau z-index tertutup navbar.",
+      "fix": "Di route /, cek ?err=tenant, jangan redirect ke dashboard. z-index: 99999, setTimeout 5000ms."
+    },
+    {
+      "trap": "Tom Select: Placeholder putih & tidak hilang",
+      "cause": "allowEmptyOption true membuat <option value=''> jadi chip.",
+      "fix": "allowEmptyOption: el.dataset.allowEmpty === 'false'. Pastikan <option value=''></option> kosong."
+    },
+    {
+      "trap": "Tom Select di Dark Mode: Teks option tidak terlihat",
+      "cause": "Tailwind reset CSS menghilangkan default style option.",
+      "fix": "CSS override !important pada .ts-dropdown .option & :hover."
+    },
+    {
+      "trap": "Tabel: Isi kolom Aksi hilang setelah render AJAX",
+      "cause": "<td class='flex'> atau Lucide gagal render.",
+      "fix": "<td class='text-right'><div class='flex justify-end'>...</div></td> + SVG Inline."
+    },
+    {
+      "trap": "Modal/Dialog Tidak Berada di Tengah",
+      "cause": "Tailwind reset <dialog> m-auto gagal.",
+      "fix": "Gunakan Alpine x-show + fixed inset-0 flex items-center justify-center."
+    },
+    {
+      "trap": "Tom Select di dalam Modal tidak bisa diketik",
+      "cause": "<dialog> top-layer menutupi dropdown.",
+      "fix": "Alpine x-show untuk modal, atau dropdownParent: 'modalId' pada Tom Select."
+    },
+    {
+      "trap": "WYSIWYG (Quill) di dalam Modal tidak muncul/bertumpuk",
+      "cause": "Modal display:none saat load, Quill render 0px.",
+      "fix": "Inisialisasi Quill saat modal terbuka (Alpine x-init $watch). CSS height: 160px !important pada .ql-container."
+    },
+    {
+      "trap": "Format List WYSIWYG hilang di detail/PDF",
+      "cause": "Tailwind reset list-style.",
+      "fix": ".wysiwyg-content ul { list-style-type: disc !important; } & .wysiwyg-content ol { list-style-type: decimal !important; }."
+    },
+    {
+      "trap": "HTML WYSIWYG dirender mentah di halaman detail Bappeda",
+      "cause": "Pakai {{ $var }} (escape) bukan {!! $var !!}.",
+      "fix": "Ganti ke {!! $var !!} + class wysiwyg-content. Ini juga berlaku untuk <p>{{ $k->konsep_pembangunan }}</p> di bappeda/konsep/show.blade.php — sudah difix di v17."
+    },
+    {
+      "trap": "Duplikat Kode (SKPD, Wilayah, Kategori, Kamus)",
+      "cause": "count() + 1.",
+      "fix": "MAX(CAST(SUBSTRING(kode FROM X) AS INTEGER)) + 1."
+    },
+    {
+      "trap": "Not null violation: column 'kode'",
+      "cause": "'kode' belum di $fillable.",
+      "fix": "Tambah 'kode' ke array $fillable."
+    },
+    {
+      "trap": "RouteNotFoundException setelah pindah rute",
+      "cause": "View/Controller masih panggil nama route lama.",
+      "fix": "grep -rn 'route(\\'admin.' resources/views/ lalu ganti. php artisan view:clear."
+    },
+    {
+      "trap": "Laravel Excel v4: 'Declaration of ... must be compatible'",
+      "cause": "Interface FromCollection/ToModel butuh return type eksplisit.",
+      "fix": "public function collection(): \\Illuminate\\Support\\Enumerable atau public function model(array $row): \\Illuminate\\Database\\Eloquent\\Model|array|null."
+    },
+    {
+      "trap": "Collection::paginate does not exist",
+      "cause": "Paginate pada Collection biasa.",
+      "fix": "Bungkus dengan LengthAwarePaginator di Controller."
+    },
+    {
+      "trap": "Undefined variable $hapusJson di file Blade",
+      "cause": "Variabel modal hapus tidak terdefinisi di dalam @foreach.",
+      "fix": "@php $hapusJson = json_encode(...); @endphp di dalam loop."
+    },
+    {
+      "trap": "UnhandledMatchError pada StatusUsulan",
+      "cause": "Case baru di Enum tapi belum ada di match label/warna.",
+      "fix": "Tambah case baru di semua method match di Enum."
+    },
+    {
+      "trap": "Undefined variable $status di Kecamatan",
+      "cause": "View pakai $status untuk filter tapi controller tidak kirim.",
+      "fix": "$status = $request->query('status') di controller + compact."
+    },
+    {
+      "trap": "Card Statistik Tumpah Tindih (5 kolom)",
+      "cause": "md:grid-cols-5 di layar sempit.",
+      "fix": "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 + min-w-0 & truncate."
+    },
+    {
+      "trap": "Notifikasi Pengembalian ke Kelurahan Tidak Muncul",
+      "cause": "Template USULAN_DIKEMBALIKAN diperuntukkan SKPD->Kecamatan.",
+      "fix": "Buat template USULAN_DIKEMBALIKAN_KE_KELURAHAN di config/notifikasi.php."
+    },
+    {
+      "trap": "Hardcode Tahun 2027",
+      "cause": "Tahun siklus ditulis manual.",
+      "fix": "Gunakan helper tahun_siklus_aktif()."
+    },
+    {
+      "trap": "Tom Select Merusak Layout Flexbox",
+      "cause": "Tom Select membungkus <select> original.",
+      "fix": "Bungkus <select> dalam <div> lebar tetap, parent flex-wrap/grid."
+    },
+    {
+      "trap": "Alert sukses duplikat di halaman Konsep (toast + sticky)",
+      "cause": "SALAH PAHAM: <x-alert type='success'> SUDAH punya autoDismiss=6s. Layout TIDAK punya toast system. Yang terlihat '2 alert' sebenarnya 1 alert (success, auto-hilang 6s) + layout shift saat hilang.",
+      "fix": "Cukup 1 <x-alert> untuk session('sukses'). Untuk error validasi, <x-alert type='error'> inline (persistent, dismissible, tombol ✕ sudah ada). TIDAK PERLU buat toast container di layout."
+    },
+    {
+      "trap": "Banner status Konsep tidak dinamis saat Bappeda minta perbaikan",
+      "cause": "Hanya cek $konsep->status, tidak cek $permintaanAktif & $permintaanMenungguVerifikasi.",
+      "fix": "Banner match berdasarkan kombinasi: status konsep + asal_permintaan (KECAMATAN/BAPPEDA) + status permintaan (MENUNGGU/SEDANG_DIPERBAIKI/DIPERBAIKI)."
+    },
+    {
+      "trap": "Jam di Konsep/Usulan tampil 7 jam lebih awal",
+      "cause": "APP_TIMEZONE=UTC di .env.",
+      "fix": "Set APP_TIMEZONE=Asia/Jakarta, config/app.php pakai env(). Restart queue worker. Data lama perlu digeser +7 jam jika kolomnya timestamp-without-tz."
+    },
+    {
+      "trap": "Dropdown profil tidak muncul saat klik avatar",
+      "cause": "Alpine.data('profilMenu') belum terdaftar atau script order salah.",
+      "fix": "Gunakan x-data=\"{ open: false }\" INLINE (bukan Alpine.data). Hapus style=\"display: none\" redundant."
+    },
+    {
+      "trap": "Route [operator.bappeda.kamus-timeline] not defined",
+      "cause": "View pakai route() tapi route belum didaftarkan.",
+      "fix": "Tambah Route::get('/kamus/{id}/timeline', ...) di grup bappeda. ATAU konsolidasi ke KamusTahunController::timeline dengan name operator.bappeda.kamus-tahun.timeline."
+    },
+    {
+      "trap": "Trait App\\Traits\\BelongsToTenant not found",
+      "cause": "Salah namespace. Trait sebenarnya di App\\Models\\Concerns\\BelongsToTenant.",
+      "fix": "use App\\Models\\Concerns\\BelongsToTenant; di model baru."
+    },
+    {
+      "trap": "Route path dobel prefix (operator/kelurahan/operator/kelurahan/... atau kamus/kamus/import/preview)",
+      "cause": "Route baru ditulis full path padahal sudah di dalam grup prefix. Name juga dobel (operator.bappeda.kamus.operator.bappeda.kamus.).",
+      "fix": "Gunakan path relatif ke prefix grup. Contoh: Route::get('/import/preview', ...)->name('import-preview') BUKAN '/kamus/import/preview' atau name('operator.bappeda.kamus.import-preview')."
+    },
+    {
+      "trap": "kode_konsep terpotong dengan trailing underscore (PEMELIHARAAN_TALUD_)",
+      "cause": "substr($base, 0, 45) di generateKodeKonsep, kolom varchar(50).",
+      "fix": "Hapus truncation, ubah kolom ke TEXT (unlimited). FixTruncatedKodeKonsep command untuk data lama."
+    },
+    {
+      "trap": "Tinker cek mismatch kode_konsep false positive (nama berakhiran tahun)",
+      "cause": "Regex /_\\d+$/ memotong _2018, _2025 yang bagian dari nama asli, bukan suffix collision.",
+      "fix": "Skip regex — gunakan skrip cek dengan preg_quote($expected) + match prefix, atau percayai generateKodeKonsep() yang sudah benar."
+    },
+    {
+      "trap": "withoutGlobalScope('tenant') throw karena nama scope berbeda",
+      "cause": "Nama scope di trait bisa beda per implementasi.",
+      "fix": "Pakai withoutGlobalScopes() (plural, tanpa argumen) untuk lepas SEMUA scope."
+    },
+    {
+      "trap": "Backfill kode_konsep tidak propagate ke children",
+      "cause": "Hanya update root, tidak rekursif ke id_item_induk.",
+      "fix": "Loop rekursif via propagateKodeKonsep($indukId, $kode) atau map dulu semua root, lalu update WHERE kode_konsep = root_kode. Atau setelah semua root punya kode, jalankan UPDATE children SET kode_konsep = parent.kode_konsep via join."
+    },
+    {
+      "trap": "status_perubahan di form Tambah tidak bermakna (butuh id_item_induk)",
+      "cause": "User pilih BERUBAH/TETAP tanpa induk.",
+      "fix": "Hapus dropdown dari form Tambah, hardcode 'BARU' di backend. Dropdown TETAP/BERUBAH hanya di form Edit (untuk item hasil clone)."
+    },
+    {
+      "trap": "Kategori dropdown di modal Tambah bisa pilih tahun berbeda dari tahun item",
+      "cause": "Tidak ada grouping per tahun.",
+      "fix": "Optgroup per tahun + Tom Select refresh saat dropdown tahun berubah (window.refreshKategoriForYear). Validasi backend: kategori->tahun_kamus === request->tahun_kamus."
+    },
+    {
+      "trap": "Kamus clone 2027→2028 tapi kategori_item tetap 2027 (bug Phase 2)",
+      "cause": "KamusService::clone() hanya clone item_kamus_usulan, tidak clone kategori_item maupun kriteria_kewenangan.",
+      "fix": "Extended clone(): clone kategori_item dulu (map old_id→new_id by kode_kategori) → item dengan id_kategori_item hasil mapping → link id_item_induk → clone kriteria_kewenangan per item → copy embedding via raw SQL."
+    },
+    {
+      "trap": "Sidebar footer hardcode 'Pemerintah Kota Yogyakarta'",
+      "cause": "Teks statis.",
+      "fix": "app('tenant')->nama_pemda dengan smart prefix 'Pemerintah ' jika belum ada. Pakai app()->bound('tenant') untuk safety."
+    },
+    {
+      "trap": "Logout button di dropdown profil: hover mengubah background",
+      "cause": "hover:bg-red-50 class.",
+      "fix": "Ganti dengan hover:text-red-800 dark:hover:text-red-300 + transition-colors (tanpa bg). Ikon Lucide ikut via currentColor."
+    },
+    {
+      "trap": "Tombol Cetak Form 1 di Semua Usulan bisa diklik walau Konsep belum final",
+      "cause": "Tidak ada guard UI.",
+      "fix": "Cek $konsepAktif?->status === DIVERIFIKASI_BAPPEDA. Disable + tooltip. Backend cetakForm1() juga guard: isPastYear || isFinal."
+    },
+    {
+      "trap": "Form Tambah Konsep masih terbuka di tahun lalu (tahun lalu tidak bisa diedit)",
+      "cause": "Tidak ada year selector. Form kunci ke tahun_siklus_aktif.",
+      "fix": "Split konsep() jadi index + konsepForm($tahun). isReadonly jika !isTahunAktif || !periodeAktif || isLocked."
+    },
+    {
+      "trap": "Kamus clone 2028→2029 gagal: duplicate key value violates unique constraint 'item_kamus_usulan_kode_ayo_unique' (kode 01.01)",
+      "cause": "Constraint unique pada kolom 'kode' saja (global), padahal '01.01' secara desain boleh muncul di tahun berbeda.",
+      "fix": "Drop constraint lama, buat unique baru: UNIQUE (tenant_id, tahun_kamus, kode). Nama constraint baru: item_kamus_usulan_tenant_tahun_kode_unique."
+    },
+    {
+      "trap": "Warga submit usulan tapi id_item_kamus dari tahun berbeda (mis. tahun_siklus 2028 tapi kamus 2029)",
+      "cause": "Bug: apiRekomendasi pakai ItemKamusUsulan::max('tahun_kamus') yang mengembalikan 2029 (tahun tertinggi setelah clone). Warga pilih item 2029 → simpan() pakai tahun_siklus_aktif 2028 → mismatch.",
+      "fix": "apiRekomendasi WAJIB pakai tahun_siklus_aktif() (bukan max). simpan() validasi itemKamus->tahun_kamus === $tahun, tolak jika beda. isi id_kategori_item dari itemKamus."
+    },
+    {
+      "trap": "Notifikasi bell menampilkan 'nama_warga' literal",
+      "cause": "Pemanggilan NotifikasiService::kirim() dengan $data hanya ['kode_ayo' => ...], tidak menyertakan 'nama_warga', sehingga placeholder template :nama_warga tidak ter-replace.",
+      "fix": "Kirim lengkap: data: ['kode_ayo', 'nama_warga' => $user->name, 'nik', 'no_hp', 'judul_usulan']. Bungkus try-catch agar notifikasi gagal tidak batalkan usulan."
+    },
+    {
+      "trap": "Halaman sukses usulan redirect ke beranda (tidak tampil)",
+      "cause": "sukses() query kode_unik_warga (field lama deprecated), padahal redirect dari simpan() pass kode_ayo.",
+      "fix": "query kode_ayo. + security check $usulan->id_warga === auth()->id()."
+    },
+    {
+      "trap": "Undefined variable $kode di warga/usulan/sukses.blade.php",
+      "cause": "Controller hanya pass ['usulan' => $usulan], view pakai {{ $kode }}.",
+      "fix": "Pass explicit: ['usulan' => $usulan, 'kode' => $usulan->kode_ayo]. Atau ubah view pakai $usulan->kode_ayo."
+    },
+    {
+      "trap": "Perubahan Quill tidak tersimpan setelah klik modal warning",
+      "cause": "Modal submitWithFlag() pakai form.submit() yang BYPASS event listener 'submit' → hidden input tidak di-sync dari Quill.",
+      "fix": "Gunakan form.requestSubmit() ATAU panggil window.__kamusEditSync() manual sebelum submit. Idealnya 4 lapis sync: text-change, submit capture, formdata, external function."
+    },
+    {
+      "trap": "window.__quillEditDefinisi undefined saat sync",
+      "cause": "Quill instance di-init di dalam closure, tidak ter-expose ke window. Atau double-init karena Quill.find tidak dipakai.",
+      "fix": "Baca DOM .ql-editor.innerHTML langsung (tidak butuh instance). Atau guard Quill.find(elDef) || new Quill(elDef, ...)."
+    },
+    {
+      "trap": "Form edit tidak punya id='formEditKamus'",
+      "cause": "Lupa tambah id di <form>. getElementById('formEditKamus') return null → addEventListener('submit', ...) throw → tidak pernah terpasang.",
+      "fix": "Selalu beri id ke form. Tambahkan console.warn kalau getElementById return null untuk deteksi dini."
+    },
+    {
+      "trap": "Perubahan form hilang setelah redirect back dari modal (user klik 'Tetap TETAP')",
+      "cause": "Hidden input value='{{ $item->definisi_operasional }}' tidak restore state dari session old() → setelah redirect back, form reset ke nilai DB lama.",
+      "fix": "WAJIB value='{{ old('definisi_operasional', $item->definisi_operasional) }}' di SEMUA field form yang bisa di-block oleh redirect back."
+    },
+    {
+      "trap": "auto_diff_warning tidak tersimpan meski form submit sukses",
+      "cause": "auto_diff_warning tidak ada di $fillable ItemKamusUsulan.",
+      "fix": "Tambah 'auto_diff_warning' ke $fillable."
+    },
+    {
+      "trap": "session('error') tidak muncul di view padahal controller return back()->with('error', ...)",
+      "cause": "View tidak render session('error') manual (berbeda dari $errors->any() yang otomatis dirender <x-alert>).",
+      "fix": "Tambahkan @if(session('error')) alert merah @endif di bagian atas view."
+    },
+    {
+      "trap": "Kamus CLOSED stuck, tidak bisa dibuka lagi setelah user salah klik",
+      "cause": "Tidak ada jalur CLOSED → DRAFT. open() ditolak jika CLOSED.",
+      "fix": "Fitur revertToDraft() dengan guard: BAPPEDA hanya jika 0 usulan, ADMIN dengan alasan wajib min 10 char. Auto-log ke kamus_tahun_log."
+    },
+    {
+      "trap": "Super Admin (role ADMIN) tidak bisa akses route BAPPEDA",
+      "cause": "Middleware EnsureRole pakai exact match role:BAPPEDA. ADMIN ≠ BAPPEDA → 403. Sidebar juga tidak tampilkan menu BAPPEDA untuk ADMIN.",
+      "fix": "Phase 4.6 kandidat: role hierarchy — ADMIN bypass semua middleware role. Untuk test sekarang: swap role di Tinker atau simulasi role di memory (unset class) untuk test logic backend."
+    },
+    {
+      "trap": "Command cleanup-imports tidak jalan otomatis",
+      "cause": "Scheduler Laravel butuh cron job di production: * * * * * php artisan schedule:run. Di dev Windows/Laragon, scheduler tidak jalan otomatis.",
+      "fix": "Production: setup cron via systemd/cron. Dev: jalankan manual php artisan ayo:cleanup-imports --minutes=0 untuk test."
+    }
+  ],
+
+  "testing_status": {
+    "multi_tenancy": "OK — Subdomain (jogjakota, sleman), ResolveTenant, SaaS Register.",
+    "role_separation": "OK — ADMIN (SaaS) vs BAPPEDA (Pemda). Gap: ADMIN belum bisa akses route BAPPEDA (Phase 4.6 kandidat).",
+    "warga_flow_e2e": "OK — Register, Input AI Gemini, Simpan, Beranda, Lacak Status. Fixed: sumber tahun AI pakai tahun_siklus_aktif(), snapshot kategori, notifikasi nama_warga, halaman sukses pakai kode_ayo.",
+    "master_data": "OK — Wilayah, SKPD, Kategori, Kamus (Import/Export, Quill WYSIWYG, AI Embedding Gemini).",
+    "kamus_versioning_phase1": "OK — Backfill 156 item root + 2 usulan snapshot + kamus_tahun. All kode_konsep terisi utuh (TEXT), fix truncated.",
+    "kamus_phase2": "OK — Clone wizard (item+kategori+kriteria+embedding), open/close, timeline per kode_konsep. Fixed constraint unique (tenant_id, tahun_kamus, kode).",
+    "kamus_phase3": "OK — Gate KamusTahun::terbukaUntuk di WargaUsulanController, auto-snapshot, snapshot helper (namaItemTampil, hargaSatuanTampil, dll) terintegrasi di semua view usulan.",
+    "kamus_timeline": "OK — Route + method + view. Timeline grouping by kode_konsep, tampilkan semua versi lintas tahun dengan highlight field berbeda.",
+    "kamus_year_selector": "OK — Dropdown tahun di header Manajemen Kamus, banner readonly, tombol Tambah/Import hanya jika !isReadonly.",
+    "kamus_status_split": "OK — Form Tambah: badge BARU (hardcode). Form Edit: dropdown TETAP/BERUBAH (item hasil clone) atau readonly BARU (item baru).",
+    "operator_kelurahan_konsep": "OK — Split index+form, dynamic banner per kombinasi status+perbaikan, lock saat menunggu, badge Terkunci dinamis, cetak Form 1 hanya arsip/final.",
+    "operator_kecamatan": "OK — Putuskan, Tolak, Tarik, Kembalikan, Cetak Form 3, Statistik, Konsep-detail (HTML render {!! !!}).",
+    "operator_skpd": "OK — 5 Aksi SKPD, Semua Usulan, Statistik.",
+    "bappeda_konsep": "OK — Verifikasi list sebagai TABEL 7 kolom (Phase 4.5), detail dengan HTML render benar, verifikasi final / minta perbaikan dengan notifikasi.",
+    "bappeda_lain": "OK — Verifikasi Bukti, Penolakan, Perpanjangan, Rekap Kota, Statistik, Setting Siklus.",
+    "profile_dropdown": "OK — Fixed with inline x-data.",
+    "sidebar_footer_dynamic": "OK — app('tenant')->nama_pemda dengan smart prefix.",
+    "timezone": "OK — APP_TIMEZONE=Asia/Jakarta.",
+    "pdf": "OK — Form 1, 2, 3 landscape.",
+    "phase4_edit_warning": "OK — Modal warning muncul, 4 lapis Quill sync bekerja, redirect ke edit page, old() restore state setelah redirect back. Fixed: form id, Quill DOM-based sync, old() di semua field.",
+    "phase4_import_preview": "OK — Preview page, radio resolusi per warning, bulk actions, commit disabled sampai semua resolved, temp cleanup via command.",
+    "phase4_5_recovery": "OK — BAPPEDA blok jika ada usulan, ADMIN boleh dengan alasan wajib, audit log kamus_tahun_log tercatat lengkap.",
+    "phase4_5_guards": "OK — Modal Buka (3 checklist wajib), Tutup (ketik tahun + info usulan), Revert (ketik tahun + alasan)."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123) — akses ayo.test (gap: belum bisa masuk ke subdomain Bappeda)",
+    "bappeda_yogya": "bappeda@test.local (password123) — akses jogjakota.ayo.test (nama user: Andi Bappeda)",
+    "bappeda_gunungkidul": "admin@gunungkidul.kab.go.id (password123) — akses gunungkidul.ayo.test",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP via log: tail -f storage/logs/laravel.log)",
+    "warga_test_lain": "Arka Tirta (ID 12) — wilayah Karangwaru. Berguna untuk test Tinker create usulan (pakai $warga->id_wilayah)"
+  },
+
+  "phase4_details": {
+    "edit_warning_modal": {
+      "trigger": "Status TETAP + ada diff material + belum _diff_confirmed",
+      "flow": "Submit → backend deteksi material diff vs parent → jika TETAP+diff+belum confirm → redirect back dengan session('_diff_warning') + old() → render modal Alpine otomatis → user pilih 'berubah' atau 'tetap' → submit dengan flag _diff_confirmed",
+      "material_fields": ["nama_item", "definisi_operasional", "syarat_ketentuan", "harga_satuan_min", "harga_satuan_max", "satuan"],
+      "normalizer": "HTML: strip_tags + preg_replace('/\\s+/u', ' ') + trim. Harga: cast float. Teks: trim string",
+      "parent_finder": "id_item_induk dulu → fallback kode_konsep tahun sebelumnya",
+      "auto_diff_warning_column": "JSON tersimpan: {detected_at, detected_by, parent_year, parent_id, diffs: {field: {old, new}}}",
+      "redirect_after_save": "Ke route kamus.edit (bukan list) — user tetap di halaman edit item yang sama"
+    },
+    "import_preview": {
+      "temp_storage": "storage/app/imports/{uuid}.json",
+      "flow": [
+        "1. POST /kamus/import/preview → parse Excel via KamusPreviewImport (Excel::toArray) → deteksi diff per item vs parent → simpan temp JSON → redirect ke GET preview",
+        "2. GET /kamus/import/preview/{uuid} → render tabel dengan radio BERUBAH/TETAP per warning item, bulk actions, commit disabled sampai semua resolved",
+        "3. POST /kamus/import/commit → validasi semua warning resolved → apply pilihan admin (berubah→update status, tetap→isi auto_diff_warning) → commit DB transaksional → hapus temp → redirect list"
+      ],
+      "cleanup": "Command ayo:cleanup-imports --minutes=60, scheduled daily 02:00 (Asia/Jakarta)",
+      "services": "ImportPreviewService (save/load/delete/cleanup), KamusPreviewImport (parse-only marker)"
+    }
+  },
+
+  "phase4_5_details": {
+    "recovery_flow": {
+      "trigger": "Status CLOSED stuck (user salah klik Tutup, atau fase sudah lewat)",
+      "actor": "BAPPEDA (jika 0 usulan) atau ADMIN (dengan alasan wajib jika ada usulan)",
+      "guard_service": "KamusService::revertToDraft($tahun, $user, $alasan):\n* Hanya status CLOSED\n* Cek ada usulan (Usulan::where('tahun_siklus', $tahun)->exists())\n* Jika ada usulan + !isSuperAdmin → throw\n* Jika ada usulan + isSuperAdmin + empty alasan → throw\n* Reset dibuka_oleh/dibuka_pada/ditutup_oleh/ditutup_pada ke null\n* Auto-log via logTransition('REVERT_DRAFT', alasan)",
+      "audit_log": "Tabel kamus_tahun_log: tenant_id, kamus_tahun_id, tahun_kamus, action(BUKA|TUTUP|REVERT_DRAFT), from_status, to_status, alasan, acted_by, created_at"
+    },
+    "guards_ux": {
+      "modal_buka": "3 checklist wajib dicentang sebelum tombol aktif: (1) Semua item kamus sudah di-review, (2) Tema & kategori lengkap, (3) Yakin periode siap dibuka untuk warga",
+      "modal_tutup": "Ketik tahun untuk konfirmasi + info jumlah usulan (peringatan jika 0 usulan = 'membuang' tahun ini)",
+      "modal_revert": "Ketik tahun + alasan (wajib min 10 char jika ada usulan/ADMIN, opsional jika BAPPEDA tanpa usulan)"
+    },
+    "log_display": "KamusTahunLog::actionLabel() → 'Dibuka'|'Ditutup'|'Dikembalikan ke Draft'. actionColor() → emerald|amber|blue|slate. Bisa ditampilkan di view untuk audit trail visual."
+  },
+
+  "immediate_next_steps": {
+    "status": "Phase 1-4.5 SELESAI. Kandidat next step:",
+    "opsi_a_role_hierarchy": {
+      "estimasi": "30 menit",
+      "isi": "Middleware EnsureRole — izinkan ADMIN akses semua route role lain (bukan exact match). Sidebar tampilkan menu BAPPEDA untuk ADMIN. Audit log admin actions (tercatat 'accessed by super admin').",
+      "kenapa": "Baru ditemukan gap: Super Admin SaaS tidak bisa akses subdomain Bappeda untuk emergency intervention. Ini cacat multi-tenant SaaS. Wajib production sebelum customer complain."
+    },
+    "opsi_b_cloud_storage": {
+      "estimasi": "45 menit",
+      "isi": "Config filesystems.php — disk 'bukti' (S3/R2). BuktiDukungService ganti Storage::disk('public') → Storage::disk('bukti'). Signed URL untuk preview file private. Migration script untuk file lama.",
+      "kenapa": "File bukti dukung sekarang di storage lokal. Production: kalau server down/reset, file hilang. Wajib migrasi sebelum production."
+    },
+    "opsi_c_password_reset": {
+      "estimasi": "25 menit",
+      "isi": "Route /lupa-password + /reset-password/{token}. ForgotPasswordController + ResetPasswordController. Mail template reset password. Multi-tenant compatible (cari user tanpa global scope).",
+      "kenapa": "Warga/operator yang lupa password tidak ada jalan recovery. Production: support ticket pasti masuk. Blocker untuk UX production."
+    },
+    "deployment_prep": [
+      "Cloud Storage (S3/R2) — lihat opsi B",
+      "Kop Surat PDF Form 1/2/3 — saat ini tanpa kop. Butuh field alamat/telp/email/website di tenant, atau halaman sampul terpisah",
+      "Notifikasi WhatsApp via Fonnte/Wablas — production only, butuh budget Rp 1-5jt/bulan + setup WhatsApp Business API",
+      "Queue worker untuk email/notifikasi (jika pakai queue)",
+      "Scheduler cron setup: * * * * * php artisan schedule:run (untuk cleanup-imports & SLA escalation)",
+      "Backup DB otomatis harian + retention policy",
+      "SSL/HTTPS wildcard untuk semua subdomain tenant"
+    ]
+  },
+
+  "future_roadmap": [
+    "Seed data riil: 14 Kecamatan + 45 Kelurahan Kota Yogyakarta (sudah ada di dev, tapi belum lengkap koordinat centroid)",
+    "Billing System (Midtrans/Xendit) untuk langganan SaaS multi-tenant",
+    "Responsive Mobile untuk Operator (saat ini desktop-first)",
+    "Ekspor Rekap Kota ke format standar SIPD",
+    "AI auto-suggest perubahan kamus — bandingkan otomatis dengan tahun sebelumnya, rekomendasi status BERUBAH/TETAP dengan alasan",
+    "Email notification (SMTP Gmail/Mailgun) — OTP daftar/login, reset password, notifikasi event penting",
+    "Fitur Peta Usulan (Leaflet) — backend sudah siap, tinggal polish UI + tile provider production (MapTiler/Stadia)",
+    "Bitemporal kamus — jika ke depan ingin versi tengah tahun (bukan hanya snapshot tahunan)",
+    "API publik untuk integrasi dengan sistem Pemda lain (SIPD, e-Planning)",
+    "Mobile app warga (Flutter/React Native) — pakai REST API yang sama"
+  ]
+}

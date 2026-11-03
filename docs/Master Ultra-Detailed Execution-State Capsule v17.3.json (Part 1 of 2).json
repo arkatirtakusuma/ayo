@@ -1,0 +1,541 @@
+{
+  "execution_state_capsule": {
+    "version": "17.3 (Phase 4 + 4.5 Recovery & Safety Edition — Complete & Exhaustive)",
+    "generated_at": "2026-11-03",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Phase 1-4.5 SELESAI. Kamus versioning, hybrid import warning, recovery CLOSED→DRAFT dengan guard berlapis + audit log. Siap production prep.",
+    "progress_percentage": "~99.95%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v17.0": [
+      "ADD Phase 4: Hybrid import warning — migration auto_diff_warning, KamusService::detectMaterialDiff/findParentItem/normalizeForDiff, modal warning di form edit, import preview 2-langkah dengan temp JSON + radio resolusi per warning, command ayo:cleanup-imports + scheduler daily 02:00",
+      "ADD Phase 4.5: Recovery CLOSED→DRAFT — migration kamus_tahun_log, model KamusTahunLog, KamusService::revertToDraft() dengan guard berlapis (BAPPEDA tanpa usulan / ADMIN dengan alasan wajib), auto-log semua transisi status BUKA/TUTUP/REVERT_DRAFT",
+      "ADD Phase 4.5: Guard UX — modal Buka dengan 3 checklist wajib, modal Tutup dengan ketik tahun + info usulan, modal Revert dengan ketik tahun + alasan",
+      "ADD: Tombol 'Kembalikan ke Draft' di kamus-tahun/index untuk status CLOSED",
+      "ADD: Detail item kamus — layout baru Kewenangan & Satuan box, Harga box dengan 3 item sejajar (min/max/teks), Meta dengan daftar semua tahun lampau + badge status, auto_diff_warning banner",
+      "ADD: Dua back link di detail/edit — 'Manajemen Kamus' (default) + 'Kamus {tahun}' (dengan ?tahun=)",
+      "FIX: Form edit redirect tetap di edit page setelah simpan (bukan list)",
+      "FIX: Semua field form edit pakai old() — state tidak hilang saat redirect back dari modal",
+      "FIX: Quill sync 4 lapis — text-change, submit capture, formdata, external __kamusEditSync. Baca DOM .ql-editor.innerHTML langsung, bukan instance global",
+      "FIX: Flash session('error') dirender manual di view (tidak otomatis seperti \$errors->any())",
+      "NEW BUG TRAPS (12): form.submit() bypass, hidden input tanpa old(), Quill double-init, form tanpa id, auto_diff_warning tidak di fillable, session error tidak dirender, Tinker FK violation, role SUPER ADMIN tidak akses BAPPEDA, dll",
+      "Semua section v17.0 DI PERTAHANKAN UTUH — tidak ada pemotongan"
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan (kelurahan + kecamatan) dengan penerusan ke SKPD"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 (via Laragon, nama DB: ayo)",
+    "path_proyek": "D:/laragon/www/ayo",
+    "timezone": "Asia/Jakarta (WAJIB di .env & config/app.php)",
+    "ekstensi_pg": ["postgis", "vector (pgvector untuk PG18)"],
+    "ai_strategy": "pgvector cosine similarity, embedding 768 dimensi (via Google Gemini API, model gemini-embedding-001)",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js 3.17.5 + Lucide (SVG Inline untuk tabel dinamis) + Tom Select + Quill.js (WYSIWYG) + Chart.js + Vite",
+    "design_system": "Plus Jakarta Sans + JetBrains Mono, dual theme (light warga / dark operator), auth dark glass card",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "file_storage": "storage/app/public/bukti-dukung/ (lokal untuk dev, siap migrasi S3/R2 untuk production)",
+    "leaflet": "Sudah diintegrasikan untuk peta usulan (fitur opsional)"
+  },
+
+  "terminologi_wilayah": {
+    "prinsip": "Kode internal 'kecamatan'/'kelurahan'/'kampung'; label tampilan via helper di app/helpers.php",
+    "perbedaan_tenant": {
+      "YOG (Kota)": {"induk": "Kota", "wilayah": "Kemantren", "kelurahan": "Kelurahan", "kampung": "Kampung"},
+      "SLM (Kabupaten)": {"induk": "Kabupaten", "wilayah": "Kapanewon", "kelurahan": "Kalurahan", "kampung": "Padukuhan"},
+      "Fallback": {"induk": "Kota", "wilayah": "Kecamatan", "kelurahan": "Kelurahan", "kampung": "Kampung"}
+    },
+    "helper_file": "app/helpers.php",
+    "helper_penting": [
+      "label_wilayah()", "label_wilayah_lower()", "label_wilayah_upper()",
+      "label_kelurahan()", "label_kelurahan_lower()", "label_kelurahan_upper()",
+      "label_kampung()", "label_kampung_lower()", "label_kampung_upper()",
+      "label_wilayah_induk()", "label_wilayah_induk_upper()",
+      "format_wilayah()", "format_kelurahan()", "format_kampung()",
+      "tahun_siklus_aktif() -> Menghitung N+1 atau N+2 otomatis (Okt-Des = Y+2, Jan-Sep = Y+1)"
+    ],
+    "total_helper": 20,
+    "status": "SELESAI & TERINTEGRASI DI UI, VALIDASI, PDF, TITLE, & VALIDATION ERROR MESSAGES"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Subdomain (contoh: jogjakota.ayo.test). Middleware ResolveTenant mengekstrak subdomain, cari Tenant di DB (kolom domain), bind ke app()->instance('tenant', $tenant). WAJIB cek app()->bound('tenant') sebelum akses app('tenant') untuk avoid null.",
+    "security_domain": "Rute Warga/Operator dibungkus Middleware RequireTenant. Tanpa subdomain -> redirect ?err=tenant dengan toast auto-hilang 5 detik.",
+    "login_multi_tenant": "WAJIB User::withoutGlobalScopes()->where('email', $email)->first() di AuthService. Setelah login, bind tenant via app()->instance('tenant', $tenant).",
+    "role_separation": "ADMIN (SaaS Provider) di ayo.test/admin. BAPPEDA di subdomain/operator/bappeda. OP_KECAMATAN, OP_KELURAHAN, OP_SKPD di subdomain.",
+
+    "kamus_versioning_model": "SNAPSHOT TAHUNAN (setiap tahun = set baris baru di item_kamus_usulan). Alternatif bitemporal/living REJECTED karena sistem perencanaan tahunan SIPD-style lebih cocok dengan snapshot.",
+    "kamus_gate_explicit": "Tabel kamus_tahun (DRAFT/OPEN/CLOSED) sebagai gate. Warga TIDAK BISA submit usulan jika kamus tahun tersebut bukan OPEN. Ini Opsi B yang dipilih (bukan coupling ke KonfigurasiSiklus, bukan auto-derive).",
+    "kamus_status_perubahan": "MANUAL via Excel/form Edit (bukan auto-diff). Sumber kebenaran: admin Bappeda. Mitigasi: hybrid auto-check Phase 4.",
+    "kamus_kode_konsep": "Immutable identity lintas tahun (DRAINASE-01, PEMELIHARAAN_TALUD, dll). Nullable. Digunakan untuk timeline grouping. Panjang unlimited (TEXT), TIDAK terpotong.",
+    "kamus_snapshot_usulan": "5 kolom di usulan: nama_item_snapshot, harga_satuan_min_snapshot, harga_satuan_max_snapshot, satuan_snapshot, kode_item_snapshot. Diisi saat usulan dibuat atau saat ganti item kamus. Tampilan SELALU pakai snapshot (fallback ke relasi untuk data lama yang belum di-backfill).",
+    "kamus_recovery_policy": "CLOSED→DRAFT via KamusService::revertToDraft():\n* Guard: hanya status CLOSED yang bisa direvert\n* Guard: BAPPEDA hanya bisa jika 0 usulan di tahun tersebut\n* Guard: ADMIN boleh dengan usulan, alasan wajib min 10 char\n* Audit log WAJIB via tabel kamus_tahun_log (from_status, to_status, alasan, acted_by)",
+
+    "status_perubahan_input_rule": {
+      "form_tambah": "TIDAK ADA input status_perubahan. Auto-hardcode 'BARU' di backend.",
+      "form_edit": "Dropdown TETAP/BERUBAH (tidak boleh BARU). Hanya untuk item hasil clone (id_item_induk != null). Item baru readonly.",
+      "import_excel": "Tetap support 3 status (BARU/BERUBAH/TETAP) untuk batch update.",
+      "clone_service": "Auto-set TETAP saat clone."
+    },
+
+    "konsep_kelurahan_split": "konsep() = index daftar tahun. konsepForm($tahun) = form per tahun. Readonly jika bukan tahun aktif atau periode tidak aktif atau konsep locked.",
+    "konsep_periode_gate": "Konsep form editable hanya jika tahun = tahun_siklus_aktif() DAN KonfigurasiSiklus (jika ada) window-nya mencakup now().",
+    "konsep_lock_when_waiting": "Konsep terkunci (readonly, tombol simpan/tambah/ajukan hilang) jika status != DRAFT DAN tidak ada permintaan perbaikan aktif (MENUNGGU atau SEDANG_DIPERBAIKI).",
+    "konsep_cetak_form1_rule": "Tombol Cetak Form 1 di index konsep hanya aktif jika tahun sudah lewat (arsip) ATAU status DIVERIFIKASI_BAPPEDA.",
+
+    "wysiwyg_editor": "Quill.js untuk tema_utama, lokasi_prioritas, definisi_operasional, syarat_ketentuan. Data HTML. Render WAJIB pakai {!! !!} dan class wysiwyg-content. Tailwind reset list-style -> butuh CSS override .wysiwyg-content ul/ol.",
+    "quill_sync_pattern": "4 lapis untuk reliability: (1) text-change event listener, (2) submit capture listener, (3) formdata event override, (4) window.__kamusEditSync() manual function. Baca DOM .ql-editor.innerHTML LANGSUNG, JANGAN bergantung pada instance Quill global (rawan undefined).",
+    "pdf_generation": "DomPDF. Form 1 (Konsep), Form 2 (Rekap Kelurahan), Form 3 (Rekap Kecamatan) landscape A4.",
+    "dynamic_year": "TIDAK BOLEH hardcode tahun. Gunakan helper tahun_siklus_aktif().",
+    "timezone": "APP_TIMEZONE=Asia/Jakarta WAJIB di .env. config/app.php pakai env('APP_TIMEZONE', 'Asia/Jakarta'). Semua tampilan waktu format 'd M Y, H:i' dianggap WIB.",
+    "code_auto_generation": "SKPD/Wilayah/Kategori/Kamus pakai MAX(CAST(SUBSTRING(kode FROM X) AS INTEGER)) + 1. JANGAN pakai count() + 1.",
+    "kamus_code_format": "Kode Kamus WAJIB [KodeKategori].[Urutan] (contoh: 01.01). kode_konsep terpisah (auto-generate dari slug nama_item, TEXT unlimited, collision suffix _2 _3).",
+    "table_action_column": "<td class='text-right'><div class='flex justify-end'>...</div></td> + SVG Inline untuk tabel dinamis (AJAX).",
+    "modal_alpine": "Gunakan Alpine.js x-show untuk modal kompleks. Hindari <dialog> (konflik dengan Tom Select top-layer). max-h-[90vh] dan overflow-y-auto pada body modal.",
+    "profile_dropdown_navbar": "Gunakan x-data=\"{ open: false }\" INLINE (bukan Alpine.data('profilMenu')). Lebih tahan terhadap script ordering issue. Menu: Profil, Ubah Password, Preferensi (Segera), Notifikasi (Segera), Panduan, FAQ, Support (Segera), Lapor Masalah (Segera), Logout, Footer versi.",
+    "sidebar_footer_dynamic": "app('tenant')->nama_pemda, dengan smart prefix: jika belum diawali 'Pemerintah'/'Pemkot'/'Pemkab', tambahkan 'Pemerintah '. Pakai sidebar-label untuk hilang saat collapsed.",
+    "flash_alert_strategy": "<x-alert> component SUDAH punya autoDismiss 6 detik untuk success/info, dan dismissible untuk semua tipe. Layout TIDAK punya toast system global. JANGAN buat toast container di layout. Cukup andalkan <x-alert> di view masing-masing. PENTING: session('error') TIDAK otomatis dirender — HARUS manual @if(session('error')) di view top.",
+    "notifikasi_custom": "Template USULAN_DIKEMBALIKAN_KE_KELURAHAN (Kecamatan->Kelurahan) BERBEDA dari USULAN_DIKEMBALIKAN (SKPD->Kecamatan). Jangan dicampur.",
+    "status_alur": "USULAN_BARU -> DIVERIFIKASI -> DITERUSKAN_KE_KECAMATAN -> (KEWENANGAN_KELURAHAN | KEWENANGAN_KECAMATAN | DITERUSKAN_KE_SKPD | DIKEMBALIKAN_KE_KELURAHAN) -> SKPD tanggapi -> Bappeda verifikasi -> Rekap Kota.",
+    "trait_path": "Trait tenant adalah App\\Models\\Concerns\\BelongsToTenant (BUKAN App\\Traits\\BelongsToTenant).",
+    "without_global_scopes": "Gunakan withoutGlobalScopes() (plural) untuk bypass tenant scope saat perlu akses lintas tenant. Jangan withoutGlobalScope('tenant') karena nama scope bisa beda."
+  },
+
+  "keputusan_bisnis_utama": {
+    "alur_global": "Warga input -> Kelurahan verifikasi (isi pembiayaan & sasaran) -> Kecamatan putuskan/kembalikan -> SKPD tanggapi -> Bappeda verifikasi -> Rekap Kota",
+    "sla_parameter": {
+      "verifikasi_kelurahan": "7 hari kalender",
+      "terus_ke_kecamatan": "3 hari kalender",
+      "terus_ke_skpd": "3 hari kalender",
+      "tanggapan_skpd": "14 hari kalender",
+      "perpanjangan_skpd": "+3 hari (maks 1x)",
+      "verifikasi_bappeda_bukti": "7 hari kalender",
+      "verifikasi_bappeda_penolakan": "7 hari kalender",
+      "perbaikan_bukti": "5 hari (maks 3x, dinamis)",
+      "cut_off_rekap": "10 Maret"
+    },
+    "skpd_aksi": [
+      "Tanggapi & Tindak Lanjut (uraian + bukti) → DITINDAKLANJUTI",
+      "Tanggapi Tanpa Tindak Lanjut → DITANGGAPI_BELUM_TINDAK",
+      "Tolak (alasan + catatan + saran SKPD) → DITOLAK_SKPD",
+      "Kembalikan ke Kecamatan → DIKEMBALIKAN_KE_KECAMATAN",
+      "Ajukan Perpanjangan SLA → pending approval"
+    ],
+    "kecamatan_aksi": [
+      "Putuskan ke Kelurahan → KEWENANGAN_KELURAHAN",
+      "Putuskan ke Kecamatan → KEWENANGAN_KECAMATAN",
+      "Putuskan ke SKPD → DITERUSKAN_KE_SKPD",
+      "Kembalikan ke Kelurahan (Perlu Perbaikan) → DIKEMBALIKAN_KE_KELURAHAN",
+      "Tarik dari Kelurahan (koreksi keputusan) → DITERUSKAN_KE_KECAMATAN"
+    ],
+    "bappeda_verifikasi": {
+      "bukti_dukung": "VALID, PERLU_PERBAIKAN, TIDAK_VALID",
+      "penolakan_skpd": "VALID_RE_ROUTING, VALID_REKAP_KOTA, TIDAK_VALID",
+      "perpanjangan_sla": "DISETUJUI (SLA +3), DITOLAK (SLA tetap, auto-cancel)"
+    },
+    "rekap_kota": "Bappeda menandai usulan 'Layak Musrenbang Kota' dan bisa membatalkannya (Undo) jika salah klik.",
+    "kamus_siklus": "Admin Bappeda: Clone tahun sebelumnya → edit yang perlu → buka kamus (OPEN) → warga bisa submit → tutup (CLOSED) saat periode selesai → (jika perlu) revert ke DRAFT"
+  },
+
+  "skema_database_dan_model": {
+    "total_tabel_inti": 33,
+    "tabel_baru_v17": ["kamus_tahun", "kamus_tahun_log"],
+    "models_kunci": {
+      "Tenant": {
+        "kolom": "kode_tenant, nama_pemda, domain, label_induk, label_wilayah, label_kelurahan, label_kampung, warna_primer, welcome_title, welcome_desc, aktif",
+        "relasi": "HasMany User, Wilayah, Skpd, KategoriItem, ItemKamusUsulan, KamusTahun"
+      },
+      "User": {
+        "kolom": "tenant_id, name, email, password, nik, no_hp, alamat, rt, rw, id_wilayah, id_skpd, aktif, verifikasi_identitas, role",
+        "relasi": "BelongsTo Tenant, Wilayah, Skpd",
+        "catatan": "Tidak punya id_skpd untuk Warga. Punya id_skpd untuk OP_SKPD."
+      },
+      "Usulan": {
+        "kolom_baru_v17": [
+          "nama_item_snapshot",
+          "harga_satuan_min_snapshot",
+          "harga_satuan_max_snapshot",
+          "satuan_snapshot",
+          "kode_item_snapshot"
+        ],
+        "kolom": "tenant_id, kode_ayo, tahun_siklus, id_warga, id_wilayah, sumber_usulan, id_item_kamus, id_kategori_item, permasalahan, manfaat, uraian_kelompok_sasaran, sasaran_miskin, sasaran_difabel, sasaran_anak, sasaran_perempuan, sasaran_lansia, lokasi_pekerjaan_teks, contact_person, contact_hp, volume_nilai, volume_satuan, volume_teks, pembiayaan_kelurahan, pembiayaan_pd, pembiayaan_lain, status, sla_deadline, + 5 kolom snapshot",
+        "method_baru_v17": [
+          "hasSnapshot(): bool",
+          "applySnapshotFromKamus(ItemKamusUsulan $item, bool $save = true): void",
+          "namaItemTampil(): string — fallback snapshot → relasi → '—'",
+          "hargaMinTampil(): ?float",
+          "hargaMaxTampil(): ?float",
+          "satuanTampil(): string",
+          "kodeItemTampil(): string",
+          "hargaSatuanTampil(bool $formatRupiah = true): string"
+        ],
+        "relasi": "BelongsTo Tenant, Warga, Wilayah, ItemKamus, KategoriItem; HasMany PenerusanSkpd, KeputusanKewenangan, RiwayatStatus, Penolakan; HasOne RekapKota"
+      },
+      "Wilayah": {
+        "kolom": "tenant_id, level (KECAMATAN/KELURAHAN), kode (KEC-001/KEL-001), nama, id_induk, aktif",
+        "relasi": "BelongsTo Tenant, Induk (self); HasMany Anak (self), Usulan, User, KonsepKelurahan"
+      },
+      "Skpd": {
+        "kolom": "tenant_id, kode (SKPD-001), nama, singkatan, aktif",
+        "relasi": "BelongsTo Tenant; HasMany User, PenerusanSkpd"
+      },
+      "KategoriItem": {
+        "kolom": "tenant_id, tahun_kamus, kode_kategori (01), nama_kategori, id_sub_kegiatan, aktif",
+        "relasi": "BelongsTo Tenant, SubKegiatan; HasMany ItemKamusUsulan"
+      },
+      "ItemKamusUsulan": {
+        "kolom_baru_v17": ["kode_konsep (TEXT, nullable, indexed)", "auto_diff_warning (TEXT, nullable)"],
+        "kolom": "tenant_id, tahun_kamus, id_kategori_item, kode (01.01), kode_konsep, urutan_dalam_kategori, nama_item, definisi_operasional, syarat_ketentuan, harga_satuan_teks, harga_satuan_min, harga_satuan_max, satuan, id_item_induk, status_perubahan (BARU/BERUBAH/TETAP), kode_nasional_lengkap, perlu_mapping_nasional, aktif, embedding_model, embedding_updated_at, embedding_vector, auto_diff_warning",
+        "method_baru_v17": [
+          "generateKodeKonsep(): string — slug dari nama_item, TANPA truncation (karena kolom TEXT), collision handling suffix _2, _3",
+          "versiSemua(): Collection — semua versi lintas tahun berdasarkan kode_konsep",
+          "induk(): BelongsTo — item tahun sebelumnya via id_item_induk"
+        ],
+        "fillable_critical": "'kode', 'kode_konsep', 'auto_diff_warning' WAJIB ada di $fillable",
+        "relasi": "BelongsTo Tenant, KategoriItem, Induk; HasMany ItemKriteriaKewenangan, KamusRegulasi, Usulan"
+      },
+      "KamusTahun": {
+        "tabel": "kamus_tahun",
+        "status_enum": "App\\Enums\\StatusKamusTahun (DRAFT | OPEN | CLOSED)",
+        "kolom": "tenant_id, tahun_kamus (unique per tenant), status, dibuka_oleh (FK users), dibuka_pada, ditutup_oleh (FK users), ditutup_pada",
+        "method": [
+          "isDraft(): bool", "isOpen(): bool", "isClosed(): bool",
+          "terbukaUntuk(int $tahun): bool (static)",
+          "untukTahun(int $tahun): self (static, firstOrCreate default DRAFT)"
+        ],
+        "relasi": "BelongsTo Tenant, dibukaOleh (User), ditutupOleh (User)",
+        "catatan": "Trait path: App\\Models\\Concerns\\BelongsToTenant. TIDAK pakai HasFactory (tidak ada factory)."
+      },
+      "KamusTahunLog": {
+        "tabel": "kamus_tahun_log",
+        "kolom": "tenant_id, kamus_tahun_id, tahun_kamus, action (BUKA|TUTUP|REVERT_DRAFT), from_status, to_status, alasan (nullable), acted_by (FK users), created_at",
+        "method": [
+          "actionLabel(): string — 'Dibuka'|'Ditutup'|'Dikembalikan ke Draft'",
+          "actionColor(): string — emerald|amber|blue|slate"
+        ],
+        "relasi": "BelongsTo Tenant, kamusTahun, aktor (User)",
+        "timestamps": "Public $timestamps = false, hanya created_at via useCurrent()"
+      },
+      "ItemKriteriaKewenangan": {
+        "kolom": "tenant_id, id_item, prioritas, nama_kriteria, tipe_evaluasi, sumber_data, konfigurasi_evaluasi, kewenangan_hasil (KELURAHAN/KECAMATAN/SKPD/KOTA), id_skpd_pelaksana, is_default, catatan, aktif"
+      },
+      "KonsepKelurahan": {
+        "kolom": "tenant_id, id_wilayah, tahun_siklus, tema_utama (HTML), lokasi_prioritas_utama (HTML), status, disepakati_lurah_pada, disepakati_forum_pada, diverifikasi_kecamatan_oleh, diverifikasi_kecamatan_pada, catatan_verifikasi_kecamatan, diverifikasi_bappeda_oleh, diverifikasi_bappeda_pada, catatan_verifikasi",
+        "relasi": "BelongsTo Tenant, Wilayah; HasMany KonsepKampung, KonsepPermintaanPerbaikan"
+      },
+      "KonsepKampung": {
+        "kolom": "tenant_id, id_konsep_kelurahan, nama_kampung, konsep_pembangunan (HTML), lokasi_prioritas (HTML), urutan"
+      },
+      "KonfigurasiSiklus": {
+        "kolom": "tahun_siklus, window_mulai, window_akhir, cut_off_rekap, tanggal_musrenbang_kota, sla_verifikasi_kelurahan, sla_terus_kecamatan, sla_terus_skpd, sla_tanggapan_skpd, sla_verifikasi_bappeda, sla_keputusan_bappeda, durasi_perpanjangan, maks_perpanjangan, durasi_perbaikan_bukti, maks_perbaikan_bukti, status, berlaku_mulai, dibuat_oleh"
+      },
+      "PengajuanPerpanjangan": {
+        "kolom": "id_penerusan, diajukan_oleh, alasan, diajukan_pada, disetujui (nullable bool), disetujui_oleh, disetujui_pada, catatan_bappeda"
+      },
+      "RekapKota": {
+        "kolom": "tenant_id, id_usulan, alasan_masuk, teks_usulan_snapshot, kode_ayo_snapshot, id_skpd_asal_snapshot, layak_musrenbang_kota, alasan_kelayakan, dikelompokkan_dengan, nama_kelompok, adalah_leader_kelompok, ditandai_oleh, ditandai_pada, status"
+      },
+      "BuktiDukung": {
+        "kolom": "id_penerusan, versi, jenis_file, path, keterangan, status_verifikasi (MENUNGGU/VALID/PERLU_PERBAIKAN/TIDAK_VALID), catatan_verifikasi, diunggah_oleh, diunggah_pada"
+      },
+      "RiwayatStatus": {
+        "kolom": "id_usulan, status_lama, status_baru, aktor, waktu, catatan"
+      },
+      "PenerusanSkpd": {
+        "kolom": "id_usulan, id_skpd, urutan, id_penerusan_induk, tanggal_terus, status_tanggapan (MENUNGGU/DITINDAKLANJUTI/DITANGGAPI/DITOLAK/DIKEMBALIKAN/LEWAT_SLA), tanggal_tanggapan, uraian_tanggapan, alasan_penolakan, catatan_penolakan, id_skpd_saran, alasan_pengembalian, catatan_pengembalian, dikembalikan_pada, sla_deadline, perpanjangan_disetujui, disetujui_oleh, disetujui_pada"
+      },
+      "Penolakan": {
+        "kolom": "id_usulan, level (KELURAHAN/KECAMATAN/SKPD), alasan, catatan, ditolak_oleh, ditolak_pada"
+      }
+    },
+    "enum_php_utama": [
+      "StatusUsulan (USULAN_BARU, DIVERIFIKASI, DITERUSKAN_KE_KECAMATAN, KEWENANGAN_KELURAHAN, KEWENANGAN_KECAMATAN, DITERUSKAN_KE_SKPD, DITINDAKLANJUTI, DITANGGAPI_BELUM_TINDAK, DITOLAK_KELURAHAN, DITOLAK_KECAMATAN, DITOLAK_SKPD, DIKEMBALIKAN_KE_KECAMATAN, DIKEMBALIKAN_KE_KELURAHAN, LEWAT_SLA, SELESAI, MASUK_REKAP_KOTA, BUKTI_PERLU_PERBAIKAN, DIARSIPKAN)",
+      "StatusKonsep (DRAFT, DISEPAKATI_FORUM, DIVERIFIKASI_KECAMATAN, DIVERIFIKASI_BAPPEDA, DITOLAK, DIBATALKAN)",
+      "StatusPermintaanKonsep (MENUNGGU, SEDANG_DIPERBAIKI, DIPERBAIKI, SELESAI, DIBATALKAN)",
+      "JenisPermintaanKonsep (TEMA, KAMPUNG, LOKASI, LAINNYA)",
+      "StatusKamusTahun (DRAFT, OPEN, CLOSED) — NEW v17",
+      "StatusTanggapan (MENUNGGU, DITINDAKLANJUTI, DITANGGAPI, DITOLAK, DIKEMBALIKAN, LEWAT_SLA)",
+      "StatusVerifikasiBukti (MENUNGGU, VALID, PERLU_PERBAIKAN, TIDAK_VALID)",
+      "HasilVerifikasiBappeda (VALID, PERLU_PERBAIKAN, TIDAK_VALID, DITERUSKAN, REKAP_KOTA)",
+      "AlasanPenolakan (BUKAN_KEWENANGAN, DI_LUAR_WILAYAH, SUDAH_ADA_PROGRAM, DATA_TIDAK_LENGKAP, DUPLIKAT, LAINNYA)",
+      "LevelPenolakan (KELURAHAN, KECAMATAN, SKPD)",
+      "StatusRekapKota (BARU, DIPUTUSKAN, SELESAI)",
+      "JenisNotifikasi (USULAN_BARU, USULAN_DIVERIFIKASI, USULAN_DITERUSKAN_KE_KECAMATAN, USULAN_DITERUSKAN_KE_SKPD, USULAN_DITOLAK, USULAN_DIKEMBALIKAN, USULAN_DITINDAKLANJUTI, USULAN_SELESAI, BUKTI_DIUNGGAH, BUKTI_VALID, BUKTI_PERLU_PERBAIKAN, BUKTI_TIDAK_VALID, PERPANJANGAN_DIAJUKAN, PERPANJANGAN_DISETUJUI, PERPANJANGAN_DITOLAK, SLA_HAMPIR_HABIS, SLA_LEWAT, PERTANYAAN_PROGRES, PERTANYAAN_DIJAWAB, USULAN_DIKEMBALIKAN_KE_KELURAHAN, KONSEP_DIAJUKAN, KONSEP_PERBAIKAN_DIKIRIM)",
+      "MetodeVerifikasi (NIK, OTP, EMAIL)",
+      "Role (ADMIN, BAPPEDA, OP_KECAMATAN, OP_KELURAHAN, OP_SKPD, WARGA)",
+      "PurposeOtp (LOGIN_NIK, LOGIN_HP, VERIFIKASI_AKUN)",
+      "Kewenangan (KELURAHAN, KECAMATAN, SKPD, KOTA)",
+      "JenisAksi (CREATE, UPDATE, DELETE, VERIFIKASI, TOLAK, KEMBALIKAN, PERPANJANGAN)",
+      "EntitasAudit (USULAN, PENERUSAN_SKPD, KONSEP_KELURAHAN, KONSEP_KAMPUNG, USER, WILAYAH, SKPD, KATEGORI_ITEM, ITEM_KAMUS_USULAN)",
+      "SumberUsulan (WARGA, KELURAHAN, POKIR, SKPD_INISIATIF)"
+    ]
+  },
+
+  "kamus_versioning_decisions": {
+    "rationale": "Sistem perencanaan tahunan (SIPD-style). Setiap tahun = dokumen kamus tersendiri. Snapshot tahunan dipilih karena audit-friendliness dan konsistensi dengan regulasi. Bitemporal ditolak karena kompleks; living+audit-log ditolak karena tidak bisa jamin keutuhan usulan lama.",
+    "alur_admin_bappeda": [
+      "1. Clone tahun sebelumnya ke tahun baru (status DRAFT, semua item TETAP, kode_konsep copy, embedding copy, kategori & kriteria kewenangan clone)",
+      "2. Edit item yang perlu berubah (ubah field → set BERUBAH), tambah item baru (auto BARU), atau import Excel batch dengan preview warning",
+      "3. Buka kamus (OPEN) → warga bisa submit usulan untuk tahun tersebut",
+      "4. Tutup kamus (CLOSED) saat periode perencanaan selesai",
+      "5. Jika salah tutup: Revert ke DRAFT (BAPPEDA jika 0 usulan, ADMIN dengan alasan wajib jika ada usulan)"
+    ],
+    "cara_koreksi_setelah_open": "Snapshot usulan di-set saat usulan dibuat. Admin tetap bisa edit kamus (tidak memengaruhi usulan yang sudah ada). Usulan baru setelah edit pakai data terbaru. KONSISTEN.",
+    "timeline_view": "Semua versi item berdasarkan kode_konsep, urut tahun ASC, highlight field yang berbeda dari tahun sebelumnya (nama, definisi, harga).",
+    "import_excel": "Masih jalur batch update. Phase 4 menambahkan preview 2-langkah dengan warning per item (TETAP tapi field material berubah)."
+  },
+
+  "codebase_map": {
+    "middleware": {
+      "ResolveTenant": "Ekstrak subdomain, cari Tenant, bind ke container. app()->bound('tenant') untuk check.",
+      "RequireTenant": "Blokir akses Warga/Operator tanpa subdomain (redirect ?err=tenant).",
+      "EnsureRole": "Cek role user vs required role. Saat ini exact match (ADMIN tidak bisa akses route BAPPEDA — gap untuk production, kandidat Phase 4.6).",
+      "IdentifyTenant": "Complementary middleware"
+    },
+    "controllers": {
+      "SaaSController": "registerForm(), registerSubmit() (Onboarding Pemda Baru di domain utama).",
+      "AdminTenantController": "index() (Manajemen Tenant untuk Super Admin).",
+      "ProfileController": "index(), updateProfile(), updatePassword().",
+      "AuthService": "loginOperator($email, $password, $remember), loginWargaNIK($nik, $kodeOtp, $nama), loginWargaHP($no_hp, $kodeOtp, $nama), lakukanLogin(User $user, bool $remember).",
+      "AdminWilayahController": "index, store, edit, update, destroy, toggleAktif, import, export.",
+      "AdminSkpdController": "index, store, edit, update, destroy, toggleAktif, import, export.",
+      "AdminKategoriController": "index, store, edit, update, destroy, toggleAktif, import, export, show.",
+      "AdminKamusController": {
+        "index": "Menerima ?tahun= (default tahun_siklus_aktif()). Kirim $tahunTersedia (dari KamusService::listTahun) & $isReadonly (dari KamusService::tahunBisaDiubah). Juga $kategorisEditable (kategori dari semua tahun DRAFT/OPEN untuk dropdown modal).",
+        "store": "Auto 'BARU'. Guard tahunBisaDiubah. Validasi kategori harus dari tahun yang sama. Auto-generate kode_konsep setelah create.",
+        "show": "Detail item + total penggunaan lintas tahun. Phase 4.5: eager load induk + query $versiLampau (semua versi tahun sebelumnya orderByDesc).",
+        "edit": "Guard tahunBisaDiubah. Kirim $item, $kategoris, $allSkpd, $bidangUrusans, $tahun.",
+        "update": "Guard tahunBisaDiubah. Phase 4: detectMaterialDiff + blok jika TETAP+diff+belum _diff_confirmed, redirect back dengan session _diff_warning. Apply flag (berubah/tetap). Update status_perubahan dengan fallback. Redirect ke edit page (bukan list) setelah sukses.",
+        "destroy": "Guard tahunBisaDiubah.",
+        "toggleAktif": "Guard tahunBisaDiubah.",
+        "generateEmbedding": "Regenerate semua embedding tahun X.",
+        "export": "Download Excel kamus tahun X.",
+        "import": "Legacy import satu-langkah (masih ada sebagai fallback).",
+        "importPreview": "Phase 4: parse Excel → deteksi diff → simpan temp JSON → redirect ke preview page.",
+        "importPreviewShow": "Phase 4: load temp JSON, render preview dengan warning + radio resolusi.",
+        "importCommit": "Phase 4: validasi semua warning resolved, apply pilihan admin, commit DB transaksional, hapus temp."
+      },
+      "OperatorUserController": "index, store, toggleAktif, destroy. Manajemen User berjenjang.",
+      "BappedaController": {
+        "konsep": "List konsep DIVERIFIKASI_KECAMATAN (Phase 4.5: render TABEL 7 kolom, bukan card)",
+        "konsepDetail": "Detail konsep dengan aksi verifikasi final / minta perbaikan",
+        "verifikasiFinal": "Status → DIVERIFIKASI_BAPPEDA + notifikasi ke kecamatan & kelurahan",
+        "mintaPerbaikan": "Buat KonsepPermintaanPerbaikan + notifikasi",
+        "verifikasiBukti, prosesVerifikasiBukti": "Phase 4 verifikasi bukti dukung",
+        "verifikasiPenolakan, prosesVerifikasiPenolakan": "Handle VALID_RE_ROUTING / VALID_REKAP_KOTA / TIDAK_VALID",
+        "verifikasiPerpanjangan, prosesVerifikasiPerpanjangan": "Setujui/tolak perpanjangan SLA",
+        "rekapKota, tandaiLayakRekap, batalkanLayakRekap": "Rekap kota",
+        "settingSiklus, updateSettingSiklus": "Pengaturan siklus",
+        "statistik": "Chart data"
+      },
+      "OperatorSkpdController": "antrean, semua, detail, tanggapiTindakLanjut, tanggapiTanpaTindak, tolak, kembalikan, ajukanPerpanjangan, unggahBuktiPerbaikan, statistik.",
+      "WargaAuthController": "form, formDaftar, prosesDaftar, kirimOtp, formVerifikasi, verifikasi, kirimUlang, keluar.",
+      "WargaUsulanController": {
+        "guardKamusDibuka": "Helper: cek KamusTahun::terbukaUntuk($tahun), return view/redirect/null.",
+        "formInput": "Guard + cek KonfigurasiSiklus::aktif() window.",
+        "rekomendasi": "Simpan session usulan_baru + redirect ke konfirmasi.",
+        "konfirmasi": "Guard + tampilkan form konfirmasi (draft + kamus data).",
+        "simpan": "Guard + validasi lokasi/contact/volume/satuan. Fix v17.1: pakai tahun_siklus_aktif() (BUKAN Usulan::max()), validasi item kamus tahun match, isi id_kategori_item dari itemKamus. Auto-snapshot via applySnapshotFromKamus. Notifikasi ke OP_KELURAHAN dengan data ['kode_ayo', 'nama_warga', 'nik', 'no_hp', 'judul_usulan'] dalam try-catch.",
+        "sukses": "Fix v17.1: query kode_ayo (bukan kode_unik_warga) + security check id_warga === auth()->id(). Pass $kode explicit ke view.",
+        "apiRekomendasi": "Fix v17.1: pakai tahun_siklus_aktif() BUKAN ItemKamusUsulan::max('tahun_kamus'). Cek adaKamusTahunIni. Panggil AiMatchingService::cariTopN($text, $tahunKamus, 3)."
+      },
+      "OperatorKelurahanController": {
+        "antrean": "Filter status USULAN_BARU/DIVERIFIKASI/DIKEMBALIKAN_KE_KELURAHAN + tab filter.",
+        "semua": "Tabel semua usulan + filter status + search + statistik.",
+        "konsep": "INDEX daftar tahun (view konsep-index). Kirim $konsepList, $tahunAktif, $adaKonsepTahunIni, $periodeAktif, $bolehBuatBaru.",
+        "konsepForm": "FORM per tahun (view konsep). Kirim $konsep, $permintaanAktif, $tahun, $tahunAktif, $isTahunAktif, $periodeAktif, $isLocked, $isReadonly.",
+        "isPeriodeAktif": "Helper private: cek tahun = tahun_siklus_aktif() + KonfigurasiSiklus window (jika ada).",
+        "pastikanKonsepTidakTerkunci": "Helper private: abort 403 jika status != DRAFT dan tidak ada permintaan perbaikan aktif.",
+        "simpanKonsep": "Guard isPeriodeAktif + pastikanKonsepTidakTerkunci. Redirect ke konsep.form dengan tahun.",
+        "ajukanKonsep": "Guard isPeriodeAktif. Validasi tema & lokasi terisi. Update status ke DISEPAKATI_FORUM. Notifikasi ke OP_KECAMATAN.",
+        "tanggapiPermintaan": "aksi=proses (status → SEDANG_DIPERBAIKI) atau selesai (status → DIPERBAIKI + notifikasi ke OP_KECAMATAN).",
+        "detail": "Detail usulan + list kamus + kriteria kewenangan + SKPD. FIX: $allItems filter by tahun_kamus = $usulan->tahun_siklus.",
+        "putuskan": "Mode kriteria / manual. Simpan pembiayaan + sasaran. WAJIB applySnapshotFromKamus saat ganti id_item_kamus.",
+        "tolak": "Buat Penolakan + RiwayatStatus + Audit.",
+        "simpanKampung": "Guard isPeriodeAktif + pastikanKonsepTidakTerkunci.",
+        "hapusKampung": "Guard isPeriodeAktif + pastikanKonsepTidakTerkunci.",
+        "cetakForm1": "Phase 4.5: terima ?tahun= (default tahun_siklus_aktif). Guard: isPastYear || isFinal.",
+        "cetakForm2": "PDF Form 2 (landscape).",
+        "statistik": "Chart data"
+      },
+      "OperatorKecamatanController": "antrean, semua, detail, putuskan, tolak, tarik, kembalikanKeKelurahan, konsep, konsepDetail, mintaPerbaikan, verifikasiKonsep, verifikasiPermintaan, cetakForm3, statistik.",
+      "CekStatusController": "form, cari, detail, tanya. Bypass KodeUnikWargaService (langsung query kode_ayo).",
+      "DashboardController": "warga, operator.",
+      "KamusTahunController": {
+        "index": "listTahun + tahunSumberClone (filter total_item > 0)",
+        "clone": "Clone wizard, validasi source≠target, panggil KamusService::clone",
+        "open": "Panggil KamusService::open (auto-log BUKA). Throw jika CLOSED — harus revert dulu.",
+        "close": "Panggil KamusService::close (auto-log TUTUP).",
+        "revertToDraft": "Phase 4.5: validasi ketik tahun + alasan (nullable), panggil KamusService::revertToDraft. Catch exception → back with error.",
+        "timeline": "Konsolidasi dari AdminKamusController: panggil KamusService::timeline, render view kamus-tahun/timeline."
+      }
+    },
+    "services": {
+      "KamusService": {
+        "listTahun": "Gabungkan tahun dari kamus_tahun + tahun_kamus di item_kamus_usulan. Return Collection of (object) {tahun, kamus_tahun_id, status (StatusKamusTahun), dibuka_pada, ditutup_pada, total_item}.",
+        "tahunBisaDiubah": "Return true jika kamus tidak ada (anggap DRAFT) atau status != CLOSED.",
+        "clone": "Clone lengkap: kategori_item (map old→new by kode_kategori) → item_kamus_usulan (TETAP, copy kode_konsep, id_item_induk = source id, id_kategori_item pakai map) → link id_item_induk parent-child → kriteria_kewenangan per item → embedding copy via raw SQL. Auto-create KamusTahun DRAFT. Throw jika target sudah ada item.",
+        "open": "Guard: DRAFT only. CLOSED harus revert dulu. Cek ada item aktif. Auto-log BUKA via logTransition. Return KamusTahun.",
+        "close": "Guard: belum CLOSED. Auto-log TUTUP.",
+        "revertToDraft": "Phase 4.5: Guard status=CLOSED. Cek ada usulan. Jika ada usulan + bukan ADMIN → throw. Jika ada usulan + ADMIN + alasan kosong → throw. Reset dibuka/ditutup. Auto-log REVERT_DRAFT dengan alasan. Return KamusTahun.",
+        "timeline": "Semua versi item berdasarkan kode_konsep, order by tahun_kamus.",
+        "detectMaterialDiff": "Phase 4: bandingkan 6 field material (nama_item, definisi_operasional, syarat_ketentuan, harga_satuan_min, harga_satuan_max, satuan) antara item vs parent. Return array [field => ['old' => ..., 'new' => ...]].",
+        "findParentItem": "Phase 4: id_item_induk dulu → fallback kode_konsep tahun sebelumnya.",
+        "normalizeForDiff": "Phase 4 private: HTML strip_tags + collapse whitespace, harga cast float, teks trim.",
+        "logTransition": "Phase 4.5 private: insert ke kamus_tahun_log dengan action, from_status, to_status, alasan, acted_by."
+      },
+      "ImportPreviewService": {
+        "save": "Simpan array ke storage/app/imports/{uuid}.json (auto-generate uuid + created_at). Return uuid.",
+        "load": "Baca file by uuid, return array atau null.",
+        "delete": "Hapus file by uuid.",
+        "cleanup": "Hapus file lebih tua dari N menit (default 60). Return count deleted."
+      },
+      "AiMatchingService": "cariTopN($text, $tahunKamus, $n), rekomendasikanUntukUsulan, pilihRekomendasi, embedItem, embedSemuaKamus, modelName.",
+      "PenerusanService": "teruskan, tanggapiTindakLanjut, tanggapiTanpaTindak, tolak, kembalikan, ajukanPerpanjangan, setujuiPerpanjangan, tolakPerpanjangan, getAktif, getRiwayat, getAntreanSkpd, validasiMasihMenunggu.",
+      "RekapService": "sinkronisasiOtomatis, tandaiMasukRekap, tandaiLayakMusrenbang, batalkanLayak, kelompokkan, bubarkanKelompok, perbaruiSnapshot, ubahStatus, getKepatuhanSkpd, getKepatuhanKecamatan, getKepatuhanKelurahan, getRingkasanRekapKota, getDaftarRekapKota, getBahanMusrenbangKota.",
+      "BuktiDukungService": "unggah, verifikasiValid, verifikasiPerluPerbaikan, verifikasiTidakValid.",
+      "NotifikasiService": "kirim, kirimKeRole, kirimKePemegangSla, kirimEskalasiSla.",
+      "KewenanganService": "analisis, analisisUsulan, putuskanBerdasarkanKriteria, putuskanManual, tarikDariKelurahan, getKeputusanTerkini, getRiwayat, cekPerwal.",
+      "SlaService": "hitungDeadline, setDeadlinePenerusan, setDeadlineUsulan, sisaWaktu, isLewatSla.",
+      "AuditService": "log.",
+      "KodeOtpService": "kirim, verifikasi.",
+      "KodeUnikWargaService": "normalisasi, validasiFormat, cariDariKode. DEPRECATED untuk CekStatusController.",
+      "AuthService": "loginOperator, loginWargaNIK, loginWargaHP, lakukanLogin."
+    },
+    "commands": {
+      "BackfillKamusSnapshot": "ayo:backfill-kamus-snapshot — kode_konsep untuk item root+children, snapshot usulan, kamus_tahun dari data lama (OPEN default).",
+      "FixTruncatedKodeKonsep": "ayo:fix-truncated-kode-konsep — rebuild kode_konsep dari nama_item untuk data lama yang terlanjur terpotong di 45 char. Idempotent.",
+      "CleanupOldImports": "ayo:cleanup-imports {--minutes=60} — hapus file temp import di storage/app/imports/ yang lebih tua dari N menit. Scheduled daily 02:00."
+    },
+    "imports": {
+      "KamusPreviewImport": "Maatwebsite Excel class — implement WithHeadingRow + SkipsEmptyRows. Parse-only marker (digunakan dengan Excel::toArray).",
+      "KamusImport": "Legacy import class — dipakai oleh AdminKamusController::import() (satu-langkah)."
+    },
+    "views_kunci": {
+      "welcome-ayo.blade.php": "Landing page SaaS Utama (ayo.test). Error toast ?err=tenant.",
+      "tenant-welcome.blade.php": "Landing page dinamis untuk masing-masing Pemda (subdomain).",
+      "saas/register.blade.php": "Form pendaftaran Pemda baru (Tom Select dark theme).",
+      "layouts/app.blade.php": "Layout Warga. @auth -> Sidebar. @guest -> Navbar Publik. Wajib ada @stack('scripts').",
+      "layouts/auth.blade.php": "Layout Auth (Dark Glass Card).",
+      "layouts/operator.blade.php": {
+        "sidebar_footer": "Dinamis: app('tenant')->nama_pemda dengan smart prefix 'Pemerintah '. Pakai sidebar-label.",
+        "profil_dropdown": "x-data={ open: false } INLINE. Menu: Profil, Ubah Password, Preferensi (Segera), Notifikasi (Segera), Panduan, FAQ, Support (Segera), Lapor Masalah (Segera), Logout, Footer versi.",
+        "sidebar_bappeda_menu": "Termasuk Manajemen Kamus, Tahun Kamus, Manajemen Kategori, SKPD, Wilayah, User",
+        "sidebar_guard": "Menu BAPPEDA hanya tampil jika role = BAPPEDA (bukan ADMIN — gap untuk Phase 4.6)"
+      },
+      "warga/beranda.blade.php": "Dashboard warga dengan statistik & riwayat.",
+      "warga/usulan/input.blade.php": "Form Input AI (AJAX ke Gemini, Tom Select, Quill).",
+      "warga/usulan/konfirmasi.blade.php": "Form konfirmasi detail + peta picker Leaflet.",
+      "warga/usulan/sukses.blade.php": "Halaman sukses menampilkan Kode AYO (via $usulan->kode_ayo atau $kode yang di-pass controller).",
+      "warga/usulan/kamus-tertutup.blade.php": "Halaman gate reject saat kamus belum OPEN.",
+      "warga/cek-status/form.blade.php": "Halaman publik lacak usulan.",
+      "warga/cek-status/detail.blade.php": "Timeline status + form tanya progres.",
+      "operator/admin/wilayah.blade.php": "Manajemen Wilayah (AJAX, Import/Export Excel).",
+      "operator/admin/_table-wilayah.blade.php": "Partial tabel wilayah (SVG Inline).",
+      "operator/admin/skpd.blade.php": "Manajemen SKPD (AJAX, Import/Export).",
+      "operator/admin/_table-skpd.blade.php": "Partial tabel SKPD.",
+      "operator/admin/kategori.blade.php": "Manajemen Kategori (Card Statistik, AJAX, Import/Export).",
+      "operator/admin/_table-kategori.blade.php": "Partial tabel Kategori dengan kolom Jumlah Item.",
+      "operator/admin/kamus.blade.php": "Manajemen Kamus. Header: year selector (dropdown link ?tahun=), banner readonly amber jika tahun CLOSED, tombol Generate AI + Export selalu tampil, Import + Tambah hanya jika !isReadonly. Modal Tambah: Tahun Kamus = DROPDOWN (bukan hidden), Kategori pakai <optgroup> per tahun + Tom Select refresh on change (window.refreshKategoriForYear), Status Perubahan = badge 'BARU' (hardcoded). Modal Import: form action ke route import-preview.",
+      "operator/admin/_table-kamus.blade.php": "Partial tabel. Terima $isReadonly untuk disable tombol Edit/Hapus.",
+      "operator/admin/kamus-show.blade.php": "Detail item Phase 4.5 layout: back links (Manajemen Kamus / Kamus {tahun}), auto_diff_warning banner jika ada, kolom kiri: (1) Definisi, (2) Syarat, (3) Kewenangan & Satuan (2 kolom, 3 jika SKPD), (4) Harga (Min/Max sejajar + Ringkasan range + Harga Teks). Kolom kanan: Info (kategori, status, aktif), Penggunaan, Meta (kode_konsep, Tahun Sebelumnya list dengan badge status per tahun, timestamps). Tombol Timeline + Edit di header.",
+      "operator/admin/kamus-edit.blade.php": "Form edit lengkap: SEMUA field pakai old() (WAJIB — cegah state hilang saat redirect back dari modal warning). id='formEditKamus'. Hidden _diff_confirmed. Status Perubahan dropdown TETAP/BERUBAH. Quill editor untuk definisi & syarat. 4-lapis sync script: (1) text-change event, (2) submit capture, (3) formdata event, (4) window.__kamusEditSync(). Baca DOM .ql-editor.innerHTML langsung. 2 back links. @include _kamus-diff-modal.",
+      "operator/admin/_kamus-diff-modal.blade.php": "Modal warning Phase 4: header amber dengan diff details (old vs new per field), tombol Batal / 'Tetap TETAP & Simpan' / 'Ubah ke BERUBAH & Simpan'. submitWithFlag() panggil window.__kamusEditSync() SEBELUM form.requestSubmit(). Auto-show saat session _diff_warning ada.",
+      "operator/admin/kamus-import-preview.blade.php": "Preview import Phase 4: summary cards (total, new items, warning, update), banner amber jika ada warning + bulk actions (Tandai semua BERUBAH/TETAP/Reset), tabel item dengan radio resolusi per warning, tombol Commit disabled sampai semua resolved.",
+      "operator/admin/kamus-timeline.blade.php": "Timeline item lintas tahun (via kode_konsep).",
+      "operator/kelurahan/antrean.blade.php": "Antrean usulan dengan 5 Card Statistik.",
+      "operator/kelurahan/semua.blade.php": "Tabel semua usulan. Phase 4.5: tombol Cetak Form 1 disable jika Konsep belum DIVERIFIKASI_BAPPEDA (dengan tooltip).",
+      "operator/kelurahan/konsep-index.blade.php": "Daftar konsep per tahun. Kolom: Tahun, Status, Jumlah Kampung, Terakhir Diubah, Aksi (Edit/Lihat + Cetak jika arsip/final). Tombol Buat/Lanjutkan/Buka di header (conditional).",
+      "operator/kelurahan/konsep.blade.php": "Form Konsep per tahun. Breadcrumb kembali ke daftar. Banner periode (amber !periodeAktif, slate !isTahunAktif). Banner status dinamis per kombinasi status + perbaikan aktif/verifikasi. Badge header locked/archive/closed. isReadonly = !isTahunAktif || !periodeAktif || isLocked. Judul 'Konsep {label_kelurahan} TA {tahun}'. Quill readOnly jika isReadonly.",
+      "operator/kelurahan/detail.blade.php": "Detail usulan. Form Putuskan. WAJIB applySnapshotFromKamus saat ganti id_item_kamus.",
+      "operator/kelurahan/pdf/form1.blade.php": "PDF Form 1 (Landscape).",
+      "operator/kelurahan/pdf/form2.blade.php": "PDF Form 2 (Landscape, Rupiah & Sasaran).",
+      "operator/kecamatan/antrean.blade.php": "Antrean usulan Kecamatan.",
+      "operator/kecamatan/semua.blade.php": "Tabel semua usulan Kecamatan.",
+      "operator/kecamatan/detail.blade.php": "Detail usulan Kecamatan (Putuskan, Tolak, Tarik, Kembalikan ke Kelurahan (Accordion)).",
+      "operator/kecamatan/konsep-detail.blade.php": "Detail konsep dengan verifikasi/minta perbaikan. Render HTML via {!! !!} + wysiwyg-content.",
+      "operator/kecamatan/pdf/form3.blade.php": "PDF Form 3 (Landscape).",
+      "operator/skpd/antrean.blade.php": "Antrean SKPD (Menunggu tanggapan).",
+      "operator/skpd/detail.blade.php": "Detail Penerusan SKPD (5 Aksi).",
+      "operator/bappeda/konsep/index.blade.php": "Phase 4.5: TABEL 7 kolom (Kelurahan, TA, Tema Utama preview, Kampung count, Diverifikasi Kemantren, Status badge + permintaan perbaikan indikator, Aksi kontekstual: Verifikasi Final / Review Perbaikan / Lihat). Stat cards + filter tabs tetap. Tema preview strip_tags + Str::limit 120.",
+      "operator/bappeda/konsep/show.blade.php": "Detail Konsep Bappeda. WAJIB render HTML via {!! !!} + wysiwyg-content (JANGAN {{ }}).",
+      "operator/bappeda/verifikasi-bukti/index.blade.php": "Daftar Bukti Dukung MENUNGGU.",
+      "operator/bappeda/verifikasi-penolakan/index.blade.php": "Daftar Penolakan SKPD.",
+      "operator/bappeda/verifikasi-perpanjangan/index.blade.php": "Daftar Pengajuan Perpanjangan SLA.",
+      "operator/bappeda/rekap-kota/index.blade.php": "Daftar Rekap Kota.",
+      "operator/bappeda/statistik.blade.php": "Chart.js Status Usulan.",
+      "operator/bappeda/setting/index.blade.php": "Pengaturan Siklus Musrenbang.",
+      "operator/bappeda/kamus-tahun/index.blade.php": "Manajemen Tahun Kamus Phase 4.5: tabel tahun + status + aksi. 3 modal terpisah: Modal Buka (3 checklist wajib → tombol active), Modal Tutup (ketik tahun + info usulan), Modal Revert (ketik tahun + alasan wajib jika ada usulan/ADMIN). Tombol 'Kembalikan ke Draft' biru untuk status CLOSED. Tombol Hapus untuk DRAFT. Info cards alur 3 langkah.",
+      "operator/bappeda/kamus-tahun/timeline.blade.php": "Timeline item (dari KamusTahunController::timeline).",
+      "operator/user/index.blade.php": "Manajemen User (Modal Center, AJAX).",
+      "profil/index.blade.php": "Halaman Profil (universal, light/dark)."
+    },
+    "routes": {
+      "public": "/, /cek-status, /cek-status/{kode}, /cek-status/{kode}/tanya, /saas/daftar-pemda.",
+      "auth_tenant": "/masuk, /daftar, /operator/masuk, /masuk/verifikasi, /masuk/kirim-ulang. (Dibungkus RequireTenant)",
+      "warga_tenant": "/warga/beranda, /warga/usulan/input, /warga/usulan/rekomendasi, /warga/usulan/konfirmasi, /warga/usulan/simpan, /warga/usulan/sukses/{kode}, /warga/usulan/api-rekomendasi.",
+      "operator_kelurahan": {
+        "antrean": "/operator/kelurahan/antrean",
+        "semua": "/operator/kelurahan/semua",
+        "konsep_index": "/operator/kelurahan/konsep",
+        "konsep_form": "/operator/kelurahan/konsep/form/{tahun} (whereNumber)",
+        "konsep_simpan": "POST /operator/kelurahan/konsep/simpan",
+        "konsep_tanggapi": "POST /operator/kelurahan/konsep/permintaan/{id}/tanggapi",
+        "konsep_kampung_simpan": "POST /operator/kelurahan/konsep/kampung",
+        "konsep_kampung_hapus": "POST /operator/kelurahan/konsep/kampung/{id}/hapus",
+        "konsep_ajukan": "POST /operator/kelurahan/konsep/{id}/ajukan",
+        "usulan_detail": "/operator/kelurahan/usulan/{id}",
+        "usulan_putuskan": "POST /operator/kelurahan/usulan/{id}/putuskan",
+        "usulan_tolak": "POST /operator/kelurahan/usulan/{id}/tolak",
+        "cetak_form1": "/operator/kelurahan/usulan/cetak-form1 (?tahun= opsional)",
+        "cetak_form2": "/operator/kelurahan/usulan/cetak-form2",
+        "user": "/operator/kelurahan/user (index, store, destroy, toggle)",
+        "statistik": "/operator/kelurahan/statistik"
+      },
+      "operator_kecamatan": "antrean, semua, usulan/{id}, putuskan, tolak, tarik, kembalikan-kelurahan, konsep, konsep/{id}, minta-perbaikan, verifikasi, verifikasi-permintaan, cetak-form3, statistik.",
+      "operator_skpd": "antrean, semua, penerusan/{id}, tanggapi-tindak-lanjut, tanggapi-tanpa-tindak, tolak, kembalikan, ajukan-perpanjangan, unggah-bukti-perbaikan, statistik.",
+      "operator_bappeda": {
+        "konsep": "GET /operator/bappeda/konsep, /konsep/{id}, POST /konsep/{id}/verifikasi-final, /konsep/{id}/minta-perbaikan",
+        "verifikasi_bukti": "/verifikasi-bukti, /verifikasi-bukti/{id}",
+        "verifikasi_penolakan": "/verifikasi-penolakan, /verifikasi-penolakan/{id}",
+        "verifikasi_perpanjangan": "/verifikasi-perpanjangan, /verifikasi-perpanjangan/{id}",
+        "rekap_kota": "/rekap-kota, /rekap-kota/{id}/layak, /rekap-kota/{id}/batal-layak",
+        "setting": "/setting (GET), /setting (POST)",
+        "statistik": "/statistik",
+        "kamus (dalam grup prefix master/kamus, name operator.bappeda.kamus.)": [
+          "GET / (index, ?tahun=)",
+          "POST / (store)",
+          "GET /export (?tahun=)",
+          "POST /import (legacy)",
+          "POST /import/preview (importPreview)",
+          "GET /import/preview/{uuid} (importPreviewShow, uuid where [a-f0-9\\-]+)",
+          "POST /import/commit (importCommit)",
+          "POST /embed (generateEmbedding)",
+          "GET /{id} (show, whereNumber)",
+          "GET /{id}/edit (edit, whereNumber)",
+          "PUT /{id} (update, whereNumber)",
+          "DELETE /{id} (destroy, whereNumber)",
+          "PATCH /{id}/toggle (toggleAktif, whereNumber)"
+        ],
+        "kamus_tahun (prefix kamus-tahun, name operator.bappeda.kamus-tahun.)": [
+          "GET / (index)",
+          "POST /clone (clone)",
+          "POST /{tahun}/open (open, whereNumber)",
+          "POST /{tahun}/close (close, whereNumber)",
+          "POST /{tahun}/revert (revertToDraft, whereNumber)",
+          "GET /item/{id}/timeline (timeline, whereNumber — name operator.bappeda.kamus-tahun.timeline)"
+        ]
+      },
+      "admin_saas": "/admin (role ADMIN di ayo.test).",
+      "api": "/api/wilayah/kelurahan/{id_kecamatan}, /api/sipd/program/{id_bidang}, /api/sipd/kegiatan/{id_program}, /api/sipd/sub-kegiatan/{id_kegiatan}, /api/sipd/kategori/{id_sub}."
+    }
+  },
