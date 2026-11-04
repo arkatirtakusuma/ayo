@@ -29,6 +29,19 @@ class BappedaController extends Controller
         private \App\Services\NotifikasiService $notifikasiService,
         private RekapService $rekapSvc,
     ) {}
+
+    /**
+     * Helper untuk mendapatkan ID wilayah yang diampu.
+     * Return null jika user adalah Koordinator atau bukan BAPPEDA.
+     */
+    private function getFilteredWilayahIds()
+    {
+        $user = auth()->user();
+        if ($user->role === \App\Enums\Role::BAPPEDA && !$user->isKoordinatorBappeda()) {
+            return $user->kelurahanDiampu->pluck('id')->toArray();
+        }
+        return null; 
+    }
     
     /**
      * List konsep DIVERIFIKASI_KECAMATAN yang menunggu verifikasi.
@@ -36,6 +49,7 @@ class BappedaController extends Controller
     public function konsep(Request $request)
     {
         $tab = $request->query('tab', 'perlu_verifikasi');
+        $allowedWilayah = $this->getFilteredWilayahIds();
 
         $query = KonsepKelurahan::with([
             'wilayah.induk',
@@ -45,29 +59,45 @@ class BappedaController extends Controller
             ])
             ->where('tahun_siklus', tahun_siklus_aktif());
 
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('id_wilayah', $allowedWilayah);
+            }
+        }
 
         if ($tab === 'perlu_verifikasi') {
             $query->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value);
         } elseif ($tab === 'final') {
             $query->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value);
         }
-        // tab 'semua' → no filter
 
         $konsep = $query
             ->orderByRaw("CASE WHEN status = 'DIVERIFIKASI_KECAMATAN' THEN 0 ELSE 1 END")
             ->orderBy('diverifikasi_kecamatan_pada', 'asc')
             ->paginate(20);
 
+        // Filter Stats
+        $stat1 = KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value);
+        $stat2 = KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value);
+        $stat3 = KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', fn($q) => $q->where('tahun_siklus', tahun_siklus_aktif()))
+            ->where('asal_permintaan', 'BAPPEDA')->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI']);
+
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $stat1->whereRaw('1 = 0'); $stat2->whereRaw('1 = 0'); $stat3->whereRaw('1 = 0');
+            } else {
+                $stat1->whereIn('id_wilayah', $allowedWilayah);
+                $stat2->whereIn('id_wilayah', $allowedWilayah);
+                $stat3->whereHas('konsepKelurahan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
+
         $stats = [
-            'perlu_verifikasi' => KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
-                ->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value)->count(),
-            'final' => KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
-                ->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value)->count(),
-            'perbaikan_aktif' => KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', function ($q) {
-                $q->where('tahun_siklus', tahun_siklus_aktif());
-            })->where('asal_permintaan', 'BAPPEDA')
-                ->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI'])
-                ->count(),
+            'perlu_verifikasi' => $stat1->count(),
+            'final' => $stat2->count(),
+            'perbaikan_aktif' => $stat3->count(),
         ];
 
         return view('operator.bappeda.konsep.index', compact('konsep', 'stats', 'tab'));
@@ -87,6 +117,14 @@ class BappedaController extends Controller
             'verifikatorKecamatan',
             'verifikatorBappeda',
         ])->findOrFail($id);
+
+        // GUARD: Cek Akses Wilayah
+        $allowedWilayah = $this->getFilteredWilayahIds();
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah) || !in_array($konsep->id_wilayah, $allowedWilayah)) {
+                abort(403, 'Anda tidak memiliki akses ke wilayah ini.');
+            }
+        }
 
         $permintaanAktif = $konsep->permintaanPerbaikan
             ->whereIn('status', [
@@ -302,6 +340,7 @@ class BappedaController extends Controller
     public function verifikasiBukti(Request $request)
     {
         $tab = $request->query('tab', 'menunggu');
+        $allowedWilayah = $this->getFilteredWilayahIds();
 
         $query = BuktiDukung::with([
             'penerusan.usulan.wilayah.induk',
@@ -309,6 +348,14 @@ class BappedaController extends Controller
             'penerusan.skpd',
             'uploader',
         ]);
+
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('penerusan.usulan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
 
         if ($tab === 'menunggu') {
             $query->where('status_verifikasi', StatusVerifikasiBukti::MENUNGGU->value);
@@ -322,11 +369,20 @@ class BappedaController extends Controller
 
         $bukti = $query->orderBy('uploaded_at')->paginate(20);
 
+        $statsBase = BuktiDukung::query();
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $statsBase->whereRaw('1 = 0');
+            } else {
+                $statsBase->whereHas('penerusan.usulan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
+
         $stats = [
-            'menunggu' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::MENUNGGU->value)->count(),
-            'valid' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::VALID->value)->count(),
-            'perbaikan' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::PERLU_PERBAIKAN->value)->count(),
-            'tidak_valid' => BuktiDukung::where('status_verifikasi', StatusVerifikasiBukti::TIDAK_VALID->value)->count(),
+            'menunggu' => (clone $statsBase)->where('status_verifikasi', StatusVerifikasiBukti::MENUNGGU->value)->count(),
+            'valid' => (clone $statsBase)->where('status_verifikasi', StatusVerifikasiBukti::VALID->value)->count(),
+            'perbaikan' => (clone $statsBase)->where('status_verifikasi', StatusVerifikasiBukti::PERLU_PERBAIKAN->value)->count(),
+            'tidak_valid' => (clone $statsBase)->where('status_verifikasi', StatusVerifikasiBukti::TIDAK_VALID->value)->count(),
         ];
 
         return view('operator.bappeda.verifikasi-bukti.index', compact('bukti', 'stats', 'tab'));
@@ -377,6 +433,7 @@ class BappedaController extends Controller
     public function verifikasiPenolakan(Request $request)
     {
         $tab = $request->query('tab', 'menunggu');
+        $allowedWilayah = $this->getFilteredWilayahIds();
 
         $query = \App\Models\Penolakan::with([
             'usulan.wilayah.induk',
@@ -384,31 +441,36 @@ class BappedaController extends Controller
             'usulan.penerusanSkpd.skpd',
             'skpdSaran',
             'penolak',
-        ])
-            ->where('level', \App\Enums\LevelPenolakan::SKPD->value);
+        ])->where('level', \App\Enums\LevelPenolakan::SKPD->value);
+
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('usulan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
 
         if ($tab === 'menunggu') {
-            // Hanya yang usulan-nya masih DITOLAK_SKPD (belum diputuskan Bappeda)
-            $query->whereHas('usulan', function ($q) {
-                $q->where('status', \App\Enums\StatusUsulan::DITOLAK_SKPD->value);
-            });
+            $query->whereHas('usulan', fn($q) => $q->where('status', \App\Enums\StatusUsulan::DITOLAK_SKPD->value));
         } elseif ($tab === 'selesai') {
-            $query->whereHas('usulan', function ($q) {
-                $q->whereNotIn('status', [
-                    \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
-                ]);
-            });
+            $query->whereHas('usulan', fn($q) => $q->whereNotIn('status', [\App\Enums\StatusUsulan::DITOLAK_SKPD->value]));
         }
 
         $penolakan = $query->orderBy('ditolak_pada')->paginate(20);
 
+        $statsBase = \App\Models\Penolakan::where('level', 'SKPD');
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $statsBase->whereRaw('1 = 0');
+            } else {
+                $statsBase->whereHas('usulan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
+
         $stats = [
-            'menunggu' => \App\Models\Penolakan::where('level', 'SKPD')
-                ->whereHas('usulan', fn ($q) => $q->where('status', 'DITOLAK_SKPD'))
-                ->count(),
-            'selesai' => \App\Models\Penolakan::where('level', 'SKPD')
-                ->whereHas('usulan', fn ($q) => $q->where('status', '!=', 'DITOLAK_SKPD'))
-                ->count(),
+            'menunggu' => (clone $statsBase)->whereHas('usulan', fn($q) => $q->where('status', 'DITOLAK_SKPD'))->count(),
+            'selesai' => (clone $statsBase)->whereHas('usulan', fn($q) => $q->where('status', '!=', 'DITOLAK_SKPD'))->count(),
         ];
 
         return view('operator.bappeda.verifikasi-penolakan.index', compact('penolakan', 'stats', 'tab'));
@@ -671,12 +733,21 @@ class BappedaController extends Controller
     public function verifikasiPerpanjangan(Request $request)
     {
         $status = $request->query('status', 'MENUNGGU');
+        $allowedWilayah = $this->getFilteredWilayahIds();
 
         $query = \App\Models\PengajuanPerpanjangan::with([
             'penerusan.usulan',
             'penerusan.skpd',
             'pengaju',
         ])->latest('diajukan_pada');
+
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('penerusan.usulan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
 
         match ($status) {
             'MENUNGGU'  => $query->whereNull('disetujui'),
@@ -687,10 +758,19 @@ class BappedaController extends Controller
 
         $perpanjangan = $query->paginate(15)->withQueryString();
 
+        $countsBase = \App\Models\PengajuanPerpanjangan::query();
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $countsBase->whereRaw('1 = 0');
+            } else {
+                $countsBase->whereHas('penerusan.usulan', fn($q) => $q->whereIn('id_wilayah', $allowedWilayah));
+            }
+        }
+
         $counts = [
-            'menunggu'  => \App\Models\PengajuanPerpanjangan::whereNull('disetujui')->count(),
-            'disetujui' => \App\Models\PengajuanPerpanjangan::where('disetujui', true)->count(),
-            'ditolak'   => \App\Models\PengajuanPerpanjangan::where('disetujui', false)->count(),
+            'menunggu'  => (clone $countsBase)->whereNull('disetujui')->count(),
+            'disetujui' => (clone $countsBase)->where('disetujui', true)->count(),
+            'ditolak'   => (clone $countsBase)->where('disetujui', false)->count(),
         ];
 
         $pemutusIds = $perpanjangan->pluck('disetujui_oleh')->filter()->unique()->values();
@@ -755,6 +835,7 @@ class BappedaController extends Controller
     {
         $status = $request->query('status', 'semua');
         $tahunAktif = tahun_siklus_aktif();
+        $allowedWilayah = $this->getFilteredWilayahIds();
         
         $filter = ['tahun' => $tahunAktif];
         if ($status === 'layak') {
@@ -763,14 +844,37 @@ class BappedaController extends Controller
             $filter['layak'] = false;
         }
 
-        // Ambil data (Berupa Collection, bukan Paginator)
+        // Ambil data (Collection)
         $rekapCollection = $this->rekapSvc->getDaftarRekapKota($filter);
+
+        // Filter Collection berdasarkan wilayah yang diampu
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $rekapCollection = collect();
+            } else {
+                $rekapCollection = $rekapCollection->filter(function($item) use ($allowedWilayah) {
+                    return $item->usulan && in_array($item->usulan->id_wilayah, $allowedWilayah);
+                })->values();
+            }
+        }
         
-        // Hitung statistik
+        // Hitung statistik (Belum diputuskan disesuaikan dengan filter wilayah)
         $stats = $this->rekapSvc->getRingkasanRekapKota($tahunAktif);
-        $stats['belum_diputuskan'] = \App\Models\RekapKota::where('layak_musrenbang_kota', false)
-            ->whereHas('usulan', fn($q) => $q->where('tahun_siklus', $tahunAktif))
-            ->count();
+        
+        $countQuery = \App\Models\RekapKota::where('layak_musrenbang_kota', false)
+            ->whereHas('usulan', function($q) use ($tahunAktif, $allowedWilayah) {
+                $q->where('tahun_siklus', $tahunAktif);
+                if ($allowedWilayah !== null && !empty($allowedWilayah)) {
+                    $q->whereIn('id_wilayah', $allowedWilayah);
+                }
+            });
+            
+        // (Jika allowedWilayah kosong, pastikan hasil count 0. Sementara kita asumsikan wilayah kosong = tidak tampil)
+        if ($allowedWilayah !== null && empty($allowedWilayah)) {
+            $stats['belum_diputuskan'] = 0;
+        } else {
+            $stats['belum_diputuskan'] = $countQuery->count();
+        }
 
         // BUNGKUS COLLECTION MENJADI PAGINATOR SECARA MANUAL
         $page = $request->input('page', 1);

@@ -28,6 +28,17 @@
     </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        .wysiwyg-content ul { list-style-type: disc !important; padding-left: 1.5rem !important; margin: 0.5rem 0; }
+        .wysiwyg-content ol { list-style-type: decimal !important; padding-left: 1.5rem !important; margin: 0.5rem 0; }
+        .wysiwyg-content p { margin-bottom: 0.5rem; }
+        .wysiwyg-content strong, .wysiwyg-content b { font-weight: bold !important; }
+        .wysiwyg-content em, .wysiwyg-content i { font-style: italic !important; }
+        .wysiwyg-content u { text-decoration: underline !important; }
+    </style>
+
+    @stack('styles')
 </head>
 <body class="bg-slate-50 dark:bg-[#0F1014] text-slate-900 dark:text-slate-200 antialiased min-h-screen flex flex-col font-sans">
 
@@ -48,8 +59,34 @@
                 </div>
             </a>
 
+            {{-- Menu Navigasi (desktop) --}}
+            <nav class="hidden md:flex items-center gap-1">
+                <a href="{{ route('beranda') }}"
+                   class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition {{ request()->is('/') ? 'text-primary-600 dark:text-primary-400' : '' }}">
+                    Beranda
+                </a>
+                <a href="{{ route('kamus.publik.index') }}"
+                   class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition {{ request()->routeIs('kamus.publik.*') ? 'text-primary-600 dark:text-primary-400' : '' }}">
+                    Kamus
+                </a>
+                <a href="/jadwal-musrenbang"
+                   class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition {{ request()->is('jadwal-musrenbang') ? 'text-primary-600 dark:text-primary-400' : '' }}">
+                    Jadwal
+                </a>
+                <a href="/cek-status"
+                   class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition {{ request()->is('cek-status*') ? 'text-primary-600 dark:text-primary-400' : '' }}">
+                    Cek Status
+                </a>
+            </nav>
+
             {{-- Kanan: Aksi --}}
             <div class="flex items-center gap-3">
+                {{-- Hamburger mobile --}}
+                <button type="button" x-data @click="$refs.mobileNav.classList.toggle('hidden')"
+                        class="md:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+
                 {{-- Theme Toggle --}}
                 <button type="button" id="theme-toggle" title="Toggle theme" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 transition">
                     <i data-lucide="sun" class="w-5 h-5 dark:hidden"></i>
@@ -61,13 +98,23 @@
                         Dashboard Saya
                     </a>
                 @else
-                    <a href="{{ route('warga.masuk') }}" class="text-sm font-bold text-white bg-slate-900 dark:bg-primary-600 hover:bg-slate-800 dark:hover:bg-primary-700 px-5 py-2 rounded-lg shadow-sm transition">
+                    <a href="{{ route('warga.masuk') }}" class="text-sm font-bold text-white bg-slate-500 dark:bg-primary-600 hover:bg-slate-800 dark:hover:bg-primary-700 px-5 py-2 rounded-lg shadow-sm transition">
                         Masuk
                     </a>
                 @endauth
             </div>
         </div>
     </header>
+
+     {{-- Menu mobile --}}
+     <div x-ref="mobileNav" class="hidden md:hidden bg-white dark:bg-[#0F1014] border-b border-slate-200 dark:border-white/5">
+        <div class="max-w-7xl mx-auto px-4 py-2 flex flex-col">
+            <a href="{{ route('beranda') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Beranda</a>
+            <a href="{{ route('kamus.publik.index') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Kamus</a>
+            <a href="/jadwal-musrenbang" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Jadwal</a>
+            <a href="/cek-status" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Cek Status</a>
+        </div>
+    </div>
 
     {{-- Konten Utama --}}
     <main class="flex-1 w-full">

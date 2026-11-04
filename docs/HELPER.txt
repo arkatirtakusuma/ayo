@@ -12,6 +12,7 @@ admin@test.local | password123
 
 
 AYO-YOG-2027-A04EA
+AYO-YOG-2028-481FF
 
 // DAFTAR WARGA:
 NIK: 3471000000000099
@@ -19,8 +20,19 @@ NIK: 3471000000000099
 // PERINTAH UNTUK CARI KODE OTP
 tail -5 storage/logs/laravel.log
 
-php artisan optimize:clear
+PlusCircle
 
+                // Phase 4: Import Preview
+                Route::post('/kamus/import/preview', [\App\Http\Controllers\AdminKamusController::class, 'importPreview'])
+                    ->name('operator.bappeda.kamus.import-preview');
+                Route::get('/kamus/import/preview/{uuid}', [\App\Http\Controllers\AdminKamusController::class, 'importPreviewShow'])
+                    ->where('uuid', '[a-f0-9\-]+')
+                    ->name('operator.bappeda.kamus.import-preview-show');
+                Route::post('/kamus/import/commit', [\App\Http\Controllers\AdminKamusController::class, 'importCommit'])
+                    ->name('operator.bappeda.kamus.import-commit');
+
+
+php artisan optimize:clear
 
 PERINTAH BUAT DIREKTORI DAN FILE:
 mkdir -p resources/views/operator/bappeda/kamus-tahun
@@ -52,65 +64,13 @@ AIzaSyDLY6fJqCNYv8E-RyKng8yLtMUyQ3JLBJ0
 
 sudah beres, sekarang update dan tambahkan isi dari Master Ultra-Detailed Execution-State Capsule v16.2, yang memuat semua detail dari v2.2, v8.0, v9.0, v10, v10.1, v11, v.12, v.13, v.14, v15.1, v.16.2 dan pencapaian sampai dengan titik ini digabungkan secara LENGKAP DAN UTUH (seharusnya ukuran file lebih besar dari v16.2) TANPA DIPOTONG< TANPA PENGURANGAN dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, penambahan fitur2-fitur baru, struktur file, nama class, jebakan (bug) yang pernah terjadi, dll agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
 
-
+Validasi JSON dengan: php -r "json_decode(file_get_contents('Master Ultra-Detailed Execution-State Capsule v17.4.json')); echo 'Valid JSON' . PHP_EOL;"
 
 sekarang masalah yang lain: kemantren minta perbaikan atas usulan kelurahan, dan kelurahan sudah memperbaiki, namun setelah dikirim perbaikan tidak ada notif di kemantren bahwa sudah diperbaiki dan minta verif ulang
 
-<div class="flex flex-wrap gap-2">
-        <a href="{{ route('operator.kelurahan.cetak-form1') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
-            <i data-lucide="file-text" class="w-4 h-4"></i> Cetak Form 1
-        </a>
-        <a href="{{ route('operator.kelurahan.cetak-form2') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
-            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Form 2
-        </a>
-    </div>
+Super Admin Mode — Anda mengakses halaman operator sebagai pemilik SaaS. Semua aksi tercatat di audit log.
 
 
-    function kamusFilter() {
-        return {
-            search: @json($search),
-            tahun: @json($tahun),
-            kategori: @json($kategoriFilter), // <-- Tambahkan ini
-            isLoading: false,
-            
-            fetchData() {
-                this.isLoading = true;
-                // Kirim parameter kategori ke URL
-                fetch(`{{ route('operator.bappeda.kamus.index') }}?q=${this.search}&tahun=${this.tahun}&kategori=${this.kategori}`, { 
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' } 
-                })
-                .then(res => res.text())
-                .then(html => {
-                    document.getElementById('table-container').innerHTML = html;
-                    this.isLoading = false;
-                    if(window.lucide) lucide.createIcons();
-                })
-                .catch(() => { this.isLoading = false; });
-            },
-
-            resetFilter() {
-                this.search = '';
-                this.kategori = '';
-                // Reset Tom Select UI
-                const selects = document.querySelectorAll('select[data-searchable-select]');
-                selects.forEach(el => {
-                    if (el.tomselect) el.tomselect.clear();
-                });
-                this.fetchData();
-            }
-        }
-    }
-
-// Cegah double submit
-    document.querySelector('form[action*="embed"]').addEventListener('submit', function() {
-        const btn = this.querySelector('button');
-        btn.innerHTML = 'Memproses AI... (Harap Tunggu)';
-        btn.classList.add('opacity-50', 'cursor-not-allowed');
-        btn.disabled = true;
-    });
-
-
-grep -rn "2027" app/Models/
 
 
 

@@ -31,6 +31,12 @@
         <x-button type="submit" variant="primary" size="lg" class="w-full">
             Masuk
         </x-button>
+
+        <div class="text-center mt-4">
+            <p class="text-sm text-slate-400">
+                <a href="{{ route('password.request') }}" class="font-semibold text-primary-400 hover:text-primary-300 transition-colors">Lupa Password?</a>
+            </p>
+        </div>
     </form>
 
     {{-- Tautan Navigasi Bawah (Sejajar Kiri & Kanan) --}}

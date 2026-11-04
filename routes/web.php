@@ -66,6 +66,13 @@ Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])
 
 // Halaman Publik: Tatakala / Jadwal Musrenbang
 Route::get('/jadwal-musrenbang', [CekStatusController::class, 'jadwal'])->name('jadwal.musrenbang');
+Route::get('/kamus', [\App\Http\Controllers\KamusPublikController::class, 'index'])
+    ->name('kamus.publik.index');
+Route::get('/kamus/{item}', [\App\Http\Controllers\KamusPublikController::class, 'show'])
+    ->whereNumber('item')
+    ->name('kamus.publik.show');
+Route::get('/kamus/print', [\App\Http\Controllers\KamusPublikController::class, 'print'])
+    ->name('kamus.publik.print');
 
 // Profil (semua role)
 Route::middleware(['auth', RequireTenant::class])
@@ -114,6 +121,12 @@ Route::middleware([RequireTenant::class])->group(function () {
     // Operator Auth
     Route::get('/operator/masuk', [OperatorAuthController::class, 'form'])->name('operator.masuk');
     Route::post('/operator/masuk', [OperatorAuthController::class, 'masuk'])->name('operator.masuk.submit');
+
+    // Fitur Lupa Password
+    Route::get('/lupa-password', [\App\Http\Controllers\PasswordResetController::class, 'showLinkRequestForm'])->name('password.request');
+    Route::post('/lupa-password', [\App\Http\Controllers\PasswordResetController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::get('/reset-password/{token}', [\App\Http\Controllers\PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [\App\Http\Controllers\PasswordResetController::class, 'reset'])->name('password.update');
 });
 
 /*

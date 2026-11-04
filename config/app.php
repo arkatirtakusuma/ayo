@@ -53,6 +53,7 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+    'main_domain' => env('MAIN_DOMAIN', 'ayo.test'),
 
     /*
     |--------------------------------------------------------------------------

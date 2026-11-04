@@ -1,0 +1,138 @@
+  ,
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Login gagal padahal password benar",
+      "cause": "Trait filter tenant_id belum ada",
+      "fix": "User::withoutGlobalScopes() di AuthService."
+    },
+    {
+      "trap": "Tinker not null violation tenant_id",
+      "cause": "Trait butuh tenant bind + explicit tenant_id + ID valid.",
+      "fix": "app()->instance('tenant', ...) + explicit 'tenant_id' + query valid ID."
+    },
+    {
+      "trap": "Cek status error format kode",
+      "cause": "Validasi KodeUnikWargaService lama",
+      "fix": "Bypass, query Usulan::where('kode_ayo', ...)."
+    },
+    {
+      "trap": "Tom Select dark mode tidak terlihat / placeholder putih",
+      "cause": "Tailwind reset / allowEmptyOption chip",
+      "fix": "CSS override !important .ts-dropdown .option. allowEmptyOption: el.dataset.allowEmpty === 'false'."
+    },
+    {
+      "trap": "Tabel AJAX kolom aksi hilang",
+      "cause": "<td class='flex'>",
+      "fix": "<td class='text-right'><div class='flex justify-end'> + SVG inline."
+    },
+    {
+      "trap": "Quill dalam modal tidak muncul (0px) / Perubahan hilang setelah modal",
+      "cause": "display:none / form.submit() bypass listener",
+      "fix": "Init Quill saat modal open + CSS height:160px. Gunakan form.requestSubmit() / panggil sync manual."
+    },
+    {
+      "trap": "Perubahan hilang setelah redirect back dari modal",
+      "cause": "Hidden input tanpa old()",
+      "fix": "value=\"{{ old('field', $model->field) }}\"."
+    },
+    {
+      "trap": "session('error') tidak muncul",
+      "cause": "Tidak render manual",
+      "fix": "@if(session('error')) alert @endif."
+    },
+    {
+      "trap": "Clone duplicate key unique constraint",
+      "cause": "Unique pada kode saja",
+      "fix": "UNIQUE (tenant_id, tahun_kamus, kode)."
+    },
+    {
+      "trap": "Super Admin tidak bisa akses BAPPEDA",
+      "cause": "Middleware exact match",
+      "fix": "ADMIN bypass di EnsureRole."
+    },
+    {
+      "trap": "TypeError loginWargaNIK $nama null",
+      "cause": "Signature string strict",
+      "fix": "?string $nama = null + skip filter jika null."
+    },
+    {
+      "trap": "$hasil['success'] pada User object",
+      "cause": "Return type mismatch (array vs User)",
+      "fix": "Try/catch ValidationException, jangan cek array."
+    },
+    {
+      "trap": "Cross-tenant login (Bappeda GK login di YOG)",
+      "cause": "Tidak validasi tenant",
+      "fix": "AuthService::assertUserBelongsToCurrentTenant + Middleware."
+    },
+    {
+      "trap": "Error Attempt to read property name on null di layout app",
+      "cause": "Halaman publik diakses guest, layout akses auth()->user()->name",
+      "fix": "Bungkus @auth ... @else tombol Masuk @endauth."
+    },
+    {
+      "trap": "Tahun siklus tidak sinkron (Pengaturan 2029 vs Warga 2028)",
+      "cause": "Bappeda pakai max(tahun_siklus)",
+      "fix": "Gunakan tahun_siklus_aktif() di semua controller."
+    },
+    {
+      "trap": "Dua tahun kamus OPEN bersamaan / Kamus ditutup padahal window siklus aktif",
+      "cause": "Tidak ada guard consistency / admin klik sembarangan",
+      "fix": "KamusService@open tolak jika ada tahun lain OPEN. KamusService@close wajib alasan jika window aktif."
+    },
+    {
+      "trap": "Custom Domain menampilkan halaman default Laragon",
+      "cause": "Apache VHost Laragon tidak mengarah ke folder /public proyek",
+      "fix": "Edit hosts Windows + tambah VirtualHost di sites-enabled Laragon yang mengarah ke D:/laragon/www/ayo/public."
+    },
+    {
+      "trap": "Error Duplicate table password_reset_tokens saat migrate",
+      "cause": "Laravel 11 sudah membuat tabel ini secara default di migration awal.",
+      "fix": "Tidak perlu buat migration baru. Hapus file migration `create_password_reset_tokens_table` lalu lanjut buat Controller dan Mail class."
+    },
+    {
+      "trap": "Rollback --step=1 tidak sengaja menghapus tabel kamus_tahun_log",
+      "cause": "Migration `password_reset_tokens` gagal, sehingga batch berantakan. Rollback memakan migration terakhir yang sukses.",
+      "fix": "Jalankan ulang migration spesifik: `php artisan migrate --path=database/migrations/XXXX_create_kamus_tahun_log_table.php`."
+    }
+  ],
+
+  "testing_status": {
+    "multi_tenancy": "OK",
+    "custom_domain": "OK (Local). Siap deploy Production (Nginx + CF SaaS).",
+    "role_separation": "OK (ADMIN bypass).",
+    "cross_tenant_protection": "OK.",
+    "warga_flow_e2e": "OK.",
+    "warga_edit_hapus": "OK.",
+    "konsultasi_unlimited": "OK.",
+    "notifikasi_bell": "OK (Global).",
+    "tatakala_publik": "OK.",
+    "kamus_versioning": "OK (Clone, Edit Warning, Open/Close guard, Revert).",
+    "password_reset": "PENDING (Migration done, Controller & Mail class siap, tinggal test kirim email & reset password)."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda_yogya": "bappeda@test.local (password123)",
+    "bappeda_gunungkidul": "admin@gunungkidul.kab.go.id (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP via log)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Lanjut Production Readiness.",
+    "langkah_1_fix_migration": "Jalankan `php artisan migrate --path=database/migrations/..._create_kamus_tahun_log_table.php` untuk mengembalikan tabel yang terhapus.",
+    "langkah_2_password_reset": "Selesaikan test fitur Lupa Password (pastikan email terkirim via Mailpit/Log, token valid 60 menit, dan password berubah).",
+    "langkah_3_cloud_storage": "Migrasi Bukti Dukung ke S3/Cloudflare R2. Update BuktiDukungService + Signed URL.",
+    "langkah_4_kop_surat": "Tambahkan Kop Surat Resmi Pemda di PDF Form 1, 2, 3."
+  },
+
+  "future_roadmap": [
+    "Seed data riil: 14 Kecamatan + 45 Kelurahan Kota Yogyakarta",
+    "Billing System (Midtrans/Xendit) untuk langganan SaaS",
+    "Notifikasi WhatsApp via Fonnte/Wablas",
+    "Dukungan Kabupaten (Kapanewon/Kalurahan/Padukuhan)"
+  ]
+}

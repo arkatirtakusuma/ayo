@@ -44,7 +44,8 @@ class OperatorUserController extends Controller
         // 3. Opsi Dropdown Role (Berdasarkan siapa yang login)
         $availableRoles = [];
         if ($authUser->role === Role::BAPPEDA) {
-            $availableRoles = [Role::OP_KECAMATAN, Role::OP_KELURAHAN, Role::OP_SKPD, Role::WARGA];
+            // Tambahkan Role::BAPPEDA agar Admin Bappeda bisa membuat staf Bappeda baru
+            $availableRoles = [Role::BAPPEDA, Role::OP_KECAMATAN, Role::OP_KELURAHAN, Role::OP_SKPD, Role::WARGA];
         } elseif ($authUser->role === Role::OP_KECAMATAN) {
             $availableRoles = [Role::OP_KELURAHAN, Role::WARGA];
         } elseif ($authUser->role === Role::OP_KELURAHAN) {
@@ -77,6 +78,9 @@ class OperatorUserController extends Controller
             'password' => 'required|string|min:6',
             'role' => 'required|string',
             'id_wilayah' => 'nullable|exists:wilayah,id',
+            'is_koordinator' => 'boolean',
+            'assigned_wilayah' => 'nullable|array',
+            'assigned_wilayah.*' => 'exists:wilayah,id',
         ]);
 
         $authUser = auth()->user();
@@ -88,7 +92,9 @@ class OperatorUserController extends Controller
         // Tentukan wilayah (Kecamatan/Kelurahan hanya bisa assign wilayah di bawahnya)
         $idWilayah = $request->id_wilayah;
         
-        if ($authUser->role === Role::OP_KELURAHAN) {
+        if ($request->role === Role::BAPPEDA->value) {
+            $idWilayah = null; // Bappeda tidak terikat ke satu wilayah (bisa lintas wilayah)
+        } elseif ($authUser->role === Role::OP_KELURAHAN) {
             $idWilayah = $authUser->id_wilayah; // Paksa ke kelurahan sendiri
         } elseif ($authUser->role === Role::OP_KECAMATAN) {
             // Pastikan kelurahan yang dipilih ada di bawah kecamatan ini
@@ -96,17 +102,23 @@ class OperatorUserController extends Controller
             if (!$isValid) return back()->with('error', 'Wilayah tidak valid untuk kecamatan Anda.');
         }
 
-        User::create([
+        $user = User::create([
             'tenant_id' => $authUser->tenant_id,
             'name' => $request->name,
             'email' => $request->email,
             'nik' => $request->nik,
-            'password' => $request->password, // Model cast 'hashed' akan otomatis hash ini
+            'password' => $request->password,
             'role' => $request->role,
             'id_wilayah' => $idWilayah,
+            'is_koordinator' => $request->role === Role::BAPPEDA->value ? $request->has('is_koordinator') : false,
             'aktif' => true,
             'verifikasi_identitas' => \App\Enums\MetodeVerifikasi::cases()[0]->value,
         ]);
+
+        // Simpan penugasan wilayah (hanya untuk staf BAPPEDA, bukan koordinator)
+        if ($request->role === Role::BAPPEDA->value && !$request->has('is_koordinator')) {
+            $user->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
+        }
 
         return back()->with('sukses', 'User berhasil ditambahkan.');
     }

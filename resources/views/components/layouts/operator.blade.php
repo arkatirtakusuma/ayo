@@ -322,6 +322,9 @@
                     @php
                         $cntPerluVerifBappeda = \App\Models\KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
                             ->where('status', \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN->value)
+                            ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
+                                $q->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id'));
+                            })
                             ->count();
                     @endphp
                     @if ($cntPerluVerifBappeda > 0)
@@ -333,7 +336,11 @@
                     <i data-lucide="file-check" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Verifikasi Bukti</span>
                     @php
-                        $cntBuktiMenunggu = \App\Models\BuktiDukung::where('status_verifikasi', 'MENUNGGU')->count();
+                        $cntBuktiMenunggu = \App\Models\BuktiDukung::where('status_verifikasi', 'MENUNGGU')
+                            ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
+                                $q->whereHas('penerusan.usulan', fn($sub) => $sub->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id')));
+                            })
+                            ->count();
                     @endphp
                     @if ($cntBuktiMenunggu > 0)
                         <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntBuktiMenunggu }}</span>
@@ -344,9 +351,14 @@
                     <i data-lucide="x-circle" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Verifikasi Penolakan</span>
                     @php
-                        // FIX: filter tenant agar tidak cross-tenant
+                        // FIX: filter tenant agar tidak cross-tenant + filter wilayah
                         $cntPenolakanMenunggu = \App\Models\Penolakan::where('level', 'SKPD')
-                            ->whereHas('usulan', fn ($q) => $q->where('status', 'DITOLAK_SKPD'))
+                            ->whereHas('usulan', function ($q) {
+                                $q->where('status', 'DITOLAK_SKPD');
+                                if (auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda()) {
+                                    $q->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id'));
+                                }
+                            })
                             ->count();
                     @endphp
                     @if ($cntPenolakanMenunggu > 0)
@@ -358,7 +370,11 @@
                     <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Verifikasi Perpanjangan</span>
                     @php
-                        $badgePerpanjangan = \App\Models\PengajuanPerpanjangan::whereNull('disetujui')->count();
+                        $badgePerpanjangan = \App\Models\PengajuanPerpanjangan::whereNull('disetujui')
+                            ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
+                                $q->whereHas('penerusan.usulan', fn($sub) => $sub->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id')));
+                            })
+                            ->count();
                     @endphp
                     @if ($badgePerpanjangan > 0)
                         <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $badgePerpanjangan }}</span>

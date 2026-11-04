@@ -60,6 +60,11 @@
                 Daftar Sekarang &rarr;
             </a>
         </p>
+        <div class="text-center mt-4">
+            <p class="text-sm text-slate-400">
+                <a href="{{ route('password.request') }}" class="font-semibold text-primary-400 hover:text-primary-300 transition-colors">Lupa Password?</a>
+            </p>
+        </div>
     </div>
 
     {{-- BUNGKUS KEDUA TAUTAN DENGAN KODE INI --}}

@@ -46,10 +46,12 @@
 
     {{-- Modal Tambah User --}}
     <dialog id="modalTambah" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95%] max-w-lg bg-transparent backdrop:bg-black/50">
-        <div class="bg-white dark:bg-[#16171C] rounded-2xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl">
+        <div class="bg-white dark:bg-[#16171C] rounded-2xl p-6 border border-slate-200 dark:border-white/10 shadow-2xl" 
+             x-data="{ role: '{{ $availableRoles[0]->value ?? '' }}', isKoordinator: false }">
             <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Tambah User Baru</h3>
             <form method="POST" action="{{ route($prefix . '.store') }}" class="space-y-3">
                 @csrf
+                
                 <div>
                     <label class="block text-xs font-medium mb-1">Nama Lengkap</label>
                     <input type="text" name="name" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
@@ -66,16 +68,19 @@
                     <label class="block text-xs font-medium mb-1">Password</label>
                     <input type="password" name="password" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                 </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-medium mb-1">Role</label>
-                        <select name="role" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                        <select name="role" x-model="role" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                             @foreach($availableRoles as $r)
                                 <option value="{{ $r->value }}">{{ $r->value }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div>
+
+                    {{-- Dropdown Wilayah Biasa (Hanya tampil jika BUKAN BAPPEDA) --}}
+                    <div x-show="role !== 'BAPPEDA'" x-transition>
                         <label class="block text-xs font-medium mb-1">Wilayah (Kelurahan)</label>
                         <select name="id_wilayah" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                             <option value="">— Pilih —</option>
@@ -85,6 +90,31 @@
                         </select>
                     </div>
                 </div>
+
+                {{-- Panel Khusus BAPPEDA --}}
+                <div x-show="role === 'BAPPEDA'" class="space-y-4 mt-3 border-t border-slate-200 dark:border-white/10 pt-4" x-transition style="display: none;">
+                    
+                    {{-- Checkbox Koordinator --}}
+                    <div>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_koordinator" value="1" x-model="isKoordinator" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan sebagai Koordinator Bappeda</span>
+                        </label>
+                        <p class="text-[10px] text-slate-500 mt-1 ml-6">Koordinator dapat melihat dan memverifikasi usulan dari <strong>seluruh kelurahan</strong>.</p>
+                    </div>
+
+                    {{-- Multiple Select Wilayah (Hanya tampil jika BUKAN Koordinator) --}}
+                    <div x-show="!isKoordinator" x-transition style="display: none;">
+                        <label class="block text-xs font-medium mb-1">Wilayah yang Diampu (Bisa lebih dari 1)</label>
+                        <select name="assigned_wilayah[]" multiple data-searchable-select data-allow-empty="true" data-placeholder="Cari & pilih kelurahan..." class="w-full">
+                            @foreach($availableWilayah as $w)
+                                <option value="{{ $w->id }}">{{ $w->nama }}</option>
+                            @endforeach
+                        </select>
+                        <p class="text-[10px] text-slate-500 mt-1">Staf hanya akan melihat antrean usulan dari kelurahan yang dipilih di sini.</p>
+                    </div>
+                </div>
+
                 <div class="flex justify-end pt-4 gap-2">
                     <button type="button" onclick="document.getElementById('modalTambah').close()" class="px-4 py-2 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">Batal</button>
                     <button type="submit" class="px-6 py-2 text-sm text-white bg-primary-600 hover:bg-primary-700 rounded-lg">Simpan</button>

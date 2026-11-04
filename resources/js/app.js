@@ -18,7 +18,7 @@ import {
     // Hero & section
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
-    StarX, Wallet,
+    StarX, Wallet, Layers,
     // Fitur
     MapPin, Clock, MessageCircle, Bug, PlusCircle,
     // Form & auth
@@ -30,7 +30,8 @@ import {
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     // Utility
-    Loader2, MapPinned, Camera, Image, Save, Building2,
+    Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
+    ClipboardCheck,
 } from 'lucide';
 
 const icons = {
@@ -40,7 +41,7 @@ const icons = {
     CopyPlus,
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
-    StarX, Wallet,
+    StarX, Wallet, Layers,
     MapPin, Clock, MessageCircle, Bug, PlusCircle,
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
@@ -48,7 +49,8 @@ const icons = {
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
-    Loader2, MapPinned, Camera, Image, Save, Building2,
+    Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
+    ClipboardCheck,
 };
 
 // Lucide icons

@@ -16,7 +16,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'password',
         'nik', 'no_hp', 'alamat', 'rt', 'rw', 'verifikasi_identitas',
-        'role', 'id_wilayah', 'id_skpd', 'aktif', 'tenant_id',
+        'role', 'is_koordinator', 'id_wilayah', 'id_skpd', 'aktif', 'tenant_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -25,6 +25,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'role' => Role::class,
+        'is_koordinator' => 'boolean',
         'verifikasi_identitas' => MetodeVerifikasi::class,
         'aktif' => 'boolean',
     ];
@@ -41,6 +42,14 @@ class User extends Authenticatable
     public function skpd(): BelongsTo
     {
         return $this->belongsTo(Skpd::class, 'id_skpd');
+    }
+
+    /**
+     * Cek apakah user ini Bappeda dan memiliki akses penuh (Koordinator)
+     */
+    public function isKoordinatorBappeda(): bool
+    {
+        return $this->role === \App\Enums\Role::BAPPEDA && $this->is_koordinator === true;
     }
 
     // ============================================================
@@ -104,5 +113,14 @@ class User extends Authenticatable
     public function canActAs(\App\Enums\Role $targetRole): bool
     {
         return $this->isSuperAdmin() || $this->role === $targetRole;
+    }
+
+    /**
+     * Relasi many-to-many ke tabel wilayah (hanya digunakan untuk Role BAPPEDA)
+     */
+    public function kelurahanDiampu(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Wilayah::class, 'bappeda_wilayah', 'user_id', 'id_wilayah')
+                    ->withTimestamps();
     }
 }

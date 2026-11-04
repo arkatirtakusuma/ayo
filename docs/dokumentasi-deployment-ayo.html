@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokumentasi Deployment Multi-Domain AYO</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --code-bg: #1e1e1e;
+            --code-text: #d4d4d4;
+            --border: #e2e8f0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+        }
+        h2 {
+            margin-top: 40px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            color: #0f172a;
+        }
+        h3 {
+            color: #334155;
+            margin-top: 25px;
+        }
+        p {
+            margin-bottom: 15px;
+        }
+        code {
+            background-color: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.9em;
+            color: #db2777;
+        }
+        pre {
+            background-color: var(--code-bg);
+            color: var(--code-text);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        pre code {
+            background-color: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        ul, ol {
+            margin-bottom: 15px;
+            padding-left: 25px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background-color: #f8fafc;
+            font-weight: 600;
+        }
+        .note {
+            background-color: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .warning {
+            background-color: #fef2f2;
+            border-left: 4px solid #ef4444;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📘 Dokumentasi: Konfigurasi Multi-Domain AYO</h1>
+
+    <div class="note">
+        <strong>Ringkasan Arsitektur:</strong> Aplikasi AYO menggunakan Middleware <code>ResolveTenant</code> yang mendeteksi tenant berdasarkan <code>HTTP_HOST</code>. Ada dua mode akses:
+        <ol>
+            <li><strong>Subdomain:</strong> <code>[kode_tenant].ayo.test</code> (atau <code>.ayo.co.id</code>)</li>
+            <li><strong>Custom Domain:</strong> <code>musrenbang.jogjakota.go.id</code> (Domain milik Pemda)</li>
+        </ol>
+        Middleware mencari kolom <code>domain</code> di tabel <code>tenants</code> secara <em>exact match</em>. Jika tidak ketemu, ia akan mengekstrak subdomain.
+    </div>
+
+    <h2>1. Konfigurasi Local Development (Laragon / Windows)</h2>
+    <p>Saat mengembangkan di lokal, Anda perlu memanipulasi file <code>hosts</code> dan Virtual Host (VHost) Apache agar domain custom mengarah ke folder proyek AYO.</p>
+
+    <h3>A. Edit File <code>hosts</code></h3>
+    <p>Buka Notepad <strong>sebagai Administrator</strong>. Buka file: <code>C:\Windows\System32\drivers\etc\hosts</code>. Tambahkan baris berikut:</p>
+<pre><code>127.0.0.1 jogjakota.ayo.test
+127.0.0.1 sleman.ayo.test
+127.0.0.1 musrenbang.jogjakota.go.id</code></pre>
+
+    <h3>B. Konfigurasi Virtual Host (Apache)</h3>
+    <p>Buka menu Laragon → <strong>Apache</strong> → <strong>sites-enabled</strong> → <strong>auto.ayo.test.conf</strong> (atau buat file baru). Tambahkan blok konfigurasi ini:</p>
+<pre><code>&lt;VirtualHost *:80&gt;
+    DocumentRoot "D:/laragon/www/ayo/public"
+    ServerName musrenbang.jogjakota.go.id
+    
+    &lt;Directory "D:/laragon/www/ayo/public"&gt;
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+&lt;/VirtualHost&gt;</code></pre>
+
+    <h3>C. Restart Laragon</h3>
+    <p>Klik <strong>Stop</strong> lalu <strong>Start</strong> di Laragon. Akses <code>http://musrenbang.jogjakota.go.id</code>.</p>
+
+    <hr style="margin: 40px 0; border: 0; border-top: 1px solid var(--border);">
+
+    <h2>2. Konfigurasi Production (Nginx + Let's Encrypt)</h2>
+    <p>Untuk production, gunakan Nginx sebagai web server. Pendekatan paling sederhana adalah membuat <em>Server Block</em> untuk setiap domain.</p>
+
+    <h3>A. Konfigurasi Nginx Dasar</h3>
+    <p>Buat file konfigurasi di <code>/etc/nginx/sites-available/ayo.conf</code>:</p>
+<pre><code># 1. Redirect HTTP ke HTTPS
+server {
+    listen 80;
+    server_name ayo.co.id *.ayo.co.id musrenbang.jogjakota.go.id;
+    return 301 https://$host$request_uri;
+}
+
+# 2. Server Block Utama (HTTP/HTTPS)
+server {
+    listen 443 ssl http2;
+    server_name ayo.co.id *.ayo.co.id musrenbang.jogjakota.go.id;
+
+    root /var/www/ayo/public;
+    index index.php;
+
+    # Konfigurasi SSL (Akan di-generate oleh Certbot)
+    ssl_certificate /etc/letsencrypt/live/ayo.co.id/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ayo.co.id/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    charset utf-8;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}</code></pre>
+    <p><em>Aktifkan konfigurasi dengan <code>ln -s /etc/nginx/sites-available/ayo.conf /etc/nginx/sites-enabled/</code> lalu <code>nginx -t</code> dan <code>systemctl reload nginx</code>.</em></p>
+
+    <h3>B. Setup SSL Let's Encrypt (Manual per Domain)</h3>
+    <ol>
+        <li>Install Certbot: <code>sudo apt install certbot python3-certbot-nginx</code></li>
+        <li>Generate SSL untuk domain utama dan wildcard subdomain:
+            <pre><code>sudo certbot --nginx -d ayo.co.id -d *.ayo.co.id</code></pre>
+            <em>(Catatan: Wildcard <code>*.ayo.co.id</code> membutuhkan verifikasi DNS TXT record).</em>
+        </li>
+        <li>Jika ada Pemda baru dengan Custom Domain (misal: <code>musrenbang.jogjakota.go.id</code>):
+            <pre><code>sudo certbot --nginx -d musrenbang.jogjakota.go.id</code></pre>
+        </li>
+    </ol>
+    <div class="warning">
+        <strong>Catatan Skala Besar:</strong> Jika ada 50+ Pemda dengan domain masing-masing, Anda harus mengedit Nginx dan menjalankan Certbot 50 kali. Untuk skala SaaS yang besar, gunakan <strong>Cloudflare for SaaS</strong> (lihat bagian 3).
+    </div>
+
+    <hr style="margin: 40px 0; border: 0; border-top: 1px solid var(--border);">
+
+    <h2>3. Konfigurasi Production Lanjutan (Cloudflare for SaaS)</h2>
+    <p>Ini adalah standar industri untuk SaaS Multi-Tenant. Pemda cukup mengarahkan CNAME ke server Anda, dan Cloudflare akan otomatis mengurus SSL untuk semua domain Pemda tanpa Anda perlu menyentuh Nginx lagi.</p>
+
+    <h3>A. Prasyarat</h3>
+    <ul>
+        <li>Domain utama AYO (misal <code>ayo.co.id</code>) harus menggunakan Cloudflare (Name Servers diarahkan ke CF).</li>
+        <li>Berlangganan <strong>Cloudflare for SaaS</strong> (Mulai dari $0.10/domain/bulan).</li>
+    </ul>
+
+    <h3>B. Setup di Cloudflare Dashboard</h3>
+    <ol>
+        <li>Buka Cloudflare Dashboard → <strong>SSL/TLS</strong> → <strong>Custom Hostnames</strong>.</li>
+        <li>Klik <strong>Add Custom Hostname</strong>.</li>
+        <li>Masukkan domain Pemda (misal: <code>musrenbang.jogjakota.go.id</code>).</li>
+        <li>Pilih metode verifikasi: <strong>HTTP Validation</strong> atau <strong>TXT Record</strong> (TXT lebih mudah bagi Pemda).</li>
+        <li>Cloudflare akan memberikan TXT Record. Minta Pemda menambahkan TXT Record tersebut ke DNS mereka.</li>
+        <li>Setelah terverifikasi, Cloudflare akan otomatis menerbitkan SSL.</li>
+    </ol>
+
+    <h3>C. Setup di Sisi Pemda (DNS)</h3>
+    <p>Pemda harus menambahkan CNAME Record di penyedia DNS <code>.go.id</code> mereka:</p>
+<pre><code>Type:  CNAME
+Name:  musrenbang
+Value: customers.ayo.co.id</code></pre>
+
+    <h3>D. Konfigurasi Nginx (Sangat Simpel)</h3>
+    <p>Karena Cloudflare yang menangani SSL, Nginx hanya perlu menerima request dari Cloudflare. Cukup gunakan Nginx config standar (bagian 2A).</p>
+
+    <hr style="margin: 40px 0; border: 0; border-top: 1px solid var(--border);">
+
+    <h2>4. Konfigurasi <code>.env</code> Production</h2>
+    <p>Pastikan variabel berikut disetel dengan benar di server production:</p>
+<pre><code>APP_NAME=AYO
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://ayo.co.id
+
+# Domain Utama (Untuk middleware ResolveTenant)
+MAIN_DOMAIN=ayo.co.id
+
+# SESSION_DOMAIN
+# Biarkan kosong (null) jika ingin setiap subdomain punya session terpisah.
+# Isi dengan .ayo.co.id jika ingin login di subdomain manapun tetap dikenali.
+SESSION_DOMAIN=null</code></pre>
+    <p><em>Catatan: Jika Anda menggunakan Custom Domain (musrenbang.jogjakota.go.id), session tidak akan terbawa dari .ayo.co.id ke .go.id (beda TLD). Ini normal dan aman.</em></p>
+
+    <hr style="margin: 40px 0; border: 0; border-top: 1px solid var(--border);">
+
+    <h2>5. Checklist Onboarding Pemda Baru (Custom Domain)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Aksi</th>
+                <th>Penanggung Jawab</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td><strong>Database:</strong> Update <code>domain</code> di tabel <code>tenants</code> ke domain resmi Pemda.</td>
+                <td>Admin SaaS</td>
+            </tr>
+            <tr>
+                <td>2</td>
+                <td><strong>Cloudflare:</strong> Tambahkan domain Pemda di Custom Hostnames, copy TXT Record yang muncul.</td>
+                <td>Tim IT AYO</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td><strong>Kirim Email:</strong> Kirim TXT Record ke Pemda, instruksikan buat CNAME <code>musrenbang</code> → <code>customers.ayo.co.id</code>.</td>
+                <td>Customer Success</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td><strong>Verifikasi:</strong> Jika CNAME dan TXT sudah diset, status di Cloudflare berubah jadi <strong>Active</strong>.</td>
+                <td>Tim IT AYO</td>
+            </tr>
+        </tbody>
+    </table>
+
+</div>
+
+</body>
+</html>
