@@ -141,7 +141,23 @@
                 </div>
                 <div class="sidebar-label min-w-0">
                     <div class="font-bold text-sm tracking-tight text-white">AYO</div>
-                    <div class="text-[9px] uppercase tracking-widest text-white/60 dark:text-slate-500 -mt-0.5">Operator Panel</div>
+                    <div class="text-[9px] uppercase tracking-widest text-white/60 dark:text-slate-500 -mt-0.5">
+                        @php
+                            $user = auth()->user();
+                            $roleText = 'Operator Panel';
+                            
+                            if ($user->role === \App\Enums\Role::OP_KELURAHAN) {
+                                $roleText = 'Kel. ' . ($user->wilayah->nama ?? 'Wilayah');
+                            } elseif ($user->role === \App\Enums\Role::OP_KECAMATAN) {
+                                $roleText = 'Kec. ' . ($user->wilayah->nama ?? 'Wilayah');
+                            } elseif ($user->role === \App\Enums\Role::OP_SKPD) {
+                                $roleText = $user->skpd->singkatan ?? 'SKPD';
+                            } elseif ($user->role === \App\Enums\Role::BAPPEDA) {
+                                $roleText = 'Bappeda';
+                            }
+                        @endphp
+                        {{ $roleText }}
+                    </div>
                 </div>
             </a>
         </div>
@@ -209,7 +225,7 @@
                     <span class="sidebar-label">Statistik</span>
                 </a>
 
-                <a href="#" onclick="alert('Fitur Peta Usulan akan segera hadir.'); return false;" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                <a href="{{ route('operator.peta-usulan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'peta' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Peta Usulan</span>
                 </a>
@@ -310,7 +326,7 @@
                     <span class="sidebar-label">Peta Usulan</span>
                 </a>
 
-            @elseif (in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN]))
+                @elseif (in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN]))
                 {{-- ============================================================
                      MENU BAPPEDA (tampil untuk BAPPEDA DAN ADMIN — Phase 4.6)
                      ============================================================ --}}
@@ -391,51 +407,54 @@
                     <span class="sidebar-label">Statistik</span>
                 </a>
 
-                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
+                {{-- MENU PENGATURAN & MASTER DATA (Hanya Admin & Koordinator Bappeda) --}}
+                @if (auth()->user()->role === \App\Enums\Role::ADMIN || auth()->user()->isKoordinatorBappeda())
+                    <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
 
-                <a href="{{ route('operator.bappeda.setting') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'setting' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Pengaturan Siklus</span>
-                </a>
+                    <a href="{{ route('operator.bappeda.setting') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'setting' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Pengaturan Siklus</span>
+                    </a>
 
-                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2 mt-2">Master Data</div>
+                    <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2 mt-2">Master Data</div>
 
-                <a href="{{ route('operator.bappeda.wilayah.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'wilayah' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Manajemen Wilayah</span>
-                </a>
+                    <a href="{{ route('operator.bappeda.wilayah.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'wilayah' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Manajemen Wilayah</span>
+                    </a>
 
-                <a href="{{ route('operator.bappeda.skpd.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'skpd' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="briefcase" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Manajemen SKPD</span>
-                </a>
+                    <a href="{{ route('operator.bappeda.skpd.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'skpd' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="briefcase" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Manajemen SKPD</span>
+                    </a>
 
-                <a href="{{ route('operator.bappeda.kategori.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kategori' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="tags" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Manajemen Kategori</span>
-                </a>
+                    <a href="{{ route('operator.bappeda.kategori.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kategori' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="tags" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Manajemen Kategori</span>
+                    </a>
 
-                <a href="{{ route('operator.bappeda.kamus.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kamus' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Manajemen Kamus</span>
-                </a>
+                    <a href="{{ route('operator.bappeda.kamus.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'kamus' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="book-open" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Manajemen Kamus</span>
+                    </a>
 
-                <a href="{{ route('operator.bappeda.kamus-tahun.index') }}"
-                   class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu ?? '') === 'kamus-tahun' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="calendar-cog" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Tahun Kamus</span>
-                    @php
-                        $__kamusTahunDraft = \App\Models\KamusTahun::where('status', 'DRAFT')->count();
-                    @endphp
-                    @if ($__kamusTahunDraft > 0)
-                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__kamusTahunDraft }}</span>
-                    @endif
-                </a>
+                    <a href="{{ route('operator.bappeda.kamus-tahun.index') }}"
+                       class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu ?? '') === 'kamus-tahun' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="calendar-cog" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Tahun Kamus</span>
+                        @php
+                            $__kamusTahunDraft = \App\Models\KamusTahun::where('status', 'DRAFT')->count();
+                        @endphp
+                        @if ($__kamusTahunDraft > 0)
+                            <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__kamusTahunDraft }}</span>
+                        @endif
+                    </a>
 
-                <a href="{{ route('operator.bappeda.user.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'role' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Manajemen User</span>
-                </a>
+                    <a href="{{ route('operator.bappeda.user.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'role' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="users" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Manajemen User</span>
+                    </a>
+                @endif
             @endif
 
             {{-- Preferensi & Bantuan (semua role) --}}

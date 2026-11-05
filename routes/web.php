@@ -363,6 +363,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         // === Shared Operator ===
         Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');
         // Notifikasi Operator SUDAH DIPINDAH ke atas (Global)
+
+        // Operator Peta
+        Route::get('/peta-usulan', [\App\Http\Controllers\PetaUsulanController::class, 'index'])->name('operator.peta-usulan');
+        Route::get('/peta-usulan/api', [\App\Http\Controllers\PetaUsulanController::class, 'api'])->name('operator.peta-usulan.api');
+        Route::get('/peta-usulan/iframe', [\App\Http\Controllers\PetaUsulanController::class, 'iframe'])->name('operator.peta-usulan.iframe');
     });
 
 /*

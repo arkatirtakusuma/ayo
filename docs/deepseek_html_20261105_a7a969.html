@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tes Isolasi Leaflet</title>
+    
+    <!-- CSS Leaflet dari CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body { margin: 0; padding: 20px; font-family: sans-serif; background: #f0f0f0; }
+        /* KUNCI UTAMA: Tinggi statis 600px pada div map */
+        #map { 
+            height: 600px; 
+            width: 100%; 
+            border: 4px solid #333;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Tes Isolasi Leaflet (Tanpa Tailwind/Laravel)</h2>
+    <p>Jika peta di bawah ini memenuhi kotak hitam dan bisa di-zoom, berarti Leaflet sehat dan masalahnya ada di CSS/JS aplikasi AYO.</p>
+
+    <!-- Div untuk Peta -->
+    <div id="map"></div>
+
+    <!-- JS Leaflet dari CDN -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Inisialisasi Peta
+        var map = L.map('map').setView([-7.7956, 110.3695], 13);
+        
+        // Tambahkan Tile Layer OpenStreetMap
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Tambahkan 1 Marker Dummy untuk memastikan data bisa dirender
+        L.marker([-7.7956, 110.3695])
+            .addTo(map)
+            .bindPopup('<b>Halo!</b><br>Leaflet berfungsi normal.')
+            .openPopup();
+    </script>
+</body>
+</html>

@@ -948,6 +948,11 @@ class BappedaController extends Controller
 
     public function settingSiklus()
     {
+        // PROTEKSI: Hanya Koordinator / Admin
+        if (auth()->user()->role !== \App\Enums\Role::ADMIN && !auth()->user()->isKoordinatorBappeda()) {
+            abort(403, 'Hanya Koordinator Bappeda yang dapat mengakses pengaturan ini.');
+        }
+        
         // Cari konfigurasi untuk tahun siklus terbaru di sistem, atau buat default jika belum ada
         $tahunAktif = tahun_siklus_aktif();
         
@@ -979,6 +984,11 @@ class BappedaController extends Controller
 
     public function updateSettingSiklus(Request $request)
     {
+        // PROTEKSI: Hanya Koordinator / Admin
+        if (auth()->user()->role !== \App\Enums\Role::ADMIN && !auth()->user()->isKoordinatorBappeda()) {
+            abort(403, 'Hanya Koordinator Bappeda yang dapat mengakses pengaturan ini.');
+        }
+        
         $validated = $request->validate([
             'window_mulai' => 'required|date',
             'window_akhir' => 'required|date|after_or_equal:window_mulai',

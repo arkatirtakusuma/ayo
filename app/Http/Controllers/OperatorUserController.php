@@ -14,6 +14,11 @@ class OperatorUserController extends Controller
     {
         $authUser = auth()->user();
         $tenantId = $authUser->tenant_id;
+
+        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
+        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
+            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
+        }
         
         // 1. Query Dasar dengan Filter Hierarki
         $query = User::where('tenant_id', $tenantId)->with('wilayah');
@@ -71,6 +76,11 @@ class OperatorUserController extends Controller
 
     public function store(Request $request)
     {
+        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
+        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
+            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
+        }
+        
         $request->validate([
             'name' => 'required|string|max:150',
             'email' => 'required|email|unique:users,email',
@@ -128,6 +138,11 @@ class OperatorUserController extends Controller
         $authUser = auth()->user();
         $targetUser = User::findOrFail($id);
 
+        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
+        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
+            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
+        }
+
         // Tidak boleh menghapus diri sendiri
         if ($authUser->id === $targetUser->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
@@ -151,6 +166,11 @@ class OperatorUserController extends Controller
     {
         $authUser = auth()->user();
         $targetUser = User::findOrFail($id);
+
+        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
+        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
+            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
+        }
 
         if ($authUser->id === $targetUser->id) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
