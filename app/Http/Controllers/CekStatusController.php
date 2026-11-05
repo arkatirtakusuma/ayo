@@ -19,14 +19,60 @@ class CekStatusController extends Controller
     /**
      * Form input kode unik warga.
      */
-    public function form(Request $request)
+    public function form()
     {
-        // Prefill dari query string (jika ada ?kode=...)
-        $kode = $request->query('kode', '');
+        $kecamatans = \App\Models\Wilayah::where('level', 'KECAMATAN')->orderBy('nama')->get();
+        $kelurahans = \App\Models\Wilayah::where('level', 'KELURAHAN')->get(['id', 'nama', 'id_induk']);
+        $kategoris = \App\Models\KategoriItem::where('aktif', true)->orderBy('nama_kategori')->get();
+        
+        // Tambahkan daftar tahun
+        $tahunTersedia = \App\Models\Usulan::select('tahun_siklus')->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        $tahunAktif = tahun_siklus_aktif();
 
-        return view('warga.cek-status.form', [
-            'kode' => strtoupper($kode),
-        ]);
+        return view('warga.cek-status.form', compact('kecamatans', 'kelurahans', 'kategoris', 'tahunTersedia', 'tahunAktif'));
+    }
+
+    public function apiUsulan(Request $request)
+    {
+        $query = \App\Models\Usulan::query()
+            // Tambahkan 'permasalahan' dan 'id_warga'
+            ->select('id', 'kode_ayo', 'nama_item_snapshot', 'permasalahan', 'status', 'created_at', 'id_wilayah', 'id_kategori_item', 'tahun_siklus', 'id_warga')
+            ->with([
+                'wilayah:id,nama,id_induk', 
+                'wilayah.induk:id,nama', 
+                'kategoriItem:id,nama_kategori',
+                'warga:id,name' // <--- TAMBAHKAN RELASI WARGA
+            ])
+            ->orderByDesc('created_at');
+
+        // Filter Tahun
+        if ($request->filled('tahun')) {
+            $query->where('tahun_siklus', $request->tahun);
+        }
+        // Filter Kecamatan
+        if ($request->filled('kecamatan')) {
+            $query->whereHas('wilayah', fn($q) => $q->where('id_induk', $request->kecamatan));
+        }
+        // Filter Kelurahan
+        if ($request->filled('kelurahan')) {
+            $query->where('id_wilayah', $request->kelurahan);
+        }
+        // Filter Kategori
+        if ($request->filled('kategori')) {
+            $query->where('id_kategori_item', $request->kategori);
+        }
+        // Filter Pencarian Teks (Kode AYO atau Nama Item)
+        if ($request->filled('q')) {
+            $q = $request->q;
+            $query->where(function($sub) use ($q) {
+                $sub->where('kode_ayo', 'ilike', "%{$q}%")
+                    ->orWhere('nama_item_snapshot', 'ilike', "%{$q}%");
+            });
+        }
+
+        $usulan = $query->paginate(10);
+
+        return response()->json($usulan);
     }
 
     /**

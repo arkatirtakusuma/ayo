@@ -313,18 +313,45 @@
                     </h2>
                     <p class="mt-4 text-slate-400">Data Musrenbang {{ $namaPemda }} — transparan untuk semua.</p>
                 </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    @foreach ([
-                        ['num' => '1.247', 'label' => 'Usulan Masuk'],
-                        ['num' => '892', 'label' => 'Diverifikasi'],
-                        ['num' => '567', 'label' => 'Ditindaklanjuti'],
-                        ['num' => '94%', 'label' => 'Tepat Waktu'],
-                    ] as $stat)
-                        <div class="bg-white/5 backdrop-blur border border-white/10 rounded-2xl p-6 text-center">
-                            <div class="text-4xl font-extrabold bg-gradient-to-br from-white to-slate-400 bg-clip-text text-transparent">{{ $stat['num'] }}</div>
-                            <div class="text-xs text-slate-400 mt-2 uppercase tracking-wider">{{ $stat['label'] }}</div>
+                <!-- STATISTIK DINAMIS -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-12">
+                    
+                    <!-- Card 1: Usulan Masuk -->
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 text-center backdrop-blur-sm">
+                        <div class="text-4xl lg:text-5xl font-extrabold text-white">{{ number_format($stats['masuk_tahun'], 0, ',', '.') }}</div>
+                        <div class="text-xs text-slate-300 mt-2 uppercase tracking-widest font-semibold">Usulan Masuk</div>
+                        <div class="text-[10px] text-slate-500 mt-3 pt-3 border-t border-white/10">
+                            All Time: <span class="font-bold text-slate-400">{{ number_format($stats['masuk_all'], 0, ',', '.') }}</span>
                         </div>
-                    @endforeach
+                    </div>
+
+                    <!-- Card 2: Diverifikasi -->
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 text-center backdrop-blur-sm">
+                        <div class="text-4xl lg:text-5xl font-extrabold text-white">{{ number_format($stats['verif_tahun'], 0, ',', '.') }}</div>
+                        <div class="text-xs text-slate-300 mt-2 uppercase tracking-widest font-semibold">Diverifikasi</div>
+                        <div class="text-[10px] text-slate-500 mt-3 pt-3 border-t border-white/10">
+                            All Time: <span class="font-bold text-slate-400">{{ number_format($stats['verif_all'], 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Ditindaklanjuti -->
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 text-center backdrop-blur-sm">
+                        <div class="text-4xl lg:text-5xl font-extrabold text-white">{{ number_format($stats['tindak_tahun'], 0, ',', '.') }}</div>
+                        <div class="text-xs text-slate-300 mt-2 uppercase tracking-widest font-semibold">Ditindaklanjuti</div>
+                        <div class="text-[10px] text-slate-500 mt-3 pt-3 border-t border-white/10">
+                            All Time: <span class="font-bold text-slate-400">{{ number_format($stats['tindak_all'], 0, ',', '.') }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 4: Tepat Waktu -->
+                    <div class="bg-white/5 border border-white/10 rounded-2xl p-6 text-center backdrop-blur-sm">
+                        <div class="text-4xl lg:text-5xl font-extrabold text-white">{{ $stats['tepat_tahun'] }}%</div>
+                        <div class="text-xs text-slate-300 mt-2 uppercase tracking-widest font-semibold">Tepat Waktu</div>
+                        <div class="text-[10px] text-slate-500 mt-3 pt-3 border-t border-white/10">
+                            All Time: <span class="font-bold text-slate-400">{{ $stats['tepat_all'] }}%</span>
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </section>

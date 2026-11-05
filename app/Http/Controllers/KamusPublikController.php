@@ -31,6 +31,7 @@ class KamusPublikController extends Controller
                 'search'        => null,
                 'kategoriId'    => null,
                 'empty'         => true,
+                'allItems'      => collect(), // <--- TAMBAHKAN BARIS INI
             ]);
         }
 

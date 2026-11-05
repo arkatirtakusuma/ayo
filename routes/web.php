@@ -46,14 +46,55 @@ Route::get('/', function () {
 
     if (app()->bound('tenant')) {
         $tenant = app('tenant');
-        return view('tenant-welcome', compact('tenant'));
+
+        // --- TAMBAHKAN LOGIKA STATISTIK DINAMIS DI SINI ---
+        $tahunAktif = tahun_siklus_aktif();
+
+        // 1. Usulan Masuk
+        $masukTahun = \App\Models\Usulan::where('tahun_siklus', $tahunAktif)->count();
+        $masukAll = \App\Models\Usulan::count();
+
+        // 2. Diverifikasi
+        $statusVerif = ['DIVERIFIKASI', 'DITERUSKAN_KE_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA'];
+        $verifTahun = \App\Models\Usulan::where('tahun_siklus', $tahunAktif)->whereIn('status', $statusVerif)->count();
+        $verifAll = \App\Models\Usulan::whereIn('status', $statusVerif)->count();
+
+        // 3. Ditindaklanjuti
+        $statusTindak = ['DITINDAKLANJUTI', 'SELESAI', 'MASUK_REKAP_KOTA'];
+        $tindakTahun = \App\Models\Usulan::where('tahun_siklus', $tahunAktif)->whereIn('status', $statusTindak)->count();
+        $tindakAll = \App\Models\Usulan::whereIn('status', $statusTindak)->count();
+
+        // 4. Tepat Waktu
+        $totalSelesaiTahun = \App\Models\Usulan::where('tahun_siklus', $tahunAktif)->whereIn('status', ['SELESAI', 'MASUK_REKAP_KOTA'])->count();
+        $tepatWaktuTahun = \App\Models\Usulan::where('tahun_siklus', $tahunAktif)->whereIn('status', ['SELESAI', 'MASUK_REKAP_KOTA'])->whereNotNull('sla_deadline')->whereColumn('updated_at', '<=', 'sla_deadline')->count();
+        $persenTahun = $totalSelesaiTahun > 0 ? round(($tepatWaktuTahun / $totalSelesaiTahun) * 100) : 0;
+
+        $totalSelesaiAll = \App\Models\Usulan::whereIn('status', ['SELESAI', 'MASUK_REKAP_KOTA'])->count();
+        $tepatWaktuAll = \App\Models\Usulan::whereIn('status', ['SELESAI', 'MASUK_REKAP_KOTA'])->whereNotNull('sla_deadline')->whereColumn('updated_at', '<=', 'sla_deadline')->count();
+        $persenAll = $totalSelesaiAll > 0 ? round(($tepatWaktuAll / $totalSelesaiAll) * 100) : 0;
+
+        $stats = [
+            'masuk_tahun' => $masukTahun,
+            'masuk_all' => $masukAll,
+            'verif_tahun' => $verifTahun,
+            'verif_all' => $verifAll,
+            'tindak_tahun' => $tindakTahun,
+            'tindak_all' => $tindakAll,
+            'tepat_tahun' => $persenTahun,
+            'tepat_all' => $persenAll,
+        ];
+        // --------------------------------------------------
+
+        // Kirim variabel $stats ke view
+        return view('tenant-welcome', compact('tenant', 'stats'));
     }
 
     return view('welcome-ayo');
 })->name('beranda');
 
 // Cek Status Usulan (publik)
-Route::get('/cek-status', [CekStatusController::class, 'form'])->name('cek-status.form');
+Route::get('/cek-status', [\App\Http\Controllers\CekStatusController::class, 'form'])->name('cek-status.form');
+Route::get('/cek-status/api-usulan', [\App\Http\Controllers\CekStatusController::class, 'apiUsulan'])->name('cek-status.api');
 Route::post('/cek-status', [CekStatusController::class, 'cari'])
     ->middleware('throttle:10,1')
     ->name('cek-status.cari');

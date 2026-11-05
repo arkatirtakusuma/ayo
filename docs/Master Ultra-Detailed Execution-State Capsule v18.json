@@ -1,0 +1,157 @@
+{
+  "execution_state_capsule": {
+    "version": "18.0 (Public UI Overhaul, Dynamic Stats, & Timeline Integration Edition)",
+    "generated_at": "2026-11-06",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Penyempurnaan UI Publik SELESAI. Sistem siap untuk Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_v18_0": [
+      "FIX KamusPublikController: Menambahkan variabel $allItems pada early return saat data kosong (mencegah error Undefined variable di tenant tanpa data).",
+      "ADD Cek Status Table: Merombak halaman /cek-status menjadi layout publik dengan tabel AJAX, filter (Tahun, Kecamatan, Kelurahan, Kategori) via Tom Select, dan tombol 'Lacak' per baris.",
+      "ADD Cek Status API: Menambahkan endpoint apiUsulan() untuk melayani data tabel (termasuk relasi warga dan kolom permasalahan).",
+      "FIX Route Order Cek Status: Memindahkan route /cek-status/api-usulan ke ATAS route /cek-status/{kode} agar tidak tertangkap sebagai parameter kode.",
+      "ADD Dynamic Label Filter: Filter Kecamatan/Kelurahan di Cek Status menggunakan helper label_wilayah() dan label_kelurahan().",
+      "ADD Detail Usulan Public UI: Merombak halaman detail (/cek-status/{kode}) menggunakan x-layouts.publik, desain timeline progres dinamis, dan form Tanya Progres.",
+      "ADD Landing Page Dynamic Stats: Mengubah statistik statis di tenant-welcome.blade.php menjadi dinamis (data tahun aktif + All Time) via query di routes/web.php.",
+      "ADD Tatakala Timeline Integration: Menggabungkan kolom 'Batas Waktu Proses' (SLA) ke dalam timeline utama di halaman jadwal-musrenbang menjadi satu kolom penuh."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan (kelurahan + kecamatan) dengan penerusan ke SKPD, konsultasi, Tatakala publik, Kamus Usulan Publik, Peta Spasial Operator, Peta Spasial Publik, dan Lacak Status Publik."
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS (via Laragon)",
+    "timezone": "Asia/Jakarta",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js + Chart.js + Vite",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Subdomain dan Custom Domain. Middleware ResolveTenant.",
+    "bappeda_assignment": "Role BAPPEDA dibagi 2: Koordinator (is_koordinator = true) melihat semua; Staf (is_koordinator = false) melihat wilayah di tabel pivot bappeda_wilayah.",
+    "peta_iframe_isolation": "Peta (Operator & Publik) dirender di dalam <iframe> (peta-iframe.blade.php) untuk menghindari konflik CSS Tailwind. Komunikasi via window.postMessage.",
+    "peta_tile_provider": "WAJIB menggunakan OpenStreetMap. JANGAN gunakan CartoDB (meminta API Key).",
+    "peta_color_consistency": "Warna marker menggunakan hash string nama kategori agar konsisten. Tanpa kategori = abu-abu (#9CA3AF).",
+    "tom_select_global": "Tom Select WAJIB menggunakan dropdownParent: 'body', CSS html.dark .ts-dropdown, dan class h-[42px]/items-end agar rapi & sejajar.",
+    "blade_json_limit": "JANGAN menaruh query builder kompleks (yang memiliki koma) di dalam @json(...) di file Blade. Pindahkan ke Controller.",
+    "route_order_critical": "Route statis (seperti /api-usulan) HARUS didaftarkan SEBELUM route dinamis (seperti /{kode}) agar tidak tertangkap sebagai parameter.",
+    "kamus_versioning_model": "SNAPSHOT TAHUNAN. Gate OPEN/CLOSED via KamusTahun.",
+    "password_reset_multi_tenant": "Filter tenant_id aktif. Rate limit throttle:10,1.",
+    "dynamic_year": "SELALU pakai tahun_siklus_aktif(). JANGAN pakai Usulan::max()."
+  },
+
+  "skema_database_dan_model": {
+    "tabel_inti": ["tenants", "users", "wilayah", "skpd", "kategori_item", "item_kamus_usulan", "kamus_tahun", "kamus_tahun_log", "usulan", "konsep_kelurahan", "konsep_kampung", "bappeda_wilayah", "notifikasi", "pertanyaan_progres"],
+    "models_kunci": {
+      "User": {
+        "kolom_baru": ["is_koordinator"],
+        "relasi_baru": ["kelurahanDiampu() -> BelongsToMany(Wilayah::class, 'bappeda_wilayah')"],
+        "method_baru": ["isKoordinatorBappeda()"]
+      },
+      "Usulan": {
+        "kolom_postgis": ["lokasi_pekerjaan (geography)", "lokasi_pelapor (geography)"],
+        "kolom_snapshot": ["nama_item_snapshot", "harga_satuan_min_snapshot", "harga_satuan_max_snapshot", "satuan_snapshot", "kode_item_snapshot"],
+        "method_spasial": "DB::raw('ST_X(lokasi_pekerjaan::geometry) as lng, ST_Y(lokasi_pekerjaan::geometry) as lat')."
+      }
+    }
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "PetaUsulanController (Operator)": "index, iframe, api.",
+      "PetaUsulanPublikController": "index (kirim data master), iframe, api (filter Tahun, Kec, Kel, Kategori).",
+      "CekStatusController": {
+        "form": "Render halaman gabungan Lacak Status & Tabel Usulan.",
+        "apiUsulan": "API untuk tabel (paginate 10, relasi warga & permasalahan).",
+        "cari": "Proses pencarian kode AYO.",
+        "detail": "Halaman detail usulan publik (timeline, tanya progres)."
+      },
+      "BappedaController": "Filter wilayah (konsep, bukti, penolakan, perpanjangan) untuk Staf.",
+      "PasswordResetController": "Validasi tenant, kirim email, reset password."
+    },
+    "views_kunci": {
+      "warga/cek-status/form.blade.php": "Gabungan form Lacak Kode AYO, Search Tabel, Filter Wilayah/Tahun, dan Tabel Data (AJAX).",
+      "warga/cek-status/detail.blade.php": "Detail publik dengan timeline progres 5 tahap, info pengusul, dan Tanya Progres.",
+      "warga/cek-status/jadwal.blade.php": "Tatakala Musrenbang. Menggabungkan SLA ke dalam timeline (1 kolom).",
+      "tenant-welcome.blade.php": "Landing page tenant dengan 4 KPI Cards dinamis (Tahun Aktif & All Time).",
+      "publik/peta-usulan.blade.php": "Peta publik dengan filter Cascading Kec/Kel, Kategori, Tahun.",
+      "routes/web.php": "Mengandung closure route '/' (beranda) yang memuat query statistik untuk tenant-welcome."
+    },
+    "routes_publik": [
+      "GET / (beranda) -> Tenant Welcome / SaaS Welcome",
+      "GET /cek-status (form)",
+      "GET /cek-status/api-usulan (API Tabel)",
+      "POST /cek-status/cari (Lacak Kode)",
+      "GET /cek-status/{kode} (Detail Usulan)",
+      "GET /jadwal-musrenbang (Tatakala)",
+      "GET /peta-usulan (Peta Publik)",
+      "GET /kamus (Kamus Publik)"
+    ]
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {"trap": "Undefined variable $allItems di KamusPublik saat data kosong", "cause": "Lupa menambahkan variabel di early return view", "fix": "Tambahkan 'allItems' => collect() pada array return view saat tahunTersedia->isEmpty()."},
+    {"trap": "Tabel Cek Status gagal load data (404/500)", "cause": "Route /api-usulan tertangkap oleh /{kode}", "fix": "Pindahkan Route::get('/api-usulan') ke ATAS Route::get('/{kode}') di web.php."},
+    {"trap": "CartoDB Tile Provider 'API KEY REQUIRED'", "cause": "CartoDB berbayar", "fix": "Gunakan OSM: https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png."},
+    {"trap": "Filter Dropdown turun naik tidak sejajar", "cause": "Tinggi Tom Select dan select HTML berbeda", "fix": "Gunakan items-end pada grid, hapus wrapper px/py, dan paksa tinggi h-[42px]."},
+    {"trap": "Blade ParseError: Unclosed '[' does not match ')'", "cause": "Query builder dengan array get(['id','nama']) di dalam @json()", "fix": "Pindahkan query ke Controller."},
+    {"trap": "Warna marker publik abu-abu semua", "cause": "API Controller tidak menyertakan 'id_kategori_item'", "fix": "Tambahkan di select()."},
+    {"trap": "Leaflet peta mengecil di layout Tailwind", "cause": "Flexbox/Grid conflict", "fix": "Gunakan iframe isolation (peta-iframe.blade.php)."},
+    {"trap": "Tom Select dropdown tertutup elemen lain", "cause": "Z-index/Overflow parent", "fix": "Gunakan dropdownParent: 'body'."},
+    {"trap": "Tom Select Dark Mode tidak terlihat", "cause": "Dropdown dipindah ke body", "fix": "Gunakan html.dark .ts-control & html.dark .ts-dropdown."}
+  ],
+
+  "testing_status": {
+    "password_reset": "OK",
+    "bappeda_assignment": "OK",
+    "kamus_publik": "OK",
+    "peta_operator": "OK",
+    "peta_publik": "OK",
+    "cek_status_publik": "OK (Tabel AJAX, Filter, Lacak Kode)",
+    "cek_status_detail": "OK (Timeline, Tanya Progres)",
+    "landing_stats_dinamis": "OK",
+    "tatakala_integrated": "OK"
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda_yogya": "bappeda@test.local (password123)",
+    "bappeda_staf": "nitabappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123) — Karangwaru",
+    "warga_nik": "3471000000000099 (OTP via log)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Penyempurnaan UI Publik Selesai. Lanjut Production Prep.",
+    "opsi_a_cloud_storage": {
+      "estimasi": "45-60 menit",
+      "isi": "Config filesystems.php (S3/R2). Ganti Storage::disk('public') ke disk cloud. Signed URL."
+    },
+    "opsi_b_kop_surat": {
+      "estimasi": "30-45 menit",
+      "isi": "Tambahkan Kop Surat Resmi Pemda di PDF Form 1, 2, 3, dan Kamus Usulan."
+    },
+    "opsi_c_dashboard_eksekutif": {
+      "estimasi": "2-3 jam",
+      "isi": "UI Command Center (Kepala Daerah). KPI Cards, Leaflet Heatmap, Radar SLA, AI Clustering."
+    }
+  },
+
+  "future_roadmap": [
+    "Billing System SaaS",
+    "WhatsApp Notifications (Fonnte/Wablas)",
+    "SIPD Integration",
+    "AI auto-suggest perubahan kamus"
+  ]
+}

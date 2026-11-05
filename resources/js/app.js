@@ -20,13 +20,13 @@ import {
     Check, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
     StarX, Wallet, Layers,
     // Fitur
-    MapPin, Clock, MessageCircle, Bug, PlusCircle,
+    MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     // Form & auth
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
     // Operator dashboard
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
-    TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
+    TrendingUp, TrendingDown, ArrowUpDown, Calendar, CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     // Utility
@@ -42,11 +42,11 @@ const icons = {
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
     StarX, Wallet, Layers,
-    MapPin, Clock, MessageCircle, Bug, PlusCircle,
+    MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
     Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
-    TrendingUp, TrendingDown, ArrowUpDown, Calendar, Target, Tags,
+    TrendingUp, TrendingDown, ArrowUpDown, Calendar,CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,

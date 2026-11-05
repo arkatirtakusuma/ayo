@@ -1,5 +1,5 @@
 <x-layouts.publik title="Tatakala Musrenbang — AYO">
-    <div class="max-w-5xl mx-auto py-12 px-4 sm:px-6">
+    <div class="max-w-4xl mx-auto py-12 px-4 sm:px-6">
         
         {{-- Header --}}
         <div class="text-center mb-10">
@@ -19,103 +19,101 @@
                 <p class="text-sm text-amber-700 dark:text-amber-400 mt-1">Bappeda belum mempublikasikan jadwal untuk tahun siklus ini.</p>
             </div>
         @else
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                
-                {{-- KOLOM KIRI: Garis Waktu Utama --}}
-                <div class="lg:col-span-2">
-                    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                        <i data-lucide="flag" class="w-5 h-5 text-primary-500"></i> Tahapan Perencanaan
-                    </h2>
+            <div class="max-w-3xl mx-auto">
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-8 flex items-center gap-2 border-b border-slate-200 dark:border-white/10 pb-4">
+                    <i data-lucide="flag" class="w-5 h-5 text-primary-500"></i> Tahapan & Batas Waktu
+                </h2>
 
-                    <div class="relative border-l-2 border-slate-200 dark:border-white/10 ml-3 space-y-8 pb-4">
-                        
-                        {{-- 1. Input Warga --}}
-                        <div class="relative pl-8">
-                            <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md">
-                                <span class="text-xs font-bold">1</span>
-                            </div>
-                            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
-                                <h3 class="text-base font-bold text-slate-900 dark:text-white">Pengusulan Warga</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Warga dapat menyampaikan aspirasi melalui portal AYO.</p>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-500/20">
-                                        <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> 
-                                        Mulai: {{ $konfigurasi->window_mulai->translatedFormat('d F Y') }}
-                                    </span>
-                                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-500/20">
-                                        <i data-lucide="stop-circle" class="w-3.5 h-3.5"></i> 
-                                        Tutup: {{ $konfigurasi->window_akhir->translatedFormat('d F Y') }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
+                @php
+                    $slas = [
+                        ['label' => 'Verifikasi Kelurahan', 'hari' => $konfigurasi->sla_verifikasi_kelurahan],
+                        ['label' => 'Terus ke Kecamatan', 'hari' => $konfigurasi->sla_terus_kecamatan],
+                        ['label' => 'Terus ke SKPD', 'hari' => $konfigurasi->sla_terus_skpd],
+                        ['label' => 'Tanggapan SKPD', 'hari' => $konfigurasi->sla_tanggapan_skpd],
+                        ['label' => 'Verifikasi Bappeda', 'hari' => $konfigurasi->sla_verifikasi_bappeda],
+                        ['label' => 'Keputusan Bappeda', 'hari' => $konfigurasi->sla_keputusan_bappeda],
+                    ];
+                @endphp
 
-                        {{-- 2. Cut-off Rekap --}}
-                        <div class="relative pl-8">
-                            <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-md">
-                                <span class="text-xs font-bold">2</span>
-                            </div>
-                            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
-                                <h3 class="text-base font-bold text-slate-900 dark:text-white">Batas Cut-off Rekap Kota</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Batas akhir penginputan dan verifikasi usulan sebelum dibahas di tingkat Kota/Kabupaten.</p>
-                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-500/20">
-                                    <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i> 
-                                    {{ $konfigurasi->cut_off_rekap->translatedFormat('d F Y') }}
-                                </span>
-                            </div>
-                        </div>
-
-                        {{-- 3. Musrenbang Kota --}}
-                        <div class="relative pl-8">
-                            <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md">
-                                <span class="text-xs font-bold">3</span>
-                            </div>
-                            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
-                                <h3 class="text-base font-bold text-slate-900 dark:text-white">Puncak Musrenbang Kota</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Forum puncak penentuan prioritas pembangunan tingkat Kota/Kabupaten.</p>
-                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-500/20">
-                                    <i data-lucide="users" class="w-3.5 h-3.5"></i> 
-                                    {{ $konfigurasi->tanggal_musrenbang_kota->translatedFormat('d F Y') }}
-                                </span>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-
-                {{-- KOLOM KANAN: Batas Waktu SLA --}}
-                <div class="lg:col-span-1">
-                    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                        <i data-lucide="clock" class="w-5 h-5 text-primary-500"></i> Batas Waktu Proses
-                    </h2>
+                <div class="relative border-l-2 border-slate-200 dark:border-white/10 ml-3 space-y-8 pb-4">
                     
-                    <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl p-5 space-y-4">
-                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Setiap tahapan memiliki batas waktu maksimal (SLA) agar usulan warga dapat diproses dengan cepat dan akuntabel.
-                        </p>
-
-                        @php
-                            $slas = [
-                                ['label' => 'Verifikasi Kelurahan', 'hari' => $konfigurasi->sla_verifikasi_kelurahan],
-                                ['label' => 'Terus ke Kecamatan', 'hari' => $konfigurasi->sla_terus_kecamatan],
-                                ['label' => 'Terus ke SKPD', 'hari' => $konfigurasi->sla_terus_skpd],
-                                ['label' => 'Tanggapan SKPD', 'hari' => $konfigurasi->sla_tanggapan_skpd],
-                                ['label' => 'Verifikasi Bappeda', 'hari' => $konfigurasi->sla_verifikasi_bappeda],
-                                ['label' => 'Keputusan Bappeda', 'hari' => $konfigurasi->sla_keputusan_bappeda],
-                            ];
-                        @endphp
-
-                        @foreach($slas as $sla)
-                            <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 last:border-0 pb-3 last:pb-0">
-                                <span class="text-sm text-slate-700 dark:text-slate-300">{{ $sla['label'] }}</span>
-                                <span class="text-sm font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-500/10 px-2 py-0.5 rounded">
-                                    {{ $sla['hari'] }} Hari
+                    {{-- 1. Input Warga --}}
+                    <div class="relative pl-8">
+                        <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md">
+                            <span class="text-xs font-bold">1</span>
+                        </div>
+                        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Pengusulan Warga</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Warga dapat menyampaikan aspirasi melalui portal AYO.</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 px-2.5 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-500/20">
+                                    <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> 
+                                    Mulai: {{ $konfigurasi->window_mulai->translatedFormat('d F Y') }}
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-500/20">
+                                    <i data-lucide="stop-circle" class="w-3.5 h-3.5"></i> 
+                                    Tutup: {{ $konfigurasi->window_akhir->translatedFormat('d F Y') }}
                                 </span>
                             </div>
-                        @endforeach
+                        </div>
                     </div>
-                </div>
 
+                    {{-- 2. Proses Verifikasi (SLA) --}}
+                    <div class="relative pl-8">
+                        <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center shadow-md">
+                            <span class="text-xs font-bold">2</span>
+                        </div>
+                        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                                Proses Validasi & Verifikasi
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Usulan diproses berjenjang dengan batas waktu maksimal (SLA) sebagai berikut:</p>
+                            
+                            {{-- Grid untuk SLA agar rapi --}}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                @foreach($slas as $sla)
+                                    <div class="flex items-center justify-between bg-slate-50 dark:bg-white/5 px-3 py-2 rounded-lg border border-slate-100 dark:border-white/5">
+                                        <span class="text-xs text-slate-600 dark:text-slate-400">{{ $sla['label'] }}</span>
+                                        <span class="text-xs font-bold text-primary-600 dark:text-primary-400 whitespace-nowrap">
+                                            {{ $sla['hari'] }} Hari
+                                        </span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- 3. Cut-off Rekap --}}
+                    <div class="relative pl-8">
+                        <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center shadow-md">
+                            <span class="text-xs font-bold">3</span>
+                        </div>
+                        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Batas Cut-off Rekap Kota</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Batas akhir penginputan dan verifikasi usulan sebelum dibahas di tingkat Kota/Kabupaten.</p>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-500/20">
+                                <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i> 
+                                {{ $konfigurasi->cut_off_rekap->translatedFormat('d F Y') }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- 4. Musrenbang Kota --}}
+                    <div class="relative pl-8">
+                        <div class="absolute -left-[17px] top-1 w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md">
+                            <span class="text-xs font-bold">4</span>
+                        </div>
+                        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
+                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Puncak Musrenbang Kota</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Forum puncak penentuan prioritas pembangunan tingkat Kota/Kabupaten.</p>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-500/20">
+                                <i data-lucide="users" class="w-3.5 h-3.5"></i> 
+                                {{ $konfigurasi->tanggal_musrenbang_kota->translatedFormat('d F Y') }}
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
             </div>
         @endif
 
