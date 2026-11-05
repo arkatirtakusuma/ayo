@@ -77,6 +77,10 @@
                    class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition {{ request()->is('cek-status*') ? 'text-primary-600 dark:text-primary-400' : '' }}">
                     Cek Status
                 </a>
+                <a href="{{ route('publik.peta-usulan') }}"
+                   class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition {{ request()->routeIs('publik.peta-usulan') ? 'text-primary-600 dark:text-primary-400' : '' }}">
+                    Peta Usulan
+                </a>
             </nav>
 
             {{-- Kanan: Aksi --}}

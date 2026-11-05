@@ -74,6 +74,11 @@ Route::get('/kamus/{item}', [\App\Http\Controllers\KamusPublikController::class,
 Route::get('/kamus/print', [\App\Http\Controllers\KamusPublikController::class, 'print'])
     ->name('kamus.publik.print');
 
+// Route Peta Usulan Publik
+Route::get('/peta-usulan', [\App\Http\Controllers\PetaUsulanPublikController::class, 'index'])->name('publik.peta-usulan');
+Route::get('/peta-usulan/iframe', [\App\Http\Controllers\PetaUsulanPublikController::class, 'iframe'])->name('publik.peta-usulan.iframe');
+Route::get('/peta-usulan/api', [\App\Http\Controllers\PetaUsulanPublikController::class, 'api'])->name('publik.peta-usulan.api');
+
 // Profil (semua role)
 Route::middleware(['auth', RequireTenant::class])
     ->prefix('profil')

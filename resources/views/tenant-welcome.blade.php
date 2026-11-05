@@ -38,6 +38,7 @@
                 <a href="#statistik" class="hover:text-white transition">Statistik</a>
                 <a href="{{ route('kamus.publik.index') }}" class="hover:text-white transition">Kamus</a>
                 <a href="{{ route('jadwal.musrenbang') }}" class="hover:text-white transition">Tatakala</a>
+                <a href="{{ route('publik.peta-usulan') }}" class="hover:text-white transition">Peta Usulan</a>
             </div>
 
             {{-- Menu Kanan --}}
