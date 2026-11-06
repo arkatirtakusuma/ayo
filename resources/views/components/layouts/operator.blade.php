@@ -416,6 +416,11 @@
                         <span class="sidebar-label">Pengaturan Siklus</span>
                     </a>
 
+                    <a href="{{ route('operator.bappeda.visi-misi.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'visi-misi' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="target" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Visi & Misi</span>
+                    </a>
+
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2 mt-2">Master Data</div>
 
                     <a href="{{ route('operator.bappeda.wilayah.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'wilayah' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">

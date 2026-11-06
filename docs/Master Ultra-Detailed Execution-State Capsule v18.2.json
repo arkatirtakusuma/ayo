@@ -1,0 +1,150 @@
+{
+  "execution_state_capsule": {
+    "version": "18.2 (SaaS Tenant, Dynamic Terminology, & Visi-Misi Edition)",
+    "generated_at": "2026-11-06",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Master Data Visi/Misi Selesai. Siap masuk ke Tahap 2 (Mesin AI Evaluasi & Dashboard Eksekutif).",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_v18_2": [
+      "ADD SaaS Tenant Management: CRUD Lengkap (Create, Read, Update, Delete, Toggle Aktif) di /admin/tenant.",
+      "ADD Dynamic Terminology: Form SaaS & Manajemen Tenant kini mendukung input Label Wilayah, Kelurahan, dan Kampung. Memungkinkan penggunaan 'Kecamatan/Desa/Dusun' untuk luar DIY, dan 'Kemantren/Kelurahan/Padukuhan' untuk DIY.",
+      "ADD Modul Visi & Misi: Halaman khusus Bappeda untuk mengelola dokumen RPJMD 5-tahunan (Visi, Misi, Tujuan, Sasaran).",
+      "ADD Relasi Visi/Misi: Menambahkan kolom `id_visi_misi` di tabel `kategori_item` untuk keperluan analisis Strategic Alignment.",
+      "FIX SaaS Form: Merapikan grid layout form register SaaS dan modal tambah tenant.",
+      "FIX ResolveTenant: Memastikan domain utama 'ayo.test' tidak lagi menampilkan landing page tenant pertama.",
+      "FIX Quill JS Proxy Error: Memisahkan instance Quill ke variabel window agar tidak bentrok dengan reaktivitas Alpine.js.",
+      "REFACTOR Visi Misi: Mengubah terminologi 'Strategi' menjadi 'Sasaran' sesuai standar dokumen perencanaan.",
+      "UI Polish: Standarisasi border input form, TomSelect dark mode, dan hierarki heading (H1, H2, H3) di halaman detail Visi/Misi."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan, penerusan SKPD, konsultasi warga, Tatakala publik, Kamus Publik, Peta Spasial, Manajemen Tenant SaaS, dan Master Data Visi/Misi."
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS (via Laragon)",
+    "timezone": "Asia/Jakarta",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js (CDN) + Chart.js + Vite",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Subdomain dan Custom Domain. Middleware ResolveTenant Wajib membersihkan instance tenant jika host === MAIN_DOMAIN.",
+    "dynamic_terminology": "Label wilayah (Kecamatan/Kemantren/Kapanewon), Kelurahan (Kelurahan/Kalurahan/Desa), dan Kampung (Kampung/Padukuhan/Dusun) disimpan di tabel `tenants` dan dipanggil via helper `label_wilayah()`, `label_kelurahan()`, `label_kampung()`.",
+    "visi_misi_module": "Data RPJMD bersifat 5-tahunan. Menggunakan tabel `visi_misi` dengan kolom `tahun_mulai` dan `tahun_akhir`. Kolom `id_visi_misi` ditambahkan ke `kategori_item` untuk pelacakan Strategic Alignment.",
+    "quill_alpine_integration": "JANGAN menyimpan instance Quill di dalam state Alpine.js (x-data) karena akan memicu Proxy Error. Simpan di variabel global (window.quillXXX) dan sinkronisasikan via event `text-change`.",
+    "bappeda_assignment": "Role BAPPEDA dibagi 2: Koordinator (is_koordinator = true) melihat semua; Staf (is_koordinator = false) melihat wilayah di tabel pivot bappeda_wilayah.",
+    "peta_iframe_isolation": "Peta (Operator & Publik) dirender di dalam <iframe> untuk menghindari konflik CSS Tailwind.",
+    "tom_select_global": "Gunakan dropdownParent: 'body', CSS html.dark .ts-dropdown, dan pastikan container memiliki tinggi h-[42px]/items-end agar rapi.",
+    "route_order_critical": "Route statis (seperti /api-usulan) HARUS didaftarkan SEBELUM route dinamis (/{kode}).",
+    "dynamic_year": "SELALU pakai tahun_siklus_aktif(). JANGAN pakai Usulan::max()."
+  },
+
+  "skema_database_dan_model": {
+    "tabel_inti": ["tenants", "users", "wilayah", "skpd", "kategori_item", "item_kamus_usulan", "kamus_tahun", "usulan", "bappeda_wilayah", "audit_log", "visi_misi"],
+    "models_kunci": {
+      "Tenant": {
+        "kolom_baru": ["label_induk", "label_wilayah", "label_kelurahan", "label_kampung"],
+        "method_baru": ["labelWilayah()", "labelKelurahan()", "labelKampung()", "labelInduk()"]
+      },
+      "VisiMisi": {
+        "tabel": "visi_misi",
+        "kolom": ["id", "tenant_id", "tahun_mulai", "tahun_akhir", "visi", "misi", "tujuan", "sasaran"],
+        "relasi": "HasMany KategoriItem"
+      },
+      "KategoriItem": {
+        "kolom_baru": ["id_visi_misi"],
+        "relasi_baru": "BelongsTo VisiMisi"
+      }
+    }
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "AdminTenantController": "index, store, update, destroy, toggleAktif.",
+      "VisiMisiController": "index, store, update, destroy, show.",
+      "SaaSController": "registerForm, registerSubmit (menerima input label dinamis).",
+      "CekStatusController": "form (render tabel AJAX + filter), apiUsulan (API tabel), cari, detail.",
+      "PetaUsulanPublikController": "index, iframe, api.",
+      "BappedaController": "konsep, verifikasiBukti, verifikasiPenolakan, verifikasiPerpanjangan (difilter wilayah untuk Staf).",
+      "DashboardController": "warga (statistik personal, kelurahan, kecamatan)."
+    },
+    "views_kunci": {
+      "operator/admin/tenant.blade.php": "Tabel tenant + Modal Alpine.js Create/Edit.",
+      "operator/bappeda/visi-misi/index.blade.php": "Tabel Visi/Misi + Modal Create/Edit dengan Quill Editor.",
+      "operator/bappeda/visi-misi/show.blade.php": "Halaman detail Visi/Misi dengan UI formal (Navy gradient, H1/H2/H3 hierarchy).",
+      "saas/register.blade.php": "Form pendaftaran SaaS dengan input Label Wilayah/Kelurahan/Kampung.",
+      "warga/cek-status/form.blade.php": "Gabungan form Lacak Kode AYO dengan tabel data AJAX + filter Tom Select.",
+      "warga/cek-status/detail.blade.php": "Detail usulan publik dengan timeline 5 tahap.",
+      "warga/cek-status/jadwal.blade.php": "Tatakala Musrenbang (SLA menyatu dalam timeline).",
+      "publik/peta-usulan.blade.php": "Peta publik dengan filter Cascading Kec/Kel, Kategori, Tahun."
+    },
+    "routes": {
+      "public": "/, /cek-status, /cek-status/{kode}, /jadwal-musrenbang, /peta-usulan, /kamus",
+      "saas_admin": "/admin/tenant (CRUD & Toggle), /saas/daftar-pemda.",
+      "operator_bappeda": "/visi-misi (CRUD & Detail), Pengaturan Siklus, Master Data, Manajemen User."
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {"trap": "Domain utama SaaS (ayo.test) menampilkan landing page tenant pertama", "cause": "Middleware ResolveTenant tidak membersihkan instance tenant.", "fix": "Tambahkan app()->forgetInstance('tenant') saat host === MAIN_DOMAIN di ResolveTenant."},
+    {"trap": "Alpine.js Error / Quill tidak bisa diketik", "cause": "Instance Quill disimpan di dalam x-data Alpine (memicu Proxy Error).", "fix": "Simpan instance Quill di window (window.quillMisi) dan sinkronisasikan via event text-change."},
+    {"trap": "RouteNotFoundException operator.bappeda.visi-misi.index", "cause": "Route belum didaftarkan di grup Bappeda.", "fix": "Tambahkan Route::get('/visi-misi', ...) di dalam grup middleware Bappeda."},
+    {"trap": "Form Input SaaS/Modal tidak ada border (nyatu dengan background)", "cause": "Class Tailwind border-slate-300 ditulis tanpa border.", "fix": "Tambahkan class 'border' dan ubah bg-white menjadi bg-slate-50 di input form."},
+    {"trap": "Menyembunyikan form modal dengan <dialog>", "cause": "Konflik top-layer dengan Tom Select", "fix": "Gunakan Alpine x-show + fixed inset-0 flex items-center justify-center"},
+    {"trap": "Leaflet peta mengecil (200x200px) di layout Tailwind", "cause": "Flexbox/Grid conflict", "fix": "Gunakan iframe isolation."},
+    {"trap": "Tom Select dropdown tertutup elemen lain / Terpotong", "cause": "Z-index/Overflow parent", "fix": "Tambahkan dropdownParent: 'body'."},
+    {"trap": "PostGIS insert failed (geography)", "cause": "Insert string biasa", "fix": "Gunakan DB::raw(\"ST_GeomFromText('POINT(lng lat)', 4326)\")"},
+    {"trap": "Filter Tom Select & Select HTML tidak sejajar tingginya", "cause": "Tinggi default berbeda", "fix": "Gunakan items-end pada grid, hapus wrapper px/py, dan paksa tinggi h-[42px]."}
+  ],
+
+  "testing_status": {
+    "password_reset": "OK",
+    "bappeda_assignment": "OK",
+    "kamus_publik": "OK",
+    "peta_operator_publik": "OK",
+    "cek_status_publik": "OK",
+    "saas_management": "OK (CRUD Tenant, Toggle Aktif, CASCADE Delete)",
+    "dynamic_terminology": "OK (Tersimpan di DB dan render di Helper)",
+    "visi_misi_crud": "OK (Quill integration, 5-year period)",
+    "landing_stats_dinamis": "OK",
+    "tatakala_integrated": "OK"
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123) - Akses ayo.test/admin",
+    "bappeda_yogya": "bappeda@test.local (password123) - Akses jogjakota.ayo.test",
+    "bappeda_staf": "nitabappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123) — Karangwaru",
+    "warga_nik": "3471000000000099 (OTP via log)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Master Data Visi/Misi Selesai. Lanjut ke Tahap 2 (Mesin AI Evaluasi).",
+    "tahap_2_ai_evaluasi": {
+      "estimasi": "2-3 jam",
+      "isi": "1. Buat tabel `evaluasi_relevansi` & `embedding_vector` di `konsep_kelurahan`. 2. Buat method generate & hitung relevansi di AiMatchingService. 3. Buat halaman Bappeda untuk memicu analisis per-kelurahan (tombol manual, tidak di-disable)."
+    },
+    "tahap_3_dashboard_eksekutif": {
+      "estimasi": "3-4 jam",
+      "isi": "1. Buat Role EKSEKUTIF & DPR. 2. Buat Layout Dashboard Eksekutif (Bento Box). 3. Integrasi KPI, Peta, Radar SLA, Top Isu AI, dan Strategic Alignment."
+    }
+  },
+
+  "future_roadmap": [
+    "Cloud Storage (S3/R2) untuk bukti dukung",
+    "Kop Surat PDF Form 1, 2, 3",
+    "Billing System SaaS",
+    "WhatsApp Notifications (Fonnte/Wablas)"
+  ]
+}

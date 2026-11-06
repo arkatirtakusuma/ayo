@@ -331,6 +331,13 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/rekap-kota/{id}/layak', [BappedaController::class, 'tandaiLayakRekap'])->where('id', '[0-9]+')->name('operator.bappeda.rekap-kota.layak');
             Route::post('/rekap-kota/{id}/batal-layak', [BappedaController::class, 'batalkanLayakRekap'])->where('id', '[0-9]+')->name('operator.bappeda.rekap-kota.batal-layak');
 
+            // Visi & Misi
+            Route::get('/visi-misi', [\App\Http\Controllers\VisiMisiController::class, 'index'])->name('operator.bappeda.visi-misi.index');
+            Route::post('/visi-misi', [\App\Http\Controllers\VisiMisiController::class, 'store'])->name('operator.bappeda.visi-misi.store');
+            Route::put('/visi-misi/{visiMisi}', [\App\Http\Controllers\VisiMisiController::class, 'update'])->name('operator.bappeda.visi-misi.update');
+            Route::get('/visi-misi/{visiMisi}', [\App\Http\Controllers\VisiMisiController::class, 'show'])->name('operator.bappeda.visi-misi.show');
+            Route::delete('/visi-misi/{visiMisi}', [\App\Http\Controllers\VisiMisiController::class, 'destroy'])->name('operator.bappeda.visi-misi.destroy');
+
             Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
             Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
             Route::get('/statistik', [BappedaController::class, 'statistik'])->name('operator.bappeda.statistik');

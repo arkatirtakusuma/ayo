@@ -16,6 +16,7 @@ class KategoriItem extends Model
     protected $fillable = [
         'tahun_kamus', 'id_sub_kegiatan', 'kode_kategori',
         'nama_kategori', 'id_kategori_induk', 'status_perubahan', 'aktif',
+        'id_visi_misi',
     ];
 
     protected $casts = ['aktif' => 'boolean'];
@@ -33,5 +34,10 @@ class KategoriItem extends Model
     public function induk(): BelongsTo
     {
         return $this->belongsTo(KategoriItem::class, 'id_kategori_induk');
+    }
+
+    public function visiMisi()
+    {
+        return $this->belongsTo(VisiMisi::class, 'id_visi_misi');
     }
 }

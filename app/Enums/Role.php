@@ -10,6 +10,8 @@ enum Role: string
     case OP_SKPD = 'OP_SKPD';
     case BAPPEDA = 'BAPPEDA';
     case ADMIN = 'ADMIN';
+    case EKSEKUTIF = 'EKSEKUTIF'; // Kepala Daerah / TAPD
+    case DPR = 'DPR'; // Anggota Dewan
 
     public function label(): string
     {
