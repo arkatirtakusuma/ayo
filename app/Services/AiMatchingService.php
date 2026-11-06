@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\ItemKamusUsulan;
 use App\Models\Usulan;
 use App\Models\UsulanRekomendasiAi;
+use App\Models\KonsepKelurahan;
+use App\Models\EvaluasiRelevansi;
 use App\Services\Embedding\EmbeddingProvider;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +18,12 @@ class AiMatchingService
         private EmbeddingProvider $embedding,
     ) {}
 
+    /**
+     * Fungsi yang sudah ada (Rekomendasi Kamus)
+     */
     public function cariTopN(string $teksBebas, int $tahunKamus, int $n = 3): Collection
     {
+        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         $tenantId = app()->bound('tenant') ? app('tenant')->id : null;
         if (! $tenantId) {
             throw new \RuntimeException('Tenant tidak ter-bind.');
@@ -28,7 +34,6 @@ class AiMatchingService
 
         try {
             $hasil = DB::select(
-                // PERBAIKAN 1: Ubah i.kode_ayo menjadi i.kode
                 "SELECT i.id, i.id_kategori_item, i.kode, i.nama_item, k.nama_kategori,
                     1 - (i.embedding_vector <=> ?::vector) AS similarity
                  FROM item_kamus_usulan i
@@ -44,14 +49,17 @@ class AiMatchingService
 
             return collect($hasil);
         } catch (\Throwable $e) {
-            // Log error agar jika ada masalah SQL, kita bisa tahu dari laravel.log
             Log::error('AI Matching SQL Error: ' . $e->getMessage());
             return collect([]);
         }
     }
 
+    /**
+     * Fungsi yang sudah ada (Rekomendasi Kamus)
+     */
     public function rekomendasikanUntukUsulan(Usulan $usulan, int $n = 3): Collection
     {
+        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         if (empty($usulan->permasalahan)) {
             throw new \InvalidArgumentException('Usulan belum memiliki permasalahan.');
         }
@@ -78,8 +86,12 @@ class AiMatchingService
         return $usulan->fresh()->rekomendasiAi;
     }
 
+    /**
+     * Fungsi yang sudah ada
+     */
     public function pilihRekomendasi(Usulan $usulan, int $idItemKamus): UsulanRekomendasiAi
     {
+        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         return DB::transaction(function () use ($usulan, $idItemKamus) {
             UsulanRekomendasiAi::where('id_usulan', $usulan->id)->update(['dipilih' => false]);
 
@@ -103,18 +115,18 @@ class AiMatchingService
         });
     }
 
+    /**
+     * Fungsi yang sudah ada
+     */
     public function embedItem(ItemKamusUsulan $item): void
     {
-        // PERBAIKAN 2: Bersihkan HTML tag dari WYSIWYG menggunakan strip_tags()
+        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         $namaItem = strip_tags($item->nama_item ?? '');
         $kategori = strip_tags($item->kategori?->nama_kategori ?? '');
         $definisi = strip_tags($item->definisi_operasional ?? '');
         $syarat = strip_tags($item->syarat_ketentuan ?? '');
 
-        // Gabungkan semua teks yang relevan untuk mendapatkan vektor yang akurat
         $teks = trim("{$namaItem} {$kategori} {$definisi} {$syarat}");
-        
-        // Maksimal 8192 karakter (batas aman untuk sebagian besar model embedding)
         $teks = substr($teks, 0, 8000);
 
         $vec = $this->embedding->embed($teks);
@@ -130,8 +142,12 @@ class AiMatchingService
         );
     }
 
+    /**
+     * Fungsi yang sudah ada
+     */
     public function embedSemuaKamus(int $tahunKamus, bool $reembed = false): array
     {
+        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         $modelAktif = $this->embedding->modelName();
 
         $query = ItemKamusUsulan::where('tahun_kamus', $tahunKamus)
@@ -171,8 +187,119 @@ class AiMatchingService
         ];
     }
 
+    /**
+     * Fungsi yang sudah ada
+     */
     public function modelName(): string
     {
         return $this->embedding->modelName();
+    }
+
+    // =========================================================================
+    // FITUR BARU: EVALUASI RELEVANSI FORM 1 vs FORM 2
+    // =========================================================================
+
+    /**
+     * Membuat embedding untuk Form 1 (Konsep Kelurahan)
+     */
+    public function generateEmbeddingKonsep(KonsepKelurahan $konsep): void
+    {
+        // Bersihkan HTML (Quill) dan gabungkan teks
+        $tema = strip_tags($konsep->tema_utama ?? '');
+        $lokasi = strip_tags($konsep->lokasi_prioritas_utama ?? '');
+        
+        $teksLengkap = "Tema Pembangunan: {$tema}. Lokasi Prioritas: {$lokasi}";
+        $teksLengkap = substr(trim($teksLengkap), 0, 8000);
+
+        $vec = $this->embedding->embed($teksLengkap);
+        $vecStr = '[' . implode(',', $vec) . ']';
+
+        DB::statement(
+            'UPDATE konsep_kelurahan SET embedding_vector = ?::vector WHERE id = ?',
+            [$vecStr, $konsep->id]
+        );
+    }
+
+    /**
+     * Menghitung skor relevansi Form 1 vs Form 2 untuk satu kelurahan.
+     * Bisa dijalankan berulang kali (meng-generate ulang).
+     */
+    public function hitungRelevansiPerKelurahan(KonsepKelurahan $konsep): array
+    {
+        // 1. Pastikan Konsep sudah punya embedding
+        if (empty($konsep->embedding_vector)) {
+            $this->generateEmbeddingKonsep($konsep);
+            $konsep->refresh();
+        }
+
+        // 2. Ambil semua usulan di kelurahan ini yang punya embedding
+        $usulans = Usulan::where('id_wilayah', $konsep->id_wilayah)
+            ->where('tahun_siklus', $konsep->tahun_siklus)
+            ->whereNotNull('embedding_vector')
+            ->get();
+
+        $berhasil = 0;
+        $gagal = 0;
+
+        foreach ($usulans as $usulan) {
+            try {
+                // 3. Hitung Cosine Similarity menggunakan pgvector
+                $result = DB::selectOne("
+                    SELECT 1 - (embedding_vector <=> ?::vector) as similarity 
+                    FROM konsep_kelurahan 
+                    WHERE id = ?
+                ", [
+                    $usulan->embedding_vector, // Vektor Usulan (Form 2)
+                    $konsep->id                // ID Konsep (Form 1)
+                ]);
+
+                $skor = round($result->similarity * 100, 2);
+
+                // 4. Tentukan Kategori
+                $kategori = 'KURANG';
+                if ($skor >= 80) $kategori = 'SANGAT_RELEVAN';
+                elseif ($skor >= 50) $kategori = 'CUKUP';
+
+                // 5. Simpan (updateOrCreate agar tidak duplikat saat di-generate ulang)
+                EvaluasiRelevansi::updateOrCreate(
+                    ['id_usulan' => $usulan->id], // Kunci unik
+                    [
+                        'id_konsep_kelurahan' => $konsep->id,
+                        'skor_relevansi' => $skor,
+                        'kategori' => $kategori,
+                    ]
+                );
+                $berhasil++;
+            } catch (\Throwable $e) {
+                $gagal++;
+                Log::error("Gagal hitung relevansi usulan ID {$usulan->id}: " . $e->getMessage());
+            }
+        }
+
+        return [
+            'total' => $usulans->count(),
+            'berhasil' => $berhasil,
+            'gagal' => $gagal,
+        ];
+    }
+
+    /**
+     * Membuat embedding untuk Usulan (Form 2)
+     */
+    public function embedUsulan(Usulan $usulan): void
+    {
+        $permasalahan = strip_tags($usulan->permasalahan ?? '');
+        $manfaat = strip_tags($usulan->manfaat ?? '');
+        
+        $teksLengkap = "Permasalahan: {$permasalahan}. Manfaat: {$manfaat}";
+        $teksLengkap = substr(trim($teksLengkap), 0, 8000);
+
+        $vec = $this->embedding->embed($teksLengkap);
+        $vecStr = '[' . implode(',', $vec) . ']';
+
+        DB::statement(
+            'UPDATE usulan SET embedding_vector = ?::vector, embedding_model = ?, embedding_updated_at = ? WHERE id = ?',
+            [$vecStr, $this->embedding->modelName(), now(), $usulan->id]
+        );
     }
 }

@@ -205,7 +205,7 @@ Route::middleware(['auth', 'role:WARGA', RequireTenant::class])
 | 4. OPERATOR ROUTES
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN', RequireTenant::class])
+Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN,EKSEKUTIF,DPR', RequireTenant::class])
     ->prefix('operator')
     ->group(function () {
 
@@ -218,6 +218,8 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 Role::OP_SKPD      => redirect()->route('operator.skpd.antrean'),
                 Role::BAPPEDA      => redirect()->route('operator.bappeda.konsep'),
                 Role::ADMIN        => redirect()->route('operator.bappeda.konsep'),
+                Role::EKSEKUTIF    => redirect()->route('eksekutif.ringkasan'),
+                Role::DPR          => redirect()->route('eksekutif.ringkasan'),
                 default            => redirect()->route('operator.beranda.umum'),
             };
         })->name('operator.beranda');
@@ -267,6 +269,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             // User & Statistik
             Route::get('/user',         [OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
             Route::post('/user',        [OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
+            Route::put('/user/{id}',    [OperatorUserController::class, 'update'])->where('id', '[0-9]+')->name('operator.kelurahan.user.update');
             Route::delete('/user/{id}', [OperatorUserController::class, 'destroy'])->where('id', '[0-9]+')->name('operator.kelurahan.user.destroy');
             Route::patch('/user/{id}/toggle', [OperatorUserController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('operator.kelurahan.user.toggle');
             Route::get('/statistik', [OperatorKelurahanController::class, 'statistik'])->name('operator.kelurahan.statistik');
@@ -293,6 +296,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             // User & Statistik
             Route::get('/user', [OperatorUserController::class, 'index'])->name('operator.kecamatan.user.index');
             Route::post('/user', [OperatorUserController::class, 'store'])->name('operator.kecamatan.user.store');
+            Route::put('/user/{id}', [OperatorUserController::class, 'update'])->where('id', '[0-9]+')->name('operator.kecamatan.user.update');
             Route::delete('/user/{id}', [OperatorUserController::class, 'destroy'])->where('id', '[0-9]+')->name('operator.kecamatan.user.destroy');
             Route::patch('/user/{id}/toggle', [OperatorUserController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('operator.kecamatan.user.toggle');
             Route::get('/statistik', [OperatorKecamatanController::class, 'statistik'])->name('operator.kecamatan.statistik');
@@ -337,6 +341,10 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::put('/visi-misi/{visiMisi}', [\App\Http\Controllers\VisiMisiController::class, 'update'])->name('operator.bappeda.visi-misi.update');
             Route::get('/visi-misi/{visiMisi}', [\App\Http\Controllers\VisiMisiController::class, 'show'])->name('operator.bappeda.visi-misi.show');
             Route::delete('/visi-misi/{visiMisi}', [\App\Http\Controllers\VisiMisiController::class, 'destroy'])->name('operator.bappeda.visi-misi.destroy');
+
+            // Evaluasi Relevansi Form 1 vs Form 2
+            Route::get('/evaluasi-relevansi', [\App\Http\Controllers\EvaluasiRelevansiController::class, 'index'])->name('operator.bappeda.evaluasi-relevansi.index');
+            Route::post('/evaluasi-relevansi/{konsep}/analisis', [\App\Http\Controllers\EvaluasiRelevansiController::class, 'analisis'])->name('operator.bappeda.evaluasi-relevansi.analisis');
 
             Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
             Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
@@ -408,6 +416,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::prefix('master/user')->name('operator.bappeda.user.')->group(function () {
                 Route::get('/', [OperatorUserController::class, 'index'])->name('index');
                 Route::post('/', [OperatorUserController::class, 'store'])->name('store');
+                Route::put('/{id}', [OperatorUserController::class, 'update'])->where('id', '[0-9]+')->name('update');
                 Route::delete('/{id}', [OperatorUserController::class, 'destroy'])->where('id', '[0-9]+')->name('destroy');
                 Route::patch('/{id}/toggle', [OperatorUserController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('toggle');
             });
@@ -438,7 +447,8 @@ Route::middleware(['auth', 'role:ADMIN'])
     Route::post('/tenant', [\App\Http\Controllers\AdminTenantController::class, 'store'])->name('tenant.store');
     Route::put('/tenant/{tenant}', [\App\Http\Controllers\AdminTenantController::class, 'update'])->name('tenant.update');
     Route::delete('/tenant/{tenant}', [\App\Http\Controllers\AdminTenantController::class, 'destroy'])->name('tenant.destroy');
-    Route::patch('/tenant/{tenant}/toggle', [\App\Http\Controllers\AdminTenantController::class, 'toggleAktif'])->name('tenant.toggle');    });
+    Route::patch('/tenant/{tenant}/toggle', [\App\Http\Controllers\AdminTenantController::class, 'toggleAktif'])->name('tenant.toggle');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -463,3 +473,18 @@ Route::prefix('api')->group(function () {
 */
 Route::get('/daftar-pemda', [SaaSController::class, 'registerForm'])->name('saas.register');
 Route::post('/daftar-pemda', [SaaSController::class, 'registerSubmit'])->name('saas.register.submit');
+
+/*
+|--------------------------------------------------------------------------
+| 8. EKSEKUTIF ROUTES (Kepala Daerah, TAPD, DPR)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:EKSEKUTIF,DPR,ADMIN', RequireTenant::class])
+    ->prefix('eksekutif')
+    ->name('eksekutif.')
+    ->group(function () {
+        Route::get('/ringkasan', [\App\Http\Controllers\DashboardEksekutifController::class, 'ringkasan'])->name('ringkasan');
+        Route::get('/peta', [\App\Http\Controllers\DashboardEksekutifController::class, 'peta'])->name('peta');
+        Route::get('/sla', [\App\Http\Controllers\DashboardEksekutifController::class, 'sla'])->name('sla');
+        Route::get('/analisis', [\App\Http\Controllers\DashboardEksekutifController::class, 'analisis'])->name('analisis');
+});

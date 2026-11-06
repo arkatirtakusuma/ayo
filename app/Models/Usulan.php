@@ -45,6 +45,9 @@ class Usulan extends Model
         'harga_satuan_max_snapshot',
         'satuan_snapshot',
         'kode_item_snapshot',
+        'embedding_vector',
+        'embedding_model',
+        'embedding_updated_at',
     ];
 
     protected $casts = [

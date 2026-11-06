@@ -1,62 +1,120 @@
 <div class="overflow-x-auto">
-    <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
-        <thead class="bg-slate-50 dark:bg-white/[0.02] text-xs uppercase font-semibold text-slate-500">
+    <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
             <tr>
-                <th class="px-4 py-3">Nama / NIK</th>
-                <th class="px-4 py-3">Role</th>
-                <th class="px-4 py-3">Wilayah</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3 text-right">Aksi</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Nama / NIK</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Wilayah / Instansi</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Verifikasi</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Akun</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Aksi</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-white/5">
-            @forelse($users as $u)
-                <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                    <td class="px-4 py-3">
-                        <div class="font-medium text-slate-900 dark:text-white">{{ $u->name }}</div>
-                        <div class="font-mono text-xs">{{ $u->nik ?? '-' }}</div>
+            @forelse($users as $user)
+                @php
+                    $authUser = auth()->user();
+                    $canManage = false;
+                    
+                    if ($authUser->id !== $user->id) {
+                        if (in_array($authUser->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN])) {
+                            $canManage = true;
+                        } elseif ($authUser->role === \App\Enums\Role::OP_KECAMATAN) {
+                            $kelurahanIds = \App\Models\Wilayah::where('id_induk', $authUser->id_wilayah)->pluck('id')->toArray();
+                            $canManage = in_array($user->id_wilayah, $kelurahanIds) && in_array($user->role, [\App\Enums\Role::WARGA, \App\Enums\Role::OP_KELURAHAN]);
+                        } elseif ($authUser->role === \App\Enums\Role::OP_KELURAHAN) {
+                            $canManage = $user->role === \App\Enums\Role::WARGA && $user->id_wilayah === $authUser->id_wilayah;
+                        }
+                    }
+
+                    // Label wilayah/SKPD
+                    $namaWilayah = '-';
+                    if ($user->role === \App\Enums\Role::OP_SKPD && $user->skpd) {
+                        $namaWilayah = $user->skpd->nama;
+                    } elseif ($user->wilayah) {
+                        $namaWilayah = $user->wilayah->nama . ($user->wilayah->induk ? ', ' . $user->wilayah->induk->nama : '');
+                    } elseif ($user->role === \App\Enums\Role::BAPPEDA && $user->is_koordinator) {
+                        $namaWilayah = 'Semua Wilayah (Koordinator)';
+                    } else {
+                        $namaWilayah = 'Semua Wilayah';
+                    }
+                @endphp
+                <tr class="hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                    <td class="px-4 py-4">
+                        <div class="text-sm font-bold text-slate-900 dark:text-white">{{ $user->name }}</div>
+                        <div class="text-[11px] font-mono text-slate-500 mt-0.5">{{ $user->nik ?? $user->email }}</div>
                     </td>
-                    <td class="px-4 py-3">
-                        <span class="text-[10px] font-semibold px-2 py-1 bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300 rounded-full">
-                            {{ $u->role?->value }}
+                    <td class="px-4 py-4">
+                        <span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300">
+                            {{ $user->role->value }}
                         </span>
                     </td>
-                    <td class="px-4 py-3">{{ $u->wilayah?->nama ?? '-' }}</td>
-                    <td class="px-4 py-3">
-                        <span class="text-xs font-semibold {{ $u->aktif ? 'text-emerald-600' : 'text-amber-600' }}">
-                            {{ $u->aktif ? 'Aktif' : 'Menunggu Verifikasi' }}
-                        </span>
+                    <td class="px-4 py-4 text-xs text-slate-600 dark:text-slate-400">
+                        {{ $namaWilayah }}
                     </td>
-                    <td class="px-4 py-3 text-right">
-                        <div class="flex justify-end gap-2 items-center">
-                            @if($u->id !== auth()->id())
-                                {{-- Tombol Toggle Status --}}
-                                <form method="POST" action="{{ route($prefix . '.toggle', $u->id) }}" class="inline-block m-0 p-0">
-                                    @csrf @method('PATCH')
-                                    <button type="submit" class="px-2 py-1 text-[10px] font-semibold rounded transition {{ $u->aktif ? 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' }}">
-                                        {{ $u->aktif ? 'Non-aktifkan' : 'Validasi' }}
-                                    </button>
-                                </form>
-                                
-                                {{-- Tombol Hapus --}}
-                                <form method="POST" action="{{ route($prefix . '.destroy', $u->id) }}" onsubmit="return confirm('Hapus user ini?');" class="inline-block">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded transition" title="Hapus">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                    </button>
-                                </form>
-                            @else
-                                <span class="text-[10px] text-slate-400 italic px-2">Akun Anda</span>
-                            @endif
-                        </div>
+                    <td class="px-4 py-4">
+                        @if($user->role === \App\Enums\Role::WARGA)
+                            @php
+                                $verif = $user->verifikasi_identitas ?? \App\Enums\MetodeVerifikasi::BELUM;
+                            @endphp
+                            <span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold {{ $verif->sudahTerverifikasi() ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400' }}">
+                                {{ $verif->label() }}
+                            </span>
+                        @else
+                            <span class="text-[10px] text-slate-400 italic">—</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-4">
+                        @if($user->aktif)
+                            <span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Aktif</span>
+                        @else
+                            <span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400">Non-Aktif</span>
+                        @endif
+                    </td>
+                    <td class="px-4 py-4 text-right space-x-1 whitespace-nowrap">
+                        @if($canManage)
+                            {{-- Detail --}}
+                            <button type="button" @click="openDetailModal({{ json_encode($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'is_koordinator', 'aktif', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas')) }}, '{{ $namaWilayah }}')" class="p-1.5 text-blue-500 hover:text-blue-700 transition" title="Lihat Detail">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+
+                            {{-- Edit --}}
+                            <button type="button" @click="openEditModal({{ json_encode($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas')) }})" class="p-1.5 text-primary-500 hover:text-primary-700 transition" title="Edit">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+
+                            {{-- Toggle Aktif --}}
+                            <form action="{{ route($prefix . '.toggle', $user->id) }}" method="POST" class="inline-block">
+                                @csrf @method('PATCH')
+                                <button type="submit" class="px-2 py-1 text-[11px] font-semibold rounded bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/20 transition" title="{{ $user->aktif ? 'Nonaktifkan' : 'Aktifkan' }}">
+                                    {{ $user->aktif ? 'Non-aktifkan' : 'Aktifkan' }}
+                                </button>
+                            </form>
+
+                            {{-- Hapus --}}
+                            <form action="{{ route($prefix . '.destroy', $user->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Apakah Anda yakin ingin menghapus user {{ $user->name }}?');">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="p-1.5 text-red-500 hover:text-red-700 transition" title="Hapus">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </form>
+                        @else
+                            <span class="text-[10px] text-slate-400 italic">—</span>
+                        @endif
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Data user tidak ditemukan.</td></tr>
+                <tr>
+                    <td colspan="5" class="px-4 py-10 text-center text-slate-500">Belum ada data user.</td>
+                </tr>
             @endforelse
         </tbody>
     </table>
 </div>
-@if ($users->hasPages())
-    <div class="p-4 border-t border-slate-200 dark:border-white/5">{{ $users->appends(request()->query())->links() }}</div>
+
+@if($users->hasPages())
+    <div class="p-4 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02]">
+        {{ $users->links() }}
+    </div>
 @endif

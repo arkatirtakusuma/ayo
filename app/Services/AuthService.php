@@ -32,8 +32,7 @@ class AuthService
             throw ValidationException::withMessages(['email' => 'Akun Anda tidak aktif. Hubungi administrator.']);
         }
 
-        $roleOperator = [Role::ADMIN, Role::BAPPEDA, Role::OP_KECAMATAN, Role::OP_KELURAHAN, Role::OP_SKPD];
-        if (! in_array($user->role, $roleOperator, true)) {
+        if (! $user->role->isOperator()) {
             throw ValidationException::withMessages(['email' => 'Akun ini bukan akun operator.']);
         }
 

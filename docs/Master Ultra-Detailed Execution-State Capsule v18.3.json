@@ -1,0 +1,138 @@
+{
+  "execution_state_capsule": {
+    "version": "18.3 (User Management Overhaul & Role Expansion Edition)",
+    "generated_at": "2026-11-07",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Manajemen User & Verifikasi Warga SELESAI. Siap lanjut ke Dashboard Eksekutif.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_v18_3": [
+      "ADD Role EKSEKUTIF & DPR: Menambahkan role untuk Kepala Daerah, TAPD, dan Anggota Dewan di Enum Role dan constraint database.",
+      "ADD User Management CRUD: Melengkapi fitur Edit, Detail, Toggle Aktif, dan Hapus di Manajemen User (Operator Bappeda, Kecamatan, Kelurahan).",
+      "ADD Dynamic Form Fields: Field Alamat, RT/RW, No HP hanya muncul untuk role WARGA. Dropdown Wilayah (Kelurahan), Kecamatan, atau SKPD muncul secara dinamis berdasarkan Role yang dipilih.",
+      "ADD Verifikasi Warga: Menambahkan kolom verifikasi_identitas (BELUM/NIK/OTP) pada form Edit Warga. Default untuk Warga baru adalah BELUM. Operator dapat mengubah status ini.",
+      "FIX Tom Select Standardization: Seluruh dropdown di modal Tambah/Edit User menggunakan atribut data-searchable-select dan fungsi global window.initSearchableSelects().",
+      "FIX Role Label: Dropdown Role kini menampilkan label() (misal 'Operator Kelurahan') bukan value() mentah.",
+      "FIX Main Domain Hijack: Memastikan middleware ResolveTenant membersihkan instance saat host = MAIN_DOMAIN.",
+      "NEW BUG TRAPS: Form action URL dinamis, Tom Select destroy on modal open, x-if instead of x-show for conditional forms."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan, penerusan SKPD, konsultasi warga, Tatakala publik, Kamus Publik, Peta Spasial, Manajemen Tenant, Visi/Misi, dan Dashboard Eksekutif."
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS (via Laragon)",
+    "timezone": "Asia/Jakarta",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js (CDN) + Chart.js + Vite",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Subdomain dan Custom Domain. Middleware ResolveTenant Wajib membersihkan instance tenant jika host === MAIN_DOMAIN.",
+    "dynamic_terminology": "Label wilayah (Kecamatan/Kemantren/Kapanewon), Kelurahan (Kelurahan/Kalurahan/Desa), dan Kampung (Kampung/Padukuhan/Dusun) disimpan di tabel `tenants`.",
+    "role_hierarchy": "ADMIN > BAPPEDA > OP_KECAMATAN > OP_KELURAHAN > WARGA. EKSEKUTIF dan DPR memiliki akses Read-Only ke Dashboard Eksekutif.",
+    "user_management_rules": "Bappeda dapat mengelola semua role. Kecamatan hanya bisa mengelola Warga & Operator Kelurahan di wilayahnya. Kelurahan hanya bisa mengelola Warga di wilayahnya.",
+    "warga_verification": "Warga baru default verifikasi_identitas = BELUM. Operator dapat mengubah ke NIK/OTP via form Edit.",
+    "tom_select_global": "Seluruh dropdown WAJIB menggunakan atribut `data-searchable-select` dan fungsi global `window.initSearchableSelects()`. Gunakan `<template x-if>` untuk form kondisional agar Tom Select di-render saat elemen visible.",
+    "quill_alpine_integration": "JANGAN menyimpan instance Quill di dalam state Alpine.js (x-data). Simpan di variabel global (window.quillXXX).",
+    "peta_iframe_isolation": "Peta (Operator & Publik) dirender di dalam <iframe> untuk menghindari konflik CSS Tailwind.",
+    "dynamic_year": "SELALU pakai tahun_siklus_aktif(). JANGAN pakai Usulan::max()."
+  },
+
+  "skema_database_dan_model": {
+    "tabel_inti": ["tenants", "users", "wilayah", "skpd", "kategori_item", "item_kamus_usulan", "kamus_tahun", "usulan", "bappeda_wilayah", "audit_log", "visi_misi"],
+    "models_kunci": {
+      "User": {
+        "kolom_baru": ["id_skpd", "verifikasi_identitas (BELUM/NIK/OTP)"],
+        "relasi_baru": ["skpd()", "kelurahanDiampu()"],
+        "method_baru": ["isKoordinatorBappeda()", "isOperator()", "isEksekutif()"]
+      },
+      "VisiMisi": {
+        "tabel": "visi_misi",
+        "kolom": ["id", "tenant_id", "tahun_mulai", "tahun_akhir", "visi", "misi", "tujuan", "sasaran"]
+      }
+    }
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "OperatorUserController": "index (filter berjenjang), store (dinamis by role), update (dinamis by role), destroy, toggleAktif.",
+      "VisiMisiController": "index, store, update, destroy, show.",
+      "SaaSController": "registerForm, registerSubmit (dynamic terminology).",
+      "AdminTenantController": "index, store, update, destroy, toggleAktif.",
+      "DashboardEksekutifController": "ringkasan, peta, sla, analisis (Kerangka awal selesai).",
+      "CekStatusController": "form, apiUsulan, cari, detail.",
+      "EvaluasiRelevansiController": "index, analisis (per kelurahan)."
+    },
+    "views_kunci": {
+      "operator/user/index.blade.php": "Manajemen User dengan Modal Alpine, Tom Select, dan conditional rendering per role.",
+      "operator/user/_table.blade.php": "Tabel User dengan kolom verifikasi, aksi (Detail, Edit, Toggle, Hapus).",
+      "operator/bappeda/visi-misi/*": "CRUD Visi/Misi (Quill).",
+      "operator/bappeda/evaluasi-relevansi/index.blade.php": "Halaman Analisis Kualitas Perencanaan per Kelurahan.",
+      "warga/cek-status/*": "Halaman Lacak Status dan Detail Usulan publik."
+    },
+    "routes": {
+      "operator_bappeda": "/master/user (index, store, update, destroy, toggle), /visi-misi (CRUD), /evaluasi-relevansi (analisis).",
+      "eksekutif": "/eksekutif/ringkasan, /eksekutif/peta, /eksekutif/sla, /eksekutif/analisis."
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {"trap": "Constraint 'users_role_check' violation saat tambah EKSEKUTIF", "cause": "PostgreSQL belum mengenali role baru.", "fix": "Buat migration ALTER TABLE users DROP CONSTRAINT users_role_check dan ADD CONSTRAINT baru yang mencakup EKSEKUTIF, DPR."},
+    {"trap": "Tom Select tidak muncul di form kondisional (x-show)", "cause": "Elemen tersembunyi saat Tom Select diinisialisasi.", "fix": "Gunakan <template x-if> alih-alih x-show, dan panggil window.initSearchableSelects() di dalam $nextTick."},
+    {"trap": "Tom Select bentrok saat modal dibuka berulang", "cause": "Instance lama masih menempel.", "fix": "Panggil window.destroySearchableSelects() sebelum membuka modal, lalu init ulang."},
+    {"trap": "Form Action Edit error RouteNotFoundException", "cause": "Prefix route salah (misal Bappeda mencoba akses route Kecamatan).", "fix": "Gunakan variabel $baseEditUrl yang dinamis berdasarkan role yang login."},
+    {"trap": "Domain utama SaaS (ayo.test) menampilkan tenant pertama", "cause": "Middleware ResolveTenant tidak membersihkan instance.", "fix": "Tambahkan app()->forgetInstance('tenant') saat host === MAIN_DOMAIN."},
+    {"trap": "Quill tidak bisa diketik di dalam Modal Alpine", "cause": "Proxy Error Alpine.", "fix": "Simpan instance Quill di window (window.quillMisi) dan sinkronisasikan via event text-change."},
+    {"trap": "Blade ParseError di @json()", "cause": "Query builder kompleks di dalam Blade.", "fix": "Pindahkan query ke Controller."}
+  ],
+
+  "testing_status": {
+    "password_reset": "OK",
+    "bappeda_assignment": "OK",
+    "kamus_publik": "OK",
+    "peta_operator_publik": "OK",
+    "cek_status_publik": "OK",
+    "saas_management": "OK",
+    "visi_misi_crud": "OK",
+    "user_management_crud": "OK (Create, Edit, Detail, Delete, Toggle Aktif)",
+    "dynamic_role_forms": "OK (Tom Select, verifikasi warga, SKPD/Kecamatan/Kelurahan conditional)",
+    "evaluasi_relevansi": "OK (Analisis per kelurahan)"
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123) - Akses ayo.test/admin",
+    "bappeda_yogya": "bappeda@test.local (password123) - Akses jogjakota.ayo.test",
+    "bappeda_staf": "nitabappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123) — Karangwaru",
+    "eksekutif": "eksekutif@test.local (password123) — Role EKSEKUTIF",
+    "dpr": "dpr@test.local (password123) — Role DPR",
+    "warga_nik": "3471000000000099 (OTP via log)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Manajemen User Selesai. Lanjut ke Tahap 3: Dashboard Eksekutif.",
+    "tahap_3_dashboard_eksekutif": {
+      "estimasi": "3-4 jam",
+      "isi": "1. Buat Layout Sidebar Eksekutif. 2. Desain Halaman Ringkasan (KPI Cards). 3. Integrasi Peta Spasial. 4. Integrasi Radar SLA dan tombol Nudge. 5. Integrasi AI Clustering dan Relevansi."
+    }
+  },
+
+  "future_roadmap": [
+    "Cloud Storage (S3/R2) untuk bukti dukung",
+    "Kop Surat PDF Form 1, 2, 3",
+    "Billing System SaaS",
+    "WhatsApp Notifications (Fonnte/Wablas)",
+    "SIPD Integration"
+  ]
+}

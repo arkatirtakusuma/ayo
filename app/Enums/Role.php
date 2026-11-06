@@ -10,8 +10,8 @@ enum Role: string
     case OP_SKPD = 'OP_SKPD';
     case BAPPEDA = 'BAPPEDA';
     case ADMIN = 'ADMIN';
-    case EKSEKUTIF = 'EKSEKUTIF'; // Kepala Daerah / TAPD
-    case DPR = 'DPR'; // Anggota Dewan
+    case EKSEKUTIF = 'EKSEKUTIF';
+    case DPR = 'DPR';
 
     public function label(): string
     {
@@ -22,6 +22,8 @@ enum Role: string
             self::OP_SKPD => 'Operator SKPD',
             self::BAPPEDA => 'Bappeda',
             self::ADMIN => 'Administrator',
+            self::EKSEKUTIF => 'Eksekutif (Kepala Daerah/TAPD)', // Tambahan
+            self::DPR => 'Anggota DPR', // Tambahan
         };
     }
 
@@ -30,6 +32,9 @@ enum Role: string
         return $this === self::WARGA;
     }
 
+    /**
+     * Cek apakah user adalah operator (memiliki akses ke dashboard operator).
+     */
     public function isOperator(): bool
     {
         return in_array($this, [
@@ -38,6 +43,16 @@ enum Role: string
             self::OP_SKPD,
             self::BAPPEDA,
             self::ADMIN,
+            self::EKSEKUTIF, // Eksekutif juga masuk ke panel operator
+            self::DPR,       // DPR juga masuk ke panel operator
         ], true);
+    }
+
+    /**
+     * Cek apakah user adalah Eksekutif atau DPR (untuk Dashboard Eksekutif).
+     */
+    public function isEksekutif(): bool
+    {
+        return in_array($this, [self::EKSEKUTIF, self::DPR], true);
     }
 }

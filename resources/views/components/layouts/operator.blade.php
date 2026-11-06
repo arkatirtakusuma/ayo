@@ -99,7 +99,8 @@
 
 @auth
     @if (auth()->user()->isSuperAdmin() && ! request()->routeIs('admin.*'))
-        <div class="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/30 px-6 py-2 flex items-center justify-between gap-3">
+        <!-- Tambahkan sticky top-0 z-50 di sini -->
+        <div class="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/30 px-6 py-2 flex items-center justify-between gap-3 sticky top-0 z-50">
             <div class="flex items-center gap-2">
                 <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0"></i>
                 <p class="text-xs text-amber-800 dark:text-amber-300">
@@ -421,6 +422,11 @@
                         <span class="sidebar-label">Visi & Misi</span>
                     </a>
 
+                    <a href="{{ route('operator.bappeda.evaluasi-relevansi.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'evaluasi-relevansi' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="activity" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Kualitas Perencanaan</span>
+                    </a>
+
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2 mt-2">Master Data</div>
 
                     <a href="{{ route('operator.bappeda.wilayah.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'wilayah' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
@@ -505,8 +511,13 @@
     <div id="main-area" class="flex-1 ml-64 transition-[margin] duration-300 ease-out">
 
         {{-- Header --}}
-        <header class="py-1 bg-white/80 dark:bg-[#0F1014]/80 backdrop-blur border-b border-slate-200 dark:border-white/5 sticky top-0 z-20">
-            <div class="flex items-center justify-between px-6 py-3">
+        @php
+            // Cek apakah sedang dalam mode Super Admin
+            $isSuperAdminMode = auth()->check() && auth()->user()->isSuperAdmin() && ! request()->routeIs('admin.*');
+        @endphp
+        <!-- Gunakan kondisi untuk menentukan posisi top -->
+        <header class="py-1 bg-white/80 dark:bg-[#0F1014]/80 backdrop-blur border-b border-slate-200 dark:border-white/5 sticky z-20 {{ $isSuperAdminMode ? 'top-[34px]' : 'top-0' }}">
+        <div class="flex items-center justify-between px-6 py-3">
                 {{-- Page title dari props --}}
                 <div class="flex-1 min-w-0">
                     <h2 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ $title }}</h2>

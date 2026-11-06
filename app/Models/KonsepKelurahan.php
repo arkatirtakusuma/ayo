@@ -28,6 +28,7 @@ class KonsepKelurahan extends Model
         'diverifikasi_bappeda_oleh',
         'diverifikasi_bappeda_pada',
         'catatan_verifikasi',
+        'embedding_vector',
     ];
 
     protected $casts = [
@@ -67,6 +68,11 @@ class KonsepKelurahan extends Model
     public function verifikatorBappeda(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diverifikasi_bappeda_oleh');
+    }
+
+    public function evaluasiRelevansi()
+    {
+        return $this->hasMany(EvaluasiRelevansi::class, 'id_konsep_kelurahan');
     }
 
     // ============================================================

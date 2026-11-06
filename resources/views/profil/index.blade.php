@@ -1,4 +1,10 @@
-<x-layouts.publik title="Profil Saya — AYO">
+@php
+    $isOperator = auth()->user()->role->isOperator();
+    $layout = $isOperator ? 'layouts.operator' : 'layouts.publik';
+    $activeMenu = $isOperator ? 'profil' : '';
+@endphp
+
+<x-dynamic-component :component="$layout" title="Profil Saya — AYO" :active-menu="$activeMenu">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
         <div class="mb-6">
@@ -37,17 +43,15 @@
                         @method('PUT')
                         
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Nama Lengkap</label>
-                            <input type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Nama Lengkap</label>
+                            <input type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required 
+                                   class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
                         </div>
                         
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Nomor HP</label>
-                            <input type="text" name="no_hp" value="{{ old('no_hp', auth()->user()->no_hp) }}" class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
-                        </div>
-
-                        <div class="pt-2 text-right">
-                            <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Simpan Perubahan</button>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Nomor HP</label>
+                            <input type="text" name="no_hp" value="{{ old('no_hp', auth()->user()->no_hp) }}" 
+                                   class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
                         </div>
                     </form>
                 </div>
@@ -61,26 +65,25 @@
                         @method('PUT')
                         
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Password Saat Ini</label>
-                            <input type="password" name="current_password" required class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Password Saat Ini</label>
+                            <input type="password" name="current_password" required 
+                                   class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
                         </div>
                         
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Password Baru</label>
-                            <input type="password" name="password" required class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Password Baru</label>
+                            <input type="password" name="password" required 
+                                   class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">Konfirmasi Password Baru</label>
-                            <input type="password" name="password_confirmation" required class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
-                        </div>
-
-                        <div class="pt-2 text-right">
-                            <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 px-6 rounded-lg text-sm transition">Ubah Password</button>
+                            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Konfirmasi Password Baru</label>
+                            <input type="password" name="password_confirmation" required 
+                                   class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-</x-layouts.publik>
+</x-dynamic-component>

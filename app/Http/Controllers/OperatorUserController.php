@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Wilayah;
+use App\Models\Skpd;
 use App\Enums\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -14,14 +15,9 @@ class OperatorUserController extends Controller
     {
         $authUser = auth()->user();
         $tenantId = $authUser->tenant_id;
-
-        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
-        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
-            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
-        }
         
-        // 1. Query Dasar dengan Filter Hierarki
-        $query = User::where('tenant_id', $tenantId)->with('wilayah');
+        // 1. Query Dasar
+        $query = User::where('tenant_id', $tenantId)->with(['wilayah', 'wilayah.induk', 'skpd']);
 
         if ($authUser->role === Role::OP_KECAMATAN) {
             $kelurahanIds = Wilayah::where('level', 'KELURAHAN')->where('id_induk', $authUser->id_wilayah)->pluck('id');
@@ -31,10 +27,10 @@ class OperatorUserController extends Controller
             $query->where('id_wilayah', $authUser->id_wilayah)
                   ->where('role', Role::WARGA);
         } elseif ($authUser->role === Role::BAPPEDA) {
-            $query->where('role', '!=', Role::ADMIN); // Bappeda tidak bisa lihat Super Admin
+            $query->where('role', '!=', Role::ADMIN);
         }
 
-        // 2. Fitur Pencarian
+        // 2. Pencarian
         if ($request->has('q') && $request->q != '') {
             $q = $request->q;
             $query->where(function($sub) use ($q) {
@@ -46,23 +42,35 @@ class OperatorUserController extends Controller
 
         $users = $query->orderBy('name')->paginate(20)->withQueryString();
 
-        // 3. Opsi Dropdown Role (Berdasarkan siapa yang login)
+        // 3. Opsi Dropdown Role
         $availableRoles = [];
         if ($authUser->role === Role::BAPPEDA) {
-            // Tambahkan Role::BAPPEDA agar Admin Bappeda bisa membuat staf Bappeda baru
-            $availableRoles = [Role::BAPPEDA, Role::OP_KECAMATAN, Role::OP_KELURAHAN, Role::OP_SKPD, Role::WARGA];
+            $availableRoles = [
+                Role::BAPPEDA, 
+                Role::EKSEKUTIF, 
+                Role::DPR, 
+                Role::OP_KECAMATAN, 
+                Role::OP_KELURAHAN, 
+                Role::OP_SKPD, 
+                Role::WARGA
+            ];
         } elseif ($authUser->role === Role::OP_KECAMATAN) {
             $availableRoles = [Role::OP_KELURAHAN, Role::WARGA];
         } elseif ($authUser->role === Role::OP_KELURAHAN) {
             $availableRoles = [Role::WARGA];
         }
 
-        // 4. Opsi Dropdown Wilayah (Berdasarkan siapa yang login)
+        // 4. Opsi Dropdown Wilayah/SKPD
         $availableWilayah = [];
+        $availableKecamatans = [];
+        $availableSkpds = [];
+
         if ($authUser->role === Role::BAPPEDA) {
-            $availableWilayah = Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->get();
+            $availableWilayah = Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->orderBy('nama')->get();
+            $availableKecamatans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
+            $availableSkpds = Skpd::where('tenant_id', $tenantId)->orderBy('nama')->get();
         } elseif ($authUser->role === Role::OP_KECAMATAN) {
-            $availableWilayah = Wilayah::where('id_induk', $authUser->id_wilayah)->get();
+            $availableWilayah = Wilayah::where('id_induk', $authUser->id_wilayah)->orderBy('nama')->get();
         } else {
             $availableWilayah = Wilayah::where('id', $authUser->id_wilayah)->get();
         }
@@ -71,23 +79,20 @@ class OperatorUserController extends Controller
             return view('operator.user._table', compact('users'))->render();
         }
 
-        return view('operator.user.index', compact('users', 'availableRoles', 'availableWilayah'));
+        return view('operator.user.index', compact('users', 'availableRoles', 'availableWilayah', 'availableKecamatans', 'availableSkpds'));
     }
 
     public function store(Request $request)
     {
-        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
-        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
-            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
-        }
-        
         $request->validate([
             'name' => 'required|string|max:150',
             'email' => 'required|email|unique:users,email',
             'nik' => 'nullable|string|size:16|unique:users,nik',
             'password' => 'required|string|min:6',
             'role' => 'required|string',
-            'id_wilayah' => 'nullable|exists:wilayah,id',
+            'id_wilayah_kelurahan' => 'nullable|exists:wilayah,id',
+            'id_wilayah_kecamatan' => 'nullable|exists:wilayah,id',
+            'id_skpd' => 'nullable|exists:skpd,id',
             'is_koordinator' => 'boolean',
             'assigned_wilayah' => 'nullable|array',
             'assigned_wilayah.*' => 'exists:wilayah,id',
@@ -95,21 +100,26 @@ class OperatorUserController extends Controller
 
         $authUser = auth()->user();
 
-        // Keamanan: Pastikan yang login berhak membuat role ini
+        // Proteksi berjenjang
         if ($authUser->role === Role::OP_KELURAHAN && $request->role !== Role::WARGA->value) abort(403);
         if ($authUser->role === Role::OP_KECAMATAN && !in_array($request->role, [Role::WARGA->value, Role::OP_KELURAHAN->value])) abort(403);
 
-        // Tentukan wilayah (Kecamatan/Kelurahan hanya bisa assign wilayah di bawahnya)
-        $idWilayah = $request->id_wilayah;
-        
-        if ($request->role === Role::BAPPEDA->value) {
-            $idWilayah = null; // Bappeda tidak terikat ke satu wilayah (bisa lintas wilayah)
-        } elseif ($authUser->role === Role::OP_KELURAHAN) {
-            $idWilayah = $authUser->id_wilayah; // Paksa ke kelurahan sendiri
-        } elseif ($authUser->role === Role::OP_KECAMATAN) {
-            // Pastikan kelurahan yang dipilih ada di bawah kecamatan ini
-            $isValid = Wilayah::where('id', $idWilayah)->where('id_induk', $authUser->id_wilayah)->exists();
-            if (!$isValid) return back()->with('error', 'Wilayah tidak valid untuk ' . label_wilayah_lower() . ' Anda.');
+        // Tentukan wilayah/skpd berdasarkan role
+        $idWilayah = null;
+        $idSkpd = null;
+
+        if ($request->role === Role::WARGA->value || $request->role === Role::OP_KELURAHAN->value) {
+            $idWilayah = $request->id_wilayah_kelurahan;
+        } elseif ($request->role === Role::OP_KECAMATAN->value) {
+            $idWilayah = $request->id_wilayah_kecamatan;
+        } elseif ($request->role === Role::OP_SKPD->value) {
+            $idSkpd = $request->id_skpd;
+        }
+        // BAPPEDA, EKSEKUTIF, DPR -> idWilayah & idSkpd null
+
+        // Khusus OpKel yang membuat Warga, paksa wilayahnya sendiri
+        if ($authUser->role === Role::OP_KELURAHAN) {
+            $idWilayah = $authUser->id_wilayah;
         }
 
         $user = User::create([
@@ -120,12 +130,17 @@ class OperatorUserController extends Controller
             'password' => $request->password,
             'role' => $request->role,
             'id_wilayah' => $idWilayah,
+            'id_skpd' => $idSkpd,
             'is_koordinator' => $request->role === Role::BAPPEDA->value ? $request->has('is_koordinator') : false,
+            'alamat' => $request->role === Role::WARGA->value ? $request->alamat : null,
+            'rt' => $request->role === Role::WARGA->value ? $request->rt : null,
+            'rw' => $request->role === Role::WARGA->value ? $request->rw : null,
+            'no_hp' => $request->role === Role::WARGA->value ? $request->no_hp : null,
             'aktif' => true,
-            'verifikasi_identitas' => \App\Enums\MetodeVerifikasi::cases()[0]->value,
+            'verifikasi_identitas' => \App\Enums\MetodeVerifikasi::BELUM->value,
         ]);
 
-        // Simpan penugasan wilayah (hanya untuk staf BAPPEDA, bukan koordinator)
+        // Sync pivot Bappeda
         if ($request->role === Role::BAPPEDA->value && !$request->has('is_koordinator')) {
             $user->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
         }
@@ -133,22 +148,94 @@ class OperatorUserController extends Controller
         return back()->with('sukses', 'User berhasil ditambahkan.');
     }
 
+    public function update(Request $request, $id)
+    {
+        $authUser = auth()->user();
+        $targetUser = User::findOrFail($id);
+
+        $request->validate([
+            'name' => 'required|string|max:150',
+            'email' => 'required|email|unique:users,email,' . $id,
+            'nik' => 'nullable|string|size:16|unique:users,nik,' . $id,
+            'password' => 'nullable|string|min:6',
+            'role' => 'required|string',
+            'id_wilayah_kelurahan' => 'nullable|exists:wilayah,id',
+            'id_wilayah_kecamatan' => 'nullable|exists:wilayah,id',
+            'id_skpd' => 'nullable|exists:skpd,id',
+            'is_koordinator' => 'boolean',
+            'assigned_wilayah' => 'nullable|array',
+            'verifikasi_identitas' => 'nullable|string|in:NIK,OTP,BELUM',
+        ]);
+
+        // Proteksi berjenjang
+        if ($authUser->role === Role::OP_KELURAHAN && ($targetUser->role !== Role::WARGA || $targetUser->id_wilayah !== $authUser->id_wilayah)) abort(403);
+        if ($authUser->role === Role::OP_KECAMATAN) {
+            $kelurahanIds = Wilayah::where('id_induk', $authUser->id_wilayah)->pluck('id');
+            if (!in_array($targetUser->id_wilayah, $kelurahanIds) || !in_array($targetUser->role, [Role::WARGA, Role::OP_KELURAHAN])) abort(403);
+        }
+
+        // Tentukan wilayah/skpd berdasarkan role
+        $idWilayah = null;
+        $idSkpd = null;
+
+        if ($request->role === Role::WARGA->value || $request->role === Role::OP_KELURAHAN->value) {
+            $idWilayah = $request->id_wilayah_kelurahan;
+        } elseif ($request->role === Role::OP_KECAMATAN->value) {
+            $idWilayah = $request->id_wilayah_kecamatan;
+        } elseif ($request->role === Role::OP_SKPD->value) {
+            $idSkpd = $request->id_skpd;
+        }
+
+        if ($authUser->role === Role::OP_KELURAHAN) {
+            $idWilayah = $authUser->id_wilayah;
+        }
+
+        $data = [
+            'name' => $request->name,
+            'email' => $request->email,
+            'nik' => $request->nik,
+            'role' => $request->role,
+            'id_wilayah' => $idWilayah,
+            'id_skpd' => $idSkpd,
+            'is_koordinator' => $request->role === Role::BAPPEDA->value ? $request->has('is_koordinator') : false,
+        ];
+
+        // Field khusus warga
+        if ($request->role === Role::WARGA->value && $request->filled('verifikasi_identitas')) {
+            $data['verifikasi_identitas'] = $request->verifikasi_identitas;
+        }
+        
+        if ($request->role === Role::WARGA->value) {
+            $data['alamat'] = $request->alamat;
+            $data['rt'] = $request->rt;
+            $data['rw'] = $request->rw;
+            $data['no_hp'] = $request->no_hp;
+        }
+
+        // Password hanya diubah jika diisi
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $targetUser->update($data);
+
+        // Sync pivot Bappeda
+        if ($request->role === Role::BAPPEDA->value && !$request->has('is_koordinator')) {
+            $targetUser->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
+        }
+
+        return back()->with('sukses', 'Data user berhasil diperbarui.');
+    }
+
     public function destroy($id)
     {
         $authUser = auth()->user();
         $targetUser = User::findOrFail($id);
 
-        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
-        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
-            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
-        }
-
-        // Tidak boleh menghapus diri sendiri
         if ($authUser->id === $targetUser->id) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
-        // Keamanan Berjenjang
         if ($authUser->role === Role::OP_KELURAHAN) {
             if ($targetUser->role !== Role::WARGA || $targetUser->id_wilayah !== $authUser->id_wilayah) abort(403);
         }
@@ -167,16 +254,10 @@ class OperatorUserController extends Controller
         $authUser = auth()->user();
         $targetUser = User::findOrFail($id);
 
-        // PROTEKSI: Staf Bappeda tidak boleh akses Manajemen User
-        if ($authUser->role === Role::BAPPEDA && !$authUser->isKoordinatorBappeda()) {
-            abort(403, 'Hanya Koordinator Bappeda yang dapat mengelola user.');
-        }
-
         if ($authUser->id === $targetUser->id) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
         }
 
-        // Keamanan Berjenjang
         if ($authUser->role === Role::OP_KELURAHAN && ($targetUser->role !== Role::WARGA || $targetUser->id_wilayah !== $authUser->id_wilayah)) abort(403);
         
         if ($authUser->role === Role::OP_KECAMATAN) {
