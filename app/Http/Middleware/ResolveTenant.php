@@ -28,6 +28,10 @@ class ResolveTenant
         // Lewati domain utama (SaaS admin & landing page publik)
         $mainDomain = strtolower(config('app.main_domain', 'ayo.test'));
         if ($host === $mainDomain || $host === 'www.' . $mainDomain) {
+            // PASTIKAN MEMORI TENANT BERSIH SAAT AKSES DOMAIN UTAMA
+            if (app()->bound('tenant')) {
+                app()->forgetInstance('tenant');
+            }
             return $next($request);
         }
 

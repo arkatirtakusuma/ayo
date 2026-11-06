@@ -51,7 +51,7 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Kecamatan</label>
                 <select id="f-kecamatan" class="w-full rounded-lg border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2">
-                    <option value="">Semua Kecamatan</option>
+                    <option value="">Semua {{ label_wilayah() }}</option>
                     @foreach($kecamatans as $kec)
                         <option value="{{ $kec->id }}">{{ $kec->nama }}</option>
                     @endforeach
@@ -59,9 +59,9 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Kelurahan</label>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">{{ label_kelurahan() }}</label>
                 <select id="f-kelurahan" class="w-full rounded-lg border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2" disabled>
-                    <option value="">Pilih Kecamatan Dulu</option>
+                    <option value="">Pilih {{ label_wilayah() }} Dulu</option>
                 </select>
             </div>
 

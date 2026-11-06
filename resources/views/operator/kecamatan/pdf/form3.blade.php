@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Form 3 - Rekap Musrenbang Kemantren</title>
+    <title>Form 3 - Rekap Musrenbang {{ label_wilayah() }}</title>
     <style>
         body { font-family: Arial, sans-serif; font-size: 8px; }
         .header { text-align: center; margin-bottom: 15px; }
@@ -20,7 +20,7 @@
 </head>
 <body>
     <div class="header">
-        <h3>FORM 3. REKAPITULASI PRIORITAS USULAN KEGIATAN KEMANTREN {{ strtoupper($user->wilayah?->nama) }}</h3>
+        <h3>FORM 3. REKAPITULASI PRIORITAS USULAN KEGIATAN {{ label_wilayah_upper() }} {{ strtoupper($user->wilayah?->nama) }}</h3>
         <h2>MUSRENBANG {{ label_wilayah_upper() }} TAHUN {{ $tahun }}</h2>
     </div>
 
@@ -30,7 +30,7 @@
             <table>
                 <thead>
                     <tr class="kelurahan-header">
-                        <td colspan="17">Kelurahan {{ $data['kelurahan']->nama }}</td>
+                        <td colspan="17">{{ label_kelurahan() }} {{ $data['kelurahan']->nama }}</td>
                     </tr>
                     <tr class="konsep-header">
                         <td colspan="17">
@@ -53,7 +53,7 @@
                     <tr>
                         <th rowspan="2">Uraian</th>
                         <th>M</th><th>D</th><th>A</th><th>P</th><th>L</th>
-                        <th rowspan="2">Kelurahan</th>
+                        <th rowspan="2">{{ label_kelurahan() }}</th>
                         <th rowspan="2">Perangkat Daerah</th>
                         <th rowspan="2">Lain-lain</th>
                     </tr>
@@ -90,7 +90,7 @@
                         </tr>
                     @endforeach
                     <tr class="bg-gray">
-                        <td colspan="13" class="text-right">TOTAL ANGGARAN KELURAHAN {{ strtoupper($data['kelurahan']->nama) }}</td>
+                        <td colspan="13" class="text-right">TOTAL ANGGARAN {{ label_kelurahan_upper() }} {{ strtoupper($data['kelurahan']->nama) }}</td>
                         <td class="text-right">{{ number_format($totalKel, 0, ',', '.') }}</td>
                         <td class="text-right">{{ number_format($totalPd, 0, ',', '.') }}</td>
                         <td class="text-right">{{ number_format($totalLain, 0, ',', '.') }}</td>

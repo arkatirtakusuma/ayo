@@ -470,7 +470,7 @@ class OperatorKecamatanController extends Controller
         }
 
         return redirect()->route('operator.kecamatan.konsep.detail', $id)
-            ->with('sukses', 'Permintaan perbaikan terkirim ke kelurahan.');
+            ->with('sukses', 'Permintaan perbaikan terkirim ke ' . label_kelurahan_lower() . '.');
     }
 
     public function verifikasiPermintaan(Request $request, int $id)

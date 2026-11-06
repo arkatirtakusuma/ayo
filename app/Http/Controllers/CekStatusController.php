@@ -93,7 +93,7 @@ class CekStatusController extends Controller
 
         if (! $usulan) {
             return back()
-                ->withErrors(['kode' => 'Kode tidak ditemukan. Periksa kembali atau hubungi kelurahan.'])
+                ->withErrors(['kode' => 'Kode tidak ditemukan. Periksa kembali atau hubungi ' . label_kelurahan_lower() . '.'])
                 ->withInput();
         }
 

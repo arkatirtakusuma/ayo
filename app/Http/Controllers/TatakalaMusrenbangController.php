@@ -34,10 +34,10 @@ class TatakalaMusrenbangController extends Controller
             // 2. Verifikasi Kelurahan
             $phases[] = [
                 'no' => 2,
-                'title' => 'Verifikasi Kelurahan',
+                'title' => 'Verifikasi ' . label_kelurahan(),
                 'icon' => 'shield-check',
                 'date_label' => 'Maks. ' . $konfigurasi->sla_verifikasi_kelurahan . ' hari kalender',
-                'description' => 'Operator Kelurahan memverifikasi usulan warga, melengkapi data pembiayaan, kelompok sasaran, dan menentukan alokasi kewenangan awal.',
+                'description' => 'Operator '. label_kelurahan() .' memverifikasi usulan warga, melengkapi data pembiayaan, kelompok sasaran, dan menentukan alokasi kewenangan awal.',
                 'status' => $this->calculatePhase2to5Status($now, $p1End, $konfigurasi->cut_off_rekap),
                 'extra' => null,
             ];
@@ -45,10 +45,10 @@ class TatakalaMusrenbangController extends Controller
             // 3. Pembahasan Kecamatan
             $phases[] = [
                 'no' => 3,
-                'title' => 'Pembahasan Kecamatan',
+                'title' => 'Pembahasan ' . label_wilayah(),
                 'icon' => 'landmark',
                 'date_label' => 'Maks. ' . $konfigurasi->sla_terus_kecamatan . ' hari kalender setelah verifikasi kelurahan',
-                'description' => 'Kecamatan/Kemantren menelaah usulan, memutuskan kewenangan (Kelurahan, Kecamatan, atau diteruskan ke SKPD), serta dapat mengembalikan usulan ke kelurahan jika perlu perbaikan.',
+                 'description' => label_wilayah() .' menelaah usulan, memutuskan kewenangan ('. label_kelurahan() .', '. label_wilayah() .', atau diteruskan ke SKPD), serta dapat mengembalikan usulan ke '. label_kelurahan() .' jika perlu perbaikan.',
                 'status' => $this->calculatePhase2to5Status($now, $p1End, $konfigurasi->cut_off_rekap),
                 'extra' => null,
             ];

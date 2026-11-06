@@ -426,7 +426,12 @@ Route::middleware(['auth', 'role:ADMIN'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', [AdminTenantController::class, 'index'])->name('tenant.index');
-    });
+    // Manajemen Tenant (Super Admin)
+    Route::get('/tenant', [\App\Http\Controllers\AdminTenantController::class, 'index'])->name('tenant.index');
+    Route::post('/tenant', [\App\Http\Controllers\AdminTenantController::class, 'store'])->name('tenant.store');
+    Route::put('/tenant/{tenant}', [\App\Http\Controllers\AdminTenantController::class, 'update'])->name('tenant.update');
+    Route::delete('/tenant/{tenant}', [\App\Http\Controllers\AdminTenantController::class, 'destroy'])->name('tenant.destroy');
+    Route::patch('/tenant/{tenant}/toggle', [\App\Http\Controllers\AdminTenantController::class, 'toggleAktif'])->name('tenant.toggle');    });
 
 /*
 |--------------------------------------------------------------------------

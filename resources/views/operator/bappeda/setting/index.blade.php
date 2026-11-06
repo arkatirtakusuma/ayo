@@ -34,11 +34,11 @@
                         <input type="date" name="window_akhir" value="{{ old('window_akhir', $konfigurasi->window_akhir->format('Y-m-d')) }}" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Cut-off Rekap Kota</label>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Cut-off Rekap {{ label_wilayah_induk() }}</label>
                         <input type="date" name="cut_off_rekap" value="{{ old('cut_off_rekap', $konfigurasi->cut_off_rekap->format('Y-m-d')) }}" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Tanggal Musrenbang Kota</label>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Tanggal Musrenbang {{ label_wilayah_induk() }}</label>
                         <input type="date" name="tanggal_musrenbang_kota" value="{{ old('tanggal_musrenbang_kota', $konfigurasi->tanggal_musrenbang_kota->format('Y-m-d')) }}" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                     </div>
                 </div>
@@ -51,11 +51,11 @@
                 </h2>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Verifikasi Kelurahan</label>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Verifikasi {{ label_kelurahan() }}</label>
                         <input type="number" name="sla_verifikasi_kelurahan" value="{{ old('sla_verifikasi_kelurahan', $konfigurasi->sla_verifikasi_kelurahan) }}" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Terus ke Kecamatan</label>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Terus ke {{ label_wilayah() }}</label>
                         <input type="number" name="sla_terus_kecamatan" value="{{ old('sla_terus_kecamatan', $konfigurasi->sla_terus_kecamatan) }}" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                     </div>
                     <div>

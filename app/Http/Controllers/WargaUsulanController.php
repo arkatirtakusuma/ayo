@@ -22,7 +22,7 @@ class WargaUsulanController extends Controller
         
         // Hanya bisa diedit jika masih USULAN_BARU
         if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
-            return back()->withErrors(['error' => 'Usulan ini sudah diproses oleh Kelurahan dan tidak dapat diedit.']);
+            return back()->withErrors(['error' => 'Usulan ini sudah diproses oleh ' . label_kelurahan() . ' dan tidak dapat diedit.']);
         }
 
         // Redirect ke form input dengan membawa data usulan (menggunakan session draft)

@@ -109,7 +109,7 @@ class OperatorUserController extends Controller
         } elseif ($authUser->role === Role::OP_KECAMATAN) {
             // Pastikan kelurahan yang dipilih ada di bawah kecamatan ini
             $isValid = Wilayah::where('id', $idWilayah)->where('id_induk', $authUser->id_wilayah)->exists();
-            if (!$isValid) return back()->with('error', 'Wilayah tidak valid untuk kecamatan Anda.');
+            if (!$isValid) return back()->with('error', 'Wilayah tidak valid untuk ' . label_wilayah_lower() . ' Anda.');
         }
 
         $user = User::create([

@@ -2,7 +2,7 @@
     <div class="mb-6 flex items-start justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Nomenklatur (SIPD)</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pilih dan input manual nomenklatur yang hanya relevan untuk kewenangan Kecamatan/Kelurahan.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pilih dan input manual nomenklatur yang hanya relevan untuk kewenangan {{ label_wilayah() }}/{{ label_kelurahan() }}.</p>
         </div>
         <button type="button" onclick="document.getElementById('modalTambahBidang').showModal()" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-semibold transition">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Bidang Urusan

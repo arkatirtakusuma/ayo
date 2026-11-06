@@ -286,7 +286,7 @@ class OperatorKelurahanController extends Controller
 
         // Validasi minimal
         if (empty($konsep->tema_utama) || empty($konsep->lokasi_prioritas_utama)) {
-            return back()->withErrors(['error' => 'Tema Utama dan Lokasi Prioritas wajib diisi sebelum diajukan ke Kemantren.']);
+            return back()->withErrors(['error' => 'Tema Utama dan Lokasi Prioritas wajib diisi sebelum diajukan ke ' . label_wilayah() . '.']);
         }
 
         $konsep->update([
@@ -316,7 +316,7 @@ class OperatorKelurahanController extends Controller
             \Log::warning('Gagal kirim notifikasi pengajuan konsep: ' . $e->getMessage());
         }
 
-        return back()->with('sukses', 'Konsep berhasil diajukan ke Kemantren. Menunggu verifikasi.');
+        return back()->with('sukses', 'Konsep berhasil diajukan ke ' . label_wilayah() . '. Menunggu verifikasi.');
     }
 
     public function tanggapiPermintaan(Request $request, int $id)

@@ -70,6 +70,12 @@ sekarang masalah yang lain: kemantren minta perbaikan atas usulan kelurahan, dan
 
 Super Admin Mode — Anda mengakses halaman operator sebagai pemilik SaaS. Semua aksi tercatat di audit log.
 
+                            <a href="{{ route('jadwal.musrenbang') }}" class="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white px-6 py-3 text-sm font-bold transition backdrop-blur-sm">
+                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                                Lihat Tatakala Musrenbang
+                            </a>
+
+
 
 
 

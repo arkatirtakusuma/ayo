@@ -341,7 +341,7 @@ class OperatorSkpdController extends Controller
         }
 
         return redirect()->route('operator.skpd.antrean')
-            ->with('sukses', 'Usulan dikembalikan ke kecamatan untuk diteruskan ke SKPD yang tepat.');
+            ->with('sukses', 'Usulan dikembalikan ke ' . label_wilayah_lower() . ' untuk diteruskan ke SKPD yang tepat.');
     }
 
     /**

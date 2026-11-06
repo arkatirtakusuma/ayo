@@ -1,4 +1,7 @@
 <x-layouts.auth>
+    {{-- Load Tom Select via CDN --}}
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    
     <div class="w-full max-w-lg mx-auto">
         {{-- Header --}}
         <div class="text-center mb-8">
@@ -80,7 +83,7 @@
                         <select name="id_wilayah" id="kelurahan" required 
                                 data-searchable-select 
                                 data-allow-empty="false" 
-                                data-placeholder="Ketik nama {{ label_kelurahan() }} / Kecamatan..."
+                                data-placeholder="Ketik nama {{ label_kelurahan_lower() }} / {{ label_wilayah_lower() }}..."
                                 class="w-full">
                             <option value=""></option>
                             @foreach($kecamatans as $kec)
@@ -108,15 +111,9 @@
         </div>
     </div>
 
-    {{-- 
-      KUNCI PERBAIKAN: 
-      Jangan pakai @push('styles') karena layout auth tidak punya @stack('styles').
-      Langsung tulis <style> di sini agar pasti ter-render.
-    --}}
+    {{-- STYLE TOM SELECT (Dark Mode) --}}
     <style>
-        /* ============================================================
-           1. KOTAK INPUT (Tetap menyatu dengan form gelap)
-           ============================================================ */
+        /* 1. Kotak Input */
         .ts-wrapper.single .ts-control {
             background-color: rgba(255, 255, 255, 0.05) !important;
             border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -124,9 +121,10 @@
             border-radius: 0.5rem !important;
             padding: 0.55rem 1rem !important;
             min-height: 44px;
+            box-shadow: none !important;
         }
         .ts-wrapper.focus .ts-control {
-            border-color: #3b82f6 !important; /* primary-500 */
+            border-color: #3b82f6 !important;
             box-shadow: 0 0 0 1px #3b82f6 !important;
         }
         .ts-wrapper.single .ts-control > input {
@@ -139,9 +137,7 @@
             border-color: #cbd5e1 transparent transparent !important;
         }
     
-        /* ============================================================
-           2. CONTAINER DROPDOWN (Gelap, tidak putih lagi)
-           ============================================================ */
+        /* 2. Container Dropdown */
         .ts-dropdown {
             background-color: #1e293b !important; /* slate-800 */
             border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -151,32 +147,26 @@
             z-index: 9999 !important;
         }
     
-        /* ============================================================
-           3. OPSI BIASA (Hapus warna zebra, teks abu terang)
-           ============================================================ */
+        /* 3. Opsi Biasa */
         .ts-dropdown .option {
-            color: #cbd5e1 !important; /* slate-300 */
-            background-color: transparent !important; /* Kunci: hilangkan zebra stripe */
+            color: #cbd5e1 !important;
+            background-color: transparent !important;
             padding: 8px 12px !important;
             border-radius: 0.25rem;
             margin: 0 4px;
         }
     
-        /* ============================================================
-           4. OPSI SAAT DI-HOVER / DIPILIH (Aksen Biru)
-           ============================================================ */
+        /* 4. Opsi Hover / Active */
         .ts-dropdown .option:hover, 
         .ts-dropdown .option.active {
-            background-color: rgba(59, 130, 246, 0.2) !important; /* biru transparan */
+            background-color: rgba(59, 130, 246, 0.2) !important;
             color: #ffffff !important;
         }
     
-        /* ============================================================
-           5. HEADER KECAMATAN (Lebih gelap, teks redup)
-           ============================================================ */
+        /* 5. Header Kecamatan */
         .ts-dropdown .optgroup-header {
             background-color: #0f172a !important; /* slate-900 */
-            color: #94a3b8 !important; /* slate-400 */
+            color: #94a3b8 !important;
             font-size: 11px !important;
             font-weight: 700 !important;
             text-transform: uppercase !important;
@@ -186,15 +176,12 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
             margin-top: 4px;
         }
-        /* Hilangkan border atas untuk optgroup paling pertama */
         .ts-dropdown .optgroup:first-child .optgroup-header {
             border-top: none !important;
             margin-top: 0;
         }
     
-        /* ============================================================
-           6. TEKS JIKA TIDAK ADA HASIL
-           ============================================================ */
+        /* 6. Teks No Results */
         .ts-dropdown .no-results {
             color: #94a3b8 !important;
             background-color: transparent !important;
@@ -202,6 +189,8 @@
         }
     </style>
 
+    {{-- SCRIPT TOM SELECT --}}
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof TomSelect === 'undefined') return;
@@ -221,14 +210,13 @@
                     
                     /* 
                      * KUNCI UTAMA: 
-                     * Jika search kosong, kembalikan score 0 agar semua item disembunyikan.
-                     * Jika search ada isinya, jalankan scoring default TomSelect.
+                     * Sembunyikan semua opsi sampai pengguna mengetik sesuatu.
                      */
                     score: function(search) {
                         var score = this.getScoreFunction(search);
                         return function(item) {
                             if (!search || search.trim().length === 0) {
-                                return 0;
+                                return 0; // Sembunyikan jika kosong
                             }
                             return score(item);
                         };
@@ -239,7 +227,8 @@
                             return '<div class="py-0.5">' + escape(data.text) + '</div>';
                         },
                         no_results: function (data, escape) {
-                            return '<div class="no-results text-sm">Ketik nama kelurahan / kecamatan...</div>';
+                            // PERBAIKAN: Sintaks Blade dipisahkan dengan benar
+                            return '<div class="no-results text-sm">Ketik nama {{ label_kelurahan_lower() }} / {{ label_wilayah_lower() }}...</div>';
                         }
                     }
                 });

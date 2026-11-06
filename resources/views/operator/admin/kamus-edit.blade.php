@@ -118,8 +118,8 @@
                     <select name="kewenangan" x-model="kewenangan"
                             class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                         <option value="">Belum diatur</option>
-                        <option value="KELURAHAN" {{ old('kewenangan', $kewenanganVal) === 'KELURAHAN' ? 'selected' : '' }}>Kelurahan</option>
-                        <option value="KECAMATAN" {{ old('kewenangan', $kewenanganVal) === 'KECAMATAN' ? 'selected' : '' }}>Kecamatan</option>
+                        <option value="KELURAHAN" {{ old('kewenangan', $kewenanganVal) === 'KELURAHAN' ? 'selected' : '' }}>{{ label_kelurahan() }}</option>
+                        <option value="KECAMATAN" {{ old('kewenangan', $kewenanganVal) === 'KECAMATAN' ? 'selected' : '' }}>{{ label_wilayah() }}</option>
                         <option value="SKPD" {{ old('kewenangan', $kewenanganVal) === 'SKPD' ? 'selected' : '' }}>SKPD</option>
                     </select>
                 </div>

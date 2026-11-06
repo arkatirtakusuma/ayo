@@ -1,6 +1,6 @@
-<x-layouts.operator title="Statistik Kota — AYO" active-menu="statistik">
+<x-layouts.operator title="Statistik {{ label_wilayah_induk() }} — AYO" active-menu="statistik">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Statistik Usulan Kota</h1>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Statistik Usulan {{ label_wilayah_induk() }}</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ringkasan seluruh data dan anggaran usulan warga di lingkungan Pemda.</p>
     </div>
 
@@ -26,7 +26,7 @@
     </div>
 
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
-        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-6">Grafik Sebaran Status Usulan (Kota)</h2>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-6">Grafik Sebaran Status Usulan ({{ label_wilayah_induk() }})</h2>
         <div class="relative w-full h-80">
             <canvas id="statusChart"></canvas>
         </div>

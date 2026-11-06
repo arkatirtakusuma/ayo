@@ -16,7 +16,7 @@
 
             @if($wilayah->level === 'KELURAHAN')
             <div>
-                <label class="block text-xs font-medium mb-1">Induk Kecamatan</label>
+                <label class="block text-xs font-medium mb-1">Induk {{ label_wilayah() }}</label>
                 <select name="id_induk" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2" data-searchable-select>
                     @foreach($kecamatan as $kec)
                         <option value="{{ $kec->id }}" {{ $wilayah->id_induk == $kec->id ? 'selected' : '' }}>{{ $kec->nama }}</option>

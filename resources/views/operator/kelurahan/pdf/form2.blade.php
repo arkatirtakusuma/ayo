@@ -18,7 +18,7 @@
 </head>
 <body>
     <div class="header">
-        <h3>FORM 2.1 REKAPITULASI PRIORITAS USULAN KEGIATAN KELURAHAN {{ strtoupper($user->wilayah?->nama) }}</h3>
+        <h3>FORM 2.1 REKAPITULASI PRIORITAS USULAN KEGIATAN {{ label_kelurahan_upper() }} {{ strtoupper($user->wilayah?->nama) }}</h3>
         <h2>KECAMATAN/KEMANTREN {{ strtoupper($user->wilayah?->induk?->nama) }}</h2>
         <p>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
     </div>
@@ -44,7 +44,7 @@
                 <th>A</th>
                 <th>P</th>
                 <th>L</th>
-                <th rowspan="2">Kelurahan</th>
+                <th rowspan="2">{{ label_kelurahan() }}</th>
                 <th rowspan="2">Perangkat Daerah</th>
                 <th rowspan="2">Lain-lain</th>
             </tr>
@@ -60,7 +60,7 @@
         <tbody>
             {{-- SECTION I: USULAN WILAYAH --}}
             <tr>
-                <td colspan="17" class="bg-gray">I. USULAN WILAYAH (SESUAI PAGU KELURAHAN)</td>
+                <td colspan="17" class="bg-gray">I. USULAN WILAYAH (SESUAI PAGU {{ label_kelurahan_upper() }})</td>
             </tr>
             @php $totalKel = 0; $totalPd = 0; $totalLain = 0; @endphp
             @forelse($usulanWilayah as $index => $u)

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Rekap Kota — AYO" active-menu="rekap-kota">
+<x-layouts.operator title="Rekap {{ label_wilayah_induk() }} — AYO" active-menu="rekap-kota">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4" title="Berhasil!">
@@ -19,9 +19,9 @@
     @endif
 
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Rekap Kota</h1>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Rekap {{ label_wilayah_induk() }}</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Daftar usulan yang masuk ke Rekap Kota (Ditolak SKPD atau Lewat SLA) dan penentuan kelayakan Musrenbang Kota.
+            Daftar usulan yang masuk ke Rekap {{ label_wilayah_induk() }} (Ditolak SKPD atau Lewat SLA) dan penentuan kelayakan Musrenbang Rekap {{ label_wilayah_induk() }}.
         </p>
     </div>
 
@@ -147,7 +147,7 @@
                             <details>
                                 <summary class="cursor-pointer text-sm font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 inline-flex items-center gap-1.5">
                                     <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                    Tandai Layak Musrenbang Kota
+                                    Tandai Layak Musrenbang {{ label_wilayah_induk() }}
                                 </summary>
                                 <form method="POST" action="{{ route('operator.bappeda.rekap-kota.layak', $item->id) }}" class="mt-3 space-y-3">
                                     @csrf
@@ -157,7 +157,7 @@
                                         </label>
                                         <textarea name="alasan_kelayakan" rows="2" required minlength="5" maxlength="500"
                                                   class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500"
-                                                  placeholder="Contoh: Sesuai dengan prioritas pembangunan Kota {{ tahun_siklus_aktif() }}...">
+                                                  placeholder="Contoh: Sesuai dengan prioritas pembangunan {{ label_wilayah_induk() }} {{ tahun_siklus_aktif() }}...">
                                                 </textarea>
                                     </div>
                                     <button type="submit" class="w-full sm:w-auto rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-6 py-2 transition">

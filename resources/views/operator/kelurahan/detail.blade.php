@@ -393,13 +393,13 @@
                         {{-- UBAH MENJADI grid-cols-1 --}}
                         <div class="grid grid-cols-1 gap-4">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan Kelurahan (Rp)</label>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                 <input type="number" name="pembiayaan_kelurahan" min="0" placeholder="0"
                                     value="{{ old('pembiayaan_kelurahan', $usulan->pembiayaan_kelurahan ?? 0) }}"
                                     class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan PD / Kemantren (Rp)</label>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan PD / {{ label_wilayah() }} (Rp)</label>
                                 <input type="number" name="pembiayaan_pd" min="0" placeholder="0"
                                     value="{{ old('pembiayaan_pd', $usulan->pembiayaan_pd ?? 0) }}"
                                     class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
@@ -436,7 +436,7 @@
                                 <select name="alasan" required
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                                     <option value="">— Pilih —</option>
-                                    <option value="BUKAN_KEWENANGAN">Bukan kewenangan kelurahan</option>
+                                    <option value="BUKAN_KEWENANGAN">Bukan kewenangan {{ label_kelurahan_lower() }}</option>
                                     <option value="DI_LUAR_WILAYAH">Di luar wilayah</option>
                                     <option value="SUDAH_ADA_PROGRAM">Sudah ada program</option>
                                     <option value="DATA_TIDAK_LENGKAP">Data tidak lengkap</option>

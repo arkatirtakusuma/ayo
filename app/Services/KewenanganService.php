@@ -168,7 +168,7 @@ class KewenanganService
     ): UsulanKeputusanKewenangan {
         if ($usulan->status !== StatusUsulan::KEWENANGAN_KELURAHAN) {
             throw new \RuntimeException(
-                "Usulan tidak dalam status KEWENANGAN_KELURAHAN. Saat ini: {$usulan->status->value}."
+                "Usulan tidak dalam status KEWENANGAN_" . strtoupper(label_kelurahan()) .". Saat ini: {$usulan->status->value}."
             );
         }
 

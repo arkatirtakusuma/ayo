@@ -26,8 +26,8 @@
 
                 @php
                     $slas = [
-                        ['label' => 'Verifikasi Kelurahan', 'hari' => $konfigurasi->sla_verifikasi_kelurahan],
-                        ['label' => 'Terus ke Kecamatan', 'hari' => $konfigurasi->sla_terus_kecamatan],
+                        ['label' => 'Verifikasi {{ label_kelurahan() }}', 'hari' => $konfigurasi->sla_verifikasi_kelurahan],
+                        ['label' => 'Terus ke {{ label_wilayah() }}', 'hari' => $konfigurasi->sla_terus_kecamatan],
                         ['label' => 'Terus ke SKPD', 'hari' => $konfigurasi->sla_terus_skpd],
                         ['label' => 'Tanggapan SKPD', 'hari' => $konfigurasi->sla_tanggapan_skpd],
                         ['label' => 'Verifikasi Bappeda', 'hari' => $konfigurasi->sla_verifikasi_bappeda],
@@ -89,8 +89,8 @@
                             <span class="text-xs font-bold">3</span>
                         </div>
                         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
-                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Batas Cut-off Rekap Kota</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Batas akhir penginputan dan verifikasi usulan sebelum dibahas di tingkat Kota/Kabupaten.</p>
+                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Batas Cut-off Rekap {{ label_wilayah_induk() }}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Batas akhir penginputan dan verifikasi usulan sebelum dibahas di tingkat {{ label_wilayah_induk() }}.</p>
                             <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-500/20">
                                 <i data-lucide="calendar-x" class="w-3.5 h-3.5"></i> 
                                 {{ $konfigurasi->cut_off_rekap->translatedFormat('d F Y') }}
@@ -104,8 +104,8 @@
                             <span class="text-xs font-bold">4</span>
                         </div>
                         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-5 shadow-sm">
-                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Puncak Musrenbang Kota</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Forum puncak penentuan prioritas pembangunan tingkat Kota/Kabupaten.</p>
+                            <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Puncak Musrenbang {{ label_wilayah_induk() }}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">Forum puncak penentuan prioritas pembangunan tingkat {{ label_wilayah_induk() }}.</p>
                             <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 px-2.5 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-500/20">
                                 <i data-lucide="users" class="w-3.5 h-3.5"></i> 
                                 {{ $konfigurasi->tanggal_musrenbang_kota->translatedFormat('d F Y') }}

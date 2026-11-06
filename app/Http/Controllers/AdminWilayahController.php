@@ -133,7 +133,7 @@ class AdminWilayahController extends Controller
         
         // Cek jika Kecamatan masih punya Kelurahan
         if ($wilayah->level === 'KECAMATAN' && Wilayah::where('id_induk', $wilayah->id)->exists()) {
-            return back()->with('error', 'Gagal menghapus. Kecamatan ini masih memiliki Kelurahan.');
+            return back()->with('error', 'Gagal menghapus. ' . label_wilayah() . ' ini masih memiliki ' . label_kelurahan() . '.');
         }
 
         $wilayah->delete();

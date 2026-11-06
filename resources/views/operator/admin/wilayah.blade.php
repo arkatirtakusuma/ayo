@@ -58,7 +58,7 @@
                         <div class="flex flex-col items-center justify-center pt-5 pb-6">
                             <i data-lucide="file-spreadsheet" class="w-8 h-8 mb-3 text-emerald-500"></i>
                             <p class="mb-2 text-sm text-emerald-800 dark:text-emerald-300 font-semibold px-4 text-center truncate w-full" x-text="fileName ? fileName : 'Klik untuk pilih file Excel (.xlsx)'"></p>
-                            <p class="text-[11px] text-emerald-600/70">Maks. 5MB (Format: level, nama, nama_kecamatan)</p>
+                            <p class="text-[11px] text-emerald-600/70">Maks. 5MB (Format: level, nama, nama_'. {{ nama_wilayah_lower() }} .')</p>
                         </div>
                         <input id="file-excel" type="file" name="file_excel" required accept=".xlsx,.xls,.csv" class="hidden" x-on:change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''">
                     </label>
@@ -80,7 +80,7 @@
                     <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="" data-placeholder="Cari nama wilayah..." class="w-full">
                         <option value=""></option>
                         @foreach($allWilayah as $aw)
-                            <option value="{{ $aw->nama }}">{{ $aw->nama }} ({{ $aw->level === 'KECAMATAN' ? 'Kec.' : 'Kel.' }})</option>
+                            <option value="{{ $aw->nama }}">{{ $aw->nama }} ({{ $aw->level === 'KECAMATAN' ? label_wilayah() : label_kelurahan() }})</option>
                         @endforeach
                     </select>
                 </div>

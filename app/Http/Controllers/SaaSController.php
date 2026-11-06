@@ -24,6 +24,10 @@ class SaaSController extends Controller
             'admin_email' => 'required|email|unique:users,email',
             'admin_password' => 'required|string|min:6',
             'label_induk' => 'required|in:Kota,Kabupaten',
+            // TAMBAHKAN VALIDASI LABEL BARU
+            'label_wilayah' => 'required|string|max:50',
+            'label_kelurahan' => 'required|string|max:50',
+            'label_kampung' => 'required|string|max:50',
         ]);
 
         try {
@@ -36,10 +40,10 @@ class SaaSController extends Controller
                 $kodeTenant = strtoupper(substr($validated['subdomain'], 0, 3)) . rand(10, 99);
             }
 
-            // 2. Tentukan Terminologi (Default untuk Kota/Kabupaten)
-            $labelWilayah = $validated['label_induk'] === 'Kota' ? 'Kecamatan' : 'Kapanewon';
-            $labelKelurahan = $validated['label_induk'] === 'Kota' ? 'Kelurahan' : 'Kalurahan';
-            $labelKampung = $validated['label_induk'] === 'Kota' ? 'Kampung' : 'Padukuhan';
+            // 2. GUNAKAN LABEL DARI INPUT FORM (Tidak lagi hardcode)
+            $labelWilayah = $validated['label_wilayah'];
+            $labelKelurahan = $validated['label_kelurahan'];
+            $labelKampung = $validated['label_kampung'];
 
             // 3. Buat Data Tenant
             $tenant = Tenant::create([

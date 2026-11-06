@@ -28,8 +28,8 @@
             $badgeType = 'locked';
             $lockReason = match ($konsep->status->value) {
                 'DISEPAKATI_FORUM' => $permintaanMenungguVerifikasi
-                    ? 'Verifikasi Perbaikan Kemantren'
-                    : 'Menunggu Verifikasi Kemantren',
+                    ? 'Verifikasi Perbaikan {{ label_wilayah() }}'
+                    : 'Menunggu Verifikasi {{ label_wilayah() }}',
                 'DIVERIFIKASI_KECAMATAN' => $permintaanMenungguVerifikasi
                     ? 'Verifikasi Perbaikan Bappeda'
                     : 'Menunggu Verifikasi Bappeda',
@@ -141,7 +141,7 @@
                     </h3>
                     <p class="text-xs text-blue-700 dark:text-blue-300 mt-1">
                         @if ($isTahunAktif && $periodeAktif)
-                            Lengkapi Tema Utama dan Konsep Kampung. Jika sudah disepakati di forum, ajukan ke Kemantren untuk diverifikasi.
+                            Lengkapi Tema Utama dan Konsep Kampung. Jika sudah disepakati di forum, ajukan ke {{ label_wilayah() }} untuk diverifikasi.
                         @else
                             Konsep ini masih draft dan tidak diajukan. Sudah tidak bisa diedit.
                         @endif
@@ -149,9 +149,9 @@
                     @if ($isTahunAktif && $periodeAktif && $konsep)
                         <form method="POST" action="{{ route('operator.kelurahan.konsep.ajukan', $konsep->id) }}" class="mt-3">
                             @csrf
-                            <button type="submit" onclick="return confirm('Ajukan konsep ke Kemantren? Pastikan sudah disepakati di forum.')"
+                            <button type="submit" onclick="return confirm('Ajukan konsep ke {{ label_wilayah() }}? Pastikan sudah disepakati di forum.')"
                                     class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-                                Ajukan ke Kemantren
+                                Ajukan ke {{ label_wilayah() }}
                             </button>
                         </form>
                     @endif
@@ -174,7 +174,7 @@
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
                     <div>
                         <p class="text-sm font-medium text-amber-800 dark:text-amber-300">
-                            Kemantren meminta perbaikan konsep:
+                            {{ label_wilayah() }} meminta perbaikan konsep:
                             <strong>{{ $perbaikanKec->alasan }}</strong>
                         </p>
                         @if ($perbaikanKec->saran)
@@ -191,7 +191,7 @@
             <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                    Perbaikan konsep telah dikirim ke Kemantren pada
+                    Perbaikan konsep telah dikirim ke {{ label_wilayah() }} pada
                     {{ $verifikasiKec->selesai_pada?->format('d M Y, H:i') ?? $verifikasiKec->updated_at->format('d M Y, H:i') }} WIB.
                     Menunggu verifikasi ulang.
                 </p>
@@ -201,7 +201,7 @@
             <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                    Konsep sudah diajukan ke Kemantren pada
+                    Konsep sudah diajukan ke {{ label_wilayah() }} pada
                     {{ $konsep->disepakati_forum_pada?->format('d M Y, H:i') }} WIB.
                     Menunggu verifikasi.
                 </p>
@@ -250,7 +250,7 @@
             <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
-                    Konsep telah diverifikasi oleh Kemantren
+                    Konsep telah diverifikasi oleh K{{ label_wilayah() }}
                     @if ($konsep->diverifikasi_kecamatan_pada)
                         pada {{ $konsep->diverifikasi_kecamatan_pada->format('d M Y, H:i') }} WIB
                     @endif.
@@ -351,7 +351,7 @@
             @csrf
 
             <div class="mb-6">
-                <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Tema Utama Kelurahan</label>
+                <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Tema Utama {{ label_kelurahan }}</label>
                 <input type="hidden" name="tema_utama" id="input_tema_utama" value="{{ old('tema_utama', $konsep->tema_utama ?? '') }}">
                 <div id="editor_tema_utama" class="bg-white dark:bg-white/5 min-h-[150px]"></div>
             </div>

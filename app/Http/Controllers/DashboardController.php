@@ -15,36 +15,39 @@ class DashboardController extends Controller
     public function warga()
     {
         $user = auth()->user();
-
-        // 1. Data Personal Warga
-        $queryWarga = Usulan::where('id_warga', $user->id);
-        $stats['warga_count'] = $queryWarga->count();
-        $stats['warga_anggaran'] = $queryWarga->sum(DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)'));
-
-        // 2. Data Wilayah Kelurahan
-        $queryKel = Usulan::where('id_wilayah', $user->id_wilayah);
-        $stats['kel_count'] = $queryKel->count();
-        $stats['kel_anggaran'] = $queryKel->sum(DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)'));
-
-        // 3. Data Wilayah Kecamatan
-        $stats['kec_count'] = 0;
-        $stats['kec_anggaran'] = 0;
+        $tahunAktif = tahun_siklus_aktif();
         
-        // Pastikan user punya wilayah dan wilayah tersebut punya induk (kecamatan)
-        if ($user->wilayah && $user->wilayah->id_induk) {
-            $idKelurahanDiKec = Wilayah::where('id_induk', $user->wilayah->id_induk)->pluck('id');
-            $queryKec = Usulan::whereIn('id_wilayah', $idKelurahanDiKec);
-            
-            $stats['kec_count'] = $queryKec->count();
-            $stats['kec_anggaran'] = $queryKec->sum(DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)'));
-        }
+        // 1. Statistik Warga (Personal)
+        $querySaya = \App\Models\Usulan::where('id_warga', $user->id)->where('tahun_siklus', $tahunAktif);
+        $stats = [
+            'total' => $querySaya->count(),
+            'anggaran' => (clone $querySaya)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+        ];
 
-        // 4. Ambil 5 Usulan terakhir milik warga (untuk Riwayat)
-        $usulans = Usulan::where('id_warga', $user->id)
+        // 2. Statistik Kelurahan
+        $queryKelurahan = \App\Models\Usulan::where('id_wilayah', $user->id_wilayah)->where('tahun_siklus', $tahunAktif);
+        $statsKelurahan = [
+            'total' => $queryKelurahan->count(),
+            'anggaran' => (clone $queryKelurahan)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+        ];
+
+        // 3. Statistik Kecamatan
+        // Cari ID Kecamatan induk dari Kelurahan user
+        $idKecamatan = \App\Models\Wilayah::where('id', $user->id_wilayah)->value('id_induk');
+        $kelurahanIds = \App\Models\Wilayah::where('id_induk', $idKecamatan)->pluck('id');
+        
+        $queryKecamatan = \App\Models\Usulan::whereIn('id_wilayah', $kelurahanIds)->where('tahun_siklus', $tahunAktif);
+        $statsKecamatan = [
+            'total' => $queryKecamatan->count(),
+            'anggaran' => (clone $queryKecamatan)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+        ];
+
+        // 4. Riwayat Usulan Warga
+        $usulanList = \App\Models\Usulan::where('id_warga', $user->id)
             ->orderByDesc('created_at')
-            ->take(5)
+            ->take(5) // Ambil 5 terbaru
             ->get();
 
-        return view('warga.beranda', compact('user', 'stats', 'usulans'));
+        return view('warga.beranda', compact('stats', 'statsKelurahan', 'statsKecamatan', 'usulanList'));
     }
 }

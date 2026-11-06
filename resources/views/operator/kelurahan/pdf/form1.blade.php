@@ -30,7 +30,7 @@
         <thead>
             <tr>
                 <th width="4%">No</th>
-                <th width="15%">Kelurahan / Kampung</th>
+                <th width="15%">{{ label_kelurahan() }} / {{ label_kampung() }}</th>
                 <th width="46%">Tema Utama / Konsep Pembangunan</th>
                 <th width="35%">Lokasi Prioritas Pembangunan</th>
             </tr>
@@ -39,7 +39,7 @@
             {{-- Baris 1: Kelurahan --}}
             <tr>
                 <td class="text-center">1.0</td>
-                <td><strong>Kelurahan {{ $user->wilayah?->nama }}</strong></td>
+                <td><strong>{{ label_kelurahan() }} {{ $user->wilayah?->nama }}</strong></td>
                 <td>
                     <div class="wysiwyg-content">
                         {!! $konsep->tema_utama ?? '<em class="text-slate-400">Belum diisi</em>' !!}

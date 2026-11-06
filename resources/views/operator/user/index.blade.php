@@ -81,7 +81,7 @@
 
                     {{-- Dropdown Wilayah Biasa (Hanya tampil jika BUKAN BAPPEDA) --}}
                     <div x-show="role !== 'BAPPEDA'" x-transition>
-                        <label class="block text-xs font-medium mb-1">Wilayah (Kelurahan)</label>
+                        <label class="block text-xs font-medium mb-1">Wilayah ({{ label_kelurahan() }})</label>
                         <select name="id_wilayah" class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
                             <option value="">— Pilih —</option>
                             @foreach($availableWilayah as $w)
@@ -100,18 +100,18 @@
                             <input type="checkbox" name="is_koordinator" value="1" x-model="isKoordinator" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                             <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan sebagai Koordinator Bappeda</span>
                         </label>
-                        <p class="text-[10px] text-slate-500 mt-1 ml-6">Koordinator dapat melihat dan memverifikasi usulan dari <strong>seluruh kelurahan</strong>.</p>
+                        <p class="text-[10px] text-slate-500 mt-1 ml-6">Koordinator dapat melihat dan memverifikasi usulan dari <strong>seluruh {{ label_kelurahan_lower }}</strong>.</p>
                     </div>
 
                     {{-- Multiple Select Wilayah (Hanya tampil jika BUKAN Koordinator) --}}
                     <div x-show="!isKoordinator" x-transition style="display: none;">
                         <label class="block text-xs font-medium mb-1">Wilayah yang Diampu (Bisa lebih dari 1)</label>
-                        <select name="assigned_wilayah[]" multiple data-searchable-select data-allow-empty="true" data-placeholder="Cari & pilih kelurahan..." class="w-full">
+                        <select name="assigned_wilayah[]" multiple data-searchable-select data-allow-empty="true" data-placeholder="Cari & pilih wilayah..." class="w-full">
                             @foreach($availableWilayah as $w)
                                 <option value="{{ $w->id }}">{{ $w->nama }}</option>
                             @endforeach
                         </select>
-                        <p class="text-[10px] text-slate-500 mt-1">Staf hanya akan melihat antrean usulan dari kelurahan yang dipilih di sini.</p>
+                        <p class="text-[10px] text-slate-500 mt-1">Staf hanya akan melihat antrean usulan dari {{ label_kelurahan_lower() }} yang dipilih di sini.</p>
                     </div>
                 </div>
 
