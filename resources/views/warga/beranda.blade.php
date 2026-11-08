@@ -4,7 +4,6 @@
         {{-- HERO SECTION --}}
         <div class="bg-gradient-to-r from-primary-600 to-indigo-600 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden mb-8">
             <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
-            
             <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div class="flex-1">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-bold mb-4">
@@ -25,13 +24,13 @@
 
         {{-- STATISTIK --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
+            <a href="{{ route('cek-status.form') }}" class="block bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:shadow-md transition">
                 <div class="flex items-center gap-3 mb-2">
                     <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600"><i data-lucide="file-text" class="w-4 h-4"></i></div>
                     <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Usulan Saya</div>
                 </div>
                 <div class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $stats['total'] ?? 0 }}</div>
-            </div>
+            </a>
             
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
                 <div class="flex items-center gap-3 mb-2">
@@ -64,7 +63,9 @@
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
             <div class="p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
                 <h2 class="text-lg font-bold text-slate-900 dark:text-white">Riwayat Usulan Anda</h2>
-                <a href="{{ route('warga.usulan.input') }}" class="text-sm font-bold text-primary-600 hover:text-primary-700">Buat Baru →</a>
+                <a href="{{ route('cek-status.form') }}" class="text-sm font-bold text-primary-600 hover:text-primary-700 flex items-center gap-1">
+                    Lihat Semua <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </a>
             </div>
             
             <div class="divide-y divide-slate-100 dark:divide-white/5">
@@ -80,14 +81,9 @@
                         </div>
                         
                         <div class="flex items-center gap-3 shrink-0">
-                            @php
-                                $statusColor = 'bg-slate-100 text-slate-700';
-                                if (in_array($usulan->status->value ?? $usulan->status, ['SELESAI', 'MASUK_REKAP_KOTA'])) $statusColor = 'bg-green-100 text-green-700';
-                                if (in_array($usulan->status->value ?? $usulan->status, ['USULAN_BARU', 'DIVERIFIKASI'])) $statusColor = 'bg-blue-100 text-blue-700';
-                                if (in_array($usulan->status->value ?? $usulan->status, ['DITOLAK_SKPD', 'DIKEMBALIKAN_KE_WARGA'])) $statusColor = 'bg-red-100 text-red-700';
-                            @endphp
-                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold {{ $statusColor }}">
-                                {{ str_replace('_', ' ', $usulan->status->value ?? $usulan->status) }}
+                            {{-- ✅ GUNAKAN HELPER --}}
+                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold {{ status_warna_warga($usulan) }}">
+                                {{ status_label_warga($usulan) }}
                             </span>
                             <a href="{{ route('cek-status.detail', $usulan->kode_ayo) }}" class="p-2 text-slate-400 hover:text-primary-600 transition"><i data-lucide="chevron-right" class="w-5 h-5"></i></a>
                         </div>

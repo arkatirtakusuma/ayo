@@ -344,6 +344,13 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/rekap-kota/arsip', [\App\Http\Controllers\BappedaController::class, 'arsipRekapKota'])->name('rekap-kota.arsip');
             Route::post('/rekap-kota/{id}/tidak-layak', [\App\Http\Controllers\BappedaController::class, 'simpanTidakLayak'])->name('rekap-kota.tidak-layak');
 
+            Route::post('/rekap-kota/{id}/tidak-layak', [\App\Http\Controllers\BappedaController::class, 'simpanTidakLayak'])->name('rekap-kota.tidak-layak');
+            Route::post('/rekap-kota/{id}/arsipkan-ditolak', [\App\Http\Controllers\BappedaController::class, 'arsipkanDitolak'])->name('rekap-kota.arsipkan-ditolak');
+            Route::post('/rekap-kota/{id}/batalkan-penolakan', [\App\Http\Controllers\BappedaController::class, 'batalkanPenolakan'])->name('rekap-kota.batalkan-penolakan');
+            Route::post('/rekap-kota/{id}/catatan-tapd', [\App\Http\Controllers\BappedaController::class, 'simpanCatatanTapd'])->name('rekap-kota.catatan-tapd');
+            Route::get('/rekap-kota/{id}/detail', [\App\Http\Controllers\BappedaController::class, 'detailRekapKota'])->name('rekap-kota.detail');
+            Route::get('/rekap-kota/{id}/detail-iframe', [\App\Http\Controllers\BappedaController::class, 'detailRekapKotaIframe'])->name('rekap-kota.detail-iframe');
+
 
             // Visi & Misi
             Route::get('/visi-misi', [\App\Http\Controllers\VisiMisiController::class, 'index'])->name('operator.bappeda.visi-misi.index');

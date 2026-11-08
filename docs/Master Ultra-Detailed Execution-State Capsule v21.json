@@ -1,0 +1,105 @@
+{
+  "execution_state_capsule": {
+    "version": "21.0 (Warga State Machine & Dashboard Edition)",
+    "generated_at": "2026-11-08",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Warga Dashboard, State Machine Status, & Bappeda Workflow SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v20_0": [
+      "ADD State Machine Status Warga via Helper `status_label_warga()` & `status_warna_warga()` di `app/helpers.php`.",
+      "ADD Warga Dashboard Fix: Tombol 'Lihat Semua' di Riwayat Usulan, sinkronisasi angka Card vs Tabel (5 terbaru).",
+      "ADD Bell Notifikasi di Layout `publik.blade.php` dengan Alpine.js `notifikasiBell` (terintegrasi API notifikasi).",
+      "ADD Peta Leaflet di Halaman Detail Warga (`warga/cek-status/detail.blade.php`) dengan CSS isolation untuk hindari konflik Tailwind.",
+      "FIX CekStatusController::apiUsulan(): tambahkan eager loading `rekapKota` agar status rekap terkirim ke JS.",
+      "FIX CekStatusController::apiUsulan(): pastikan urutan `orderByDesc('created_at')` agar data terbaru muncul di halaman 1.",
+      "REFACTOR JS di `form.blade.php`: state machine membaca `item.rekap_kota` untuk label status 'Dibahas Pemkot', 'Layak Musrenbang', 'Ditolak Bappeda', 'Disetujui APBD', dll."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js (CDN) + Chart.js + Vite"
+  },
+
+  "architectural_decisions_and_rules": {
+    "warga_state_machine": "Status warga dibaca via helper `status_label_warga()` di `app/helpers.php`. Helper membaca relasi `usulan.rekapKota` dan menerjemahkan status ke bahasa warga: 'Sedang Dibahas Pemkot', 'Layak ke Musrenbang Kota', 'Ditolak Bappeda', 'Disetujui APBD', dll.",
+    "js_state_machine_mirror": "Karena JS tidak bisa memanggil helper PHP, logika state machine wajib DIMIRROR di `form.blade.php` (JS). Gunakan `item.rekap_kota` dari API.",
+    "leaflet_tailwind_fix": "Selalu tambahkan `.leaflet-container img { max-width: none !important; }` saat render Leaflet di dalam layout Tailwind. Atau gunakan iframe isolation.",
+    "bell_notification_pattern": "Gunakan Alpine.data('notifikasiBell', ...) global. Sinkronkan via API `notifikasi.list` dan `notifikasi.mark-all-read`.",
+    "helper_functions": "Taruh semua helper global di `app/helpers.php`. Gunakan `if (!function_exists(...))` untuk hindari konflik."
+  },
+
+  "skema_database_dan_model": {
+    "tabel_kunci": {
+      "usulan": ["status", "rekap_kota (hasOne)", "ai_misi_id"],
+      "rekap_kota": ["status (BARU/DIBAHAS/DIPUTUSKAN/DITOLAK/SELESAI/DIARSIPKAN)", "layak_musrenbang_kota", "hasil_musrenbang_kota", "catatan_musrenbang_kota"]
+    },
+    "enum_kunci": {
+      "StatusUsulan": ["USULAN_BARU", "DIVERIFIKASI", "MASUK_REKAP_KOTA", "SELESAI", "..."],
+      "StatusRekapKota": ["BARU", "DIBAHAS", "DIPUTUSKAN", "DITOLAK", "SELESAI", "DIARSIPKAN"],
+      "HasilMusrenbangKota": ["MASUK_APBD", "ASPIRASI_DPRD", "DITUNDA", "DITOLAK_MUSRENBANG", "TIDAK_LAYAK"]
+    }
+  },
+
+  "codebase_map": {
+    "helpers": {
+      "app/helpers.php": ["label_wilayah()", "label_kelurahan()", "tahun_siklus_aktif()", "status_label_warga()", "status_warna_warga()"]
+    },
+    "controllers": {
+      "CekStatusController": ["form()", "apiUsulan() (dengan rekapKota eager load)", "detail() (dengan rekapKota)", "cari()", "tanya()", "jadwal()"]
+    },
+    "views_kunci": {
+      "warga/beranda.blade.php": "Dashboard dengan Card Stats (klik ke cek-status), Riwayat 5 terbaru dengan tombol Lihat Semua, badge status via helper.",
+      "warga/cek-status/form.blade.php": "Tabel AJAX dengan filter (Tom Select), JS state machine status.",
+      "warga/cek-status/detail.blade.php": "Timeline 5 step (termasuk step 'Dibahas Pemkot'), peta Leaflet, tanya progres."
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Status Warga tetap 'MASUK_REKAP_KOTA' setelah Bappeda menolak/meloloskan",
+      "cause": "Status di tabel usulan tidak berubah saat Bappeda memutuskan. State ada di tabel rekap_kota.",
+      "fix": "Gunakan helper `status_label_warga()` yang membaca relasi rekapKota. Jangan baca status mentah."
+    },
+    {
+      "trap": "Peta Leaflet terpotong-potong di dalam layout Tailwind",
+      "cause": "Tailwind men-set `img { max-width: 100% }` yang merusak tile Leaflet.",
+      "fix": "Tambahkan `.leaflet-container img { max-width: none !important; max-height: none !important; }` di `<style>` view."
+    },
+    {
+      "trap": "Lonceng Notifikasi tidak muncul di halaman warga",
+      "cause": "Layout publik.blade.php belum punya Alpine notifikasiBell.",
+      "fix": "Tambahkan icon bell + Alpine.data('notifikasiBell', ...) di layout publik."
+    },
+    {
+      "trap": "Usulan terbaru warga muncul di halaman 2 (bukan halaman 1)",
+      "cause": "Query API tidak mengurutkan `created_at desc`.",
+      "fix": "Tambahkan `->orderByDesc('created_at')` di `apiUsulan()`."
+    }
+  ],
+
+  "testing_status": {
+    "warga_beranda": "OK — Card klik, 5 terbaru tampil, tombol Lihat Semua berfungsi.",
+    "warga_cek_status_table": "OK — Filter tahun/wilayah/kategori, sort DESC, badge status state machine.",
+    "warga_detail_usulan": "OK — Peta Leaflet tampil, badge status & timeline sinkron dengan helper.",
+    "warga_bell_notification": "OK — Icon bell tampil di header, badge unread, mark-all-read."
+  },
+
+  "immediate_next_steps": {
+    "status": "Semua fitur inti (Kelurahan, Kecamatan, SKPD, Bappeda, Eksekutif, Warga) SELESAI.",
+    "opsi_a_kop_surat_pdf": { "estimasi": "30-45 menit", "isi": "Kop Resmi Pemda di PDF Form 1/2/3, Kamus, Rekap." },
+    "opsi_b_cloud_storage": { "estimasi": "45-60 menit", "isi": "Migrasi bukti dukung ke S3/R2 dengan Signed URL." },
+    "opsi_c_scheduler_cron": { "estimasi": "15 menit", "isi": "Setup cron job untuk schedule:run & queue:work." }
+  }
+}

@@ -838,49 +838,44 @@ class BappedaController extends Controller
         $allowedWilayah = $this->getFilteredWilayahIds();
         
         $filter = ['tahun' => $tahunAktif];
+        
         if ($status === 'layak') {
-            $filter['layak'] = true;
-            $filter['status'] = 'DIPUTUSKAN'; // Hanya yang sudah layak, tapi belum selesai di forum
+            $filter['status'] = \App\Enums\StatusRekapKota::DIPUTUSKAN->value;
         } elseif ($status === 'belum') {
-            $filter['layak'] = false;
+            $filter['status'] = \App\Enums\StatusRekapKota::BARU->value;
+        } elseif ($status === 'dibahas') {
+            $filter['status'] = \App\Enums\StatusRekapKota::DIBAHAS->value;
+        } elseif ($status === 'ditolak') {
+            $filter['status'] = \App\Enums\StatusRekapKota::DITOLAK->value;
         } else {
-            // Tab 'semua' tidak menampilkan yang sudah SELESAI (arsip)
-            $filter['exclude_selesai'] = true; 
+            // 'semua' menampilkan yang belum diarsipkan
+            $filter['exclude_arsip'] = true; 
         }
 
-        // Ambil data (Collection)
         $rekapCollection = $this->rekapSvc->getDaftarRekapKota($filter);
 
-        // Filter Collection berdasarkan wilayah yang diampu
         if ($allowedWilayah !== null) {
             if (empty($allowedWilayah)) {
                 $rekapCollection = collect();
             } else {
-                $rekapCollection = $rekapCollection->filter(function($item) use ($allowedWilayah) {
-                    return $item->usulan && in_array($item->usulan->id_wilayah, $allowedWilayah);
-                })->values();
+                $rekapCollection = $rekapCollection->filter(fn($item) => $item->usulan && in_array($item->usulan->id_wilayah, $allowedWilayah))->values();
             }
         }
         
-        // Hitung statistik (Belum diputuskan disesuaikan dengan filter wilayah)
-        $stats = $this->rekapSvc->getRingkasanRekapKota($tahunAktif);
-        
-        $countQuery = \App\Models\RekapKota::where('layak_musrenbang_kota', false)
-            ->whereHas('usulan', function($q) use ($tahunAktif, $allowedWilayah) {
-                $q->where('tahun_siklus', $tahunAktif);
-                if ($allowedWilayah !== null && !empty($allowedWilayah)) {
-                    $q->whereIn('id_wilayah', $allowedWilayah);
-                }
-            });
-            
-        // (Jika allowedWilayah kosong, pastikan hasil count 0. Sementara kita asumsikan wilayah kosong = tidak tampil)
-        if ($allowedWilayah !== null && empty($allowedWilayah)) {
-            $stats['belum_diputuskan'] = 0;
-        } else {
-            $stats['belum_diputuskan'] = $countQuery->count();
-        }
+        // Statistik
+        $baseQuery = \App\Models\RekapKota::whereHas('usulan', function($q) use ($tahunAktif, $allowedWilayah) {
+            $q->where('tahun_siklus', $tahunAktif);
+            if ($allowedWilayah !== null && !empty($allowedWilayah)) $q->whereIn('id_wilayah', $allowedWilayah);
+        });
 
-        // BUNGKUS COLLECTION MENJADI PAGINATOR SECARA MANUAL
+        $stats = [
+            'total_masuk_rekap' => (clone $baseQuery)->where('status', '!=', \App\Enums\StatusRekapKota::DIARSIPKAN->value)->where('status', '!=', \App\Enums\StatusRekapKota::SELESAI->value)->count(),
+            'belum_diputuskan' => (clone $baseQuery)->where('status', \App\Enums\StatusRekapKota::BARU->value)->count(),
+            'dibahas' => (clone $baseQuery)->where('status', \App\Enums\StatusRekapKota::DIBAHAS->value)->count(),
+            'layak_musrenbang' => (clone $baseQuery)->where('status', \App\Enums\StatusRekapKota::DIPUTUSKAN->value)->count(),
+            'ditolak' => (clone $baseQuery)->where('status', \App\Enums\StatusRekapKota::DITOLAK->value)->count(),
+        ];
+
         $page = $request->input('page', 1);
         $perPage = 15;
         $rekap = new \Illuminate\Pagination\LengthAwarePaginator(
@@ -896,21 +891,33 @@ class BappedaController extends Controller
 
     public function simpanCatatanTapd(Request $request, int $id)
     {
-        $request->validate([
-            'catatan_tapd' => ['required', 'string', 'min:5', 'max:1000'],
-        ]);
-
+        $request->validate(['catatan_tapd' => ['nullable', 'string']]);
         $rekap = RekapKota::findOrFail($id);
 
         try {
-            // Update catatan dan ubah status agar tidak masuk kategori "Baru" lagi
+            $catatan = empty(trim($request->catatan_tapd)) ? null : $request->catatan_tapd;
+
+            // ✅ Ubah status ke DIBAHAS
             $rekap->forceFill([
-                'alasan_kelayakan' => $request->catatan_tapd, 
-                'status' => \App\Enums\StatusRekapKota::DIPUTUSKAN->value, // Anggap sudah diputuskan di TAPD
+                'alasan_kelayakan' => $catatan, 
+                'status' => \App\Enums\StatusRekapKota::DIBAHAS->value, 
             ])->save();
 
-            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'semua'])
-                ->with('sukses', 'Catatan pembahasan TAPD berhasil disimpan.');
+            // Opsional: Notif ke Warga bahwa sedang dibahas
+            if ($catatan && $rekap->usulan) {
+                $warga = \App\Models\User::find($rekap->usulan->id_warga);
+                if ($warga) {
+                    app(\App\Services\NotifikasiService::class)->kirim(
+                        \App\Enums\JenisNotifikasi::USULAN_SEDANG_DIBAHAS,
+                        $warga, $rekap->usulan, 
+                        ['kode_ayo' => $rekap->usulan->kode_ayo],
+                        url: route('cek-status.detail', $rekap->usulan->kode_ayo)
+                    );
+                }
+            }
+
+            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'dibahas'])
+                ->with('sukses', 'Catatan TAPD disimpan. Status usulan kini Sedang Dibahas.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
         }
@@ -1119,6 +1126,7 @@ class BappedaController extends Controller
         return view('operator.bappeda.rekap-kota.arsip', compact('rekap', 'tahunAktif'));
     }
 
+    /*
     public function simpanTidakLayak(Request $request, int $id)
     {
         $request->validate([
@@ -1139,5 +1147,76 @@ class BappedaController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
         }
+    }
+    */
+
+    public function simpanTidakLayak(Request $request, int $id)
+    {
+        $request->validate(['alasan_tidak_layak' => ['required', 'string', 'min:5']]);
+        $rekap = RekapKota::findOrFail($id);
+
+        try {
+            $this->rekapSvc->tandaiTidakLayak($rekap, $request->alasan_tidak_layak, $request->user());
+            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'ditolak'])
+                ->with('sukses', 'Usulan telah ditandai TIDAK LAYAK.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
+        }
+    }
+
+    public function arsipkanDitolak(Request $request, int $id)
+    {
+        $rekap = RekapKota::findOrFail($id);
+        try {
+            $this->rekapSvc->arsipkanDitolak($rekap, $request->user());
+            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'ditolak'])
+                ->with('sukses', 'Usulan yang ditolak berhasil dipindahkan ke Arsip.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal mengarsipkan: ' . $e->getMessage());
+        }
+    }
+
+    public function batalkanPenolakan(Request $request, int $id)
+    {
+        $rekap = RekapKota::findOrFail($id);
+        try {
+            $this->rekapSvc->batalkanPenolakan($rekap, $request->user());
+            return redirect()->route('operator.bappeda.rekap-kota', ['status' => 'belum'])
+                ->with('sukses', 'Penolakan dibatalkan. Usulan kembali ke daftar Belum Layak.');
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal membatalkan: ' . $e->getMessage());
+        }
+    }
+
+    public function detailRekapKota(int $id)
+    {
+        $rekap = RekapKota::with([
+            'usulan.warga',
+            'usulan.wilayah.induk',
+            'usulan.itemKamus.kategori',
+            'usulan.rekomendasiAi.itemKamus',
+            'usulan.riwayatStatus',
+            'usulan.penerusanSkpd.buktiDukung',
+            'skpdAsal',
+        ])->findOrFail($id);
+
+        // ✅ Ambil koordinat dalam bentuk teks WKT (POINT(lng lat))
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $rekap->usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
+            ->value('wkt');
+
+        return view('operator.bappeda.rekap-kota.detail', compact('rekap', 'lokasiWkt'));
+    }
+
+    public function detailRekapKotaIframe(int $id)
+    {
+        $rekap = RekapKota::findOrFail($id);
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $rekap->usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
+            ->value('wkt');
+
+        return view('operator.bappeda.rekap-kota.detail-iframe', compact('lokasiWkt'));
     }
 }

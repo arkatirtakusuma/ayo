@@ -1,4 +1,13 @@
 <x-layouts.publik title="Detail Usulan — AYO">
+    @push('styles')
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <style>
+            #map-detail-warga { height: 200px; width: 100%; z-index: 1; border-radius: 0.5rem; }
+            /* ✅ FIX KONFLIK TAILWIND & LEAFLET */
+            .leaflet-container img { max-width: none !important; max-height: none !important; }
+        </style>
+    @endpush
+
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         
         <!-- Tombol Kembali & Judul -->
@@ -24,14 +33,9 @@
                             <div class="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white">{{ $usulan->kode_ayo }}</div>
                         </div>
                         <div>
-                            @php
-                                $statusColor = 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-300';
-                                if (in_array($usulan->status->value ?? $usulan->status, ['SELESAI', 'MASUK_REKAP_KOTA'])) $statusColor = 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400';
-                                if (in_array($usulan->status->value ?? $usulan->status, ['USULAN_BARU', 'DIVERIFIKASI'])) $statusColor = 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400';
-                                if (in_array($usulan->status->value ?? $usulan->status, ['DITOLAK_SKPD', 'DIKEMBALIKAN_KE_WARGA'])) $statusColor = 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400';
-                            @endphp
-                            <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold {{ $statusColor }}">
-                                {{ str_replace('_', ' ', $usulan->status->value ?? $usulan->status) }}
+                            {{-- ✅ GUNAKAN HELPER --}}
+                            <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold {{ status_warna_warga($usulan) }}">
+                                {{ status_label_warga($usulan) }}
                             </span>
                         </div>
                     </div>
@@ -43,6 +47,24 @@
                             "{{ $usulan->permasalahan }}"
                         </p>
                     </div>
+
+                    <!-- ✅ PETA LOKASI (Leaflet) -->
+                    @php
+                        $lokasiWkt = null;
+                        if ($usulan->lokasi_pelapor) {
+                            $wktResult = \Illuminate\Support\Facades\DB::table('usulan')
+                                ->where('id', $usulan->id)
+                                ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
+                                ->value('wkt');
+                            $lokasiWkt = $wktResult;
+                        }
+                    @endphp
+                    @if (!empty($lokasiWkt))
+                        <div class="mb-6">
+                            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Titik Lokasi Usulan:</div>
+                            <div id="map-detail-warga" class="border border-slate-200 dark:border-white/10"></div>
+                        </div>
+                    @endif
 
                     <!-- Info Grid -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -71,7 +93,6 @@
                         <i data-lucide="message-circle" class="w-5 h-5 text-primary-600 dark:text-primary-400"></i> Tanya Progres
                     </h3>
                     
-                    <!-- Form Tanya (Jika Periode Buka) -->
                     @if($periodeBuka ?? true)
                         <form action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}" method="POST" class="mb-6">
                             @csrf
@@ -87,7 +108,6 @@
                         </div>
                     @endif
 
-                    <!-- List Pertanyaan -->
                     <div class="space-y-4">
                         @forelse($usulan->pertanyaanProgres ?? [] as $tanya)
                             <div class="border-l-2 border-primary-500 pl-4">
@@ -121,44 +141,50 @@
                     
                     <div class="relative border-l border-slate-200 dark:border-white/10 ml-3 space-y-8 pb-4">
                         
-                        <!-- Step 1: Diterima -->
                         <div class="relative pl-6">
                             <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full bg-primary-600 border-4 border-white dark:border-[#16171C] flex items-center justify-center text-white text-xs font-bold">1</div>
                             <h4 class="text-sm font-bold text-slate-900 dark:text-white">Diterima Sistem</h4>
                             <p class="text-xs text-slate-500 mt-1">Usulan berhasil masuk ke sistem.</p>
                         </div>
 
-                        <!-- Step 2: Verifikasi Kelurahan -->
                         <div class="relative pl-6">
                             @php $step2 = in_array($usulan->status->value ?? $usulan->status, ['DIVERIFIKASI', 'DITERUSKAN_KE_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
                             <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step2 ? 'bg-primary-600 text-white border-primary-600' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">2</div>
                             <h4 class="text-sm font-bold {{ $step2 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}">Diverifikasi {{ label_kelurahan() }}</h4>
                         </div>
 
-                        <!-- Step 3: Diteruskan -->
                         <div class="relative pl-6">
                             @php $step3 = in_array($usulan->status->value ?? $usulan->status, ['DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
                             <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step3 ? 'bg-primary-600 text-white border-primary-600' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">3</div>
                             <h4 class="text-sm font-bold {{ $step3 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}">Diteruskan ke {{ label_wilayah() }}/SKPD</h4>
                         </div>
 
-                        <!-- Step 4: Ditanggapi -->
+                        {{-- ✅ STEP 4: DIBABAS PEMKOT --}}
                         <div class="relative pl-6">
-                            @php $step4 = in_array($usulan->status->value ?? $usulan->status, ['DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
+                            @php 
+                                $step4 = $usulan->rekapKota !== null || in_array($usulan->status->value ?? $usulan->status, ['DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI']); 
+                            @endphp
                             <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step4 ? 'bg-primary-600 text-white border-primary-600' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">4</div>
-                            <h4 class="text-sm font-bold {{ $step4 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}>Ditanggapi</h4>
+                            <h4 class="text-sm font-bold {{ $step4 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}">Dibahas Tingkat Pemkot</h4>
+                            @if($usulan->rekapKota && $usulan->rekapKota->status->value === 'DIBAHAS')
+                                <p class="text-[10px] text-slate-500 mt-0.5">Sedang dibahas TAPD/Lintas Sektor</p>
+                            @endif
                         </div>
 
-                        <!-- Step 5: Selesai -->
+                        {{-- ✅ STEP 5: HASIL AKHIR --}}
                         <div class="relative pl-6">
-                            @php $step5 = in_array($usulan->status->value ?? $usulan->status, ['SELESAI', 'MASUK_REKAP_KOTA']); @endphp
+                            @php 
+                                $step5 = optional($usulan->rekapKota)->hasil_musrenbang_kota !== null; 
+                            @endphp
                             <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step5 ? 'bg-green-500 text-white border-green-500' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">5</div>
-                            <h4 class="text-sm font-bold {{ $step5 ? 'text-green-600 dark:text-green-400' : 'text-slate-400' }}">Selesai / Masuk Rekap</h4>
+                            <h4 class="text-sm font-bold {{ $step5 ? 'text-green-600 dark:text-green-400' : 'text-slate-400' }}">Hasil Akhir</h4>
+                            @if($step5)
+                                <p class="text-[10px] font-semibold text-green-600 mt-0.5">{{ status_label_warga($usulan) }}</p>
+                            @endif
                         </div>
 
                     </div>
 
-                    <!-- Tombol Edit (Hanya muncul jika status masih baru/dikembalikan dan user adalah pemilik) -->
                     @auth
                         @if(in_array($usulan->status->value ?? $usulan->status, ['USULAN_BARU', 'DIKEMBALIKAN_KE_WARGA']) && auth()->id() === $usulan->id_warga)
                             <div class="mt-8 pt-6 border-t border-slate-200 dark:border-white/10">
@@ -173,4 +199,38 @@
 
         </div>
     </div>
+
+    @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    @if(!empty($lokasiWkt))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const wkt = "{{ $lokasiWkt }}";
+            const coords = wkt.match(/POINT\(([^ ]+) ([^)]+)\)/);
+            
+            if (coords && coords.length === 3) {
+                const lng = parseFloat(coords[1]);
+                const lat = parseFloat(coords[2]);
+
+                const map = L.map('map-detail-warga').setView([lat, lng], 16);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+
+                const customIcon = L.divIcon({
+                    className: 'custom-pin',
+                    html: "<div style='background-color:#2563EB; width:16px; height:16px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.4);'></div>",
+                    iconSize: [16, 16],
+                    iconAnchor: [8, 8]
+                });
+
+                L.marker([lat, lng], { icon: customIcon }).addTo(map);
+                
+                setTimeout(() => { map.invalidateSize(); }, 200);
+            }
+        });
+    </script>
+    @endif
+    @endpush
 </x-layouts.publik>

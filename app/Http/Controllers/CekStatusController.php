@@ -16,16 +16,12 @@ class CekStatusController extends Controller
         private NotifikasiService $notif,
     ) {}
 
-    /**
-     * Form input kode unik warga.
-     */
     public function form()
     {
         $kecamatans = \App\Models\Wilayah::where('level', 'KECAMATAN')->orderBy('nama')->get();
         $kelurahans = \App\Models\Wilayah::where('level', 'KELURAHAN')->get(['id', 'nama', 'id_induk']);
         $kategoris = \App\Models\KategoriItem::where('aktif', true)->orderBy('nama_kategori')->get();
         
-        // Tambahkan daftar tahun
         $tahunTersedia = \App\Models\Usulan::select('tahun_siklus')->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
         $tahunAktif = tahun_siklus_aktif();
 
@@ -35,33 +31,20 @@ class CekStatusController extends Controller
     public function apiUsulan(Request $request)
     {
         $query = \App\Models\Usulan::query()
-            // Tambahkan 'permasalahan' dan 'id_warga'
             ->select('id', 'kode_ayo', 'nama_item_snapshot', 'permasalahan', 'status', 'created_at', 'id_wilayah', 'id_kategori_item', 'tahun_siklus', 'id_warga')
             ->with([
                 'wilayah:id,nama,id_induk', 
                 'wilayah.induk:id,nama', 
                 'kategoriItem:id,nama_kategori',
-                'warga:id,name' // <--- TAMBAHKAN RELASI WARGA
+                'warga:id,name',
+                'rekapKota' // ✅ TAMBAHKAN INI AGAR DATA REKAP TERKIRIM KE JS
             ])
             ->orderByDesc('created_at');
 
-        // Filter Tahun
-        if ($request->filled('tahun')) {
-            $query->where('tahun_siklus', $request->tahun);
-        }
-        // Filter Kecamatan
-        if ($request->filled('kecamatan')) {
-            $query->whereHas('wilayah', fn($q) => $q->where('id_induk', $request->kecamatan));
-        }
-        // Filter Kelurahan
-        if ($request->filled('kelurahan')) {
-            $query->where('id_wilayah', $request->kelurahan);
-        }
-        // Filter Kategori
-        if ($request->filled('kategori')) {
-            $query->where('id_kategori_item', $request->kategori);
-        }
-        // Filter Pencarian Teks (Kode AYO atau Nama Item)
+        if ($request->filled('tahun')) $query->where('tahun_siklus', $request->tahun);
+        if ($request->filled('kecamatan')) $query->whereHas('wilayah', fn($q) => $q->where('id_induk', $request->kecamatan));
+        if ($request->filled('kelurahan')) $query->where('id_wilayah', $request->kelurahan);
+        if ($request->filled('kategori')) $query->where('id_kategori_item', $request->kategori);
         if ($request->filled('q')) {
             $q = $request->q;
             $query->where(function($sub) use ($q) {
@@ -75,9 +58,6 @@ class CekStatusController extends Controller
         return response()->json($usulan);
     }
 
-    /**
-     * Cari usulan dari kode & redirect ke detail.
-     */
     public function cari(Request $request)
     {
         $request->validate([
@@ -86,7 +66,6 @@ class CekStatusController extends Controller
 
         $kode = strtoupper(trim($request->input('kode')));
 
-        // Cari berdasarkan kode_ayo baru ATAU kode_unik_warga lama
         $usulan = Usulan::where('kode_ayo', $kode)
             ->orWhere('kode_unik_warga', $kode)
             ->first();
@@ -97,18 +76,16 @@ class CekStatusController extends Controller
                 ->withInput();
         }
 
-        // Redirect menggunakan kode_ayo
         return redirect()->route('cek-status.detail', ['kode' => $usulan->kode_ayo]);
     }
 
-    /**
-     * Halaman detail status usulan.
-     */
     public function detail(string $kode)
     {
         $kode = strtoupper(trim($kode));
 
-        $usulan = Usulan::where('kode_ayo', $kode)
+        // Eager load relasi rekapKota agar status helper bekerja
+        $usulan = Usulan::with('rekapKota')
+            ->where('kode_ayo', $kode)
             ->orWhere('kode_unik_warga', $kode)
             ->first();
 
@@ -121,7 +98,6 @@ class CekStatusController extends Controller
         $riwayat = $usulan->riwayatStatus()->orderBy('waktu')->get();
         $pertanyaan = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
 
-        // Cek Periode Perencanaan
         $konfigurasi = KonfigurasiSiklus::where('tahun_siklus', $usulan->tahun_siklus)->first();
         $periodeBuka = false;
         if ($konfigurasi) {
@@ -132,7 +108,6 @@ class CekStatusController extends Controller
         }
 
         $user = auth()->user();
-        // Hanya boleh tanya jika: login, pemilik usulan, DAN periode sedang buka
         $bolehTanya = $user && $usulan->id_warga === $user->id && $periodeBuka;
 
         return view('warga.cek-status.detail', [
@@ -141,14 +116,11 @@ class CekStatusController extends Controller
             'riwayat' => $riwayat,
             'pertanyaan' => $pertanyaan,
             'bolehTanya' => $bolehTanya,
-            'periodeBuka' => $periodeBuka, // <-- Pass ke view
+            'periodeBuka' => $periodeBuka,
             'sudahLogin' => (bool) $user,
         ]);
     }
 
-    /**
-     * Submit pertanyaan progres.
-     */
     public function tanya(Request $request, string $kode)
     {
         $kode = strtoupper(trim($kode));
@@ -162,7 +134,6 @@ class CekStatusController extends Controller
                 ->withErrors(['kode' => 'Kode tidak ditemukan.']);
         }
 
-        // Cek Periode Perencanaan (Backend Guard)
         $konfigurasi = KonfigurasiSiklus::where('tahun_siklus', $usulan->tahun_siklus)->first();
         $periodeBuka = false;
         if ($konfigurasi) {
@@ -178,7 +149,6 @@ class CekStatusController extends Controller
             ]);
         }
 
-        // ... (Sisa kode validasi dan simpan PertanyaanProgres tetap sama seperti sebelumnya) ...
         $user = auth()->user();
 
         if ($user && $usulan->id_warga === $user->id) {
@@ -208,7 +178,6 @@ class CekStatusController extends Controller
             'diajukan_pada' => now(),
         ]);
 
-        // Notifikasi ke Operator Kelurahan
         try {
             $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
                 ->where('id_wilayah', $usulan->id_wilayah)
@@ -221,7 +190,7 @@ class CekStatusController extends Controller
                     'id_usulan' => $usulan->id,
                     'jenis' => 'PERTANYAAN_PROGRES',
                     'pesan' => "Warga bertanya mengenai usulan {$usulan->kode_ayo}: \"" . \Illuminate\Support\Str::limit($validated['pertanyaan'], 50) . "\"",
-                    'url' => route('operator.kelurahan.detail', $usulan->id), // Arahkan ke detail operator
+                    'url' => route('operator.kelurahan.detail', $usulan->id),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
                 ]);
@@ -235,9 +204,6 @@ class CekStatusController extends Controller
         return back()->with('sukses', 'Pertanyaan Anda telah dikirim ke petugas.');
     }
 
-    /**
-     * Halaman publik: Tatakala / Jadwal Musrenbang.
-     */
     public function jadwal()
     {
         $tahun = tahun_siklus_aktif();

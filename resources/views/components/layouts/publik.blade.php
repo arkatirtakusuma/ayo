@@ -67,6 +67,50 @@
                 </button>
 
                 @auth
+                    {{-- ✅ ICON LONCENG NOTIFIKASI --}}
+                    @php
+                        $initialUnreadCount = \App\Models\Notifikasi::where('id_user', auth()->id())->whereNull('dibaca_pada')->count();
+                    @endphp
+                    <div x-data="notifikasiBell({{ $initialUnreadCount }})" class="relative mr-1" @click.outside="open = false">
+                        <button type="button" x-on:click="toggle()" class="relative p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400 transition">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                            <span x-show="unreadCount > 0" x-text="unreadCount > 99 ? '99+' : unreadCount" class="absolute top-0 right-0 min-w-[16px] h-[16px] flex items-center justify-center bg-red-500 text-white text-[9px] font-bold rounded-full px-1"></span>
+                        </button>
+
+                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
+                            <div class="px-4 py-3 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-slate-50 dark:bg-white/5">
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Notifikasi</h3>
+                                <button type="button" x-on:click="markAllRead()" x-show="unreadCount > 0" class="text-[10px] font-medium text-primary-600 hover:text-primary-700 transition">Tandai semua dibaca</button>
+                            </div>
+                            <div class="max-h-80 overflow-y-auto">
+                                <template x-if="loading">
+                                    <div class="p-8 text-center"><div class="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto"></div></div>
+                                </template>
+                                <template x-if="!loading && items.length === 0">
+                                    <div class="p-8 text-center">
+                                        <i data-lucide="bell-off" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                                        <p class="text-xs text-slate-500">Belum ada notifikasi</p>
+                                    </div>
+                                </template>
+                                <template x-for="n in items" :key="n.id">
+                                    <div class="border-b border-slate-100 dark:border-white/5 last:border-0">
+                                        <button type="button" x-on:click="markRead(n.id)" class="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+                                            <div class="flex items-start gap-2">
+                                                <div class="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5" :class="n.dibaca ? 'bg-slate-100 dark:bg-white/5' : 'bg-primary-100 dark:bg-primary-500/20'">
+                                                    <i data-lucide="bell" class="w-3.5 h-3.5" :class="n.dibaca ? 'text-slate-400' : 'text-primary-600'"></i>
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <p class="text-xs leading-relaxed line-clamp-3" :class="n.dibaca ? 'text-slate-700' : 'text-slate-900 font-medium'" x-text="n.pesan"></p>
+                                                    <p class="text-[10px] text-slate-500 mt-1" x-text="n.terkirim_pada"></p>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
                     {{-- Tombol Buat Usulan --}}
                     <a href="{{ route('warga.usulan.input') }}" class="hidden sm:inline-flex items-center gap-1.5 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i> Buat Usulan
@@ -169,6 +213,62 @@
                 localStorage.setItem('ayo-theme', 'dark');
             }
             if (window.lucide) lucide.createIcons();
+        });
+
+        // ✅ SCRIPT ALPINE UNTUK LONCENG NOTIFIKASI
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('notifikasiBell', (initialCount = 0) => ({
+                open: false, loading: false, items: [], unreadCount: initialCount, loaded: false,
+                init() {
+                    this.fetchSilent();
+                    this.$watch('items', () => setTimeout(() => window.lucide && lucide.createIcons(), 100));
+                    this.$watch('open', (value) => { if (value) setTimeout(() => window.lucide && lucide.createIcons(), 100); });
+                },
+                async fetchSilent() {
+                    try {
+                        const res = await fetch('{{ route("notifikasi.list") }}', { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        this.unreadCount = data.unread_count;
+                        this.items = data.notifikasi;
+                        this.loaded = true;
+                        setTimeout(() => window.lucide && lucide.createIcons(), 100);
+                    } catch (e) {}
+                },
+                toggle() {
+                    this.open = !this.open;
+                    if (this.open && !this.loaded) this.fetch();
+                    else if (this.open) setTimeout(() => window.lucide && lucide.createIcons(), 100);
+                },
+                async fetch() {
+                    this.loading = true;
+                    try {
+                        const res = await fetch('{{ route("notifikasi.list") }}', { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                        const data = await res.json();
+                        this.items = data.notifikasi; this.unreadCount = data.unread_count; this.loaded = true;
+                        setTimeout(() => window.lucide && lucide.createIcons(), 50);
+                    } catch (e) { console.error(e); } finally { this.loading = false; }
+                },
+                async markRead(id) {
+                    try {
+                        const res = await fetch(`{{ url('/notifikasi') }}/${id}/read`, {
+                            method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin',
+                        });
+                        const data = await res.json();
+                        this.unreadCount = data.unread_count;
+                        const item = this.items.find(i => i.id === id);
+                        if (item) { item.dibaca = true; item.link_aktif = false; }
+                        if (data.url) window.location.href = data.url;
+                    } catch (e) { console.error(e); }
+                },
+                async markAllRead() {
+                    try {
+                        const res = await fetch('{{ route("notifikasi.mark-all-read") }}', { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                        await res.json();
+                        this.unreadCount = 0; this.items.forEach(i => i.dibaca = true);
+                    } catch (e) { console.error(e); }
+                }
+            }));
         });
     </script>
 

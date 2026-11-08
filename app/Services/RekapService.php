@@ -778,6 +778,7 @@ class RekapService
         return $rekap->fresh();
     }
 
+    /*
     public function tandaiTidakLayak(
         RekapKota $rekap,
         string $alasan,
@@ -824,6 +825,66 @@ class RekapService
                 $this->notif->kirimKeRole(JenisNotifikasi::USULAN_HASIL_MUSRENBANG_KOTA, Role::OP_SKPD->value, $usulan, $data, idSkpd: $rekap->id_skpd_asal_snapshot, url: route('operator.skpd.antrean'));
             }
         }
+
+        return $rekap->fresh();
+    }
+    */
+
+    public function tandaiTidakLayak(RekapKota $rekap, string $alasan, User $bappeda): RekapKota
+    {
+        $rekap->forceFill([
+            'layak_musrenbang_kota' => false,
+            'hasil_musrenbang_kota' => \App\Enums\HasilMusrenbangKota::TIDAK_LAYAK->value,
+            'catatan_musrenbang_kota' => $alasan,
+            'diputuskan_musrenbang_pada' => now(),
+            'status' => StatusRekapKota::DITOLAK->value, // ✅ Ubah ke DITOLAK
+        ])->save();
+
+        $this->audit->log(JenisAksi::UPDATE, EntitasAudit::REKAP_KOTA, $rekap->id, null, ['hasil' => 'TIDAK_LAYAK'], "Usulan ditandai Tidak Layak: {$alasan}");
+
+        // Notifikasi ke Warga, Kel, Kec, SKPD
+        $usulan = $rekap->usulan;
+        if ($usulan) {
+            $usulan->load('wilayah.induk');
+            $data = ['kode_ayo' => $usulan->kode_ayo, 'alasan' => strip_tags($alasan)];
+            
+            if ($usulan->id_warga) {
+                $warga = User::find($usulan->id_warga);
+                if ($warga) $this->notif->kirim(JenisNotifikasi::USULAN_DITOLAK_BAPPEDA, $warga, $usulan, $data, url: route('cek-status.detail', $usulan->kode_ayo));
+            }
+            if ($usulan->wilayah?->id_induk) {
+                $this->notif->kirimKeRole(JenisNotifikasi::USULAN_DITOLAK_BAPPEDA, Role::OP_KECAMATAN->value, $usulan, $data, idWilayah: $usulan->wilayah->id_induk, url: route('operator.kecamatan.detail', $usulan->id));
+            }
+            if ($usulan->id_wilayah) {
+                $this->notif->kirimKeRole(JenisNotifikasi::USULAN_DITOLAK_BAPPEDA, Role::OP_KELURAHAN->value, $usulan, $data, idWilayah: $usulan->id_wilayah, url: route('operator.kelurahan.detail', $usulan->id));
+            }
+        }
+
+        return $rekap->fresh();
+    }
+
+    public function arsipkanDitolak(RekapKota $rekap, User $bappeda): RekapKota
+    {
+        $rekap->forceFill([
+            'status' => StatusRekapKota::DIARSIPKAN->value, // ✅ Pindah ke Arsip
+        ])->save();
+
+        $this->audit->log(JenisAksi::UPDATE, EntitasAudit::REKAP_KOTA, $rekap->id, ['status' => StatusRekapKota::DITOLAK->value], ['status' => StatusRekapKota::DIARSIPKAN->value], "Usulan Ditolak diarsipkan.");
+
+        return $rekap->fresh();
+    }
+
+    public function batalkanPenolakan(RekapKota $rekap, User $bappeda): RekapKota
+    {
+        $rekap->forceFill([
+            'layak_musrenbang_kota' => false,
+            'hasil_musrenbang_kota' => null,
+            'catatan_musrenbang_kota' => null,
+            'diputuskan_musrenbang_pada' => null,
+            'status' => StatusRekapKota::BARU->value, // ✅ Kembali ke antrean awal
+        ])->save();
+
+        $this->audit->log(JenisAksi::UPDATE, EntitasAudit::REKAP_KOTA, $rekap->id, ['status' => StatusRekapKota::DITOLAK->value], ['status' => StatusRekapKota::BARU->value], "Penolakan dibatalkan, usulan kembali ke antrean.");
 
         return $rekap->fresh();
     }

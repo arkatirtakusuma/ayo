@@ -84,9 +84,7 @@
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
                         <tr>
-                            <!-- Gabungan Kode, Tanggal, Usulan & Masalah -->
                             <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase w-2/5">Usulan</th>
-                            <!-- Pengusul & Wilayah -->
                             <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase w-1/5">Pengusul & Wilayah</th>
                             <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase hidden md:table-cell w-1/5">Kategori</th>
                             <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase w-32">Status</th>
@@ -166,10 +164,27 @@
                     html = '<tr><td colspan="5" class="text-center py-8 text-slate-500">Tidak ada usulan yang cocok dengan filter.</td></tr>';
                 } else {
                     data.forEach(item => {
+                        // ✅ STATE MACHINE: Logika JS untuk Status Warga
+                        let statusLabel = item.status.replace(/_/g, ' ');
                         let statusColor = 'bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-400';
-                        if (item.status === 'SELESAI' || item.status === 'MASUK_REKAP_KOTA') statusColor = 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400';
-                        if (item.status === 'USULAN_BARU') statusColor = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400';
-                        if (item.status === 'DITOLAK_SKPD' || item.status === 'DIKEMBALIKAN_KE_WARGA') statusColor = 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400';
+
+                        if (item.rekap_kota) {
+                            let rekap = item.rekap_kota;
+                            let hasil = rekap.hasil_musrenbang_kota;
+
+                            if (hasil === 'MASUK_APBD') { statusLabel = 'Disetujui APBD'; statusColor = 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400'; }
+                            else if (hasil === 'ASPIRASI_DPRD') { statusLabel = 'Aspirasi DPRD'; statusColor = 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400'; }
+                            else if (hasil === 'DITUNDA') { statusLabel = 'Ditunda'; statusColor = 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400'; }
+                            else if (hasil === 'DITOLAK_MUSRENBANG' || hasil === 'TIDAK_LAYAK') { statusLabel = 'Ditolak Pemkot'; statusColor = 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400'; }
+                            else if (rekap.status === 'DITOLAK') { statusLabel = 'Ditolak Bappeda'; statusColor = 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400'; }
+                            else if (rekap.layak_musrenbang_kota) { statusLabel = 'Layak Musrenbang'; statusColor = 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400'; }
+                            else if (['BARU', 'DIBAHAS'].includes(rekap.status)) { statusLabel = 'Dibahas Pemkot'; statusColor = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400'; }
+                            else if (rekap.status === 'SELESAI') { statusLabel = 'Selesai'; statusColor = 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400'; }
+                        } else {
+                            if (item.status === 'SELESAI') statusColor = 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400';
+                            if (item.status === 'USULAN_BARU') statusColor = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400';
+                            if (item.status === 'DITOLAK_SKPD' || item.status === 'DIKEMBALIKAN_KE_WARGA') statusColor = 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400';
+                        }
 
                         let tgl = new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
                         let kec = item.wilayah && item.wilayah.induk ? item.wilayah.induk.nama : '-';
@@ -180,8 +195,6 @@
 
                         html += `
                             <tr class="hover:bg-slate-50 dark:hover:bg-white/5 transition">
-                                
-                                <!-- Kolom 1: Gabungan Kode, Tanggal, Usulan, Permasalahan -->
                                 <td class="px-4 py-4 align-top">
                                     <div class="flex items-center gap-2 mb-1">
                                         <span class="text-[11px] font-mono font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-500/10 px-1.5 py-0.5 rounded">${item.kode_ayo}</span>
@@ -190,8 +203,6 @@
                                     <div class="text-sm font-bold text-slate-800 dark:text-slate-200 mt-1">${item.nama_item_snapshot}</div>
                                     <div class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 line-clamp-3 leading-relaxed">${permasalahan}</div>
                                 </td>
-
-                                <!-- Kolom 2: Pengusul & Wilayah -->
                                 <td class="px-4 py-4 align-top">
                                     <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 mb-1">
                                         <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i> ${wargaName}
@@ -200,18 +211,12 @@
                                         <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i> ${kel}, ${kec}
                                     </div>
                                 </td>
-
-                                <!-- Kolom 3: Kategori -->
                                 <td class="px-4 py-4 align-top hidden md:table-cell">
                                     <span class="inline-block px-2 py-1 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 rounded text-[10px] font-medium">${kat}</span>
                                 </td>
-
-                                <!-- Kolom 4: Status -->
                                 <td class="px-4 py-4 align-top">
-                                    <span class="px-2 py-1 rounded text-[10px] font-bold whitespace-nowrap ${statusColor}">${item.status}</span>
+                                    <span class="px-2 py-1 rounded text-[10px] font-bold whitespace-nowrap ${statusColor}">${statusLabel}</span>
                                 </td>
-
-                                <!-- Kolom 5: Aksi -->
                                 <td class="px-4 py-4 align-top text-right">
                                     <a href="/cek-status/${item.kode_ayo}" class="inline-flex items-center gap-1 text-xs font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700">
                                         Lacak <i data-lucide="arrow-right" class="w-3 h-3"></i>

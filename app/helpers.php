@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Tenant;
+use App\Models\Usulan;
 
 /*
 |--------------------------------------------------------------------------
@@ -253,5 +254,84 @@ if (! function_exists('tahun_siklus_aktif')) {
         }
         
         return $tahun + 1; // Jan-Sep
+    }
+}
+
+// ============================================================
+// STATUS USULAN UNTUK WARGA (STATE MACHINE)
+// ============================================================
+
+if (! function_exists('status_label_warga')) {
+    /**
+     * Mendapatkan label status yang ramah warga (State Machine).
+     * Membaca relasi rekap_kota untuk status tingkat Pemkot.
+     */
+    function status_label_warga(Usulan $usulan): string
+    {
+        // 1. Jika usulan sudah masuk Rekap Kota (Bappeda)
+        if ($usulan->rekapKota) {
+            $rekap = $usulan->rekapKota;
+            $hasil = optional($rekap->hasil_musrenbang_kota)->value;
+
+            // Tahap Akhir (Setelah Forum Musrenbang)
+            if ($hasil) {
+                return match($hasil) {
+                    'MASUK_APBD' => 'Disetujui APBD',
+                    'ASPIRASI_DPRD' => 'Menjadi Aspirasi DPRD',
+                    'DITUNDA' => 'Ditunda Tahun Depan',
+                    'DITOLAK_MUSRENBANG' => 'Ditolak Forum Musrenbang',
+                    'TIDAK_LAYAK' => 'Ditolak Bappeda',
+                    default => 'Selesai Diproses'
+                };
+            }
+
+            // Tahap Menengah (TAPD & Kelayakan)
+            if ($rekap->status->value === 'DITOLAK') {
+                return 'Ditolak Bappeda';
+            }
+            if ($rekap->layak_musrenbang_kota) {
+                return 'Layak ke Musrenbang Kota';
+            }
+            if (in_array($rekap->status->value, ['BARU', 'DIBAHAS'])) {
+                return 'Sedang Dibahas Pemkot';
+            }
+            if ($rekap->status->value === 'SELESAI') {
+                return 'Selesai Diproses';
+            }
+        }
+
+        // 2. Jika belum masuk Rekap Kota (Masih di Kelurahan/Kecamatan/SKPD)
+        return match($usulan->status->value) {
+            'USULAN_BARU' => 'Menunggu Verifikasi Kelurahan',
+            'DIVERIFIKASI' => 'Sedang Diverifikasi',
+            'DITERUSKAN_KE_KECAMATAN' => 'Diteruskan ke Kecamatan',
+            'DITERUSKAN_KE_SKPD' => 'Diteruskan ke SKPD',
+            'DITINDAKLANJUTI' => 'Sedang Ditindaklanjuti',
+            'SELESAI' => 'Selesai',
+            'DITOLAK_KELURAHAN', 'DITOLAK_KECAMATAN', 'DITOLAK_SKPD' => 'Ditolak',
+            default => ucwords(strtolower(str_replace('_', ' ', $usulan->status->value))),
+        };
+    }
+}
+
+if (! function_exists('status_warna_warga')) {
+    /**
+     * Mendapatkan class CSS warna badge status warga.
+     */
+    function status_warna_warga(Usulan $usulan): string
+    {
+        $label = status_label_warga($usulan);
+        
+        if (in_array($label, ['Disetujui APBD', 'Menjadi Aspirasi DPRD', 'Layak ke Musrenbang Kota', 'Selesai'])) {
+            return 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-400';
+        }
+        if (in_array($label, ['Ditolak Bappeda', 'Ditolak Forum Musrenbang', 'Ditolak'])) {
+            return 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400';
+        }
+        if (in_array($label, ['Sedang Dibahas Pemkot', 'Menunggu Verifikasi Kelurahan', 'Sedang Diverifikasi'])) {
+            return 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400';
+        }
+        
+        return 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400'; 
     }
 }

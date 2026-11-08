@@ -179,5 +179,17 @@ return [
             'kanal' => ['IN_APP'],
             'target_roles' => [],
         ],
+
+        'USULAN_SEDANG_DIBAHAS' => [
+            'judul' => 'Usulan Sedang Dibahas',
+            'pesan' => 'Usulan :kode_ayo saat ini sedang dalam tahap pembahasan (TAPD/Lintas Sektor) di tingkat Kota oleh Bappeda.',
+            'kanal' => ['IN_APP'],
+        ],
+        
+        'USULAN_DITOLAK_BAPPEDA' => [
+            'judul' => 'Usulan Tidak Layak / Ditolak',
+            'pesan' => 'Usulan :kode_ayo dinyatakan TIDAK LAYAK oleh Bappeda. Alasan: :alasan',
+            'kanal' => ['IN_APP'],
+        ],
     ],
 ];
