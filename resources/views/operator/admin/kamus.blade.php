@@ -3,7 +3,8 @@
     <div x-data="{ 
         modalOpen: {{ $errors->any() ? 'true' : 'false' }},
         tahunForm: {{ (int) old('tahun_kamus', $tahun) }},
-        kewenangan: '{{ old('kewenangan', '') }}'
+        kewenangan: '{{ old('kewenangan', '') }}',
+        isEmbedding: false
     }">
         <div class="mb-6 flex items-start justify-between flex-wrap gap-4">
             <div>
@@ -32,7 +33,8 @@
                 </div>
 
                 {{-- Generate AI (selalu tampil) --}}
-                <form method="POST" action="{{ route('operator.bappeda.kamus.embed') }}" onsubmit="return confirm('Proses ini akan memakan waktu beberapa menit. Lanjutkan?');">
+                <form method="POST" action="{{ route('operator.bappeda.kamus.embed') }}" 
+                      x-on:submit="if(!confirm('Proses ini akan memakan waktu beberapa menit. Lanjutkan?')) { $event.preventDefault(); } else { isEmbedding = true; }">
                     @csrf
                     <input type="hidden" name="tahun" value="{{ $tahun }}">
                     <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition">
@@ -59,6 +61,10 @@
 
         @if (session('sukses'))
             <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>
+        @endif
+        {{-- Tambahan untuk info --}}
+        @if (session('info'))
+            <x-alert type="info" class="mb-4" title="Informasi">{{ session('info') }}</x-alert>
         @endif
         @if (session('error'))
             <x-alert type="error" class="mb-4" title="Gagal">{{ session('error') }}</x-alert>
@@ -344,6 +350,36 @@
             </div>
         </dialog>
         @endif
+
+        {{-- ✅ LOADING OVERLAY UNTUK GENERATE AI --}}
+        <style>
+            @keyframes spin-custom {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        </style>
+
+        <div x-show="isEmbedding" x-cloak 
+             style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999999; background-color: rgba(15, 23, 42, 0.85); backdrop-filter: blur(5px);">
+            
+            {{-- Box Putih di Tengah Layar --}}
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);" 
+                 class="bg-white dark:bg-[#16171C] p-8 rounded-2xl shadow-2xl flex flex-col items-center w-[90%] max-w-md text-center border border-slate-200 dark:border-white/10">
+                
+                {{-- Spinner CSS Murni (Pasti Berputar) --}}
+                <div style="width: 56px; height: 56px; border: 5px solid #E2E8F0; border-top: 5px solid #2563EB; border-radius: 50%; animation: spin-custom 1s linear infinite; margin-bottom: 24px;"></div>
+                
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Sedang Memproses AI...</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+                    Sistem sedang membuat vektor <i>embedding</i> untuk seluruh item kamus menggunakan Gemini AI.
+                </p>
+                
+                <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg p-3 text-xs text-amber-700 dark:text-amber-400 w-full">
+                    <strong class="block mb-1">⚠️ Jangan Tutup Halaman Ini</strong>
+                    Proses ini mungkin memakan waktu 1-2 menit tergantung jumlah item dan koneksi internet.
+                </div>
+            </div>
+        </div>
     </div>
 
     @push('scripts')

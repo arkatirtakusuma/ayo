@@ -239,3 +239,93 @@ html.dark .ts-wrapper .ts-dropdown .no-results {
 html.dark .ts-wrapper.single .ts-control:after {
     border-color: rgba(255, 255, 255, 0.5) transparent transparent transparent !important;
 }
+
+/* ============================================================
+   Quill Editor Wrapper — border di wrapper (bukan di .ql-*)
+   Berlaku di semua halaman (warga, operator). Override lebih
+   tinggi dari .ql-* inline style di layout operator.
+   ============================================================ */
+   .quill-editor-wrapper {
+    border: 1px solid rgb(203 213 225); /* slate-300 */
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #ffffff;
+    transition: border-color 0.15s;
+}
+.quill-editor-wrapper:focus-within {
+    border-color: rgb(37 99 235); /* primary-600 */
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+html.dark .quill-editor-wrapper {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+}
+html.dark .quill-editor-wrapper:focus-within {
+    border-color: rgb(59 130 246);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* Override border internal Quill (border hanya di wrapper) */
+.quill-editor-wrapper .ql-toolbar.ql-snow,
+.quill-editor-wrapper .ql-container.ql-snow {
+    border: none !important;
+}
+
+/* Override height 160px dari layout operator — di dalam wrapper jadi auto */
+.quill-editor-wrapper .ql-container.ql-snow {
+    height: auto !important;
+    min-height: 100px;
+}
+.quill-editor-wrapper .ql-editor {
+    min-height: 80px !important;
+    padding: 12px 14px !important;
+}
+
+/* ============================================================
+   Wysiwyg Content — render HTML dari Quill
+   (Override Tailwind reset list-style)
+   ============================================================ */
+.wysiwyg-content ul {
+    list-style-type: disc !important;
+    padding-left: 1.25rem !important;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+}
+.wysiwyg-content ol {
+    list-style-type: decimal !important;
+    padding-left: 1.25rem !important;
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+}
+.wysiwyg-content li {
+    margin-bottom: 0.15rem;
+}
+.wysiwyg-content p {
+    margin-bottom: 0.35rem;
+}
+.wysiwyg-content p:last-child {
+    margin-bottom: 0;
+}
+.wysiwyg-content strong,
+.wysiwyg-content b {
+    font-weight: 700;
+}
+.wysiwyg-content em,
+.wysiwyg-content i {
+    font-style: italic;
+}
+.wysiwyg-content u {
+    text-decoration: underline;
+}
+.wysiwyg-content blockquote {
+    border-left: 3px solid rgb(148 163 184);
+    padding-left: 0.75rem;
+    font-style: italic;
+    color: rgb(100 116 139);
+    margin-top: 0.35rem;
+    margin-bottom: 0.35rem;
+}
+html.dark .wysiwyg-content blockquote {
+    border-left-color: rgba(255, 255, 255, 0.2);
+    color: rgb(148 163 184);
+}

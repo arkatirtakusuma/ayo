@@ -55,6 +55,12 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
     'main_domain' => env('MAIN_DOMAIN', 'ayo.test'),
 
+    // ============================================================
+    // DEV BYPASS: Jika TRUE, semua kode OTP dianggap valid (testing).
+    // JANGAN aktifkan di production. Set lewat .env: OTP_BYPASS=true
+    // ============================================================
+    'otp_bypass' => (bool) env('OTP_BYPASS', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

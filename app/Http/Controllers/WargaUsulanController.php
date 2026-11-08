@@ -93,10 +93,23 @@ class WargaUsulanController extends Controller
                 ]);
         }
 
+        // ✅ TAMBAHKAN INI: Ambil semua item kamus untuk pilihan manual
+        $allKamus = \App\Models\ItemKamusUsulan::where('tahun_kamus', $tahun)
+            ->where('aktif', true)
+            ->with('kategori')
+            ->get()
+            ->sortBy(function ($item) {
+                // Urutkan berdasarkan kode kategori (01, 02) lalu kode item (01.01, 01.02)
+                $katCode = $item->kategori?->kode_kategori ?? '99';
+                $itemCode = $item->kode ?? '99.99';
+                return $katCode . '-' . $itemCode;
+            });
+
         return view('warga.usulan.input', [
             'konfigurasi' => $konfigurasi,
             'kelurahan' => $this->usulan->getDaftarKelurahan(),
             'warga' => auth()->user(),
+            'allKamus' => $allKamus, // <-- Kirim ke view
         ]);
     }
 
@@ -334,13 +347,22 @@ class WargaUsulanController extends Controller
                 return response()->json([]);
             }
 
+            // THRESHOLD KETAT: Minimal kemiripan 65% (0.65)
             $filtered = $rawRekomendasi->filter(function ($row) {
-                return $row->similarity >= 0.50;
+                return $row->similarity >= 0.70;
             });
 
-            $rekomendasi = $filtered->isNotEmpty() 
-                ? $filtered 
-                : $rawRekomendasi->take(3);
+            // Jika tidak ada yang >= 65%, kosongkan hasil (biarkan user pilih manual)
+            // JANGAN paksa ambil 3 teratas jika jelek, karena akan membingungkan user.
+            if ($filtered->isEmpty()) {
+                return response()->json([
+                    'status' => 'empty',
+                    'message' => 'AI belum menemukan program yang sangat cocok. Silakan pilih secara manual dari daftar kategori.'
+                ]);
+            }
+
+            // Ambil maksimal 5 rekomendasi terbaik yang lolos threshold
+            $rekomendasi = $filtered->take(5);
 
             $ids = $rekomendasi->pluck('id')->toArray();
             $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)

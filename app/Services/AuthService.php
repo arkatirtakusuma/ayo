@@ -195,7 +195,16 @@ class AuthService
 
     private function verifikasiOtp(string $identifier, string $kodeOtp, PurposeOtp $purpose): void
     {
-        $this->otp->verifikasi($identifier, $kodeOtp, $purpose);
+        $hasil = $this->otp->verifikasi($identifier, $kodeOtp, $purpose);
+
+        // FIX: Sebelumnya return value diabaikan → OTP tidak pernah ditegakkan.
+        // Sekarang throw ValidationException jika verifikasi gagal.
+        // Saat OTP_BYPASS=true, $hasil['success'] selalu true (dilewati).
+        if (! ($hasil['success'] ?? false)) {
+            throw ValidationException::withMessages([
+                'kode' => $hasil['message'] ?? 'Kode OTP tidak valid.',
+            ]);
+        }
     }
 
     private function normalisasiHp(string $noHp): string

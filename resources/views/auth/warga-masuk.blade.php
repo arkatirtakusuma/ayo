@@ -1,8 +1,15 @@
-<x-layouts.auth
-    title="Masuk Warga — AYO"
-    :alternate-link="route('operator.masuk')"
-    alternate-link-label="Masuk sebagai operator →"
->
+<x-layouts.auth title="Masuk Warga — AYO" :alternate-link="route('operator.masuk')" alternate-link-label="Masuk sebagai operator →">
+
+    @if (config('app.otp_bypass', false))
+        <div class="mb-5 rounded-lg border border-amber-400 bg-amber-500/20 p-3">
+            <div class="flex items-start gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-300 flex-shrink-0 mt-0.5"></i>
+                <p class="text-xs text-amber-200 leading-relaxed">
+                    <strong class="text-amber-300">Mode Testing:</strong> OTP dimatikan. Setelah submit, Anda bisa memasukkan kode apa saja.
+                </p>
+            </div>
+        </div>
+    @endif
 
     <div class="text-center mb-6">
         <h2 class="text-xl font-extrabold tracking-tight text-white mb-1">Masuk sebagai Warga</h2>

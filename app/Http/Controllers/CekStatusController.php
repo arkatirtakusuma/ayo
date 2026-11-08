@@ -149,12 +149,24 @@ class CekStatusController extends Controller
             ]);
         }
 
+        // SANITASI HTML dari Quill — allowlist tag aman, cegah XSS
+        $pertanyaanClean = trim(strip_tags(
+            (string) $request->input('pertanyaan', ''),
+            '<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote>'
+        ));
+
+        if (mb_strlen(strip_tags($pertanyaanClean)) < 5) {
+            return back()
+                ->withErrors(['pertanyaan' => 'Pertanyaan minimal 5 karakter.'])
+                ->withInput();
+        }
+
+        $request->merge(['pertanyaan' => $pertanyaanClean]);
+
         $user = auth()->user();
 
         if ($user && $usulan->id_warga === $user->id) {
-            $validated = $request->validate([
-                'pertanyaan' => 'required|string|min:5',
-            ]);
+            $validated = $request->validate(['pertanyaan' => 'required|string|min:5']);
             $idUser = $user->id;
             $nama = null;
             $noHp = null;
@@ -179,6 +191,8 @@ class CekStatusController extends Controller
         ]);
 
         try {
+            $preview = \Illuminate\Support\Str::limit(strip_tags($pertanyaanClean), 50);
+
             $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
                 ->where('id_wilayah', $usulan->id_wilayah)
                 ->where('aktif', true)
@@ -189,16 +203,14 @@ class CekStatusController extends Controller
                     'id_user' => $op->id,
                     'id_usulan' => $usulan->id,
                     'jenis' => 'PERTANYAAN_PROGRES',
-                    'pesan' => "Warga bertanya mengenai usulan {$usulan->kode_ayo}: \"" . \Illuminate\Support\Str::limit($validated['pertanyaan'], 50) . "\"",
+                    'pesan' => "Warga bertanya mengenai usulan {$usulan->kode_ayo}: \"{$preview}\"",
                     'url' => route('operator.kelurahan.detail', $usulan->id),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
                 ]);
             }
         } catch (\Throwable $e) {
-            \Log::warning('Gagal kirim notifikasi pertanyaan', [
-                'error' => $e->getMessage(),
-            ]);
+            \Log::warning('Gagal kirim notifikasi pertanyaan', ['error' => $e->getMessage()]);
         }
 
         return back()->with('sukses', 'Pertanyaan Anda telah dikirim ke petugas.');

@@ -1,5 +1,9 @@
 <x-layouts.operator title="Detail Usulan — AYO" activeMenu="antrean">
 
+    @push('styles')
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" />
+    @endpush
+
     {{-- Flash messages --}}
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
@@ -158,7 +162,13 @@
                                             </span>
                                             <span class="text-[10px] text-slate-400">{{ $p->diajukan_pada->format('d M Y, H:i') }}</span>
                                         </div>
-                                        <p class="text-sm text-slate-700 dark:text-slate-300">{{ $p->pertanyaan }}</p>
+                                        @php
+                                            $pRaw = $p->pertanyaan ?? '';
+                                            $pIsHtml = $pRaw !== strip_tags($pRaw);
+                                        @endphp
+                                        <div class="wysiwyg-content text-sm text-slate-700 dark:text-slate-300">
+                                            {!! $pIsHtml ? $pRaw : nl2br(e($pRaw)) !!}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -170,16 +180,27 @@
                                                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-primary-600 dark:text-primary-400"></i>
                                                 <span class="text-[10px] font-bold text-primary-700 dark:text-primary-300">Balasan Petugas</span>
                                             </div>
-                                            <p class="text-sm text-slate-800 dark:text-slate-200">{{ $p->jawaban }}</p>
+                                            @php
+                                                $jRaw = $p->jawaban ?? '';
+                                                $jIsHtml = $jRaw !== strip_tags($jRaw);
+                                            @endphp
+                                            <div class="wysiwyg-content text-sm text-slate-800 dark:text-slate-200">
+                                                {!! $jIsHtml ? $jRaw : nl2br(e($jRaw)) !!}
+                                            </div>
                                         </div>
                                     </div>
                                 @else
                                     <div class="mt-3 pl-11">
-                                        <form method="POST" action="{{ route('operator.kelurahan.jawab-pertanyaan', ['id' => $usulan->id, 'pertanyaan_id' => $p->id]) }}">
+                                        <form id="form-jawaban-{{ $p->id }}" method="POST" action="{{ route('operator.kelurahan.jawab-pertanyaan', ['id' => $usulan->id, 'pertanyaan_id' => $p->id]) }}">
                                             @csrf
-                                            <textarea name="jawaban" rows="3" required minlength="5"
-                                                    placeholder="Ketik balasan Anda untuk warga..."
-                                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-xs px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"></textarea>
+                                            <label class="block text-[10px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Balasan Anda</label>
+                                            <div class="quill-editor-wrapper mb-2">
+                                                <div id="editor-jawaban-{{ $p->id }}" data-quill-jawaban="{{ $p->id }}"></div>
+                                            </div>
+                                            <input type="hidden" name="jawaban" id="input-jawaban-{{ $p->id }}">
+                                            @error('jawaban')
+                                                <p class="text-xs text-red-600 dark:text-red-400 mb-2">{{ $message }}</p>
+                                            @enderror
                                             <div class="flex justify-end mt-2">
                                                 <button type="submit" class="text-[11px] font-bold bg-primary-600 hover:bg-primary-700 text-white px-4 py-1.5 rounded-lg transition">
                                                     Kirim Jawaban
@@ -598,6 +619,41 @@
             filterKriteria();
             toggleSkpd();
             if (window.lucide) lucide.createIcons();
+        });
+
+        // Init Quill per form jawaban (pakai Quill global dari layout v1.3.6)
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof Quill === 'undefined') return;
+            document.querySelectorAll('[data-quill-jawaban]').forEach(function(editorEl) {
+                const pid = editorEl.dataset.quillJawaban;
+                const formEl = document.getElementById('form-jawaban-' + pid);
+                const inputEl = document.getElementById('input-jawaban-' + pid);
+                if (!formEl || !inputEl) return;
+
+                const quill = new Quill(editorEl, {
+                    theme: 'snow',
+                    placeholder: 'Ketik balasan Anda untuk warga...',
+                    modules: {
+                        toolbar: [
+                            ['bold', 'italic', 'underline'],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            ['blockquote'],
+                            ['clean']
+                        ]
+                    }
+                });
+
+                formEl.addEventListener('submit', function(e) {
+                    const text = quill.getText().trim();
+                    if (text.length < 5) {
+                        e.preventDefault();
+                        alert('Jawaban minimal 5 karakter.');
+                        quill.focus();
+                        return;
+                    }
+                    inputEl.value = quill.root.innerHTML;
+                });
+            });
         });
     </script>
     @endpush

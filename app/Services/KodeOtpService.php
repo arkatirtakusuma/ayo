@@ -90,6 +90,9 @@ class KodeOtpService
 
     /**
      * Verifikasi kode OTP.
+     *
+     * DEV BYPASS: Jika config('app.otp_bypass') === true, SEMUA kode 6 digit
+     * dianggap valid. Berguna untuk testing. Setiap bypass dicatat di log.
      */
     public function verifikasi(
         string $identifier,
@@ -97,6 +100,25 @@ class KodeOtpService
         PurposeOtp $purpose,
     ): array {
         $identifier = trim($identifier);
+
+        // ============================================================
+        // DEV BYPASS — aktif hanya jika OTP_BYPASS=true di .env
+        // ============================================================
+        if (config('app.otp_bypass', false)) {
+            Log::warning('[OTP_BYPASS] Verifikasi OTP DILEWATI — mode testing aktif', [
+                'identifier' => $identifier,
+                'purpose' => $purpose->value,
+                'kode_input_prefix' => substr((string) $kode, 0, 2) . '****',
+                'ip' => Request::ip(),
+                'timestamp' => now()->toIso8601String(),
+            ]);
+
+            return [
+                'success' => true,
+                'message' => '[BYPASS] Mode testing aktif — OTP dianggap valid.',
+                'identifier' => $identifier,
+            ];
+        }
 
         $otp = OtpCode::where('identifier', $identifier)
             ->where('purpose', $purpose->value)

@@ -376,11 +376,18 @@ class AdminKamusController extends Controller
 
         try {
             $aiSvc = app(\App\Services\AiMatchingService::class);
-            $hasil = $aiSvc->embedSemuaKamus($tahun, true);
+            
+            // false = Hanya proses yang kosong/gagal
+            $hasil = $aiSvc->embedSemuaKamus($tahun, false);
 
-            $pesan = "Berhasil memproses " . $hasil['berhasil'] . " dari " . $hasil['total'] . " item kamus.";
+            if ($hasil['total'] === 0) {
+                // UBAH 'info' MENJADI 'sukses'
+                return back()->with('sukses', "Semua item kamus untuk tahun {$tahun} sudah memiliki vektor AI. Tidak ada yang perlu diproses.");
+            }
+
+            $pesan = "Berhasil memproses " . $hasil['berhasil'] . " dari " . $hasil['total'] . " item kamus (yang kosong/gagal).";
             if ($hasil['gagal'] > 0) {
-                $pesan .= " (" . $hasil['gagal'] . " gagal)";
+                $pesan .= " (" . $hasil['gagal'] . " masih gagal)";
             }
 
             return back()->with('sukses', $pesan);

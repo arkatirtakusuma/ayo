@@ -871,29 +871,38 @@ class OperatorKelurahanController extends Controller
 
     public function jawabPertanyaan(Request $request, $usulanId, $pertanyaanId)
     {
-        // Pastikan usulan ini milik wilayah operator yang login
         $usulan = \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->findOrFail($usulanId);
-        
         $pertanyaan = \App\Models\PertanyaanProgres::where('id_usulan', $usulan->id)->findOrFail($pertanyaanId);
 
-        $request->validate([
-            'jawaban' => 'required|string|min:5',
-        ]);
+        // SANITASI HTML dari Quill
+        $jawabanClean = trim(strip_tags(
+            (string) $request->input('jawaban', ''),
+            '<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote>'
+        ));
 
-        // Simpan Jawaban
+        if (mb_strlen(strip_tags($jawabanClean)) < 5) {
+            return back()
+                ->withErrors(['jawaban' => 'Jawaban minimal 5 karakter.'])
+                ->withInput();
+        }
+
+        $request->merge(['jawaban' => $jawabanClean]);
+        $request->validate(['jawaban' => 'required|string|min:5']);
+
+        // FIX: simpan dijawab_oleh juga
         $pertanyaan->update([
             'jawaban' => $request->jawaban,
+            'dijawab_oleh' => auth()->id(),
             'dijawab_pada' => now(),
         ]);
 
-        // Kirim Notifikasi Balik ke Warga
         try {
             \App\Models\Notifikasi::create([
                 'id_user' => $usulan->id_warga,
                 'id_usulan' => $usulan->id,
                 'jenis' => 'PERTANYAAN_DIJAWAB',
                 'pesan' => "Pertanyaan Anda terkait usulan {$usulan->kode_ayo} telah dijawab oleh Petugas.",
-                'url' => route('cek-status.detail', $usulan->kode_ayo), // Warga kembali ke detail
+                'url' => route('cek-status.detail', $usulan->kode_ayo),
                 'kanal' => 'IN_APP',
                 'terkirim_pada' => now(),
             ]);
