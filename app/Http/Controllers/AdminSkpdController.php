@@ -84,7 +84,8 @@ class AdminSkpdController extends Controller
             'singkatan' => $request->singkatan,
         ]);
 
-        return redirect()->route('operator.bappeda.skpd.index')->with('sukses', 'Data SKPD berhasil diperbarui.');
+        // Ubah menjadi back() agar tidak error dan filter tidak hilang
+        return back()->with('sukses', 'Data SKPD berhasil diperbarui.');
     }
 
     public function destroy($id)

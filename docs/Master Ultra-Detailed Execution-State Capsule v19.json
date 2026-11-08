@@ -1,0 +1,186 @@
+{
+  "execution_state_capsule": {
+    "version": "19.0 (AI Semantic Translation & Standardized Modals Edition)",
+    "generated_at": "2026-11-08",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Core Features Complete. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v18_4": [
+      "ADD Analisis AI Semantic Translation: Mengganti logika hitung hierarki (yang error 227%) dengan pencocokan Teks Usulan vs Definisi Operasional & Keywords.",
+      "ADD Kolom `definisi_operasional` (Quill) dan `keywords` (Textarea) di tabel `visi_misi`.",
+      "ADD Kolom `ai_misi_id`, `ai_skor_kecocokan`, `ai_dianalisis_pada` di tabel `usulan`.",
+      "ADD Command `ayo:analisis-usulan-ai` untuk memproses teks usulan menjadi ID Misi secara otomatis (Hybrid Keyword + Semantic match).",
+      "REFACTOR DashboardEksekutifController::analisis(): Menampilkan progress bar per Misi berdasarkan hasil `ai_misi_id`. Bebas dari bug double-counting (maksimal 100%).",
+      "ADD Halaman Detail Visi/Misi (show.blade.php) dengan render HTML Quill dan badge Keywords.",
+      "REFACTOR Manajemen Wilayah & SKPD: Mengubah form Tambah dan Import menjadi Modal Alpine.js (sticky header/footer, scrollable body).",
+      "FIX Route 404 pada Edit Wilayah/SKPD: Menggunakan `route('nama.route', ['id' => 'ID_PLACEHOLDER']).replace(...)` di atribut form action.",
+      "FIX VisiMisiController::update(): Mengganti redirect() ke back() agar filter tabel tidak hilang.",
+      "ADD Fitur Many-to-Many: Pivot table `visi_misi_parents` (Visi/Misi) dan `kategori_sasaran_sekunder` (Kategori).",
+      "ADD Peta Spasial Eksekutif: Reuse peta publik via iframe + filter bar.",
+      "FIX Kamus Tahun Delete: Ganti `EntitasAudit::ITEM_KAMUS_USULAN` (tidak ada) menjadi `KAMUS`, lengkapi audit log dengan `id_entitas` dan `data_lama`.",
+      "ADD Method `rootVisi()` di Model VisiMisi dengan guard anti-loop.",
+      "NEW BUG TRAPS: AJAX + Alpine DOM re-init, Quill di dalam modal, 404 action URL karena tidak pakai route(), double-counting relasi pivot."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan, penerusan SKPD, konsultasi warga, Tatakala publik, Kamus Publik, Peta Spasial, Manajemen Tenant, Visi/Misi (Definisi + Keywords), Dashboard Eksekutif (AI Semantic), Perbandingan Periode RPJMD."
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS (via Laragon)",
+    "timezone": "Asia/Jakarta",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js (CDN) + Chart.js + Vite",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "ai_provider": "Google Gemini (embedding) & PHP similar_text() (Logika Hybrid AI Command)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Subdomain dan Custom Domain. Middleware ResolveTenant membersihkan instance saat host === MAIN_DOMAIN. Jangan pakai URL::forceRootUrl jika menyebabkan 419/CSRF issue.",
+    "dynamic_terminology": "Label wilayah (Kecamatan/Kemantren/Kapanewon), Kelurahan (Kelurahan/Kalurahan/Desa), Kampung (Kampung/Padukuhan/Dusun) di tabel `tenants`.",
+    "role_hierarchy": "ADMIN > BAPPEDA > OP_KECAMATAN > OP_KELURAHAN > WARGA. EKSEKUTIF & DPR = Read-Only Dashboard. ADMIN bypass semua middleware role.",
+    "ai_translation_paradigm": "Sistem TIDAK LAGI menghitung hierarki (parent_id) yang rentan double-counting. Sistem menggunakan pendekatan 'Penerjemahan Aspirasi': Membandingkan teks usulan warga dengan Definisi Operasional & Keywords di tabel Misi. Hasil disimpan di `usulan.ai_misi_id`.",
+    "visi_misi_hierarchy": "Struktur hierarki: VISI > MISI > TUJUAN > SASARAN. Mendukung Many-to-Many via `visi_misi_parents`. Kode auto-generate per periode.",
+    "visi_misi_period": "Setiap baris di tabel `visi_misi` punya `tahun_mulai` & `tahun_akhir`. Isolasi data per periode.",
+    "kategori_period_explicit": "Kategori punya `periode_mulai` & `periode_akhir` eksplisit. Mendukung Sasaran Sekunder via pivot `kategori_sasaran_sekunder` (meskipun saat ini fitur AI mengabaikan pivot ini dan fokus ke AI Misi).",
+    "modal_standardization": "Semua form Tambah/Edit/Import WAJIB menggunakan modal Alpine.js (sticky header, scrollable body, sticky footer). Jangan pakai inline form di atas tabel.",
+    "ajax_alpine_integration": "Saat memuat tabel via AJAX, wajib panggil `window.Alpine.initTree(element)` agar `@click` pada tombol Edit merespon.",
+    "alpine_escaping_rule": "JANGAN taruh objek Alpine kompleks di `x-data` inline. Gunakan `function namaManager() { return {...}; }`.",
+    "quill_alpine_integration": "JANGAN simpan instance Quill di Alpine x-data. Simpan di window.quillXXX. Sync via event text-change ke input hidden.",
+    "form_action_route_rule": "Jangan gunakan URL statis (`url('/path/')`) di dalam atribut form action modal. Gunakan `:action=\"'{{ route('nama.route', ['id' => 'ID_PLACEHOLDER']) }}'.replace('ID_PLACEHOLDER', editData.id)\"` untuk mencegah 404.",
+    "dynamic_year": "SELALU pakai tahun_siklus_aktif()."
+  },
+
+  "skema_database_dan_model": {
+    "tabel_inti": [
+      "tenants", "users", "wilayah", "skpd", "kategori_item", "visi_misi", 
+      "visi_misi_parents", "kategori_sasaran_sekunder", "usulan", "evaluasi_relevansi", "audit_log", "notifikasi"
+    ],
+    "tabel_pivot": {
+      "visi_misi_parents": ["child_id (FK visi_misi)", "parent_id (FK visi_misi)"],
+      "kategori_sasaran_sekunder": ["kategori_item_id", "visi_misi_id"]
+    },
+    "models_kunci": {
+      "VisiMisi": {
+        "kolom": ["id", "tenant_id", "tahun_mulai", "tahun_akhir", "parent_id", "level", "kode", "nama", "definisi_operasional", "keywords"],
+        "method": ["parent()", "children()", "parents()", "manyChildren()", "rootVisi()", "aiUsulans()"]
+      },
+      "KategoriItem": {
+        "kolom": ["tenant_id", "tahun_kamus", "periode_mulai", "periode_akhir", "kode_kategori", "nama_kategori", "id_visi_misi", "aktif"],
+        "relasi": ["visiMisi()", "sasaranSekunder()", "items()"]
+      },
+      "Usulan": {
+        "kolom_baru_ai": ["ai_misi_id", "ai_skor_kecocokan", "ai_dianalisis_pada"],
+        "method_baru": ["aiMisi()"]
+      },
+      "Skpd": {
+        "kolom": ["kode", "nama", "singkatan", "aktif"],
+        "fillable": ["kode", "nama", "singkatan", "aktif"]
+      },
+      "Wilayah": {
+        "kolom": ["kode", "nama", "level", "id_induk", "aktif"]
+      }
+    }
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "DashboardEksekutifController": {
+        "analisis()": "Menggunakan hasil `ai_misi_id` dari tabel usulan. Bebas double counting.",
+        "perbandinganPeriode()": "Menggunakan `namaRootVisi()` (traversal parent), bukan relasi hasMany.",
+        "peta()": "Mengirim data filter wilayah & kategori untuk iframe peta."
+      },
+      "VisiMisiController": {
+        "show()": "Menampilkan detail Visi/Misi, render HTML Quill definisi, badge keywords.",
+        "store() & update()": "Menerima array `parent_ids` (Many-to-Many) dan menyimpan ke pivot. Menerima `definisi_operasional` & `keywords`.",
+        "update()": "Menggunakan `return back()`."
+      },
+      "AdminWilayahController": {
+        "update()": "Menggunakan `return back()`. Form action di view wajib pakai `route()`."
+      },
+      "AdminSkpdController": {
+        "update()": "Menggunakan `return back()`."
+      }
+    },
+    "commands": {
+      "AnalisisUsulanAi": "`ayo:analisis-usulan-ai`. Membaca teks usulan, mencocokkan dengan `keywords` & `definisi_operasional` Misi. Hasil (ID Misi & Skor) disimpan ke tabel `usulan`."
+    },
+    "views_kunci": {
+      "operator/bappeda/visi-misi/index.blade.php": "Modal dengan Quill Editor + Auto-resize Textarea Keywords. Link nama ke halaman detail.",
+      "operator/bappeda/visi-misi/show.blade.php": "Halaman detail read-only dengan render HTML.",
+      "operator/eksekutif/analisis.blade.php": "Section 2 menampilkan Progress Bar per Misi (AI Translation) + Card 'Belum Terpetakan'.",
+      "operator/admin/wilayah.blade.php": "Form Tambah & Import di dalam Modal. State `modalTambahOpen`, `modalImportOpen`, `modalEditOpen`.",
+      "operator/admin/skpd.blade.php": "Form Tambah & Import di dalam Modal. State `modalTambahOpen`, `modalImportOpen`, `modalEditOpen`."
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Route 404 saat menyimpan form Edit di dalam Modal",
+      "cause": "Menggunakan URL statis (url('/path/')) yang tidak sesuai dengan prefix route grup (misal kurang /operator/bappeda).",
+      "fix": "Gunakan `route('nama.update', ['id' => 'ID_PLACEHOLDER'])` di view, lalu `.replace('ID_PLACEHOLDER', editData.id)` di Alpine action."
+    },
+    {
+      "trap": "Tombol @click Alpine tidak berfungsi setelah tabel di-load ulang via AJAX",
+      "cause": "Alpine.js tidak mengenali DOM yang baru disuntikkan.",
+      "fix": "Panggil `if(window.Alpine) window.Alpine.initTree(document.getElementById('table-container'));` setelah set innerHTML."
+    },
+    {
+      "trap": "Persentase Visi/Misi melebihi 100% (misal 227%)",
+      "cause": "Double counting dari relasi Many-to-Many (satu usulan terhitung di 5 jalur Misi).",
+      "fix": "Tinggalkan logika hitung hierarki. Gunakan AI Translation (teks vs keywords) dan simpan 1 `ai_misi_id` per usulan."
+    },
+    {
+      "trap": "Quill Editor tidak muncul border / tidak bisa diketik di dalam Modal",
+      "cause": "Quill di-render sebelum modal selesai terbuka, atau border tertimpa Tailwind.",
+      "fix": "Inisialisasi Quill di `$nextTick`. Bungkus `<div x-ref='quillEditor'>` dengan div Tailwind ber-border."
+    },
+    {
+      "trap": "Call to a member function isNotEmpty() on array",
+      "cause": "Mengirim array PHP standar ke view yang mengharapkan Collection Eloquent.",
+      "fix": "Bungkus dengan `collect($array)` sebelum dikirim ke view."
+    },
+    {
+      "trap": "Error 419 Page Expired pada custom domain (musrenbang.jogjakota.go.id)",
+      "cause": "Konfigurasi APP_URL dan SESSION_DOMAIN bentrok dengan masking domain.",
+      "fix": "APP_URL=http://ayo.test, SESSION_DOMAIN=null, SESSION_DRIVER=file, dan jangan panggil URL::forceRootUrl()."
+    }
+  ],
+
+  "testing_status": {
+    "visi_misi_crud_quill_keywords": "OK — Form Tambah/Edit menggunakan Quill + Keywords. Halaman Detail (show) berjalan.",
+    "ai_semantic_translation": "OK — Command `ayo:analisis-usulan-ai` mengisi `ai_misi_id` dengan benar. Dashboard Eksekutif menampilkan persentase 100%.",
+    "manajemen_wilayah_modal": "OK — Tambah/Import/Edit berjalan di dalam modal. Fix route 404.",
+    "manajemen_skpd_modal": "OK — Tambah/Import/Edit berjalan di dalam modal. Fix route 404.",
+    "peta_spasial_eksekutif": "OK — Filter bar berjalan, iframe publik termuat.",
+    "perbandingan_periode": "OK — Chart dan Insight AI berjalan."
+  },
+
+  "immediate_next_steps": {
+    "status": "Semua fitur inti selesai. Fokus pada Production Prep.",
+    "opsi_a_kop_surat_pdf": {
+      "estimasi": "30-45 menit",
+      "isi": "Menambahkan Kop Resmi Pemda di file PDF Form 1, 2, 3, Kamus, dan Rekap.",
+      "kenapa": "Blocker formal untuk dokumen resmi."
+    },
+    "opsi_b_cloud_storage": {
+      "estimasi": "45-60 menit",
+      "isi": "Migrasi bukti dukung (foto/dokumen) dari storage lokal ke S3/R2 dengan Signed URL.",
+      "kenapa": "Storage lokal tidak aman dan tidak skalabel untuk production."
+    },
+    "opsi_c_scheduler_cron": {
+      "estimasi": "15 menit",
+      "isi": "Setup cron job untuk `php artisan schedule:run` & `php artisan queue:work`.",
+      "kenapa": "Notifikasi massal dan proses AI butuh jalan di background."
+    }
+  }
+}

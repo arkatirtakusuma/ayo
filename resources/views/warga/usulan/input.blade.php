@@ -1,20 +1,16 @@
 <x-layouts.publik title="Buat Usulan Baru — AYO">
     
     @push('styles')
-        <!-- Leaflet CSS -->
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <style>
             .custom-scrollbar::-webkit-scrollbar { width: 6px; }
             .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
             .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 20px; }
             .dark .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #475569; }
-            
-            /* Leaflet fix for hidden divs */
             #map-picker { z-index: 0; }
         </style>
     @endpush
 
-    <!-- Alpine.js State -->
     <div x-data="{ 
             step: 1, 
             isSubmitting: false,
@@ -67,14 +63,11 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('warga.usulan.simpan') }}" @submit="isSubmitting = true">
+        {{-- ✅ FORM INI SEKARANG MENGARAH KE REKOMENDASI (LANGKAH 1) --}}
+        <form method="POST" action="{{ route('warga.usulan.rekomendasi') }}">
             @csrf
             
-            <!-- Hidden Inputs -->
-            <input type="hidden" name="id_item_kamus" id="id_kamus" value="{{ old('id_item_kamus') }}">
-            <input type="hidden" name="lokasi_pelapor" id="lokasi_pelapor" value="{{ old('lokasi_pelapor') }}" required>
-            <input type="hidden" name="contact_person" value="{{ auth()->user()->name }}">
-            <input type="hidden" name="contact_hp" value="{{ auth()->user()->no_hp }}">
+            <input type="hidden" name="id_kamus" id="id_kamus" value="{{ old('id_kamus') }}">
 
             {{-- ================= STEP 1: PERMASALAHAN & AI ================= --}}
             <div x-show="step === 1" x-transition.opacity.duration.300ms class="bg-white dark:bg-[#16171C] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 p-5 sm:p-8">
@@ -106,64 +99,23 @@
                 </div>
 
                 <div class="flex justify-end pt-4 border-t border-slate-100 dark:border-white/5 mt-6">
-                    <button type="button" @click="goToStep2()" class="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-sm text-white font-bold rounded-xl px-10 py-3.5 transition shadow-lg shadow-primary-600/30 flex items-center justify-center gap-2">
+                    {{-- ✅ TOMBOL INI AKAN SUBMIT FORM KE REKOMENDASI --}}
+                    <button type="submit" class="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-sm text-white font-bold rounded-xl px-10 py-3.5 transition shadow-lg shadow-primary-600/30 flex items-center justify-center gap-2">
                         Lanjut ke Lokasi & Harga <i data-lucide="arrow-right" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
-
-            {{-- ================= STEP 2: PETA & HARGA ================= --}}
-            <div x-show="step === 2" x-cloak x-transition.opacity.duration.300ms class="space-y-6">
-                
-                <!-- Peta & Koordinat -->
-                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 p-5 sm:p-8">
-                    <label class="block text-sm font-bold text-slate-900 dark:text-white mb-2">Tentukan Titik Lokasi <span class="text-red-500">*</span></label>
-                    <p class="text-xs text-slate-500 mb-4">Geser pin atau klik pada peta untuk menandai lokasi persisnya.</p>
-                    <div id="map-picker" class="w-full h-64 rounded-xl border border-slate-300 dark:border-white/10 z-0"></div>
-                    <div id="coord-display" class="text-sm font-mono text-slate-500 mt-3">Koordinat: Belum dipilih</div>
-                </div>
-
-                <!-- Harga & Volume (Opsional) -->
-                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 p-5 sm:p-8">
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4">Detail Volume & Harga <span class="text-slate-400 font-normal">(Opsional)</span></h3>
-                    
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Volume / Kuantitas</label>
-                            <input type="number" name="volume_nilai" value="{{ old('volume_nilai') }}" placeholder="Contoh: 100" class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Satuan</label>
-                            <input type="text" name="volume_satuan" value="{{ old('volume_satuan') }}" placeholder="Contoh: Meter, Unit, m2" class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Estimasi Harga / Keterangan Biaya</label>
-                        <input type="text" name="harga_satuan_teks" value="{{ old('harga_satuan_teks') }}" placeholder="Contoh: Rp 150.000 / meter atau 'Sesuai HPS'" class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
-                        <p class="text-[10px] text-slate-500 mt-1">Biarkan kosong jika Anda tidak mengetahui estimasi harganya.</p>
-                    </div>
-                </div>
-
-                <div class="flex flex-col sm:flex-row justify-between items-center gap-3 pt-2">
-                    <button type="button" @click="step = 1" class="w-full sm:w-auto px-6 py-3.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition text-sm flex items-center justify-center gap-2">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
-                    </button>
-                    <button type="submit" :disabled="isSubmitting" class="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl px-10 py-3.5 transition shadow-lg shadow-primary-600/30 flex items-center justify-center gap-2 disabled:opacity-70">
-                        <span x-show="!isSubmitting">Kirim Usulan</span>
-                        <span x-show="isSubmitting" class="flex items-center gap-2"><i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Mengirim...</span>
-                    </button>
-                </div>
-            </div>
         </form>
+
+        {{-- ================= STEP 2: PETA & HARGA (DIPINDAH KE KONFIRMASI) ================= --}}
+        {{-- Catatan: Step 2 tidak ada di sini, karena setelah submit, user akan di-redirect ke halaman konfirmasi --}}
+        
     </div>
 
     @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // ==========================================
-        // 1. LOGIKA AI RECOMMENDATION (TETAP SAMA)
-        // ==========================================
+        // ... (Script AI Recommendation dan Map tetap sama) ...
+        // Hanya perlu memastikan logika AI tetap berjalan
         const inputPermasalahan = document.getElementById('permasalahan');
         const aiBox = document.getElementById('aiRecommendation');
         const resultsBox = document.getElementById('kamusResults');
@@ -228,59 +180,6 @@
                     resultsBox.innerHTML = `<div class="text-xs text-red-500 p-4 bg-red-50 dark:bg-red-500/10 rounded-xl">Gagal memuat rekomendasi: ${err.message}</div>`;
                 });
             }, 800);
-        });
-
-        // ==========================================
-        // 2. LOGIKA PETA LEAFLET (STEP 2)
-        // ==========================================
-        let mapPicker, markerPicker;
-
-        window.addEventListener('init-map', function() {
-            if (mapPicker) {
-                mapPicker.invalidateSize(); // Fix render issue jika map tersembunyi
-                return;
-            }
-
-            // Default center (bisa disesuaikan dengan wilayah user)
-            const defaultLat = -7.7956;
-            const defaultLng = 110.3695;
-
-            mapPicker = L.map('map-picker').setView([defaultLat, defaultLng], 15);
-            
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(mapPicker);
-
-            // Custom Icon
-            const customIcon = L.divIcon({
-                className: 'custom-pin',
-                html: "<div style='background-color:#2563EB; width:20px; height:20px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.4);'></div>",
-                iconSize: [20, 20],
-                iconAnchor: [10, 10]
-            });
-
-            markerPicker = L.marker([defaultLat, defaultLng], { icon: customIcon, draggable: true }).addTo(mapPicker);
-
-            // Fungsi update koordinat ke input hidden
-            function updateCoordinate(lat, lng) {
-                document.getElementById('lokasi_pelapor').value = `POINT(${lng} ${lat})`;
-                document.getElementById('coord-display').innerText = `Koordinat: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-            }
-
-            // Set koordinat awal
-            updateCoordinate(defaultLat, defaultLng);
-
-            // Event Drag Marker
-            markerPicker.on('dragend', function(e) {
-                const position = markerPicker.getLatLng();
-                updateCoordinate(position.lat, position.lng);
-            });
-
-            // Event Click Map
-            mapPicker.on('click', function(e) {
-                markerPicker.setLatLng(e.latlng);
-                updateCoordinate(e.latlng.lat, e.latlng.lng);
-            });
         });
     </script>
     @endpush

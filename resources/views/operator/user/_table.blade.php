@@ -5,8 +5,7 @@
                 <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Nama / NIK</th>
                 <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Role</th>
                 <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Wilayah / Instansi</th>
-                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Verifikasi</th>
-                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status Akun</th>
+                <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Verifikasi</th>
                 <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
                 <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Aksi</th>
             </tr>

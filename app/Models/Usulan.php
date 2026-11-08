@@ -48,6 +48,9 @@ class Usulan extends Model
         'embedding_vector',
         'embedding_model',
         'embedding_updated_at',
+        'ai_misi_id',
+        'ai_skor_kecocokan',
+        'ai_dianalisis_pada',
     ];
 
     protected $casts = [
@@ -348,5 +351,11 @@ class Usulan extends Model
     public function getKodeUnikWargaTampilAttribute(): ?string
     {
         return $this->kode_unik_warga;
+    }
+
+    // Tambahkan relasi ini di bagian bawah class
+    public function aiMisi()
+    {
+        return $this->belongsTo(\App\Models\VisiMisi::class, 'ai_misi_id');
     }
 }

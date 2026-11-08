@@ -9,17 +9,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('visi_misi', function (Blueprint $table) {
-            $table->dropColumn('tahun_siklus'); // Hapus kolom lama
-            $table->integer('tahun_mulai')->after('tenant_id'); // Tambah tahun mulai
-            $table->integer('tahun_akhir')->after('tahun_mulai'); // Tambah tahun akhir
+            // Kita gunakan tipe TEXT karena definisi bisa berupa paragraf kata kunci
+            $table->text('definisi_operasional')->nullable()->after('nama');
         });
     }
 
     public function down(): void
     {
         Schema::table('visi_misi', function (Blueprint $table) {
-            $table->dropColumn(['tahun_mulai', 'tahun_akhir']);
-            $table->integer('tahun_siklus')->after('tenant_id');
+            $table->dropColumn('definisi_operasional');
         });
     }
 };

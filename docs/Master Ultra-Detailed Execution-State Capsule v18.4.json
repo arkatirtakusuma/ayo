@@ -1,0 +1,338 @@
+{
+  "execution_state_capsule": {
+    "version": "18.4 (Executive Dashboard & Visi/Misi Hierarchy Edition)",
+    "generated_at": "2026-11-07",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Dashboard Eksekutif SELESAI. Kategori Berperiode SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v18_3": [
+      "ADD Dashboard Eksekutif: 4 menu terpisah (Ringkasan, Peta Spasial, Kinerja SLA, Analisis AI) dengan sidebar khusus EKSEKUTIF/DPR/BAPPEDA.",
+      "ADD Role EKSEKUTIF & DPR: Enum Role diperluas, constraint `users_role_check` di database diperbarui.",
+      "ADD Ringkasan Eksekutif: 4 KPI Cards (Total Usulan, Anggaran, Kepatuhan SLA, Rekap Kota), Top 5 Isu Prioritas (dengan persentase dari total), Keselarasan Visi/Misi (Top 3), Quick Actions.",
+      "ADD Peta Spasial Eksekutif: Reuse Peta Publik via iframe isolation dengan tinggi calc(100vh - 220px).",
+      "ADD Kinerja SLA Eksekutif: 3 stat cards (Overdue, Hampir Overdue, On Track), daftar SKPD paling lambat (grid 2-3 kolom) + tombol Nudge, tabel usulan lewat SLA dengan keterlambatan hari.",
+      "ADD Nudge Feature: Kirim notifikasi In-App ke Operator SKPD. Guard role (EKSEKUTIF/BAPPEDA/ADMIN only). Auto-log.",
+      "ADD Analisis AI Eksekutif: Skor relevansi Form 1 vs Form 2 (3 kategori: Sangat/Cukup/Kurang), tabel detail per Kelurahan, Keselarasan Visi/Misi dengan progress bar.",
+      "ADD Semua Isu Halaman: Tabel lengkap isu dengan kolom persentase, link Detail Sebaran ke halaman detail per isu.",
+      "ADD Detail Isu Halaman: Menampilkan total isu, sebaran wilayah (Kelurahan/Kecamatan), persentase per wilayah.",
+      "ADD Visi/Misi Hierarki: Refactor total dari struktur flat ke hierarki (parent_id, level VISI/MISI/TUJUAN/SASARAN). Tabel baru: create_visi_misi_hierarchy_table.",
+      "ADD Kode Otomatis Visi/Misi: Auto-generate kode hierarki (1, 1.1, 1.1.1, 1.1.1.1) per periode. Tidak ada input kode manual.",
+      "ADD Filter Periode Visi/Misi: Dropdown periode di halaman Visi & Misi. Data terisolasi per periode RPJMD.",
+      "ADD Guard Parent Harus Satu Periode: Saat input, induk harus berada di periode yang sama (validasi backend).",
+      "ADD Kategori Berperiode (Opsi B): Kolom `periode_mulai` & `periode_akhir` di tabel `kategori_item`. Explicit period.",
+      "ADD Backfill Command: `ayo:backfill-kategori-periode` mengisi periode dari VisiMisi induk untuk kategori lama.",
+      "ADD Guard Clone Lintas Periode: KamusService::clone() menolak clone jika tahun target di luar periode tahun sumber.",
+      "ADD Badge Periode di Modal Kategori: Menampilkan info periode (dinamis saat pilih Sasaran). Fungsi JS getPeriodeFromSasaran().",
+      "ADD Hapus Kamus Tahun DRAFT: Method destroy() dengan 3 guard (hanya DRAFT, tidak ada usulan, konfirmasi tahun).",
+      "ADD Perbandingan Periode Halaman: Rencana dengan 2 periode terakhir, insight AI Gemini (belum UI full, sudah ada controller blueprint).",
+      "ADD Insight AI Method: `AiMatchingService::generateInsight()` untuk generate teks analisis tren.",
+      "FIX KamusService: Duplikat `use StatusKamusTahun` dihapus. Guard periode ditambahkan di awal method clone().",
+      "FIX Modal Kategori: Border input, layout grid, Tom Select dropdownParent, format label `[VISI] 1 - dst` diganti ke `1 - dst`.",
+      "FIX Visi/Misi Modal: Alpine `x-data` dipindah ke script function (hindari escaping bug), dropdown Parent dinamis via JS (bukan x-for).",
+      "FIX Visi/Misi Tabel: Induk ditampilkan sebagai `[LEVEL] Kode - Nama`.",
+      "NEW BUG TRAPS: Escaping Alpine di blade, duplikat use statement, Tom Select di modal Alpine, form required hidden, dropdown Parent x-for bentrok, tipe ENUM role constraint PostgreSQL."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS — dapat dijual/disewakan ke Pemda lain via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta",
+    "lingkup_fungsi": "Musrenbang kewilayahan, penerusan SKPD, konsultasi warga, Tatakala publik, Kamus Publik, Peta Spasial, Manajemen Tenant, Visi/Misi, Dashboard Eksekutif, Analisis AI, Perbandingan Periode RPJMD."
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS (via Laragon)",
+    "timezone": "Asia/Jakarta",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js (CDN) + Chart.js + Vite",
+    "excel_package": "maatwebsite/excel v4.0",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "ai_provider": "Google Gemini (gemini-embedding-001 untuk embedding, gemini-pro untuk generateInsight)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "multi_tenancy_domain": "Subdomain dan Custom Domain. Middleware ResolveTenant membersihkan instance saat host === MAIN_DOMAIN.",
+    "dynamic_terminology": "Label wilayah (Kecamatan/Kemantren/Kapanewon), Kelurahan (Kelurahan/Kalurahan/Desa), Kampung (Kampung/Padukuhan/Dusun) di tabel `tenants`.",
+    "role_hierarchy": "ADMIN > BAPPEDA > OP_KECAMATAN > OP_KELURAHAN > WARGA. EKSEKUTIF & DPR = Read-Only Dashboard. ADMIN bypass semua middleware role.",
+    "user_management_rules": "Bappeda kelola semua. Kecamatan kelola Warga & OP_Kelurahan di wilayahnya. Kelurahan kelola Warga di wilayahnya.",
+    "visi_misi_hierarchy": "Struktur hierarki: VISI (root) > MISI > TUJUAN > SASARAN. Kode auto-generate per periode. Parent harus di periode yang sama.",
+    "visi_misi_period": "Setiap baris di tabel `visi_misi` punya `tahun_mulai` & `tahun_akhir`. Isolasi data per periode.",
+    "kategori_period_explicit": "Kategori punya `periode_mulai` & `periode_akhir` eksplisit (Opsi B). Cegah ambiguity di query historis.",
+    "kategori_tagging_rule": "Kategori hanya bisa di-tag ke Sasaran (level terdalam) dari periode yang sama.",
+    "clone_lintas_periode_guard": "KamusService::clone() TOLAK jika tahun target di luar periode tahun sumber. Admin wajib buat RPJMD baru dulu.",
+    "kamus_tahun_delete_guard": "Hanya status DRAFT yang bisa dihapus. Tidak boleh ada usulan warga yang memakai item kamus tahun tersebut. Konfirmasi ketik tahun.",
+    "eksekutif_dashboard_split": "4 halaman terpisah: Ringkasan, Peta, SLA, Analisis AI. Agar ringan di browser dan fokus per tujuan.",
+    "perbandingan_periode": "Menampilkan 2 periode terakhir. Insight AI Gemini. Read-only untuk EKSEKUTIF/DPR/BAPPEDA.",
+    "nudge_feature": "Tombol Nudge di Kinerja SLA. Guard role: EKSEKUTIF/BAPPEDA/ADMIN only. Kirim Notifikasi In-App ke OP_SKPD.",
+    "peta_iframe_isolation": "Peta (Operator & Publik & Eksekutif) dirender di dalam iframe untuk hindari konflik Tailwind.",
+    "tom_select_standardization": "Gunakan `data-searchable-select` + fungsi global `window.initSearchableSelects()`. Untuk dropdown modal, gunakan `$nextTick` + `destroy/init` ulang.",
+    "alpine_escaping_rule": "JANGAN taruh objek Alpine kompleks di `x-data=\"...\"` inline. Gunakan `function namaManager() { return {...}; }` di `<script>`, lalu panggil `x-data=\"namaManager()\"`.",
+    "quill_alpine_integration": "JANGAN simpan instance Quill di Alpine x-data. Simpan di window.quillXXX. Sync via event text-change.",
+    "dynamic_year": "SELALU pakai tahun_siklus_aktif(). JANGAN pakai Usulan::max()."
+  },
+
+  "skema_database_dan_model": {
+    "tabel_inti": [
+      "tenants", "users", "wilayah", "skpd", "kategori_item", "item_kamus_usulan", 
+      "kamus_tahun", "kamus_tahun_log", "usulan", "bappeda_wilayah", "audit_log", 
+      "visi_misi", "evaluasi_relevansi", "penerusan_skpd", "rekap_kota", 
+      "bukti_dukung", "penolakan", "notifikasi", "pertanyaan_progres"
+    ],
+    "models_kunci": {
+      "Tenant": {
+        "kolom": ["kode_tenant", "nama_pemda", "domain", "label_induk", "label_wilayah", "label_kelurahan", "label_kampung", "warna_primer", "welcome_title", "welcome_desc", "aktif"],
+        "method": ["labelWilayah()", "labelKelurahan()", "labelKampung()", "labelInduk()"]
+      },
+      "User": {
+        "kolom": ["tenant_id", "name", "email", "password", "nik", "no_hp", "alamat", "rt", "rw", "id_wilayah", "id_skpd", "aktif", "verifikasi_identitas", "role", "is_koordinator"],
+        "casts": {"role": "App\\Enums\\Role::class", "verifikasi_identitas": "App\\Enums\\MetodeVerifikasi::class", "is_koordinator": "boolean"},
+        "method": ["isWarga()", "isOperator()", "isBappeda()", "isAdmin()", "isSuperAdmin()", "isKoordinatorBappeda()", "canActAs(Role)", "kelurahanDiampu()", "skpd()", "wilayah()"]
+      },
+      "VisiMisi": {
+        "tabel": "visi_misi",
+        "kolom": ["id", "tenant_id", "tahun_mulai", "tahun_akhir", "parent_id", "level (VISI/MISI/TUJUAN/SASARAN)", "kode", "nama"],
+        "method": ["parent()", "children()", "kategoriItems()", "rootVisi()", "getFullPathAttribute()"]
+      },
+      "KategoriItem": {
+        "tabel": "kategori_item",
+        "kolom": ["tenant_id", "tahun_kamus", "periode_mulai", "periode_akhir", "kode_kategori", "nama_kategori", "id_visi_misi", "id_sub_kegiatan", "aktif"],
+        "relasi": ["visiMisi()", "items()", "tenant()"],
+        "index": "idx_kategori_periode (periode_mulai, periode_akhir)"
+      },
+      "ItemKamusUsulan": {
+        "kolom": ["tenant_id", "tahun_kamus", "id_kategori_item", "kode", "kode_konsep (TEXT, indexed)", "urutan_dalam_kategori", "nama_item", "definisi_operasional", "syarat_ketentuan", "harga_satuan_min/max/teks", "satuan", "id_item_induk", "status_perubahan", "embedding_vector", "embedding_model", "embedding_updated_at", "auto_diff_warning"]
+      },
+      "KamusTahun": {
+        "tabel": "kamus_tahun",
+        "kolom": ["tenant_id", "tahun_kamus (unique per tenant)", "status (DRAFT/OPEN/CLOSED)", "dibuka_oleh", "dibuka_pada", "ditutup_oleh", "ditutup_pada"],
+        "method": ["isDraft()", "isOpen()", "isClosed()", "terbukaUntuk(tahun)", "untukTahun(tahun)"]
+      },
+      "KamusTahunLog": {
+        "tabel": "kamus_tahun_log",
+        "kolom": ["tenant_id", "kamus_tahun_id", "tahun_kamus", "action (BUKA/TUTUP/REVERT_DRAFT)", "from_status", "to_status", "alasan", "acted_by", "created_at"],
+        "method": ["actionLabel()", "actionColor()"]
+      },
+      "EvaluasiRelevansi": {
+        "tabel": "evaluasi_relevansi",
+        "kolom": ["tenant_id", "id_usulan", "id_konsep_kelurahan", "skor_relevansi (0-100)", "kategori (SANGAT_RELEVAN/CUKUP/KURANG)"]
+      },
+      "Usulan": {
+        "kolom_baru_v17": ["nama_item_snapshot", "harga_satuan_min_snapshot", "harga_satuan_max_snapshot", "satuan_snapshot", "kode_item_snapshot"],
+        "kolom_baru_evaluasi": ["embedding_vector", "embedding_model", "embedding_updated_at"],
+        "method_snapshot": ["hasSnapshot()", "applySnapshotFromKamus()", "namaItemTampil()", "hargaSatuanTampil()"]
+      }
+    },
+    "enum_utama": [
+      "StatusUsulan (termasuk DIKEMBALIKAN_KE_WARGA)",
+      "StatusKonsep",
+      "StatusKamusTahun (DRAFT, OPEN, CLOSED)",
+      "StatusTanggapan",
+      "StatusVerifikasiBukti",
+      "HasilVerifikasiBappeda",
+      "AlasanPenolakan",
+      "LevelPenolakan",
+      "StatusRekapKota",
+      "JenisNotifikasi (~20 case)",
+      "Role (ADMIN, BAPPEDA, OP_KECAMATAN, OP_KELURAHAN, OP_SKPD, WARGA, EKSEKUTIF, DPR)",
+      "MetodeVerifikasi (NIK, OTP, BELUM)",
+      "Kewenangan",
+      "JenisAksi",
+      "EntitasAudit",
+      "SumberUsulan"
+    ]
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "DashboardEksekutifController": {
+        "ringkasan": "KPI Cards, Top 5 Isu, Visi/Misi Top 3.",
+        "peta": "Render iframe peta publik.",
+        "sla": "3 stat cards, SKPD paling lambat, tabel overdue.",
+        "nudge": "POST kirim notifikasi ke OP_SKPD. Guard role.",
+        "analisis": "Skor relevansi, tabel per kelurahan, visi/misi alignment.",
+        "semuaIsu": "Tabel semua isu dengan persentase.",
+        "detailIsu": "Sebaran wilayah per isu.",
+        "perbandinganPeriode": "TODO: Menampilkan 2 periode terakhir dengan insight AI."
+      },
+      "VisiMisiController": {
+        "index": "Filter periode, list hierarki, allParents, periodeTersedia.",
+        "store": "Auto-generate kode per periode. Validasi parent satu periode.",
+        "update": "Kode tidak diubah saat edit.",
+        "destroy": "Guard: tidak boleh hapus jika masih dipakai kategori atau ada children."
+      },
+      "AdminKategoriController": {
+        "index": "Kirim visiMisis (filter level SASARAN), stats.",
+        "store": "Auto-periode dari Sasaran (rootVisi()).",
+        "update": "Update periode jika id_visi_misi berubah.",
+        "destroy": "Tolak jika masih ada item kamus."
+      },
+      "KamusTahunController": {
+        "index": "List tahun + status + total item.",
+        "clone": "Delegate ke KamusService::clone().",
+        "open": "Guard: DRAFT only, 1 tahun OPEN.",
+        "close": "Guard: wajib alasan jika window aktif.",
+        "revertToDraft": "Guard: BAPPEDA tanpa usulan / ADMIN dengan alasan.",
+        "destroy": "BARU: Hapus kamus DRAFT dengan 3 guard (status, usulan, konfirmasi tahun).",
+        "bisaDihapus": "Private helper untuk validasi guard hapus.",
+        "timeline": "Timeline item lintas tahun."
+      },
+      "AdminTenantController": "CRUD tenant + toggleAktif (Phase 4.6).",
+      "CekStatusController": "form, apiUsulan, cari, detail, tanya (konsultasi unlimited), jadwal.",
+      "PetaUsulanController": "index, iframe, api (Operator).",
+      "PetaUsulanPublikController": "index, iframe, api (Publik).",
+      "EvaluasiRelevansiController": "index, analisis (per kelurahan).",
+      "WargaUsulanController": "formInput, konfirmasi, simpan, edit, update, destroy, sukses, apiRekomendasi."
+    },
+    "services": {
+      "KamusService": {
+        "clone": "Guard periode. Clone kategori+item+kriteria+embedding.",
+        "open": "Guard 1 OPEN.",
+        "close": "Wajib alasan jika window aktif.",
+        "revertToDraft": "Guard berlapis.",
+        "detectMaterialDiff": "Phase 4 hybrid warning.",
+        "logTransition": "Audit log."
+      },
+      "AiMatchingService": {
+        "cariTopN": "Rekomendasi kamus untuk usulan warga.",
+        "embedItem": "Embedding ItemKamus.",
+        "embedSemuaKamus": "Batch embedding.",
+        "generateEmbeddingKonsep": "Embedding Konsep (Form 1).",
+        "embedUsulan": "Embedding Usulan (Form 2).",
+        "hitungRelevansiPerKelurahan": "Cosine similarity Form 1 vs Form 2.",
+        "generateInsight": "Gemini gemini-pro untuk analisis tren. Return string."
+      },
+      "ImportPreviewService": "save/load/delete/cleanup temp JSON.",
+      "PenerusanService": "teruskan, tanggapi, tolak, kembalikan, perpanjangan.",
+      "RekapService": "sinkronisasi, layak/undo layak.",
+      "BuktiDukungService": "unggah, verifikasi (VALID/PERLU/TIDAK_VALID).",
+      "NotifikasiService": "kirim, kirimKeRole, kirimKePemegangSla.",
+      "KewenanganService": "analisis, putuskan, tarik.",
+      "SlaService": "hitungDeadline, sisaWaktu, isLewatSla.",
+      "AuditService": "log.",
+      "KodeOtpService": "kirim, verifikasi.",
+      "AuthService": "loginOperator/NIK/HP, assertTenant, lakukanLogin."
+    },
+    "commands": {
+      "BackfillKamusSnapshot": "ayo:backfill-kamus-snapshot",
+      "FixTruncatedKodeKonsep": "ayo:fix-truncated-kode-konsep",
+      "CleanupOldImports": "ayo:cleanup-imports --minutes=60",
+      "BackfillKategoriPeriode": "BARU: ayo:backfill-kategori-periode — isi periode_mulai/akhir dari VisiMisi induk."
+    },
+    "views_kunci": {
+      "operator/eksekutif/ringkasan.blade.php": "4 KPI Cards 2x2 grid + Top 5 Isu + Visi/Misi + Quick Actions.",
+      "operator/eksekutif/peta.blade.php": "Iframe peta dengan height calc(100vh - 220px).",
+      "operator/eksekutif/sla.blade.php": "3 Stat Cards + SKPD grid 2-3 kolom + Nudge button + tabel overdue.",
+      "operator/eksekutif/analisis.blade.php": "Relevansi (3 cards + tabel per kelurahan) + Visi/Misi progress bar.",
+      "operator/eksekutif/semua-isu.blade.php": "Tabel semua isu dengan persentase + link Detail.",
+      "operator/eksekutif/detail-isu.blade.php": "Sebaran wilayah per isu.",
+      "operator/eksekutif/perbandingan-periode.blade.php": "TODO: Bar chart + tabel delta + insight AI.",
+      "operator/bappeda/visi-misi/index.blade.php": "Filter periode. Modal dengan Level, Induk dinamis, Nama. Kode auto.",
+      "operator/admin/kategori.blade.php": "Modal Tambah/Edit dengan dropdown Sasaran + badge periode (dinamis via getPeriodeFromSasaran()).",
+      "operator/bappeda/kamus-tahun/index.blade.php": "Tabel tahun + tombol Buka/Kelola/Hapus (DRAFT only) + modal konfirmasi hapus.",
+      "operator/admin/_table-kategori.blade.php": "Tabel kategori dengan badge periode."
+    },
+    "routes": {
+      "public": "/, /cek-status, /cek-status/{kode}, /jadwal-musrenbang, /peta-usulan, /kamus",
+      "saas_admin": "/admin/tenant (CRUD & Toggle), /saas/daftar-pemda",
+      "eksekutif": "/eksekutif/ringkasan, /eksekutif/peta, /eksekutif/sla, /eksekutif/sla/nudge/{id_skpd}, /eksekutif/analisis, /eksekutif/semua-isu, /eksekutif/isu/{namaIsu}, /eksekutif/perbandingan-periode (TODO)",
+      "operator_bappeda": "/visi-misi (CRUD), /master/kategori (CRUD), /kamus-tahun (index, clone, open, close, revert, destroy, timeline)"
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {"trap": "Escaping Alpine di x-data inline menyebabkan JS mentah tercetak di halaman", "cause": "Tanda kutip ganda di dalam inline x-data memicu HTML tag close prematur", "fix": "Pindahkan logika ke `<script>function namaManager() {...}</script>`, panggil dengan `x-data=\"namaManager()\"`."},
+    {"trap": "Duplikat `use App\\Enums\\StatusKamusTahun` di file Service", "cause": "Menggabungkan kode dari dua sumber", "fix": "Hapus salah satu. Cek grep `grep -rn 'use App.*StatusKamusTahun' app/Services/`."},
+    {"trap": "Tom Select dropdown terpotong di dalam modal", "cause": "overflow-y-auto modal memotong dropdown", "fix": "Hapus `max-h-[90vh] overflow-y-auto` di modal jika form pendek. Atau gunakan `dropdownParent: 'body'` dengan z-index ekstrem."},
+    {"trap": "Form Simpan tidak bereaksi (silent fail)", "cause": "Atribut `required` pada field yang disembunyikan `x-show`", "fix": "Gunakan `:required=\"kondisi\"` (binding Alpine), BUKAN `required` statis."},
+    {"trap": "Dropdown Parent bentrok dengan `x-for` Alpine", "cause": "x-for render opsi tetapi TomSelect sudah merusak DOM", "fix": "Gunakan fungsi JS `updateParentOptions()` yang memanipulasi DOM murni, lalu panggil `new TomSelect()` ulang."},
+    {"trap": "ENUM role constraint PostgreSQL menolak EKSEKUTIF/DPR", "cause": "Constraint users_role_check belum di-update", "fix": "Migration ALTER TABLE users DROP CONSTRAINT users_role_check, ADD CONSTRAINT baru dengan semua role."},
+    {"trap": "Domain utama SaaS (ayo.test) menampilkan tenant pertama", "cause": "Middleware ResolveTenant tidak forget instance", "fix": "app()->forgetInstance('tenant') saat host === MAIN_DOMAIN."},
+    {"trap": "Quill tidak bisa diketik di Alpine modal", "cause": "Instance disimpan di Alpine (Proxy Error)", "fix": "Simpan di window.quillXXX. Sync via event text-change."},
+    {"trap": "Blade ParseError di @json()", "cause": "Query builder kompleks di dalam @json()", "fix": "Pindahkan query ke Controller."},
+    {"trap": "PostGIS insert geography", "cause": "String biasa", "fix": "DB::raw(\"ST_GeomFromText('POINT(lng lat)', 4326)\")"},
+    {"trap": "Form Kategori tahun lama tampil Kosong", "cause": "Dropdown Sasaran hanya query tahun aktif", "fix": "Gunakan `tahun_kamus` Kategori, filter Sasaran yang periodenya mengandung tahun tersebut."},
+    {"trap": "Clone lintas periode merusak id_visi_misi", "cause": "Replicate buta tanpa validasi periode", "fix": "Guard di KamusService::clone() menolak jika periode target berbeda."},
+    {"trap": "Hapus Kamus Tahun tidak ada tombolnya", "cause": "Belum ada method destroy", "fix": "Tambah KamusTahunController::destroy() dengan 3 guard (DRAFT, tanpa usulan, konfirmasi tahun)."},
+    {"trap": "Kategori clone 2029→2030 tetap ter-tag VisiMisi 2025-2029", "cause": "Clone tidak reset id_visi_misi", "fix": "Ditolak oleh guard clone. Admin wajib buat RPJMD baru dulu."}
+  ],
+
+  "testing_status": {
+    "password_reset": "OK — happy path, cross-tenant, expired, reuse.",
+    "bappeda_assignment": "OK — Staf Bappeda filter wilayah.",
+    "kamus_publik": "OK — AJAX, Tom Select, PDF Print landscape.",
+    "peta_operator_publik": "OK — Iframe isolation.",
+    "cek_status_publik": "OK — Tabel AJAX, filter cascading, konsultasi unlimited.",
+    "saas_management": "OK — CRUD tenant, toggle, cascade delete.",
+    "dynamic_terminology": "OK — Tersimpan per tenant.",
+    "user_management_crud": "OK — Create, Edit, Detail, Delete, Toggle, Verifikasi Warga.",
+    "visi_misi_hierarchy": "OK — Level VISI/MISI/TUJUAN/SASARAN, kode auto per periode.",
+    "kategori_period": "OK — Kolom periode_mulai/akhir, backfill dari VisiMisi.",
+    "kamus_clone_guard": "OK — Guard menolak clone lintas periode.",
+    "kamus_tahun_delete": "OK — 3 guard (status, usulan, konfirmasi).",
+    "dashboard_eksekutif_ringkasan": "OK — KPI, Top Isu, Visi/Misi, Quick Actions.",
+    "dashboard_eksekutif_peta": "OK — Iframe peta publik.",
+    "dashboard_eksekutif_sla": "OK — Stat Cards, Nudge, Tabel Overdue.",
+    "dashboard_eksekutif_analisis": "OK — Skor relevansi, Visi/Misi.",
+    "dashboard_eksekutif_semua_isu": "OK — Tabel isu dengan persentase.",
+    "dashboard_eksekutif_detail_isu": "OK — Sebaran wilayah.",
+    "perbandingan_periode": "PENDING — Blueprint controller & view sudah ada, UI belum di-wire."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123) — ayo.test/admin",
+    "bappeda_yogya": "bappeda@test.local (password123) — jogjakota.ayo.test",
+    "bappeda_staf": "nitabappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123) — Karangwaru",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "eksekutif": "eksekutif@test.local (password123)",
+    "dpr": "dpr@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP via log)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Dashboard Eksekutif & Visi/Misi SELESAI. Kandidat next step:",
+    "opsi_a_perbandingan_periode_ui": {
+      "estimasi": "60-90 menit",
+      "isi": "Wire controller ke view. Chart.js bar chart distribusi Visi per periode. Tabel delta (meningkat/menurun). Insight AI Gemini.",
+      "kenapa": "Fitur yang sudah dirancang tapi belum fully implemented. Butuh data minimum 2 periode."
+    },
+    "opsi_b_cloud_storage": {
+      "estimasi": "45-60 menit",
+      "isi": "Migrasi bukti dukung ke S3/R2. Signed URL. Command migrate file lama.",
+      "kenapa": "File bukti di storage lokal. Production butuh cloud."
+    },
+    "opsi_c_kop_surat_pdf": {
+      "estimasi": "30-45 menit",
+      "isi": "Kop Resmi Pemda di PDF Form 1, 2, 3, Kamus.",
+      "kenapa": "PDF belum ber-kop. Blocker formal."
+    },
+    "deployment_prep": [
+      "Cloud Storage S3/R2 (bukti dukung)",
+      "Kop Surat PDF Form 1/2/3",
+      "Scheduler cron: php artisan schedule:run",
+      "SMTP production",
+      "Queue worker untuk notifikasi massal",
+      "SSL wildcard untuk *.ayo.test",
+      "Backup DB harian"
+    ]
+  },
+
+  "future_roadmap": [
+    "Perbandingan Periode: Full UI dengan Chart.js + insight AI.",
+    "Seed data riil Kota Yogyakarta (14 Kecamatan, 45 Kelurahan).",
+    "Cloud Storage (S3/R2) untuk bukti dukung.",
+    "Kop Surat PDF Form 1/2/3.",
+    "Billing System SaaS (Midtrans/Xendit).",
+    "WhatsApp Notifications via Fonnte.",
+    "Ekspor Rekap Kota ke format SIPD.",
+    "AI auto-suggest perubahan kamus (compare tahun sebelumnya).",
+    "Responsive Mobile untuk Operator.",
+    "API publik integrasi Pemda lain."
+  ]
+}

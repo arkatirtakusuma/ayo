@@ -10,6 +10,7 @@ use App\Models\EvaluasiRelevansi;
 use App\Services\Embedding\EmbeddingProvider;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class AiMatchingService
@@ -19,11 +20,10 @@ class AiMatchingService
     ) {}
 
     /**
-     * Fungsi yang sudah ada (Rekomendasi Kamus)
+     * Rekomendasi kamus (fungsi lama).
      */
     public function cariTopN(string $teksBebas, int $tahunKamus, int $n = 3): Collection
     {
-        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         $tenantId = app()->bound('tenant') ? app('tenant')->id : null;
         if (! $tenantId) {
             throw new \RuntimeException('Tenant tidak ter-bind.');
@@ -55,11 +55,10 @@ class AiMatchingService
     }
 
     /**
-     * Fungsi yang sudah ada (Rekomendasi Kamus)
+     * Rekomendasi kamus untuk usulan (fungsi lama).
      */
     public function rekomendasikanUntukUsulan(Usulan $usulan, int $n = 3): Collection
     {
-        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         if (empty($usulan->permasalahan)) {
             throw new \InvalidArgumentException('Usulan belum memiliki permasalahan.');
         }
@@ -87,11 +86,10 @@ class AiMatchingService
     }
 
     /**
-     * Fungsi yang sudah ada
+     * Pilih rekomendasi (fungsi lama).
      */
     public function pilihRekomendasi(Usulan $usulan, int $idItemKamus): UsulanRekomendasiAi
     {
-        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         return DB::transaction(function () use ($usulan, $idItemKamus) {
             UsulanRekomendasiAi::where('id_usulan', $usulan->id)->update(['dipilih' => false]);
 
@@ -116,11 +114,10 @@ class AiMatchingService
     }
 
     /**
-     * Fungsi yang sudah ada
+     * Embedding satu item kamus (fungsi lama).
      */
     public function embedItem(ItemKamusUsulan $item): void
     {
-        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         $namaItem = strip_tags($item->nama_item ?? '');
         $kategori = strip_tags($item->kategori?->nama_kategori ?? '');
         $definisi = strip_tags($item->definisi_operasional ?? '');
@@ -143,11 +140,10 @@ class AiMatchingService
     }
 
     /**
-     * Fungsi yang sudah ada
+     * Batch embedding kamus (fungsi lama).
      */
     public function embedSemuaKamus(int $tahunKamus, bool $reembed = false): array
     {
-        // ... (BIARKAN SAMA SEPERTI ASLINYA) ...
         $modelAktif = $this->embedding->modelName();
 
         $query = ItemKamusUsulan::where('tahun_kamus', $tahunKamus)
@@ -187,27 +183,20 @@ class AiMatchingService
         ];
     }
 
-    /**
-     * Fungsi yang sudah ada
-     */
     public function modelName(): string
     {
         return $this->embedding->modelName();
     }
 
     // =========================================================================
-    // FITUR BARU: EVALUASI RELEVANSI FORM 1 vs FORM 2
+    // FITUR: EVALUASI RELEVANSI FORM 1 vs FORM 2
     // =========================================================================
 
-    /**
-     * Membuat embedding untuk Form 1 (Konsep Kelurahan)
-     */
     public function generateEmbeddingKonsep(KonsepKelurahan $konsep): void
     {
-        // Bersihkan HTML (Quill) dan gabungkan teks
         $tema = strip_tags($konsep->tema_utama ?? '');
         $lokasi = strip_tags($konsep->lokasi_prioritas_utama ?? '');
-        
+
         $teksLengkap = "Tema Pembangunan: {$tema}. Lokasi Prioritas: {$lokasi}";
         $teksLengkap = substr(trim($teksLengkap), 0, 8000);
 
@@ -220,19 +209,13 @@ class AiMatchingService
         );
     }
 
-    /**
-     * Menghitung skor relevansi Form 1 vs Form 2 untuk satu kelurahan.
-     * Bisa dijalankan berulang kali (meng-generate ulang).
-     */
     public function hitungRelevansiPerKelurahan(KonsepKelurahan $konsep): array
     {
-        // 1. Pastikan Konsep sudah punya embedding
         if (empty($konsep->embedding_vector)) {
             $this->generateEmbeddingKonsep($konsep);
             $konsep->refresh();
         }
 
-        // 2. Ambil semua usulan di kelurahan ini yang punya embedding
         $usulans = Usulan::where('id_wilayah', $konsep->id_wilayah)
             ->where('tahun_siklus', $konsep->tahun_siklus)
             ->whereNotNull('embedding_vector')
@@ -243,26 +226,23 @@ class AiMatchingService
 
         foreach ($usulans as $usulan) {
             try {
-                // 3. Hitung Cosine Similarity menggunakan pgvector
                 $result = DB::selectOne("
-                    SELECT 1 - (embedding_vector <=> ?::vector) as similarity 
-                    FROM konsep_kelurahan 
+                    SELECT 1 - (embedding_vector <=> ?::vector) as similarity
+                    FROM konsep_kelurahan
                     WHERE id = ?
                 ", [
-                    $usulan->embedding_vector, // Vektor Usulan (Form 2)
-                    $konsep->id                // ID Konsep (Form 1)
+                    $usulan->embedding_vector,
+                    $konsep->id,
                 ]);
 
                 $skor = round($result->similarity * 100, 2);
 
-                // 4. Tentukan Kategori
                 $kategori = 'KURANG';
                 if ($skor >= 80) $kategori = 'SANGAT_RELEVAN';
                 elseif ($skor >= 50) $kategori = 'CUKUP';
 
-                // 5. Simpan (updateOrCreate agar tidak duplikat saat di-generate ulang)
                 EvaluasiRelevansi::updateOrCreate(
-                    ['id_usulan' => $usulan->id], // Kunci unik
+                    ['id_usulan' => $usulan->id],
                     [
                         'id_konsep_kelurahan' => $konsep->id,
                         'skor_relevansi' => $skor,
@@ -283,14 +263,11 @@ class AiMatchingService
         ];
     }
 
-    /**
-     * Membuat embedding untuk Usulan (Form 2)
-     */
     public function embedUsulan(Usulan $usulan): void
     {
         $permasalahan = strip_tags($usulan->permasalahan ?? '');
         $manfaat = strip_tags($usulan->manfaat ?? '');
-        
+
         $teksLengkap = "Permasalahan: {$permasalahan}. Manfaat: {$manfaat}";
         $teksLengkap = substr(trim($teksLengkap), 0, 8000);
 
@@ -301,5 +278,50 @@ class AiMatchingService
             'UPDATE usulan SET embedding_vector = ?::vector, embedding_model = ?, embedding_updated_at = ? WHERE id = ?',
             [$vecStr, $this->embedding->modelName(), now(), $usulan->id]
         );
+    }
+
+    /**
+     * Generate insight AI via Gemini (untuk Perbandingan Periode).
+     *
+     * PENTING:
+     * - Pakai config('services.gemini.api_key'), BUKAN env() langsung
+     *   (env() return null setelah `php artisan config:cache`).
+     * - Pakai Http facade dengan timeout, bukan curl manual.
+     * - Return string kosong '' kalau gagal → controller anggap null.
+     */
+    public function generateInsight(string $prompt): string
+    {
+        $apiKey = config('services.gemini.api_key');
+        if (empty($apiKey)) {
+            Log::warning('generateInsight: GEMINI_API_KEY kosong di config.');
+            return '';
+        }
+
+        try {
+            $response = Http::timeout(30)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={$apiKey}", [
+                    'contents' => [[
+                        'parts' => [['text' => $prompt]],
+                    ]],
+                    'generationConfig' => [
+                        'temperature' => 0.4,
+                        'maxOutputTokens' => 800,
+                    ],
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('generateInsight HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
+                return '';
+            }
+
+            $json = $response->json();
+            $teks = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
+
+            return $teks ? trim($teks) : '';
+        } catch (\Throwable $e) {
+            Log::warning('generateInsight exception: ' . $e->getMessage());
+            return '';
+        }
     }
 }

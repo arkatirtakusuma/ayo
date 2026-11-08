@@ -40,4 +40,13 @@ class KategoriItem extends Model
     {
         return $this->belongsTo(VisiMisi::class, 'id_visi_misi');
     }
+
+    /**
+     * Relasi Many-to-Many ke VisiMisi (Sasaran Sekunder).
+     */
+    public function sasaranSekunder()
+    {
+        return $this->belongsToMany(VisiMisi::class, 'kategori_sasaran_sekunder', 'kategori_item_id', 'visi_misi_id')
+                    ->withTimestamps();
+    }
 }

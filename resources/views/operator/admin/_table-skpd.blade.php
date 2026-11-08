@@ -2,7 +2,6 @@
     <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
         <thead class="bg-slate-50 dark:bg-white/[0.02] text-xs uppercase font-semibold text-slate-500">
             <tr>
-                {{-- TAMBAHKAN KOLOM KODE --}}
                 <th class="px-4 py-3">Kode</th>
                 <th class="px-4 py-3">Singkatan</th>
                 <th class="px-4 py-3">Nama SKPD</th>
@@ -13,7 +12,6 @@
         <tbody class="divide-y divide-slate-100 dark:divide-white/5">
             @forelse($skpds as $s)
                 <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                    {{-- TAMPILKAN KODE DENGAN whitespace-nowrap --}}
                     <td class="px-4 py-3 whitespace-nowrap">
                         <span class="font-mono text-xs font-bold text-slate-900 dark:text-white">
                             {{ $s->kode ?? '-' }}
@@ -38,12 +36,15 @@
                                 </button>
                             </form>
 
-                            {{-- Tombol Edit (SVG Inline) --}}
-                            <a href="{{ route('operator.bappeda.skpd.edit', $s->id) }}" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded transition" title="Edit">
+                            {{-- ✅ TOMBOL EDIT MODAL --}}
+                            <button type="button" 
+                                    @click='openEditModal({{ json_encode($s) }})' 
+                                    class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded transition" 
+                                    title="Edit">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
-                            </a>
+                            </button>
                             
-                            {{-- Tombol Hapus (SVG Inline) --}}
+                            {{-- Tombol Hapus --}}
                             <form method="POST" action="{{ route('operator.bappeda.skpd.destroy', $s->id) }}" onsubmit="return confirm('Yakin ingin menghapus SKPD ini?');" class="inline-block m-0 p-0">
                                 @csrf
                                 @method('DELETE')

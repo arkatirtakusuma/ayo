@@ -57,7 +57,8 @@
         <div x-show="modalOpen" x-cloak class="relative z-50" style="display: none;">
             <div x-show="modalOpen" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
             <div class="fixed inset-0 flex items-center justify-center p-4">
-                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg max-h-[90vh] overflow-y-auto" @click.outside="modalOpen = false">
+                {{-- Diperlebar menjadi max-w-2xl --}}
+                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.outside="modalOpen = false">
                     <div class="sticky top-0 bg-white dark:bg-[#16171C] px-6 py-4 border-b border-slate-200 dark:border-white/5 flex justify-between items-center z-10">
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tambah User Baru</h3>
                         <button @click="modalOpen = false" class="text-slate-500 hover:text-slate-800 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -65,24 +66,26 @@
                     <form method="POST" action="{{ route($prefix . '.store') }}" class="p-6 space-y-4">
                         @csrf
                         
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nama Lengkap <span class="text-red-500">*</span></label>
-                            <input type="text" name="name" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nama Lengkap <span class="text-red-500">*</span></label>
+                                <input type="text" name="name" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">NIK (Opsional)</label>
+                                <input type="text" name="nik" maxlength="16" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
+                            </div>
                         </div>
                         
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Email <span class="text-red-500">*</span></label>
-                            <input type="email" name="email" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
-                        </div>
-                        
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">NIK (Opsional)</label>
-                            <input type="text" name="nik" maxlength="16" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
-                        </div>
-                        
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Password <span class="text-red-500">*</span></label>
-                            <input type="password" name="password" required minlength="6" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Email <span class="text-red-500">*</span></label>
+                                <input type="email" name="email" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Password <span class="text-red-500">*</span></label>
+                                <input type="password" name="password" required minlength="6" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition">
+                            </div>
                         </div>
 
                         <div>
@@ -102,7 +105,7 @@
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Alamat</label>
                                     <input type="text" name="alamat" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
                                 </div>
-                                <div class="grid grid-cols-3 gap-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div>
                                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">RT</label>
                                         <input type="text" name="rt" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
@@ -115,6 +118,15 @@
                                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">No HP</label>
                                         <input type="text" name="no_hp" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
                                     </div>
+                                </div>
+                                {{-- Status Verifikasi Warga Baru --}}
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Status Verifikasi Identitas</label>
+                                    <select name="verifikasi_identitas" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Status" class="w-full">
+                                        <option value="BELUM">Belum Terverifikasi</option>
+                                        <option value="NIK">Terverifikasi via NIK</option>
+                                        <option value="OTP">Terverifikasi via OTP</option>
+                                    </select>
                                 </div>
                             </div>
                         </template>
@@ -166,7 +178,6 @@
                                         <input type="checkbox" name="is_koordinator" value="1" x-model="isKoordinator" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
                                         <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan sebagai Koordinator Bappeda</span>
                                     </label>
-                                    <p class="text-[10px] text-slate-500 mt-1 ml-6">Koordinator dapat melihat usulan dari <strong>seluruh kelurahan</strong>.</p>
                                 </div>
                                 <div x-show="!isKoordinator" x-transition>
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah yang Diampu (Bisa lebih dari 1)</label>
@@ -175,7 +186,6 @@
                                             <option value="{{ $w->id }}">{{ $w->nama }}</option>
                                         @endforeach
                                     </select>
-                                    <p class="text-[10px] text-slate-500 mt-1">Staf hanya akan melihat antrean usulan dari kelurahan yang dipilih.</p>
                                 </div>
                             </div>
                         </template>
@@ -193,7 +203,8 @@
         <div x-show="editModalOpen" x-cloak class="relative z-50" style="display: none;">
             <div x-show="editModalOpen" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
             <div class="fixed inset-0 flex items-center justify-center p-4">
-                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg max-h-[90vh] overflow-y-auto" @click.outside="editModalOpen = false">
+                {{-- Diperlebar menjadi max-w-2xl --}}
+                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.outside="editModalOpen = false">
                     <div class="sticky top-0 bg-white dark:bg-[#16171C] px-6 py-4 border-b border-slate-200 dark:border-white/5 flex justify-between items-center z-10">
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit User</h3>
                         <button @click="editModalOpen = false" class="text-slate-500 hover:text-slate-800 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -201,7 +212,7 @@
                     <form method="POST" :action="'{{ $baseEditUrl }}/user/' + editUser.id" class="p-6 space-y-4">
                         @csrf @method('PUT')
                         
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nama Lengkap <span class="text-red-500">*</span></label>
                                 <input type="text" name="name" x-model="editUser.name" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
@@ -234,7 +245,7 @@
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Alamat</label>
                                     <input type="text" name="alamat" x-model="editUser.alamat" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
                                 </div>
-                                <div class="grid grid-cols-3 gap-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div>
                                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">RT</label>
                                         <input type="text" name="rt" x-model="editUser.rt" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
@@ -247,15 +258,16 @@
                                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">No HP</label>
                                         <input type="text" name="no_hp" x-model="editUser.no_hp" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white">
                                     </div>
-                                    <div>
-                                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Status Verifikasi Identitas</label>
-                                        <select name="verifikasi_identitas" x-model="editUser.verifikasi_identitas" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Status Verifikasi" class="w-full">
-                                            <option value=""></option>
-                                            <option value="BELUM">Belum Terverifikasi</option>
-                                            <option value="NIK">Terverifikasi via NIK</option>
-                                            <option value="OTP">Terverifikasi via OTP</option>
-                                        </select>
-                                    </div>
+                                </div>
+                                {{-- Status Verifikasi Warga --}}
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Status Verifikasi Identitas</label>
+                                    <select name="verifikasi_identitas" x-model="editUser.verifikasi_identitas" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Status Verifikasi" class="w-full">
+                                        <option value=""></option>
+                                        <option value="BELUM">Belum Terverifikasi</option>
+                                        <option value="NIK">Terverifikasi via NIK</option>
+                                        <option value="OTP">Terverifikasi via OTP</option>
+                                    </select>
                                 </div>
                             </div>
                         </template>
@@ -344,6 +356,10 @@
                                         <div class="text-[10px] text-slate-500 uppercase font-semibold">Alamat & RT/RW</div>
                                         <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="(detailUser.alamat || '-') + (detailUser.rt || detailUser.rw ? ' (RT ' + (detailUser.rt || '-') + ' / RW ' + (detailUser.rw || '-') + ')' : '')"></div>
                                     </div>
+                                    <div>
+                                        <div class="text-[10px] text-slate-500 uppercase font-semibold">Verifikasi Identitas</div>
+                                        <div class="text-sm font-bold text-emerald-600 mt-1" x-text="detailUser.verifikasi_identitas || 'BELUM'"></div>
+                                    </div>
                                 </div>
                             </template>
 
@@ -378,122 +394,80 @@
 
     @push('scripts')
     <script>
-        // ==========================================
         // FUNGSI GLOBAL: Inisialisasi semua Tom Select
-        // ==========================================
         window.initSearchableSelects = function() {
             setTimeout(function() {
                 document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
                     if (el.tomselect) return;
-
                     new TomSelect(el, {
                         placeholder: el.dataset.placeholder || 'Pilih...',
                         allowEmptyOption: el.dataset.allowEmpty === 'true',
                         maxOptions: null,
                         searchField: ['text', 'optgroup'],
-                        sortField: [
-                            { field: 'optgroup', direction: 'asc' },
-                            { field: '$order' }
-                        ],
-                        onChange: function(value) {
-                            el.dispatchEvent(new Event('change', { bubbles: true }));
-                        },
+                        sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
+                        onChange: function(value) { el.dispatchEvent(new Event('change', { bubbles: true })); },
                         render: {
-                            option: function (data, escape) {
-                                return '<div class="py-0.5">' + escape(data.text) + '</div>';
-                            },
-                            no_results: function (data, escape) {
-                                return '<div class="no-results px-3 py-2 text-sm text-slate-500">Tidak ditemukan</div>';
-                            }
+                            option: function (data, escape) { return '<div class="py-0.5">' + escape(data.text) + '</div>'; },
+                            no_results: function (data, escape) { return '<div class="no-results px-3 py-2 text-sm text-slate-500">Tidak ditemukan</div>'; }
                         }
                     });
                 });
             }, 150);
         };
 
-        // ==========================================
         // FUNGSI GLOBAL: Destroy semua Tom Select
-        // ==========================================
         window.destroySearchableSelects = function() {
             document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
-                if (el.tomselect) {
-                    el.tomselect.destroy();
-                }
+                if (el.tomselect) { el.tomselect.destroy(); }
             });
         };
 
-        // ==========================================
-        // KOMPONEN UTAMA ALPINE
-        // ==========================================
         function userManagement() {
             return {
-                // State Modal Tambah
                 modalOpen: false,
                 role: '',
                 isKoordinator: false,
-
-                // State Modal Edit
                 editModalOpen: false,
                 editUser: {},
-                
-                // State Modal Detail
                 detailModalOpen: false,
                 detailUser: {},
                 detailWilayah: '',
-
-                // State Tabel
                 search: '',
                 isLoading: false,
 
-                // ===== Buka Modal Tambah =====
                 openCreateModal() {
                     window.destroySearchableSelects();
                     this.role = '';
                     this.isKoordinator = false;
                     this.modalOpen = true;
-                    this.$nextTick(() => {
-                        window.initSearchableSelects();
-                    });
+                    this.$nextTick(() => { window.initSearchableSelects(); });
                 },
 
-                // ===== Buka Modal Edit =====
                 openEditModal(user) {
                     window.destroySearchableSelects();
                     this.editUser = { ...user };
                     this.editModalOpen = true;
-                    this.$nextTick(() => {
-                        window.initSearchableSelects();
-                    });
+                    this.$nextTick(() => { window.initSearchableSelects(); });
                 },
                 
-                // ===== Buka Modal Detail =====
                 openDetailModal(user, namaWilayah) {
                     this.detailUser = user;
                     this.detailWilayah = namaWilayah;
                     this.detailModalOpen = true;
                 },
 
-                // ===== Inisialisasi =====
                 init() {
                     this.$watch('role', () => {
-                        if (this.modalOpen) {
-                            this.$nextTick(() => window.initSearchableSelects());
-                        }
+                        if (this.modalOpen) this.$nextTick(() => window.initSearchableSelects());
                     });
-                    
                     this.$watch('editUser.role', () => {
-                        if (this.editModalOpen) {
-                            this.$nextTick(() => window.initSearchableSelects());
-                        }
+                        if (this.editModalOpen) this.$nextTick(() => window.initSearchableSelects());
                     });
                 },
 
-                // ===== Filter Tabel =====
                 fetchData() {
                     this.isLoading = true;
-                    fetch(`{{ url()->current() }}?q=${this.search}`, { 
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' } 
-                    })
+                    fetch(`{{ url()->current() }}?q=${this.search}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(res => res.text())
                     .then(html => {
                         document.getElementById('table-container').innerHTML = html;
@@ -505,7 +479,6 @@
             }
         }
 
-        // Inisialisasi saat halaman pertama kali dimuat
         document.addEventListener('DOMContentLoaded', function() {
             window.initSearchableSelects();
         });

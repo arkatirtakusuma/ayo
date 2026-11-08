@@ -357,6 +357,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 Route::post('/{tahun}/open', [KamusTahunController::class, 'open'])->whereNumber('tahun')->name('open');
                 Route::post('/{tahun}/close', [KamusTahunController::class, 'close'])->whereNumber('tahun')->name('close');
                 Route::post('/{tahun}/revert', [KamusTahunController::class, 'revertToDraft'])->whereNumber('tahun')->name('revert');
+                Route::delete('/{tahun}', [KamusTahunController::class, 'destroy'])->whereNumber('tahun')->name('destroy');
                 Route::get('/item/{id}/timeline', [KamusTahunController::class, 'timeline'])->whereNumber('id')->name('timeline');
             });
 
@@ -405,6 +406,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::prefix('master/kategori')->name('operator.bappeda.kategori.')->group(function () {
                 Route::get('/', [AdminKategoriController::class, 'index'])->name('index');
                 Route::post('/', [AdminKategoriController::class, 'store'])->name('store');
+                Route::put('/{id}', [AdminKategoriController::class, 'update'])->where('id', '[0-9]+')->name('update');
                 Route::patch('/{id}/toggle', [AdminKategoriController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('toggle');
                 Route::delete('/{id}', [AdminKategoriController::class, 'destroy'])->where('id', '[0-9]+')->name('destroy');
                 Route::get('/export', [AdminKategoriController::class, 'export'])->name('export');
@@ -479,7 +481,7 @@ Route::post('/daftar-pemda', [SaaSController::class, 'registerSubmit'])->name('s
 | 8. EKSEKUTIF ROUTES (Kepala Daerah, TAPD, DPR)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'role:EKSEKUTIF,DPR,ADMIN', RequireTenant::class])
+Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::class])
     ->prefix('eksekutif')
     ->name('eksekutif.')
     ->group(function () {
@@ -487,4 +489,8 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,ADMIN', RequireTenant::class])
         Route::get('/peta', [\App\Http\Controllers\DashboardEksekutifController::class, 'peta'])->name('peta');
         Route::get('/sla', [\App\Http\Controllers\DashboardEksekutifController::class, 'sla'])->name('sla');
         Route::get('/analisis', [\App\Http\Controllers\DashboardEksekutifController::class, 'analisis'])->name('analisis');
+        Route::get('/semua-isu', [\App\Http\Controllers\DashboardEksekutifController::class, 'semuaIsu'])->name('semua-isu');
+        Route::get('/isu/{namaIsu}', [\App\Http\Controllers\DashboardEksekutifController::class, 'detailIsu'])->name('detail-isu');
+        Route::post('/sla/nudge/{id_skpd}', [\App\Http\Controllers\DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');
+        Route::get('/perbandingan-periode', [\App\Http\Controllers\DashboardEksekutifController::class, 'perbandinganPeriode'])->name('perbandingan-periode');
 });

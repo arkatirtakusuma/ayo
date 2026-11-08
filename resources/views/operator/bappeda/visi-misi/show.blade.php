@@ -1,112 +1,136 @@
-<x-layouts.operator title="Detail Visi & Misi — Bappeda" active-menu="visi-misi">
-    @push('styles')
-        <style>
-            /* Gaya untuk merender HTML Quill agar rapi di halaman detail */
-            .wysiwyg-content ul { list-style-type: disc !important; padding-left: 1.5rem !important; margin-bottom: 1rem; }
-            .wysiwyg-content ol { list-style-type: decimal !important; padding-left: 1.5rem !important; margin-bottom: 1rem; }
-            .wysiwyg-content p { margin-bottom: 0.75rem; line-height: 1.6; }
-            .wysiwyg-content li { margin-bottom: 0.25rem; }
-        </style>
-    @endpush
-
+<x-layouts.operator title="Detail Visi & Misi — AYO" activeMenu="visi-misi">
     <div class="max-w-4xl mx-auto space-y-6">
-        
-        {{-- Breadcrumb & Tombol Aksi --}}
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <a href="{{ route('operator.bappeda.visi-misi.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar
+
+        {{-- Tombol Kembali --}}
+        <div class="mb-4">
+            <a href="{{ route('operator.bappeda.visi-misi.index') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Kembali ke Daftar
             </a>
-            
-            <div class="flex gap-2">
-                <a href="{{ route('operator.bappeda.visi-misi.index') }}?edit={{ $visiMisi->id }}" class="hidden items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-700">
+        </div>
+
+        {{-- Header Card --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold mb-3
+                        @if($visiMisi->level === 'VISI') bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400
+                        @elseif($visiMisi->level === 'MISI') bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400
+                        @elseif($visiMisi->level === 'TUJUAN') bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400
+                        @else bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 @endif">
+                        {{ $visiMisi->level }}
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{{ $visiMisi->nama }}</h1>
+                    <div class="mt-2 flex flex-wrap items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
+                        <span class="flex items-center gap-1.5"><i data-lucide="hash" class="w-4 h-4"></i> Kode: {{ $visiMisi->kode ?? '-' }}</span>
+                        <span class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-4 h-4"></i> {{ $visiMisi->tahun_mulai }} - {{ $visiMisi->tahun_akhir }}</span>
+                    </div>
+                </div>
+                
+                <a href="#" onclick="alert('Gunakan tombol Edit di halaman utama untuk mengubah data ini.'); return false;" class="hidden sm:inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 px-4 py-2 text-sm font-semibold transition">
                     <i data-lucide="pencil" class="w-4 h-4"></i> Edit
                 </a>
             </div>
         </div>
 
-        {{-- Card Utama --}}
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl shadow-sm overflow-hidden">
+        {{-- Grid Informasi --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             
-            {{-- Header Card --}}
-            <div class="bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A] p-6 sm:p-10 text-white relative overflow-hidden">
-                <div class="absolute top-0 right-0 -mr-8 -mt-8 w-48 h-48 rounded-full bg-white/5 blur-3xl"></div>
-                
-                <div class="relative z-10">
-                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 backdrop-blur-md text-xs font-semibold mb-8 border border-white/10">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-primary-300"></i>
-                        RPJMD Periode: {{ $visiMisi->tahun_mulai }} - {{ $visiMisi->tahun_akhir }}
+            {{-- Induk (Parent) --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-white/5">
+                    <i data-lucide="corner-down-right" class="w-4 h-4 text-primary-500"></i> Induk (Parent)
+                </h3>
+                @if($visiMisi->parents && $visiMisi->parents->count() > 0)
+                    <ul class="space-y-2">
+                        @foreach($visiMisi->parents as $parent)
+                            <li class="text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                                <span class="font-mono text-xs text-slate-500 mt-0.5">{{ $parent->kode }}</span>
+                                <span>{{ $parent->nama }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @elseif($visiMisi->parent)
+                    <div class="text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                        <span class="font-mono text-xs text-slate-500 mt-0.5">{{ $visiMisi->parent->kode }}</span>
+                        <span>{{ $visiMisi->parent->nama }}</span>
                     </div>
-                    
-                    @php
-                        $namaPemda = app()->bound('tenant') ? app('tenant')->nama_pemda : 'Daerah';
-                        $namaPemdaClean = str_replace(['Pemerintah ', 'Pemkot ', 'Pemkab '], '', $namaPemda);
-                    @endphp
-                    
-                    {{-- Judul Kecil (Label) menggunakan H2 --}}
-                    <h2 class="text-base sm:text-xs font-bold tracking-[0.2em] uppercase text-primary-300 mb-2">
-                        Visi {{ $namaPemdaClean }}
-                    </h2>
-                    
-                    {{-- Kalimat Visi (Besar) menggunakan H1 --}}
-                    <h1 class="text-xl sm:text-2xl md:text-3xl font-bold leading-relaxed text-white">
-                        "{{ $visiMisi->visi }}"
-                    </h1>
-                </div>
+                @else
+                    <p class="text-sm text-slate-500 italic">Tidak ada induk (Level Teratas)</p>
+                @endif
             </div>
 
-            {{-- Body Card --}}
-            <div class="p-6 sm:p-8 space-y-8">
-                
-                {{-- Misi --}}
-                @if($visiMisi->misi)
-                    <div>
-                        <h3 class="text-sm font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400 mb-3 flex items-center gap-2">
-                            <i data-lucide="flag" class="w-4 h-4"></i> Misi
-                        </h3>
-                        <div class="wysiwyg-content text-sm sm:text-base text-slate-700 dark:text-slate-300">
-                            {!! $visiMisi->misi !!}
-                        </div>
-                    </div>
+            {{-- Turunan (Children) --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-white/5">
+                    <i data-lucide="git-branch" class="w-4 h-4 text-indigo-500"></i> Turunan (Children)
+                </h3>
+                @if($visiMisi->children && $visiMisi->children->count() > 0)
+                    <ul class="space-y-2">
+                        @foreach($visiMisi->children as $child)
+                            <li class="text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                                <span class="font-mono text-xs text-slate-500 mt-0.5">{{ $child->kode }}</span>
+                                <span>{{ $child->nama }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="text-sm text-slate-500 italic">Belum ada data turunan.</p>
                 @endif
-
-                {{-- Tujuan --}}
-                @if($visiMisi->tujuan)
-                    <hr class="border-slate-100 dark:border-white/5">
-                    <div>
-                        <h3 class="text-sm font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400 mb-3 flex items-center gap-2">
-                            <i data-lucide="target" class="w-4 h-4"></i> Tujuan
-                        </h3>
-                        <div class="wysiwyg-content text-sm sm:text-base text-slate-700 dark:text-slate-300">
-                            {!! $visiMisi->tujuan !!}
-                        </div>
-                    </div>
-                @endif
-
-                {{-- Sasaran --}}
-                @if($visiMisi->sasaran)
-                    <hr class="border-slate-100 dark:border-white/5">
-                    <div>
-                        <h3 class="text-sm font-bold uppercase tracking-widest text-primary-600 dark:text-primary-400 mb-3 flex items-center gap-2">
-                            <i data-lucide="crosshair" class="w-4 h-4"></i> Sasaran
-                        </h3>
-                        <div class="wysiwyg-content text-sm sm:text-base text-slate-700 dark:text-slate-300">
-                            {!! $visiMisi->sasaran !!}
-                        </div>
-                    </div>
-                @endif
-
-                @if(!$visiMisi->misi && !$visiMisi->tujuan && !$visiMisi->sasaran)
-                    <div class="text-center py-8 text-slate-500">
-                        Belum ada detail Misi, Tujuan, atau Sasaran yang diisi.
-                    </div>
-                @endif
-
-            </div>
-            
-            {{-- Footer Card --}}
-            <div class="bg-slate-50 dark:bg-white/[0.02] px-6 py-4 border-t border-slate-200 dark:border-white/5 text-xs text-slate-500 flex justify-between items-center">
-                <span>Terakhir diperbarui: {{ $visiMisi->updated_at->format('d M Y, H:i') }} WIB</span>
             </div>
         </div>
+
+        {{-- Definisi Operasional (Quill HTML) --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-white/5">
+                <i data-lucide="file-text" class="w-4 h-4 text-emerald-500"></i> Definisi Operasional
+            </h3>
+            @if($visiMisi->definisi_operasional)
+                {{-- Render HTML dari Quill --}}
+                <div class="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {!! $visiMisi->definisi_operasional !!}
+                </div>
+            @else
+                <p class="text-sm text-slate-500 italic">Belum ada definisi operasional.</p>
+            @endif
+        </div>
+
+        {{-- Keywords --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-white/5">
+                <i data-lucide="tags" class="w-4 h-4 text-amber-500"></i> Keywords / Kata Kunci
+            </h3>
+            @if($visiMisi->keywords)
+                <div class="flex flex-wrap gap-2">
+                    @foreach(explode(',', $visiMisi->keywords) as $kw)
+                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-xs font-medium border border-slate-200 dark:border-white/5">
+                            {{ trim($kw) }}
+                        </span>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-sm text-slate-500 italic">Belum ada keywords.</p>
+            @endif
+        </div>
+        
+        {{-- Kategori Terkait --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-white/5">
+                <i data-lucide="layers" class="w-4 h-4 text-purple-500"></i> Kategori Terkait
+            </h3>
+            @if($visiMisi->kategoriItems && $visiMisi->kategoriItems->count() > 0)
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    @foreach($visiMisi->kategoriItems as $kat)
+                        <div class="p-3 bg-slate-50 dark:bg-white/5 rounded-lg border border-slate-200 dark:border-white/5 flex items-center gap-3">
+                            <span class="font-mono text-xs font-bold text-slate-500">{{ $kat->kode_kategori }}</span>
+                            <span class="text-sm text-slate-800 dark:text-slate-200 font-medium">{{ $kat->nama_kategori }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-sm text-slate-500 italic">Belum ada kategori yang terhubung.</p>
+            @endif
+        </div>
+
     </div>
 </x-layouts.operator>

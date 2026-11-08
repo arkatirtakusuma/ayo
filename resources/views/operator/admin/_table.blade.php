@@ -36,10 +36,13 @@
                                 </button>
                             </form>
 
-                            {{-- Tombol Edit (SVG Inline) --}}
-                            <a href="{{ route('operator.bappeda.wilayah.edit', $w->id) }}" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded transition" title="Edit">
+                            {{-- ✅ TOMBOL EDIT (MEMBUKA MODAL) --}}
+                            <button type="button" 
+                                    @click='openEditModal({{ json_encode($w) }})' 
+                                    class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded transition" 
+                                    title="Edit">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
-                            </a>
+                            </button>
                             
                             {{-- Tombol Hapus (SVG Inline) --}}
                             <form method="POST" action="{{ route('operator.bappeda.wilayah.destroy', $w->id) }}" onsubmit="return confirm('Yakin ingin menghapus data ini?');" class="inline-block m-0 p-0">
@@ -54,7 +57,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5" class="px-4 py-8 text-center text-slate-500">Data tidak ditemukan.</td>
+                    <td colspan="6" class="px-4 py-8 text-center text-slate-500">Data tidak ditemukan.</td>
                 </tr>
             @endforelse
         </tbody>

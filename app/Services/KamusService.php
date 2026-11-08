@@ -63,20 +63,43 @@ class KamusService
     }
 
     /**
-     * Clone lengkap dari source → target:
-     *   1. KategoriItem (kecuali yang sudah ada di target, match by kode_kategori)
-     *   2. ItemKamusUsulan (dengan id_kategori_item yang sudah di-map)
-     *   3. Link id_item_induk (parent-child)
-     *   4. ItemKriteriaKewenangan (per item)
-     *   5. Embedding vector (copy via SQL)
-     *   6. Entri KamusTahun (DRAFT)
+     * Clone seluruh data kamus (kategori, item, kriteria kewenangan, embedding)
+     * dari $sourceYear ke $targetYear.
+     *
+     * Guard: Menolak clone jika $targetYear berada di luar periode RPJMD yang sama
+     * dengan $sourceYear (berdasarkan kategori_item.periode_mulai/periode_akhir).
      */
     public function clone(int $sourceYear, int $targetYear, User $user): array
     {
+        // ========== VALIDASI DASAR ==========
         if ($sourceYear === $targetYear) {
             throw new \InvalidArgumentException('Tahun sumber dan target tidak boleh sama.');
         }
 
+        // ========== GUARD 1: TOLAK CLONE LINTAS PERIODE RPJMD ==========
+        $sourcePeriode = KategoriItem::where('tenant_id', $user->tenant_id)
+            ->where('tahun_kamus', $sourceYear)
+            ->whereNotNull('periode_mulai')
+            ->whereNotNull('periode_akhir')
+            ->first();
+
+        if ($sourcePeriode) {
+            $targetInSamePeriode = (
+                $targetYear >= $sourcePeriode->periode_mulai
+                && $targetYear <= $sourcePeriode->periode_akhir
+            );
+
+            if (! $targetInSamePeriode) {
+                throw new \RuntimeException(
+                    "Clone ditolak. Tahun sumber {$sourceYear} berada dalam periode RPJMD "
+                    . "{$sourcePeriode->periode_mulai}-{$sourcePeriode->periode_akhir}. "
+                    . "Tahun target {$targetYear} berada di luar periode tersebut. "
+                    . "Silakan buat RPJMD periode baru terlebih dahulu sebelum clone kamus lintas periode."
+                );
+            }
+        }
+
+        // ========== VALIDASI DATA SUMBER ==========
         $items = ItemKamusUsulan::where('tahun_kamus', $sourceYear)
             ->where('aktif', true)
             ->orderBy('id')
@@ -97,7 +120,7 @@ class KamusService
         try {
             $tenantId = $user->tenant_id;
 
-            // ========== STEP 1: Clone kategori_item ==========
+            // ========== STEP 1: CLONE KATEGORI ITEM ==========
             $kategoris = KategoriItem::where('tenant_id', $tenantId)
                 ->where('tahun_kamus', $sourceYear)
                 ->where('aktif', true)
@@ -107,6 +130,7 @@ class KamusService
             $kategoriBaru = 0;
 
             foreach ($kategoris as $kat) {
+                // Cek apakah kategori dengan kode sama sudah ada di target
                 $existingKat = KategoriItem::where('tenant_id', $tenantId)
                     ->where('tahun_kamus', $targetYear)
                     ->where('kode_kategori', $kat->kode_kategori)
@@ -117,30 +141,32 @@ class KamusService
                 } else {
                     $newKat = $kat->replicate(['created_at', 'updated_at']);
                     $newKat->tahun_kamus = $targetYear;
+                    // periode_mulai & periode_akhir ikut ter-replicate otomatis
+                    // (guard di atas menjamin periode masih sama)
                     $newKat->save();
                     $kategoriMap[$kat->id] = $newKat->id;
                     $kategoriBaru++;
                 }
             }
 
-            // ========== STEP 2: Clone items ==========
-            $mapId = [];
+            // ========== STEP 2: CLONE ITEM KAMUS ==========
+            $mapId = []; // old_item_id => new_item_id
             $cloned = 0;
 
             foreach ($items as $source) {
                 $new = $source->replicate(['created_at', 'updated_at']);
-                $new->tahun_kamus        = $targetYear;
-                $new->id_kategori_item   = $kategoriMap[$source->id_kategori_item] ?? $source->id_kategori_item;
-                $new->status_perubahan   = 'TETAP';
-                $new->id_item_induk      = null;
-                $new->kode_konsep        = $source->kode_konsep;
+                $new->tahun_kamus       = $targetYear;
+                $new->id_kategori_item  = $kategoriMap[$source->id_kategori_item] ?? $source->id_kategori_item;
+                $new->status_perubahan  = 'TETAP';
+                $new->id_item_induk     = null; // Akan di-link di Step 3
+                $new->kode_konsep       = $source->kode_konsep;
                 $new->save();
 
                 $mapId[$source->id] = $new->id;
                 $cloned++;
             }
 
-            // ========== STEP 3: Link id_item_induk ==========
+            // ========== STEP 3: LINK ID_ITEM_INDUK (parent-child) ==========
             foreach ($items as $source) {
                 if (isset($mapId[$source->id])) {
                     ItemKamusUsulan::where('id', $mapId[$source->id])
@@ -148,7 +174,7 @@ class KamusService
                 }
             }
 
-            // ========== STEP 4: Clone kriteria kewenangan ==========
+            // ========== STEP 4: CLONE KRITERIA KEWENANGAN ==========
             $kriteriaCount = 0;
             foreach ($items as $source) {
                 if (! isset($mapId[$source->id])) {
@@ -164,22 +190,22 @@ class KamusService
                 }
             }
 
-            // ========== STEP 5: Copy embedding ==========
+            // ========== STEP 5: COPY EMBEDDING VECTOR ==========
             $copiedEmbedding = 0;
             if (Schema::hasColumn('item_kamus_usulan', 'embedding_vector')) {
                 $copiedEmbedding = DB::update("
                     UPDATE item_kamus_usulan t
-                    SET embedding_vector    = s.embedding_vector,
+                    SET embedding_vector     = s.embedding_vector,
                         embedding_updated_at = s.embedding_updated_at,
-                        embedding_model     = s.embedding_model
+                        embedding_model      = s.embedding_model
                     FROM item_kamus_usulan s
-                    WHERE t.tahun_kamus = ?
+                    WHERE t.tahun_kamus   = ?
                       AND t.id_item_induk = s.id
                       AND s.embedding_vector IS NOT NULL
                 ", [$targetYear]);
             }
 
-            // ========== STEP 6: Pastikan KamusTahun ada (DRAFT) ==========
+            // ========== STEP 6: PASTIKAN KAMUS_TAHUN ADA (DRAFT) ==========
             KamusTahun::updateOrCreate(
                 ['tahun_kamus' => $targetYear],
                 ['status' => StatusKamusTahun::DRAFT->value],
@@ -188,12 +214,12 @@ class KamusService
             DB::commit();
 
             return [
-                'cloned'    => $cloned,
-                'kategori'  => $kategoriBaru,
-                'kriteria'  => $kriteriaCount,
-                'embedded'  => $copiedEmbedding,
-                'source'    => $sourceYear,
-                'target'    => $targetYear,
+                'cloned'   => $cloned,
+                'kategori' => $kategoriBaru,
+                'kriteria' => $kriteriaCount,
+                'embedded' => $copiedEmbedding,
+                'source'   => $sourceYear,
+                'target'   => $targetYear,
             ];
         } catch (\Throwable $e) {
             DB::rollBack();

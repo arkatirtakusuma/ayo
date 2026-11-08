@@ -124,7 +124,8 @@ class AdminWilayahController extends Controller
             'id_induk' => $wilayah->level === 'KELURAHAN' ? $request->id_induk : null,
         ]);
 
-        return redirect()->route('admin.wilayah.index')->with('sukses', 'Data wilayah berhasil diperbarui.');
+        // PERBAIKAN: Gunakan back() agar tidak error RouteNotFoundException
+        return back()->with('sukses', 'Data wilayah berhasil diperbarui.');
     }
 
     public function destroy($id)

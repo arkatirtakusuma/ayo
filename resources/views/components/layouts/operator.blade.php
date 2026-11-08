@@ -99,7 +99,6 @@
 
 @auth
     @if (auth()->user()->isSuperAdmin() && ! request()->routeIs('admin.*'))
-        <!-- Tambahkan sticky top-0 z-50 di sini -->
         <div class="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/30 px-6 py-2 flex items-center justify-between gap-3 sticky top-0 z-50">
             <div class="flex items-center gap-2">
                 <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0"></i>
@@ -117,8 +116,6 @@
 @endauth
 
 @php
-    // Phase 4.6: Safe route resolution untuk admin.tenant.index
-    // Route ini biasanya hanya di domain utama (ayo.test), tidak di subdomain
     try {
         $__adminTenantUrl = route('admin.tenant.index');
     } catch (\Throwable $e) {
@@ -163,14 +160,9 @@
             </a>
         </div>
 
-        {{-- Nav --}}
-        <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden">
+        {{-- Nav (Ditambahkan ID untuk scroll) --}}
+        <nav id="sidebar-nav" class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto overflow-x-hidden custom-scrollbar">
 
-            {{-- ============================================================
-            Phase 4.6: SECTION SaaS PROVIDER (KHUSUS ADMIN)
-            HARUS @if terpisah (bukan @elseif) — karena blok BAPPEDA di atas
-            sudah match untuk ADMIN via in_array. Kalau @elseif, ini di-skip.
-            ============================================================ --}}
             @if (auth()->user()->role === \App\Enums\Role::ADMIN)
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-amber-400/80 dark:text-amber-400/80 font-semibold px-3 mb-2 flex items-center gap-1.5">
                     <i data-lucide="shield" class="w-3 h-3"></i>
@@ -185,9 +177,37 @@
 
                 <div class="border-t border-white/10 dark:border-white/5 mt-4 pt-3"></div>
             @endif
+
+            @if (in_array(auth()->user()->role, [\App\Enums\Role::EKSEKUTIF, \App\Enums\Role::DPR, \App\Enums\Role::BAPPEDA]))
+                <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2 mt-2">Command Center</div>
+
+                <a href="{{ route('eksekutif.ringkasan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-ringkasan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Ringkasan</span>
+                </a>
+
+                <a href="{{ route('eksekutif.peta') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-peta' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Peta Spasial</span>
+                </a>
+
+                <a href="{{ route('eksekutif.sla') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-sla' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Kinerja SLA</span>
+                </a>
+
+                <a href="{{ route('eksekutif.analisis') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-analisis' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="brain-circuit" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Analisis AI</span>
+                </a>
+
+                <a href="{{ route('eksekutif.perbandingan-periode') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-perbandingan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="git-compare" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Perbandingan Periode</span>
+                </a>
+            @endif
   
             @if (auth()->user()->role === \App\Enums\Role::OP_KELURAHAN)
-                {{-- MENU KELURAHAN --}}
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
 
                 <a href="{{ route('operator.kelurahan.antrean') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'antrean' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
@@ -231,14 +251,12 @@
                     <span class="sidebar-label">Peta Usulan</span>
                 </a>
             @elseif (auth()->user()->role === \App\Enums\Role::OP_KECAMATAN)
-                {{-- MENU KECAMATAN --}}
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
 
                 <a href="{{ route('operator.kecamatan.antrean') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'antrean' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="inbox" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Antrean</span>
                     @php
-                        // FIX: whereIn (bukan where dengan 3 argumen) + tidak null-safe di auth
                         $idKel = \App\Models\Wilayah::where('level', 'KELURAHAN')
                             ->where('id_induk', auth()->user()->id_wilayah)
                             ->pluck('id');
@@ -296,7 +314,6 @@
                     <span class="sidebar-label">Peta Usulan</span>
                 </a>
             @elseif (auth()->user()->role === \App\Enums\Role::OP_SKPD)
-                {{-- MENU SKPD --}}
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
 
                 <a href="{{ route('operator.skpd.antrean') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'antrean' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
@@ -326,11 +343,8 @@
                     <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Peta Usulan</span>
                 </a>
-
+                
                 @elseif (in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN]))
-                {{-- ============================================================
-                     MENU BAPPEDA (tampil untuk BAPPEDA DAN ADMIN — Phase 4.6)
-                     ============================================================ --}}
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2">Utama</div>
 
                 <a href="{{ route('operator.bappeda.konsep') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'konsep' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
@@ -368,7 +382,6 @@
                     <i data-lucide="x-circle" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Verifikasi Penolakan</span>
                     @php
-                        // FIX: filter tenant agar tidak cross-tenant + filter wilayah
                         $cntPenolakanMenunggu = \App\Models\Penolakan::where('level', 'SKPD')
                             ->whereHas('usulan', function ($q) {
                                 $q->where('status', 'DITOLAK_SKPD');
@@ -408,7 +421,6 @@
                     <span class="sidebar-label">Statistik</span>
                 </a>
 
-                {{-- MENU PENGATURAN & MASTER DATA (Hanya Admin & Koordinator Bappeda) --}}
                 @if (auth()->user()->role === \App\Enums\Role::ADMIN || auth()->user()->isKoordinatorBappeda())
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
 
@@ -468,7 +480,6 @@
                 @endif
             @endif
 
-            {{-- Preferensi & Bantuan (semua role) --}}
             <div class="border-t border-white/10 dark:border-white/5 mt-4 pt-3"></div>
 
             <a href="#" onclick="alert('Fitur Preferensi akan segera hadir.'); return false;" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
@@ -512,13 +523,10 @@
 
         {{-- Header --}}
         @php
-            // Cek apakah sedang dalam mode Super Admin
             $isSuperAdminMode = auth()->check() && auth()->user()->isSuperAdmin() && ! request()->routeIs('admin.*');
         @endphp
-        <!-- Gunakan kondisi untuk menentukan posisi top -->
         <header class="py-1 bg-white/80 dark:bg-[#0F1014]/80 backdrop-blur border-b border-slate-200 dark:border-white/5 sticky z-20 {{ $isSuperAdminMode ? 'top-[34px]' : 'top-0' }}">
         <div class="flex items-center justify-between px-6 py-3">
-                {{-- Page title dari props --}}
                 <div class="flex-1 min-w-0">
                     <h2 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ $title }}</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
@@ -929,6 +937,26 @@
                 },
             });
         });
+    });
+</script>
+
+{{-- ✅ SCRIPT UNTUK MENGINGAT POSISI SCROLL SIDEBAR --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebarNav = document.getElementById('sidebar-nav');
+        
+        if (sidebarNav) {
+            // 1. Kembalikan posisi scroll saat halaman dimuat
+            const savedScrollPos = localStorage.getItem('ayo-sidebar-scroll');
+            if (savedScrollPos) {
+                sidebarNav.scrollTop = parseInt(savedScrollPos, 10);
+            }
+
+            // 2. Simpan posisi scroll setiap kali user menggulir sidebar
+            sidebarNav.addEventListener('scroll', function() {
+                localStorage.setItem('ayo-sidebar-scroll', sidebarNav.scrollTop);
+            });
+        }
     });
 </script>
 

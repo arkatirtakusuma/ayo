@@ -20,12 +20,10 @@ class WargaUsulanController extends Controller
     {
         $usulan = \App\Models\Usulan::where('id_warga', auth()->id())->findOrFail($id);
         
-        // Hanya bisa diedit jika masih USULAN_BARU
         if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
             return back()->withErrors(['error' => 'Usulan ini sudah diproses oleh ' . label_kelurahan() . ' dan tidak dapat diedit.']);
         }
 
-        // Redirect ke form input dengan membawa data usulan (menggunakan session draft)
         session(['edit_usulan_id' => $usulan->id]);
         session(['usulan_baru' => [
             'permasalahan' => $usulan->permasalahan,
@@ -43,17 +41,12 @@ class WargaUsulanController extends Controller
             return back()->withErrors(['error' => 'Usulan ini sudah diproses dan tidak dapat dihapus.']);
         }
 
-        // Hapus relasi jika ada, lalu hapus usulan
         \App\Models\RiwayatStatus::where('id_usulan', $usulan->id)->delete();
         $usulan->delete();
 
         return back()->with('sukses', 'Usulan berhasil dihapus.');
     }
 
-    /**
-     * Guard v17.0: pastikan kamus tahun aktif sudah dibuka.
-     * Return view/redirect jika belum, atau null jika boleh lanjut.
-     */
     private function guardKamusDibuka(?string $redirectTo = null)
     {
         $tahun = tahun_siklus_aktif();
@@ -76,17 +69,12 @@ class WargaUsulanController extends Controller
         return strtolower(label_wilayah());
     }
 
-    /**
-     * Form input usulan.
-     */
     public function formInput()
     {
-        // GUARD v17.0
         if ($guard = $this->guardKamusDibuka()) {
             return $guard;
         }
         
-        // FIX: Ambil konfigurasi berdasarkan tahun siklus aktif (2028)
         $tahun = tahun_siklus_aktif();
         $konfigurasi = KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
 
@@ -112,15 +100,14 @@ class WargaUsulanController extends Controller
         ]);
     }
 
-    // 1. Menangkap data dari form input, simpan ke session, arahkan ke konfirmasi
     public function rekomendasi(Request $request)
     {
         $request->validate([
             'permasalahan' => 'required|string|min:10',
-            'id_kamus' => 'nullable|exists:item_kamus_usulan,id'
+            'id_kamus' => 'nullable|exists:item_kamus_usulan,id',
         ]);
 
-        // Simpan ke session
+        session()->forget('usulan_baru');
         session([
             'usulan_baru' => [
                 'permasalahan' => $request->permasalahan,
@@ -131,22 +118,23 @@ class WargaUsulanController extends Controller
         return redirect()->route('warga.usulan.konfirmasi');
     }
 
-    // 2. Menampilkan form konfirmasi (Lokasi, Volume, dll)
     public function konfirmasi(Request $request)
     {
-        // GUARD v17.0 (defensive — user bisa skip URL)
         if ($guard = $this->guardKamusDibuka('warga.usulan.input')) {
             return $guard;
         }
         
+        // ✅ PERBAIKAN: Jika session hilang, coba selamatkan data dari request sebelumnya (jika ada)
         if (!session()->has('usulan_baru')) {
-            return redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi berakhir, silakan isi ulang.']);
+            // Cek jika user mencoba me-refresh, mungkin datanya hilang. Beri pesan humanis.
+            return redirect()->route('warga.usulan.input')
+                ->withErrors(['sesi' => 'Waktu pengisian form Anda habis atau halaman ter-refresh. Silakan isi kembali permasalahan dan pilihan item kamus Anda.'])
+                ->withInput();
         }
 
         $data = session('usulan_baru');
         $tahun = tahun_siklus_aktif();
         
-        // Ambil data kamus
         $kamus = null;
         if (!empty($data['id_kamus'])) {
             $kamus = \App\Models\ItemKamusUsulan::find($data['id_kamus']);
@@ -158,32 +146,32 @@ class WargaUsulanController extends Controller
         return view('warga.usulan.konfirmasi', compact('data', 'kamus', 'editUsulan'));
     }
 
-    // 3. Menyimpan usulan secara final ke database (Create / Update)
     public function simpan(Request $request)
     {
-        // GUARD v17.0
+        // GUARD: Cek sesi DULU sebelum validasi apapun
+        $data = session('usulan_baru');
+        if (!$data) {
+            return redirect()->route('warga.usulan.input')
+                ->withErrors(['sesi' => 'Data form usulan tidak ditemukan. Silakan isi ulang form dari awal.']);
+        }
+
         if ($guard = $this->guardKamusDibuka('warga.usulan.input')) {
             return $guard;
         }
 
-        $data = session('usulan_baru');
-        if (!$data) {
-            return redirect()->route('warga.usulan.input')->withErrors(['sesi' => 'Sesi berakhir, silakan isi ulang.']);
-        }
-
+        // VALIDASI: Sesuaikan dengan nama field di View (volume_nilai & volume_satuan)
         $request->validate([
-            'lokasi_pekerjaan_teks' => 'required|string|max:255',
-            'contact_person' => 'nullable|string|max:100',
-            'contact_hp' => 'nullable|string|max:20',
-            'volume' => 'nullable|numeric|min:1',
-            'satuan' => 'nullable|string|max:50',
+            'lokasi_pekerjaan_teks' => 'nullable|string|max:255', // Di view tidak required
+            'contact_person' => 'required|string|max:100',
+            'contact_hp' => 'required|string|max:20',
+            'volume_nilai' => 'required|numeric|min:1',
+            'volume_satuan' => 'required|string|max:50',
         ]);
 
         $user = $request->user();
         $tenantId = $user->tenant_id;
         $tahun = tahun_siklus_aktif();
 
-        // Validasi item kamus
         $idItemKamus = $data['id_item_kamus'] ?? $data['id_kamus'] ?? null;
         $itemKamus = null;
         $idKategori = null;
@@ -206,30 +194,25 @@ class WargaUsulanController extends Controller
             $idKategori = $itemKamus->id_kategori_item;
         }
 
-        // Siapkan array data yang akan disimpan (untuk Create maupun Update)
+        // Susun data (Sesuaikan dengan field View)
         $dataToSave = [
             'id_item_kamus' => $itemKamus?->id,
             'id_kategori_item' => $idKategori,
             'permasalahan' => $data['permasalahan'],
-            'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
+            'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks ?? '-',
             'contact_person' => $request->contact_person,
             'contact_hp' => $request->contact_hp,
-            'volume_nilai' => $request->volume,
-            'volume_satuan' => $request->satuan,
-            'volume_teks' => trim($request->volume . ' ' . $request->satuan),
+            'volume_nilai' => $request->volume_nilai,
+            'volume_satuan' => $request->volume_satuan,
+            'volume_teks' => trim($request->volume_nilai . ' ' . $request->volume_satuan),
         ];
 
-        // Cek apakah ini proses EDIT atau CREATE
         $editId = session('edit_usulan_id');
 
         try {
             if ($editId) {
-                // ==========================================
-                // SKENARIO UPDATE (Warga mengedit usulan lama)
-                // ==========================================
                 $usulan = \App\Models\Usulan::where('id_warga', $user->id)->findOrFail($editId);
                 
-                // Pastikan statusnya masih USULAN_BARU (belum diproses Kelurahan)
                 if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
                     session()->forget(['usulan_baru', 'edit_usulan_id']);
                     return redirect()->route('warga.beranda')
@@ -240,9 +223,6 @@ class WargaUsulanController extends Controller
                 $pesanSukses = 'Usulan berhasil diperbarui.';
 
             } else {
-                // ==========================================
-                // SKENARIO CREATE (Warga membuat usulan baru)
-                // ==========================================
                 $kodeAyo = 'AYO-' . strtoupper(substr(app('tenant')->kode_tenant ?? 'YOG', 0, 3)) . '-' . $tahun . '-' . strtoupper(substr(uniqid(), -5));
 
                 $usulan = \App\Models\Usulan::create(array_merge($dataToSave, [
@@ -258,14 +238,10 @@ class WargaUsulanController extends Controller
                 $pesanSukses = 'Usulan berhasil dibuat.';
             }
 
-            // SNAPSHOT v17.0 (Lakukan untuk Create maupun Update)
             if ($usulan->id_item_kamus && $itemKamus) {
                 $usulan->applySnapshotFromKamus($itemKamus);
             }
 
-            // ==========================================
-            // NOTIFIKASI (Hanya kirim jika ini usulan BARU)
-            // ==========================================
             if (! $editId) {
                 $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
                     ->where('id_wilayah', $user->id_wilayah)
@@ -294,19 +270,13 @@ class WargaUsulanController extends Controller
                 }
             }
 
-            // Bersihkan SESSION
             session()->forget(['usulan_baru', 'edit_usulan_id']);
 
-            // ==========================================
-            // REDIRECT BERDASARKAN AKSI (EDIT vs CREATE)
-            // ==========================================
             if ($editId) {
-                // Jika sedang edit, kembali ke halaman Detail Usulan
                 return redirect()->route('cek-status.detail', $usulan->kode_ayo)
                     ->with('sukses', 'Usulan Anda berhasil diperbarui.');
             }
 
-            // Jika usulan baru, ke halaman Sukses
             return redirect()->route('warga.usulan.sukses', $usulan->kode_ayo)
                 ->with('sukses', $pesanSukses);
 
@@ -316,12 +286,8 @@ class WargaUsulanController extends Controller
         }
     }
 
-    /**
-     * Halaman sukses.
-     */
     public function sukses(string $kode)
     {
-        // FIX v17.1: pakai kode_ayo (bukan kode_unik_warga yang sudah deprecated)
         $usulan = \App\Models\Usulan::where('kode_ayo', $kode)->first();
 
         if (! $usulan) {
@@ -329,20 +295,18 @@ class WargaUsulanController extends Controller
                 ->withErrors(['kode' => 'Usulan dengan kode tersebut tidak ditemukan.']);
         }
 
-        // Security check: pastikan usulan milik warga yang sedang login
         if (auth()->check() && $usulan->id_warga !== auth()->id()) {
             abort(403, 'Anda tidak berhak mengakses usulan ini.');
         }
 
         return view('warga.usulan.sukses', [
             'usulan' => $usulan,
-            'kode'   => $usulan->kode_ayo,  // FIX: pass $kode explicitly
+            'kode'   => $usulan->kode_ayo,
         ]);
     }
 
     public function apiRekomendasi(Request $request)
     {
-        // 1. Pastikan tenant aktif
         if (auth()->check() && auth()->user()->tenant_id) {
             $tenant = \App\Models\Tenant::find(auth()->user()->tenant_id);
             if ($tenant) app()->instance('tenant', $tenant);
@@ -363,7 +327,6 @@ class WargaUsulanController extends Controller
                 ], 422);
             }
 
-            // 2. Minta Top 20 rekomendasi (bukan hanya 3)
             $aiSvc = app(\App\Services\AiMatchingService::class);
             $rawRekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 20);
 
@@ -371,19 +334,14 @@ class WargaUsulanController extends Controller
                 return response()->json([]);
             }
 
-            // 3. Filter: Hanya ambil yang similarity >= 0.50 (50%)
-            // Catatan: Asumsi $row->similarity bernilai 0.0 s.d 1.0
             $filtered = $rawRekomendasi->filter(function ($row) {
                 return $row->similarity >= 0.50;
             });
 
-            // 4. Jika ada yang di atas 50%, gunakan itu. 
-            // Jika tidak ada yang di atas 50%, kembalikan ke 3 teratas (fallback).
             $rekomendasi = $filtered->isNotEmpty() 
                 ? $filtered 
                 : $rawRekomendasi->take(3);
 
-            // 5. Ambil model asli untuk mendapatkan kewenangan
             $ids = $rekomendasi->pluck('id')->toArray();
             $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
                 ->with(['kategori', 'kriteria'])
