@@ -7,11 +7,13 @@
         default => 'operator.bappeda.user',
     };
 
+    /*
     $baseEditUrl = match($authRole) {
         \App\Enums\Role::OP_KECAMATAN => '/operator/kecamatan',
         \App\Enums\Role::OP_KELURAHAN => '/operator/kelurahan',
         default => '/operator/bappeda',
     };
+    */
 @endphp
 
 <x-layouts.operator title="Manajemen User — AYO" active-menu="role">
@@ -209,7 +211,7 @@
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit User</h3>
                         <button @click="editModalOpen = false" class="text-slate-500 hover:text-slate-800 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
                     </div>
-                    <form method="POST" :action="'{{ $baseEditUrl }}/user/' + editUser.id" class="p-6 space-y-4">
+                    <form method="POST" :action="`{{ route($prefix . '.update', 'ID_PLACEHOLDER') }}`.replace('ID_PLACEHOLDER', editUser.id)" class="p-6 space-y-4">
                         @csrf @method('PUT')
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -310,6 +312,26 @@
                                 </select>
                             </div>
                         </template>
+
+                        {{-- Panel BAPPEDA (Edit) --}}
+                        <template x-if="editUser.role === 'BAPPEDA'">
+                            <div class="space-y-4 mt-2 border-t border-slate-200 dark:border-white/10 pt-4">
+                                <div>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" name="is_koordinator" value="1" x-model="editUser.is_koordinator" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                                        <span class="text-sm font-medium text-slate-700 dark:text-slate-300">Jadikan sebagai Koordinator Bappeda</span>
+                                    </label>
+                                </div>
+                                <div x-show="!editUser.is_koordinator" x-transition>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah yang Diampu (Bisa lebih dari 1)</label>
+                                    <select name="assigned_wilayah[]" multiple x-model="editUser.assigned_wilayah" data-searchable-select data-allow-empty="true" data-placeholder="Pilih Kelurahan" class="w-full">
+                                        @foreach($availableWilayah as $w)
+                                            <option value="{{ $w->id }}">{{ $w->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </template>
                         
                         <div class="pt-4 border-t border-slate-100 dark:border-white/5">
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Reset Password <span class="text-slate-400 font-normal">(Kosongkan jika tidak diubah)</span></label>
@@ -329,7 +351,7 @@
         <div x-show="detailModalOpen" x-cloak class="relative z-50" style="display: none;">
             <div x-show="detailModalOpen" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
             <div class="fixed inset-0 flex items-center justify-center p-4">
-                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-sm" @click.outside="detailModalOpen = false">
+                <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-lg" @click.outside="detailModalOpen = false">
                     <div class="p-6">
                         <div class="text-center mb-6">
                             <div class="w-20 h-20 mx-auto bg-gradient-to-br from-primary-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-2xl font-bold mb-4 shadow-lg shadow-primary-500/30">
@@ -356,10 +378,6 @@
                                         <div class="text-[10px] text-slate-500 uppercase font-semibold">Alamat & RT/RW</div>
                                         <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="(detailUser.alamat || '-') + (detailUser.rt || detailUser.rw ? ' (RT ' + (detailUser.rt || '-') + ' / RW ' + (detailUser.rw || '-') + ')' : '')"></div>
                                     </div>
-                                    <div>
-                                        <div class="text-[10px] text-slate-500 uppercase font-semibold">Verifikasi Identitas</div>
-                                        <div class="text-sm font-bold text-emerald-600 mt-1" x-text="detailUser.verifikasi_identitas || 'BELUM'"></div>
-                                    </div>
                                 </div>
                             </template>
 
@@ -370,17 +388,53 @@
                                 </div>
                             </template>
 
-                            <div>
-                                <div class="text-[10px] text-slate-500 uppercase font-semibold">Role & Wilayah</div>
-                                <div class="text-sm font-medium text-slate-800 dark:text-slate-200">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300 mr-2" x-text="detailUser.role"></span>
-                                    <span x-text="detailWilayah"></span>
+                            {{-- ✅ SEBARIS: Verifikasi, Role, Status --}}
+                            <div class="grid grid-cols-3 gap-2 border-y border-slate-200 dark:border-white/10 py-3 my-2">
+                                
+                                {{-- Kolom 1: Verifikasi (Khusus Warga) --}}
+                                <div>
+                                    <template x-if="detailUser.role === 'WARGA'">
+                                        <div>
+                                            <div class="text-[9px] text-slate-500 uppercase font-semibold mb-1">Verifikasi</div>
+                                            <div class="text-xs font-bold text-emerald-600" x-text="detailUser.verifikasi_identitas || 'BELUM'"></div>
+                                        </div>
+                                    </template>
+                                    <template x-if="detailUser.role !== 'WARGA'">
+                                        <div>
+                                            <div class="text-[9px] text-slate-500 uppercase font-semibold mb-1">Verifikasi</div>
+                                            <div class="text-xs text-slate-400">—</div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                {{-- Kolom 2: Role --}}
+                                <div>
+                                    <div class="text-[9px] text-slate-500 uppercase font-semibold mb-1">Role Akses</div>
+                                    <div>
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300" x-text="detailUser.role"></span>
+                                    </div>
+                                </div>
+
+                                {{-- Kolom 3: Status --}}
+                                <div>
+                                    <div class="text-[9px] text-slate-500 uppercase font-semibold mb-1">Status</div>
+                                    <div class="text-xs font-bold" :class="detailUser.aktif ? 'text-emerald-600' : 'text-red-600'" x-text="detailUser.aktif ? 'Aktif' : 'Non-Aktif'"></div>
                                 </div>
                             </div>
 
+                            {{-- Baris Bawah: Wilayah --}}
                             <div>
-                                <div class="text-[10px] text-slate-500 uppercase font-semibold">Status Akun</div>
-                                <div class="text-sm font-bold mt-1" :class="detailUser.aktif ? 'text-emerald-600' : 'text-red-600'" x-text="detailUser.aktif ? 'Aktif' : 'Non-Aktif'"></div>
+                                {{-- Label dinamis berdasarkan role --}}
+                                <div class="text-[10px] text-slate-500 uppercase font-semibold" x-text="
+                                    detailUser.role === 'WARGA' ? '{{ label_kelurahan() }}' :
+                                    detailUser.role === 'OP_KELURAHAN' ? '{{ label_kelurahan() }}' :
+                                    detailUser.role === 'OP_KECAMATAN' ? '{{ label_wilayah() }}' :
+                                    detailUser.role === 'OP_SKPD' ? 'Instansi (SKPD)' :
+                                    detailUser.role === 'BAPPEDA' ? 'Wilayah Diampu' :
+                                    detailUser.role === 'EKSEKUTIF' || detailUser.role === 'DPR' ? 'Akses Wilayah' :
+                                    'Akses Global'
+                                "></div>
+                                <div class="text-sm font-medium text-slate-800 dark:text-slate-200 mt-1" x-text="detailWilayah"></div>
                             </div>
                         </div>
                         
@@ -445,7 +499,12 @@
 
                 openEditModal(user) {
                     window.destroySearchableSelects();
-                    this.editUser = { ...user };
+                    // Pastikan is_koordinator menjadi boolean (bukan 1/0) dan assigned_wilayah berupa array
+                    this.editUser = { 
+                        ...user, 
+                        is_koordinator: Boolean(user.is_koordinator),
+                        assigned_wilayah: user.assigned_wilayah || []
+                    };
                     this.editModalOpen = true;
                     this.$nextTick(() => { window.initSearchableSelects(); });
                 },

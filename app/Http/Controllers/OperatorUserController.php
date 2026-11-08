@@ -17,7 +17,7 @@ class OperatorUserController extends Controller
         $tenantId = $authUser->tenant_id;
         
         // 1. Query Dasar
-        $query = User::where('tenant_id', $tenantId)->with(['wilayah', 'wilayah.induk', 'skpd']);
+        $query = User::where('tenant_id', $tenantId)->with(['wilayah', 'wilayah.induk', 'skpd', 'kelurahanDiampu']);
 
         if ($authUser->role === Role::OP_KECAMATAN) {
             $kelurahanIds = Wilayah::where('level', 'KELURAHAN')->where('id_induk', $authUser->id_wilayah)->pluck('id');
@@ -141,8 +141,12 @@ class OperatorUserController extends Controller
         ]);
 
         // Sync pivot Bappeda
-        if ($request->role === Role::BAPPEDA->value && !$request->has('is_koordinator')) {
-            $user->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
+        if ($request->role === Role::BAPPEDA->value) {
+            if ($request->has('is_koordinator') && $request->is_koordinator) {
+                $user->kelurahanDiampu()->sync([]); 
+            } else {
+                $user->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
+            }
         }
 
         return back()->with('sukses', 'User berhasil ditambahkan.');
@@ -164,6 +168,7 @@ class OperatorUserController extends Controller
             'id_skpd' => 'nullable|exists:skpd,id',
             'is_koordinator' => 'boolean',
             'assigned_wilayah' => 'nullable|array',
+            'assigned_wilayah.*' => 'exists:wilayah,id',
             'verifikasi_identitas' => 'nullable|string|in:NIK,OTP,BELUM',
         ]);
 
@@ -220,8 +225,15 @@ class OperatorUserController extends Controller
         $targetUser->update($data);
 
         // Sync pivot Bappeda
-        if ($request->role === Role::BAPPEDA->value && !$request->has('is_koordinator')) {
-            $targetUser->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
+        if ($request->role === Role::BAPPEDA->value) {
+            if ($request->has('is_koordinator') && $request->is_koordinator) {
+                $targetUser->kelurahanDiampu()->sync([]); 
+            } else {
+                $targetUser->kelurahanDiampu()->sync($request->input('assigned_wilayah', []));
+            }
+        } else {
+            // Jika role diubah menjadi selain BAPPEDA, hapus penugasan wilayahnya
+            $targetUser->kelurahanDiampu()->sync([]);
         }
 
         return back()->with('sukses', 'Data user berhasil diperbarui.');

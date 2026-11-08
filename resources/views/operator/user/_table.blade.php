@@ -31,10 +31,16 @@
                     $namaWilayah = '-';
                     if ($user->role === \App\Enums\Role::OP_SKPD && $user->skpd) {
                         $namaWilayah = $user->skpd->nama;
+                    } elseif ($user->role === \App\Enums\Role::BAPPEDA) {
+                        // Logika baru khusus Bappeda
+                        if ($user->is_koordinator) {
+                            $namaWilayah = 'Semua Wilayah (Koordinator)';
+                        } else {
+                            $assigned = $user->kelurahanDiampu->pluck('nama')->toArray();
+                            $namaWilayah = count($assigned) > 0 ? implode(', ', $assigned) : 'Belum ditugaskan';
+                        }
                     } elseif ($user->wilayah) {
                         $namaWilayah = $user->wilayah->nama . ($user->wilayah->induk ? ', ' . $user->wilayah->induk->nama : '');
-                    } elseif ($user->role === \App\Enums\Role::BAPPEDA && $user->is_koordinator) {
-                        $namaWilayah = 'Semua Wilayah (Koordinator)';
                     } else {
                         $namaWilayah = 'Semua Wilayah';
                     }
@@ -79,7 +85,7 @@
                             </button>
 
                             {{-- Edit --}}
-                            <button type="button" @click="openEditModal({{ json_encode($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas')) }})" class="p-1.5 text-primary-500 hover:text-primary-700 transition" title="Edit">
+                            <button type="button" @click="openEditModal({{ json_encode(array_merge($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas'), ['assigned_wilayah' => $user->kelurahanDiampu->pluck('id')->map(fn($id) => (string) $id)->toArray()])) }})" class="p-1.5 text-primary-500 hover:text-primary-700 transition" title="Edit">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                             </button>
 

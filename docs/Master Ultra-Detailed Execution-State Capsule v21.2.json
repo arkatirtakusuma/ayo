@@ -1,0 +1,93 @@
+{
+  "execution_state_capsule": {
+    "version": "21.2 (User Management Overhaul, AI Calibration, & OTP Bypass Edition)",
+    "generated_at": "2026-11-08",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Manajemen User, AI, & UX Warga SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v21_1": [
+      "FIX User Management (Edit): Menambahkan UI checkbox 'is_koordinator' dan multiple-select 'assigned_wilayah' di Modal Edit. Memperbaiki method update() di OperatorUserController untuk sinkronisasi tabel pivot bappeda_wilayah.",
+      "FIX User Management (Route 404): Mengubah form action di modal edit menggunakan route($prefix . '.update', 'ID_PLACEHOLDER') agar URL dinamis menyesuaikan role yang login (Bappeda/Kecamatan/Kelurahan).",
+      "FIX User Management (Tabel): Memperbaiki logika $namaWilayah di _table.blade.php. Staf Bappeda sekarang menampilkan nama-nama kelurahan yang diampu, bukan 'Semua Wilayah'.",
+      "FIX User Management (Modal Detail): Melebarkan modal menjadi max-w-md. Memisahkan Role, Wilayah (dinamis sesuai role), dan Status Akun. Menggabungkan Verifikasi, Role, dan Status menjadi 1 baris grid (grid-cols-3).",
+      "FIX User Management (Duplikasi): Menghapus status verifikasi ganda di dalam modal detail (khusus role WARGA).",
+      "ADD AI Calibration: Threshold dinaikkan ke 70% di WargaUsulanController untuk mencegah rekomendasi ngawur (Hallucination).",
+      "FIX AiMatchingService: Mengembalikan method embedSemuaKamus() yang hilang, menambahkan auto-retry dan jeda 1 detik agar tidak kena Rate Limit Google.",
+      "ADD AI Manual Fallback: Jika AI kosong, memunculkan Dropdown Pencarian Manual (Tom Select) dengan sorting berdasarkan kode (01.01) dan grouping kategori yang tegas.",
+      "ADD Loading Overlay: Manajemen Kamus memiliki overlay spinner CSS murni saat Generate AI diklik.",
+      "FIX AdminKamusController: Parameter reembed diubah menjadi 'false' agar hanya memproses item yang kosong/gagal.",
+      "ADD Quill Editor: Form Tanya Progres (Warga) dan Balas (Operator) diganti ke Quill v1.3.6. Form Warga kini menampilkan alert sukses/gagal.",
+      "ADD OTP Bypass Mode: Menambahkan .env OTP_BYPASS=true, logic di KodeOtpService, dan banner peringatan kuning di halaman login."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js v1.3.6 (CDN) + Chart.js + Vite",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Insight: gemini-2.5-flash)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "user_management_update": "Form edit menggunakan route() dinamis dengan parameter prefix (operator.bappeda.user.update, dll). Jangan hardcode URL path. Sync pivot bappeda_wilayah wajib menangani kondisi jika role diubah menjadi non-Bappeda (sync([])).",
+    "ai_matching_strategy": "Menggunakan Cosine Similarity (pgvector). Skor threshold minimal 70% (0.70). Jika kosong, Frontend wajib memunculkan dropdown manual (Tom Select).",
+    "ai_embedding_process": "Gunakan command atau tombol UI. Jeda (usleep 1 detik) dan auto-retry wajib ada untuk mencegah HTTP 429 Rate Limit.",
+    "otp_bypass_mode": "Dikontrol via .env (OTP_BYPASS=true). JANGAN biarkan aktif di production. Banner peringatan warna kuning wajib muncul.",
+    "quill_integration": "Menggunakan Quill v1.3.6. Selalu gunakan div wrapper (.quill-editor-wrapper) untuk border, jangan andalkan border internal Quill.",
+    "dynamic_year": "SELALU pakai tahun_siklus_aktif(). JANGAN pakai Usulan::max()."
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "OperatorUserController": "update() memproses is_koordinator dan assigned_wilayah. Sync pivot di-handle di akhir method.",
+      "WargaUsulanController": "apiRekomendasi() menggunakan threshold 0.70. Mengembalikan JSON object {status: 'empty'} jika kosong.",
+      "AdminKamusController": "generateEmbedding() memanggil embedSemuaKamus($tahun, false).",
+      "CekStatusController": "tanya() melakukan sanitasi HTML.",
+      "OperatorKelurahanController": "jawabPertanyaan() menyimpan dijawab_oleh dan sanitasi HTML."
+    },
+    "services": {
+      "AiMatchingService": "embedSemuaKamus() memiliki retry & usleep.",
+      "KodeOtpService": "verifikasi() mengecek config('app.otp_bypass').",
+      "AuthService": "verifikasiOtp() melakukan throw ValidationException jika gagal."
+    },
+    "views_kunci": {
+      "operator/user/index.blade.php": "Modal edit memiliki panel Bappeda (Koordinator & Wilayah). Modal detail menggunakan max-w-md, grid 3 kolom untuk Verifikasi/Role/Status, dan label dinamis.",
+      "operator/user/_table.blade.php": "Logika $namaWilayah mengecek pivot kelurahanDiampu jika bukan koordinator.",
+      "warga/usulan/input.blade.php": "Memuat Tom Select via CDN. Memiliki dropdown manual dan tombol 'Cari Manual'.",
+      "operator/admin/kamus.blade.php": "Memiliki overlay spinner CSS (isEmbedding).",
+      "auth/warga-masuk.blade.php": "Menampilkan banner peringatan jika config('app.otp_bypass') true."
+    }
+  },
+
+  "testing_status": {
+    "user_management": "OK — Edit penugasan Bappeda berjalan, tidak 404, tabel menampilkan wilayah pivot, modal detail rapi.",
+    "ai_semantic_matching": "OK — Skor Jalan Rusak 72%, Kafe Helikopter ditolak.",
+    "ai_manual_fallback": "OK — Tom Select muncul, sorting berdasarkan kode.",
+    "ai_embedding_batch": "OK — Proses berjalan, retry logic dan jeda 1 detik.",
+    "otp_bypass": "OK — Login instan dengan kode 000000.",
+    "konsultasi_warga_quill": "OK — Form warga & operator menggunakan Quill."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Manajemen User & AI Selesai. Lanjut Production Prep.",
+    "opsi_a_cloud_storage": "Migrasi bukti dukung ke S3/R2 (Signed URL).",
+    "opsi_b_kop_surat_pdf": "Tambahkan Kop Surat Resmi Pemda di PDF Form 1, 2, 3."
+  }
+}

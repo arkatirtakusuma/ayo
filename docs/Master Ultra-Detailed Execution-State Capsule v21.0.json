@@ -14,6 +14,16 @@
       "FIX CekStatusController::apiUsulan(): tambahkan eager loading `rekapKota` agar status rekap terkirim ke JS.",
       "FIX CekStatusController::apiUsulan(): pastikan urutan `orderByDesc('created_at')` agar data terbaru muncul di halaman 1.",
       "REFACTOR JS di `form.blade.php`: state machine membaca `item.rekap_kota` untuk label status 'Dibahas Pemkot', 'Layak Musrenbang', 'Ditolak Bappeda', 'Disetujui APBD', dll."
+    ],
+    "future_roadmap": [
+      "Seed data riil: 14 Kecamatan + 45 Kelurahan Kota Yogyakarta",
+      "Cloud Storage (S3/R2) untuk bukti dukung",
+      "Kop Surat PDF Form 1, 2, 3",
+      "ADD [Konsep Kelurahan]: Menambahkan kolom 'keywords' (TEXT) dan 'definisi_operasional' (TEXT) pada tabel konsep_kelurahan untuk meningkatkan akurasi skor AI Semantic Matching (Form 1 vs Form 2). UI input di form Konsep Operator Kelurahan dan update logika di AiMatchingService::generateEmbeddingKonsep().",
+      "Billing System SaaS",
+      "WhatsApp Notifications (Fonnte/Wablas)",
+      "SIPD Integration",
+      "AI auto-suggest perubahan kamus"
     ]
   },
 
@@ -102,4 +112,5 @@
     "opsi_b_cloud_storage": { "estimasi": "45-60 menit", "isi": "Migrasi bukti dukung ke S3/R2 dengan Signed URL." },
     "opsi_c_scheduler_cron": { "estimasi": "15 menit", "isi": "Setup cron job untuk schedule:run & queue:work." }
   }
+
 }
