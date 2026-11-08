@@ -32,7 +32,7 @@ import {
     Power, PowerCircle, BrainCircuit, GitCompare, Compass,
     // Utility
     Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
-    ClipboardCheck,
+    ClipboardCheck, ClipboardList, Archive,
 } from 'lucide';
 
 const icons = {
@@ -52,7 +52,7 @@ const icons = {
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass,
     Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
-    ClipboardCheck,
+    ClipboardCheck, ClipboardList, Archive,
 };
 
 // Lucide icons

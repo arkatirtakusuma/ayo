@@ -10,7 +10,7 @@ Password: password123
 
 admin@test.local | password123
 
-AYO-YOG-2028-A2A2A
+AYO-YOG-2026-7B43B
 
 // DAFTAR WARGA:
 NIK: 3471000000000099
@@ -100,15 +100,10 @@ psql -d ayo -c "SELECT tahun_kamus, status FROM kamus_tahun ORDER BY tahun_kamus
         2028 | OPEN
 (1 row)
 
-bagaimana kalau susunannya isi kolom Sasaran RPJMD dibuat begini:
-Utama:
-Kode - Nama Sasaran
-Lainnya:
-Kode - Nama Sasaran
-Kode - Nama Sasaran
+TAHAP 5: Update View rekap-kota/index.blade.php
+Kita perlu menambahkan form untuk menginput hasil Musrenbang Kota. Form ini hanya muncul jika usulan sudah LAYAK tapi belum masuk arsip (status belum SELESAI).
 
-Badgenya hanya di judul "Utama" dan "Lainnya"
-
+Cari bagian <details class="mt-3"> untuk "Batalkan Kelayakan", dan tambahkan form hasil musrenbang di atasnya:
 
 
 

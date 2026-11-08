@@ -67,43 +67,52 @@ class OperatorKelurahanController extends Controller
     public function antrean(Request $request)
     {
         $user = $request->user();
+        $tab = $request->query('tab', 'semua');
+
+        $baseQuery = Usulan::where('id_wilayah', $user->id_wilayah);
+
+        // ✅ PERBAIKAN: Hitung statistik secara statis untuk semua tab
+        $stats = [
+            'semua' => (clone $baseQuery)->whereIn('status', [
+                StatusUsulan::USULAN_BARU->value,
+                StatusUsulan::DIVERIFIKASI->value,
+                StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
+            ])->count(),
+
+            'baru' => (clone $baseQuery)->where('status', StatusUsulan::USULAN_BARU->value)->count(),
+
+            'perlu_pencocokan' => (clone $baseQuery)->whereIn('status', [
+                StatusUsulan::USULAN_BARU->value,
+                StatusUsulan::DIVERIFIKASI->value,
+            ])->whereNull('id_item_kamus')->count(),
+
+            'dikembalikan' => (clone $baseQuery)->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value)->count(),
+
+            'hampir_sla' => (clone $baseQuery)->whereNotNull('sla_deadline')->whereBetween('sla_deadline', [now(), now()->addDays(2)])->whereNotIn('status', ['SELESAI', 'DIARSIPKAN', 'LEWAT_SLA'])->count(),
+            
+            'lewat_sla' => (clone $baseQuery)->where('status', StatusUsulan::LEWAT_SLA->value)->count(),
+            
+            'selesai_bulan_ini' => (clone $baseQuery)->where('status', StatusUsulan::SELESAI->value)->whereMonth('updated_at', now()->month)->whereYear('updated_at', now()->year)->count(),
+        ];
 
         $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->where('id_wilayah', $user->id_wilayah)
-            ->whereIn('status', [
+            ->where('id_wilayah', $user->id_wilayah);
+
+        if ($tab === 'baru') {
+            $query->where('status', StatusUsulan::USULAN_BARU->value);
+        } elseif ($tab === 'perlu_pencocokan') {
+            $query->whereIn('status', [StatusUsulan::USULAN_BARU->value, StatusUsulan::DIVERIFIKASI->value])->whereNull('id_item_kamus');
+        } elseif ($tab === 'dikembalikan') {
+            $query->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value);
+        } else {
+            $query->whereIn('status', [
                 StatusUsulan::USULAN_BARU->value,
                 StatusUsulan::DIVERIFIKASI->value,
                 StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
             ]);
-
-        $tab = $request->query('tab', 'semua');
-        if ($tab === 'baru') {
-            $query->where('status', StatusUsulan::USULAN_BARU->value);
-        } elseif ($tab === 'perlu_pencocokan') {
-            $query->whereNull('id_item_kamus');
-        } elseif ($tab === 'dikembalikan') {
-            $query->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value);
         }
 
-        $usulan = $query->orderBy('sla_deadline')->paginate(20);
-
-        $stats = [
-            'baru' => Usulan::where('id_wilayah', $user->id_wilayah)
-                ->where('status', StatusUsulan::USULAN_BARU->value)->count(),
-            'hampir_sla' => Usulan::where('id_wilayah', $user->id_wilayah)
-                ->whereNotNull('sla_deadline')
-                ->whereBetween('sla_deadline', [now(), now()->addDays(2)])
-                ->whereNotIn('status', ['SELESAI', 'DIARSIPKAN', 'LEWAT_SLA'])->count(),
-            'lewat_sla' => Usulan::where('id_wilayah', $user->id_wilayah)
-                ->where('status', StatusUsulan::LEWAT_SLA->value)->count(),
-            'dikembalikan' => Usulan::where('id_wilayah', $user->id_wilayah)
-                ->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value)->count(),
-            'selesai_bulan_ini' => Usulan::where('id_wilayah', $user->id_wilayah)
-                ->where('status', StatusUsulan::SELESAI->value)
-                ->whereMonth('updated_at', now()->month)
-                ->whereYear('updated_at', now()->year)
-                ->count(),
-        ];
+        $usulan = $query->orderBy('sla_deadline')->paginate(20)->withQueryString();
 
         return view('operator.kelurahan.antrean', compact('usulan', 'stats', 'tab'));
     }

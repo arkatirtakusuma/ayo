@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\EntitasAudit;
 use App\Enums\Kewenangan;
 use App\Enums\StatusUsulan;
+use App\Enums\JenisNotifikasi;
+use App\Enums\Role;
 use App\Models\RiwayatStatus;
 use App\Models\UsulanKeputusanKewenangan;
 use App\Models\ItemKamusUsulan;
@@ -13,6 +15,7 @@ use App\Models\Skpd;
 use App\Models\Usulan;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class KewenanganService
 {
@@ -20,27 +23,18 @@ class KewenanganService
         private AuditService $audit,
         private PenerusanService $penerusan,
         private SlaService $sla,
+        private NotifikasiService $notifikasi,
+        private RekapService $rekapSvc, // ✅ Tambahkan RekapService
     ) {}
 
     // ============================================================
-    // ANALISIS — APA YANG DITAMPILKAN KE OPERATOR
+    // ANALISIS
     // ============================================================
 
-    /**
-     * Analisis kewenangan untuk sebuah item kamus.
-     * Mengembalikan semua kriteria + rekomendasi default.
-     */
     public function analisis(ItemKamusUsulan $item): array
     {
-        $kriteria = $item->kriteria()
-            ->where('aktif', true)
-            ->orderBy('prioritas')
-            ->get();
-
-        // Rekomendasi default = kriteria dengan is_default=true
-        // atau, jika tidak ada, kriteria prioritas tertinggi (angka terkecil)
-        $rekomendasi = $kriteria->firstWhere('is_default', true)
-            ?? $kriteria->first();
+        $kriteria = $item->kriteria()->where('aktif', true)->orderBy('prioritas')->get();
+        $rekomendasi = $kriteria->firstWhere('is_default', true) ?? $kriteria->first();
 
         return [
             'item' => [
@@ -72,9 +66,6 @@ class KewenanganService
         ];
     }
 
-    /**
-     * Analisis kewenangan langsung dari usulan.
-     */
     public function analisisUsulan(Usulan $usulan): array
     {
         if (! $usulan->itemKamus) {
@@ -83,21 +74,16 @@ class KewenanganService
                 'kriteria' => [],
                 'rekomendasi' => null,
                 'ada_kriteria' => false,
-                'catatan' => 'Usulan belum memiliki item kamus. Lakukan pencocokan manual terlebih dahulu.',
+                'catatan' => 'Usulan belum memiliki item kamus.',
             ];
         }
-
         return $this->analisis($usulan->itemKamus);
     }
 
     // ============================================================
-    // KEPUTUSAN — SIMPAN PILIHAN OPERATOR
+    // KEPUTUSAN
     // ============================================================
 
-    /**
-     * Operator memilih kriteria yang cocok.
-     * Sistem otomatis set kewenangan sesuai kriteria.
-     */
     public function putuskanBerdasarkanKriteria(
         Usulan $usulan,
         ItemKriteriaKewenangan $kriteria,
@@ -107,28 +93,16 @@ class KewenanganService
     ): UsulanKeputusanKewenangan {
         $this->validasiKriteriaMilikUsulan($usulan, $kriteria);
     
-        if ($kriteria->kewenangan_hasil === Kewenangan::SKPD
-            && ! $kriteria->id_skpd_pelaksana) {
-            throw new \RuntimeException(
-                'Kriteria ini menghasilkan kewenangan SKPD, tetapi SKPD pelaksana belum diatur di kamus.'
-            );
+        if ($kriteria->kewenangan_hasil === Kewenangan::SKPD && ! $kriteria->id_skpd_pelaksana) {
+            throw new \RuntimeException('Kriteria ini menghasilkan kewenangan SKPD, tetapi SKPD pelaksana belum diatur.');
         }
     
         return $this->simpanKeputusan(
-            $usulan,
-            $kriteria->kewenangan_hasil,
-            $kriteria->id_skpd_pelaksana,
-            $kriteria->id,
-            $operator,
-            $catatan,
-            $dariLevel,
+            $usulan, $kriteria->kewenangan_hasil, $kriteria->id_skpd_pelaksana,
+            $kriteria->id, $operator, $catatan, $dariLevel,
         );
     }
 
-    /**
-     * Operator override manual — tidak pakai kriteria, pilih langsung.
-     * Wajib menyertakan alasan.
-     */
     public function putuskanManual(
         Usulan $usulan,
         Kewenangan $kewenangan,
@@ -146,21 +120,10 @@ class KewenanganService
         }
     
         return $this->simpanKeputusan(
-            $usulan,
-            $kewenangan,
-            $skpd?->id,
-            null,
-            $operator,
-            $alasan,
-            $dariLevel,
+            $usulan, $kewenangan, $skpd?->id, null, $operator, $alasan, $dariLevel,
         );
     }
 
-    /**
-     * Operator Kecamatan menarik usulan dari kelurahan (koreksi keputusan).
-     * Hanya bisa dari status KEWENANGAN_KELURAHAN.
-     * Status usulan kembali ke DITERUSKAN_KE_KECAMATAN, SLA diperbarui.
-     */
     public function tarikDariKelurahan(
         Usulan $usulan,
         User $operatorKecamatan,
@@ -178,50 +141,43 @@ class KewenanganService
 
         $statusLama = $usulan->status;
 
-        $keputusan = UsulanKeputusanKewenangan::create([
-            'id_usulan' => $usulan->id,
-            'id_item_kamus' => $usulan->id_item_kamus,
-            'id_kriteria' => null,
-            'kewenangan' => Kewenangan::KECAMATAN->value,
-            'id_skpd_tujuan' => null,
-            'diputuskan_oleh' => $operatorKecamatan->id,
-            'diputuskan_pada' => now(),
-            'catatan' => "Ditarik dari kelurahan: {$alasan}",
-        ]);
+        return DB::transaction(function () use ($usulan, $operatorKecamatan, $alasan, $statusLama) {
+            $keputusan = UsulanKeputusanKewenangan::create([
+                'id_usulan' => $usulan->id,
+                'id_item_kamus' => $usulan->id_item_kamus,
+                'id_kriteria' => null,
+                'kewenangan' => Kewenangan::KECAMATAN->value,
+                'id_skpd_tujuan' => null,
+                'diputuskan_oleh' => $operatorKecamatan->id,
+                'diputuskan_pada' => now(),
+                'catatan' => "Ditarik dari kelurahan: {$alasan}",
+            ]);
 
-        $usulan->forceFill([
-            'status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN,
-            'sla_deadline' => $this->sla->hitungDeadline('TERUS_KECAMATAN', $usulan->konfigurasiSiklus),
-        ])->save();
+            $usulan->forceFill([
+                'status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN,
+                'sla_deadline' => $this->sla->hitungDeadline('TERUS_KECAMATAN', $usulan->konfigurasiSiklus),
+            ])->save();
 
-        \App\Models\RiwayatStatus::create([
-            'id_usulan' => $usulan->id,
-            'status_lama' => $statusLama->value,
-            'status_baru' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
-            'aktor' => $operatorKecamatan->id,
-            'waktu' => now(),
-            'catatan' => "Ditarik dari kelurahan: {$alasan}",
-        ]);
+            \App\Models\RiwayatStatus::create([
+                'id_usulan' => $usulan->id,
+                'status_lama' => $statusLama->value,
+                'status_baru' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                'aktor' => $operatorKecamatan->id,
+                'waktu' => now(),
+                'catatan' => "Ditarik dari kelurahan: {$alasan}",
+            ]);
 
-        $this->audit->log(
-            \App\Enums\JenisAksi::UPDATE,
-            EntitasAudit::USULAN,
-            $usulan->id,
-            ['status' => $statusLama->value],
-            [
-                'status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
-                'ditarik_oleh' => $operatorKecamatan->id,
-                'alasan' => $alasan,
-            ],
-            "Ditarik dari kelurahan: {$alasan}",
-        );
+            $this->audit->log(
+                \App\Enums\JenisAksi::UPDATE, EntitasAudit::USULAN, $usulan->id,
+                ['status' => $statusLama->value],
+                ['status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value, 'ditarik_oleh' => $operatorKecamatan->id, 'alasan' => $alasan],
+                "Ditarik dari kelurahan: {$alasan}",
+            );
 
-        return $keputusan;
+            return $keputusan;
+        });
     }
 
-    /**
-     * Simpan keputusan ke database + update status usulan + audit.
-     */
     private function simpanKeputusan(
         Usulan $usulan,
         Kewenangan $kewenangan,
@@ -231,111 +187,119 @@ class KewenanganService
         ?string $catatan,
         ?string $dariLevel = null,
     ): UsulanKeputusanKewenangan {
-        // Deklarasi di awal, sebelum digunakan di mana pun
-        $statusLama = $usulan->status;
+        
+        return DB::transaction(function () use ($usulan, $kewenangan, $idSkpdTujuan, $idKriteria, $operator, $catatan, $dariLevel) {
+            $statusLama = $usulan->status;
 
-        $statusBaru = match ($kewenangan) {
-            Kewenangan::KELURAHAN => StatusUsulan::KEWENANGAN_KELURAHAN,
-            Kewenangan::KECAMATAN => $dariLevel === 'KELURAHAN'
-                ? StatusUsulan::DITERUSKAN_KE_KECAMATAN
-                : StatusUsulan::KEWENANGAN_KECAMATAN,
-            Kewenangan::SKPD => StatusUsulan::DITERUSKAN_KE_SKPD,
-            Kewenangan::KOTA => StatusUsulan::MASUK_REKAP_KOTA,
-        };
+            $statusBaru = match ($kewenangan) {
+                Kewenangan::KELURAHAN => StatusUsulan::KEWENANGAN_KELURAHAN,
+                Kewenangan::KECAMATAN => $dariLevel === 'KELURAHAN'
+                    ? StatusUsulan::DITERUSKAN_KE_KECAMATAN
+                    : StatusUsulan::KEWENANGAN_KECAMATAN,
+                Kewenangan::SKPD => StatusUsulan::DITERUSKAN_KE_SKPD,
+                Kewenangan::KOTA => StatusUsulan::MASUK_REKAP_KOTA,
+            };
 
-        $keputusan = UsulanKeputusanKewenangan::create([
-            'id_usulan' => $usulan->id,
-            'id_item_kamus' => $usulan->id_item_kamus,
-            'id_kriteria' => $idKriteria,
-            'kewenangan' => $kewenangan->value,
-            'id_skpd_tujuan' => $idSkpdTujuan,
-            'diputuskan_oleh' => $operator->id,
-            'diputuskan_pada' => now(),
-            'catatan' => $catatan,
-        ]);
-
-        $usulan->forceFill(['status' => $statusBaru])->save();
-
-        \App\Models\RiwayatStatus::create([
-            'id_usulan' => $usulan->id,
-            'status_lama' => $statusLama->value,
-            'status_baru' => $statusBaru->value,
-            'aktor' => $operator->id,
-            'waktu' => now(),
-            'catatan' => $catatan,
-        ]);
-
-        $this->audit->log(
-            \App\Enums\JenisAksi::UPDATE,
-            EntitasAudit::USULAN,
-            $usulan->id,
-            ['status' => $statusLama->value],
-            [
-                'status' => $statusBaru->value,
+            $keputusan = UsulanKeputusanKewenangan::create([
+                'id_usulan' => $usulan->id,
+                'id_item_kamus' => $usulan->id_item_kamus,
+                'id_kriteria' => $idKriteria,
                 'kewenangan' => $kewenangan->value,
-                'skpd_tujuan' => $idSkpdTujuan,
-                'kriteria_id' => $idKriteria,
-            ],
-            $catatan ?? "Keputusan kewenangan: {$kewenangan->value}",
-        );
+                'id_skpd_tujuan' => $idSkpdTujuan,
+                'diputuskan_oleh' => $operator->id,
+                'diputuskan_pada' => now(),
+                'catatan' => $catatan,
+            ]);
 
-        if ($kewenangan === Kewenangan::SKPD && $idSkpdTujuan) {
-            $skpd = Skpd::find($idSkpdTujuan);
-            if ($skpd) {
-                $this->penerusan->teruskan(
+            $usulan->forceFill(['status' => $statusBaru])->save();
+
+            \App\Models\RiwayatStatus::create([
+                'id_usulan' => $usulan->id,
+                'status_lama' => $statusLama->value,
+                'status_baru' => $statusBaru->value,
+                'aktor' => $operator->id,
+                'waktu' => now(),
+                'catatan' => $catatan,
+            ]);
+
+            $this->audit->log(
+                \App\Enums\JenisAksi::UPDATE, EntitasAudit::USULAN, $usulan->id,
+                ['status' => $statusLama->value],
+                ['status' => $statusBaru->value, 'kewenangan' => $kewenangan->value, 'skpd_tujuan' => $idSkpdTujuan, 'kriteria_id' => $idKriteria],
+                $catatan ?? "Keputusan kewenangan: {$kewenangan->value}",
+            );
+
+            // ✅ JIKA DITERUSKAN DARI KELURAHAN KE KECAMATAN
+            if ($statusBaru === StatusUsulan::DITERUSKAN_KE_KECAMATAN && $dariLevel === 'KELURAHAN') {
+                try {
+                    $usulan->load('wilayah.induk');
+                    $kecamatanId = $usulan->wilayah?->induk?->id;
+                    
+                    if ($kecamatanId) {
+                        $this->notifikasi->kirimKeRole(
+                            JenisNotifikasi::USULAN_DITERUSKAN_KE_KECAMATAN,
+                            Role::OP_KECAMATAN->value,
+                            $usulan->fresh(),
+                            ['kode_ayo' => $usulan->kode_ayo],
+                            idWilayah: $kecamatanId,
+                            url: route('operator.kecamatan.detail', $usulan->id)
+                        );
+                    }
+                } catch (\Throwable $e) { \Log::warning('Gagal notif kecamatan: ' . $e->getMessage()); }
+            }
+
+            // JIKA KEWENANGAN ADALAH KOTA (BAPPEDA)
+            if ($kewenangan === Kewenangan::KOTA) {
+                // ✅ TANPA TRY-CATCH: Biarkan error terlihat jika ada
+                $this->rekapSvc->tandaiMasukRekap(
                     $usulan->fresh(),
-                    $skpd,
+                    \App\Enums\AlasanMasukRekap::KEWENANGAN_KOTA,
                     $operator,
-                    $catatan ?? 'Diteruskan otomatis setelah keputusan kewenangan',
+                    $catatan ?? 'Diteruskan dari Kecamatan/Kelurahan'
+                );
+
+                $this->notifikasi->kirimKeRole(
+                    JenisNotifikasi::USULAN_MASUK_REKAP_KOTA,
+                    Role::BAPPEDA->value,
+                    $usulan->fresh(),
+                    ['kode_ayo' => $usulan->kode_ayo],
+                    url: route('operator.bappeda.rekap-kota')
                 );
             }
-        }
 
-        return $keputusan;
+            // ✅ JIKA KEWENANGAN ADALAH SKPD
+            if ($kewenangan === Kewenangan::SKPD && $idSkpdTujuan) {
+                $skpd = Skpd::find($idSkpdTujuan);
+                if ($skpd) {
+                    $this->penerusan->teruskan(
+                        $usulan->fresh(), $skpd, $operator,
+                        $catatan ?? 'Diteruskan otomatis setelah keputusan kewenangan',
+                    );
+                }
+            }
+
+            return $keputusan;
+        });
     }
 
     // ============================================================
-    // PEMBACAAN
+    // PEMBACAAN & VALIDASI
     // ============================================================
 
-    /**
-     * Ambil keputusan kewenangan terakhir untuk usulan.
-     */
     public function getKeputusanTerkini(Usulan $usulan): ?UsulanKeputusanKewenangan
     {
-        return $usulan->keputusanKewenangan()
-            ->orderByDesc('diputuskan_pada')
-            ->first();
+        return $usulan->keputusanKewenangan()->orderByDesc('diputuskan_pada')->first();
     }
 
-    /**
-     * Ambil semua riwayat keputusan kewenangan.
-     */
     public function getRiwayat(Usulan $usulan): Collection
     {
-        return $usulan->keputusanKewenangan()
-            ->orderByDesc('diputuskan_pada')
-            ->get();
+        return $usulan->keputusanKewenangan()->orderByDesc('diputuskan_pada')->get();
     }
 
-    // ============================================================
-    // CEK PERWAL — UNTUK DISPLAY CROSS-CHECK
-    // ============================================================
-
-    /**
-     * Cek apakah item kamus merujuk perwal yang aktif.
-     * Mengembalikan informasi perwal yang relevan untuk ditampilkan ke operator.
-     */
     public function cekPerwal(ItemKamusUsulan $item): array
     {
-        $perwalAktif = \App\Models\PerwalKewenangan::query()
-            ->where('aktif', true)
-            ->orderByDesc('berlaku_mulai')
-            ->first();
-
-        $regulasiItem = $item->regulasi()
-            ->orderByDesc('tahun')
-            ->get();
+        $perwalAktif = \App\Models\PerwalKewenangan::query()->where('aktif', true)->orderByDesc('berlaku_mulai')->first();
+        $regulasiItem = $item->regulasi()->orderByDesc('tahun')->get();
 
         return [
             'perwal_aktif' => $perwalAktif ? [
@@ -346,35 +310,16 @@ class KewenanganService
                 'berlaku_mulai' => $perwalAktif->berlaku_mulai,
             ] : null,
             'regulasi_item' => $regulasiItem->map(fn ($r) => [
-                'jenis' => $r->jenis,
-                'nomor' => $r->nomor,
-                'tahun' => $r->tahun,
-                'tentang' => $r->tentang,
-                'keterangan' => $r->keterangan,
+                'jenis' => $r->jenis, 'nomor' => $r->nomor, 'tahun' => $r->tahun,
+                'tentang' => $r->tentang, 'keterangan' => $r->keterangan,
             ])->toArray(),
         ];
     }
 
-    // ============================================================
-    // VALIDASI
-    // ============================================================
-
-    private function validasiKriteriaMilikUsulan(
-        Usulan $usulan,
-        ItemKriteriaKewenangan $kriteria,
-    ): void {
-        if (! $usulan->id_item_kamus) {
-            throw new \RuntimeException('Usulan belum memiliki item kamus.');
-        }
-
-        if ($kriteria->id_item !== $usulan->id_item_kamus) {
-            throw new \InvalidArgumentException(
-                'Kriteria yang dipilih bukan milik item kamus pada usulan ini.'
-            );
-        }
-
-        if (! $kriteria->aktif) {
-            throw new \InvalidArgumentException('Kriteria sudah tidak aktif.');
-        }
+    private function validasiKriteriaMilikUsulan(Usulan $usulan, ItemKriteriaKewenangan $kriteria): void
+    {
+        if (! $usulan->id_item_kamus) throw new \RuntimeException('Usulan belum memiliki item kamus.');
+        if ($kriteria->id_item !== $usulan->id_item_kamus) throw new \InvalidArgumentException('Kriteria yang dipilih bukan milik item kamus pada usulan ini.');
+        if (! $kriteria->aktif) throw new \InvalidArgumentException('Kriteria sudah tidak aktif.');
     }
 }

@@ -27,9 +27,6 @@ class OperatorKecamatanController extends Controller
         private KewenanganService $kewenangan,
     ) {}
 
-    /**
-     * Dapatkan daftar ID kelurahan di bawah kecamatan user.
-     */
     private function idKelurahanDiKecamatan($user): array
     {
         if (! $user->id_wilayah) {
@@ -42,55 +39,78 @@ class OperatorKecamatanController extends Controller
             ->toArray();
     }
 
-    
     public function antrean(Request $request)
     {
         $user = $request->user();
-
         $idKelurahan = $this->idKelurahanDiKecamatan($user);
 
         if (empty($idKelurahan)) {
             abort(403, 'Anda tidak memiliki wilayah ' . label_wilayah_lower() . ' yang valid.');
         }
 
-        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->whereIn('id_wilayah', $idKelurahan)
-            ->whereIn('status', [
-                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
-                StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value, // <-- 1. TAMBAHKAN DI SINI
-                StatusUsulan::DIVERIFIKASI->value,
-            ]);
-
         $tab = $request->query('tab', 'semua');
+
+        $baseQuery = Usulan::whereIn('id_wilayah', $idKelurahan);
+
+        // ✅ TAMBAHKAN STATISTIK DARI_SKPD
+        $stats = [
+            'semua' => (clone $baseQuery)->whereIn('status', [
+                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIVERIFIKASI->value,
+            ])->count(),
+
+            'baru' => (clone $baseQuery)->whereIn('status', [
+                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value
+            ])->count(),
+
+            'dari_skpd' => (clone $baseQuery)->where('status', StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value)->count(), // <-- BARU
+
+            'perlu_pencocokan' => (clone $baseQuery)->whereIn('status', [
+                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIVERIFIKASI->value,
+            ])->whereNull('id_item_kamus')->count(),
+
+            'rekap_kecamatan' => (clone $baseQuery)->where('status', StatusUsulan::KEWENANGAN_KECAMATAN->value)->count(),
+
+            'masuk' => (clone $baseQuery)->whereIn('status', [
+                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value
+            ])->count(),
+            'hampir_sla' => (clone $baseQuery)->whereNotNull('sla_deadline')->whereBetween('sla_deadline', [now(), now()->addDays(1)])->whereNotIn('status', ['SELESAI', 'DIARSIPKAN', 'LEWAT_SLA'])->count(),
+            'lewat_sla' => (clone $baseQuery)->where('status', StatusUsulan::LEWAT_SLA->value)->count(),
+            'diteruskan_skpd' => (clone $baseQuery)->where('status', StatusUsulan::DITERUSKAN_KE_SKPD->value)->count(),
+        ];
+
+        // Query Data berdasarkan Tab
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
+            ->whereIn('id_wilayah', $idKelurahan);
+
         if ($tab === 'baru') {
-            // Kita juga masukkan yang dikembalikan ke tab 'baru' agar operator waspada
             $query->whereIn('status', [
                 StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
                 StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value
             ]);
+        } elseif ($tab === 'dari_skpd') {
+            // ✅ TAMBAHKAN FILTER DARI SKPD
+            $query->where('status', StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value);
         } elseif ($tab === 'perlu_pencocokan') {
-            $query->whereNull('id_item_kamus');
+            $query->whereIn('status', [
+                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIVERIFIKASI->value,
+            ])->whereNull('id_item_kamus');
+        } elseif ($tab === 'rekap_kecamatan') {
+            $query->where('status', StatusUsulan::KEWENANGAN_KECAMATAN->value);
+        } else {
+            $query->whereIn('status', [
+                StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
+                StatusUsulan::DIVERIFIKASI->value,
+            ]);
         }
 
-        $usulan = $query->orderBy('sla_deadline')->paginate(20);
-
-        $stats = [
-            // 2. TAMBAHKAN DI SINI AGAR ANGKA CARD "MASUK" SINKRON
-            'masuk' => Usulan::whereIn('id_wilayah', $idKelurahan)
-                ->whereIn('status', [
-                    StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
-                    StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value
-                ])->count(),
-                
-            'hampir_sla' => Usulan::whereIn('id_wilayah', $idKelurahan)
-                ->whereNotNull('sla_deadline')
-                ->whereBetween('sla_deadline', [now(), now()->addDays(1)])
-                ->whereNotIn('status', ['SELESAI', 'DIARSIPKAN', 'LEWAT_SLA'])->count(),
-            'lewat_sla' => Usulan::whereIn('id_wilayah', $idKelurahan)
-                ->where('status', StatusUsulan::LEWAT_SLA->value)->count(),
-            'diteruskan_skpd' => Usulan::whereIn('id_wilayah', $idKelurahan)
-                ->where('status', StatusUsulan::DITERUSKAN_KE_SKPD->value)->count(),
-        ];
+        $usulan = $query->orderBy('sla_deadline')->paginate(20)->withQueryString();
 
         return view('operator.kecamatan.antrean', compact('usulan', 'stats', 'tab'));
     }
@@ -101,7 +121,7 @@ class OperatorKecamatanController extends Controller
         $idKelurahan = $this->idKelurahanDiKecamatan($user);
 
         $search = $request->query('q');
-        $status = $request->query('status'); // <-- Tambahkan ini
+        $status = $request->query('status');
 
         $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
             ->whereIn('id_wilayah', $idKelurahan)
@@ -114,7 +134,6 @@ class OperatorKecamatanController extends Controller
             });
         }
 
-        // Tambahkan filter status
         if ($status) {
             $query->where('status', $status);
         }
@@ -127,7 +146,6 @@ class OperatorKecamatanController extends Controller
                 ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
         ];
 
-        // Pastikan 'status' masuk ke dalam compact
         return view('operator.kecamatan.semua', compact('usulan', 'stats', 'search', 'status'));
     }
 
@@ -164,7 +182,6 @@ class OperatorKecamatanController extends Controller
 
         $allSkpd = Skpd::orderBy('nama')->get();
 
-        // TAMBAHKAN STATUS DIKEMBALIKAN_KE_KECAMATAN DI SINI
         $canProcess = in_array($usulan->status->value, [
             StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             StatusUsulan::DIVERIFIKASI->value,
@@ -185,7 +202,6 @@ class OperatorKecamatanController extends Controller
 
         $usulan = Usulan::whereIn('id_wilayah', $idKelurahan)->findOrFail($id);
 
-        // Validasi Status (Menerima DIKEMBALIKAN_KE_KECAMATAN)
         if (!in_array($usulan->status->value, [
             \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value, 
@@ -194,12 +210,14 @@ class OperatorKecamatanController extends Controller
             return back()->withErrors(['error' => 'Usulan tidak dalam status yang bisa diputuskan.']);
         }
 
+        // ✅ PERBAIKAN: Sesuaikan nama field dengan yang ada di Form View
         $validated = $request->validate([
             'id_kriteria' => 'nullable|exists:item_kriteria_kewenangan,id',
-            'kewenangan' => 'nullable|string',
-            'id_skpd' => 'nullable|exists:skpd,id',
-            'alasan' => 'nullable|string|min:5',
+            'kewenangan_manual' => 'nullable|string',
+            'id_skpd_manual' => 'nullable|exists:skpd,id',
+            'alasan_override' => 'nullable|string|min:5',
             'id_item_kamus' => 'nullable|exists:item_kamus_usulan,id',
+            'catatan' => 'nullable|string|max:500',
         ]);
 
         try {
@@ -212,31 +230,28 @@ class OperatorKecamatanController extends Controller
             if (!empty($validated['id_kriteria'])) {
                 $kriteria = \App\Models\ItemKriteriaKewenangan::findOrFail($validated['id_kriteria']);
 
-                // TAMBAHKAN INI: Paksa sinkronisasi item kamus agar cocok dengan kriteria
                 if ($usulan->id_item_kamus !== $kriteria->id_item) {
                     $usulan->forceFill(['id_item_kamus' => $kriteria->id_item])->save();
-                    $usulan->refresh(); // Refresh relasi
+                    $usulan->refresh(); 
                 }
                 
-                // Gunakan $this->kewenangan
                 $this->kewenangan->putuskanBerdasarkanKriteria(
                     $usulan,
                     $kriteria,
                     $user,
-                    $validated['alasan'] ?? null,
-                    'KELURAHAN' 
+                    $validated['catatan'] ?? null,
+                    'KECAMATAN' 
                 );
-            } elseif (!empty($validated['kewenangan'])) {
-                $skpd = !empty($validated['id_skpd']) ? \App\Models\Skpd::find($validated['id_skpd']) : null;
+            } elseif (!empty($validated['kewenangan_manual'])) {
+                $skpd = !empty($validated['id_skpd_manual']) ? \App\Models\Skpd::find($validated['id_skpd_manual']) : null;
                 
-                // Gunakan $this->kewenangan
                 $this->kewenangan->putuskanManual(
                     $usulan,
-                    \App\Enums\Kewenangan::from($validated['kewenangan']),
+                    \App\Enums\Kewenangan::from($validated['kewenangan_manual']),
                     $user,
                     $skpd,
-                    $validated['alasan'] ?? 'Diputuskan manual oleh ' . label_wilayah(),
-                    'KELURAHAN'
+                    $validated['alasan_override'] ?? 'Diputuskan manual oleh ' . label_wilayah(),
+                    'KECAMATAN'
                 );
             } else {
                 return back()->withErrors(['error' => 'Silakan pilih kriteria atau kewenangan manual.']);
@@ -296,7 +311,6 @@ class OperatorKecamatanController extends Controller
                     'catatan' => "Ditolak " . label_wilayah() . ": {$validated['alasan']}",
                 ]);
 
-                // TAMBAHAN: audit log
                 app(\App\Services\AuditService::class)->log(
                     \App\Enums\JenisAksi::TOLAK,
                     \App\Enums\EntitasAudit::USULAN,
@@ -499,7 +513,6 @@ class OperatorKecamatanController extends Controller
             'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
         ])->save();
 
-        // Notifikasi ke Bappeda kalau permintaan ini asalnya dari Bappeda
         if ($permintaan->asal_permintaan === 'BAPPEDA') {
             try {
                 $operatorBappeda = \App\Models\User::where('role', 'BAPPEDA')
@@ -553,14 +566,12 @@ class OperatorKecamatanController extends Controller
         $idKelurahan = $this->idKelurahanDiKecamatan($user);
         $konsep = KonsepKelurahan::whereIn('id_wilayah', $idKelurahan)->findOrFail($id);
 
-        // Validasi: hanya bisa dari status DISEPAKATI_FORUM
         if ($konsep->status !== \App\Enums\StatusKonsep::DISEPAKATI_FORUM) {
             return back()->withErrors([
                 'verifikasi_konsep' => 'Hanya konsep berstatus Disepakati Forum yang bisa diverifikasi. Saat ini: ' . $konsep->status->label() . '.',
             ]);
         }
 
-        // Validasi: tidak boleh ada permintaan perbaikan aktif
         $adaPermintaanAktif = $konsep->permintaanPerbaikan()
             ->whereIn('status', [
                 \App\Enums\StatusPermintaanKonsep::MENUNGGU,
@@ -589,7 +600,6 @@ class OperatorKecamatanController extends Controller
                 'catatan_verifikasi_kecamatan' => $validated['catatan_verifikasi_kecamatan'] ?? null,
             ])->save();
 
-            // Audit
             app(\App\Services\AuditService::class)->log(
                 \App\Enums\JenisAksi::VERIFIKASI,
                 \App\Enums\EntitasAudit::KONFIGURASI_SIKLUS ?? \App\Enums\EntitasAudit::USULAN,
@@ -602,7 +612,6 @@ class OperatorKecamatanController extends Controller
                 "Konsep " . label_kelurahan_lower() . " diverifikasi " . label_wilayah_lower() . " untuk diteruskan ke Bappeda",
             );
 
-            // Notifikasi ke semua operator Bappeda
             try {
                 $operatorBappeda = \App\Models\User::where('role', 'BAPPEDA')
                     ->where('aktif', true)
@@ -675,8 +684,8 @@ class OperatorKecamatanController extends Controller
                 \App\Models\Notifikasi::create([
                     'id_user' => $op->id,
                     'id_usulan' => $usulan->id,
-                    'jenis' => 'USULAN_DIKEMBALIKAN_KE_KELURAHAN', // <-- Ganti string-nya
-                    'pesan' => "Usulan dikembalikan ke Kelurahan\n\nUsulan {$usulan->kode_ayo} dikembalikan oleh Kecamatan. Catatan: {$request->catatan_pengembalian}", // <-- Sesuaikan teks pesan (format template)
+                    'jenis' => 'USULAN_DIKEMBALIKAN_KE_KELURAHAN',
+                    'pesan' => "Usulan dikembalikan ke Kelurahan\n\nUsulan {$usulan->kode_ayo} dikembalikan oleh Kecamatan. Catatan: {$request->catatan_pengembalian}",
                     'url' => route('operator.kelurahan.detail', $usulan->id),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
@@ -695,7 +704,6 @@ class OperatorKecamatanController extends Controller
         $idKecamatan = $user->id_wilayah;
         $tahun = tahun_siklus_aktif();
 
-        // 1. Ambil semua Kelurahan di bawah Kecamatan ini
         $kelurahans = \App\Models\Wilayah::where('level', 'KELURAHAN')
             ->where('id_induk', $idKecamatan)
             ->where('aktif', true)
@@ -705,12 +713,10 @@ class OperatorKecamatanController extends Controller
         $dataKelurahan = [];
 
         foreach ($kelurahans as $kel) {
-            // 2. Ambil Konsep Pembangunan Kelurahan
             $konsep = \App\Models\KonsepKelurahan::where('id_wilayah', $kel->id)
                 ->where('tahun_siklus', $tahun)
                 ->first();
 
-            // 3. Ambil Usulan yang diteruskan/diproses dari Kelurahan tersebut
             $statusValid = [
                 \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
                 \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,

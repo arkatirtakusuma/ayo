@@ -23,6 +23,7 @@ class NotifikasiService
         ?Usulan $usulan = null,
         array $data = [],
         ?array $kanalOverride = null,
+        ?string $url = null, // ✅ Parameter URL ditambahkan
     ): ?Notifikasi {
         $template = $this->getTemplate($jenis);
 
@@ -32,8 +33,14 @@ class NotifikasiService
             );
         }
 
-        // Anti-duplikat: cek apakah jenis ini sudah dikirim hari ini untuk usulan ini
-        if ($usulan && $this->sudahDikirimHariIni($jenis, $usulan, $user)) {
+        // ✅ PERBAIKAN ANTI-DUPLIKAT: Hanya batasi untuk pengingat (SLA) agar tidak spam.
+        // Notifikasi transaksional (teruskan, tolak, kembalikan) HARUS SELALU terkirim.
+        $jenisPengingat = [
+            JenisNotifikasi::SLA_HAMPIR_HABIS,
+            JenisNotifikasi::SLA_LEWAT,
+        ];
+
+        if ($usulan && in_array($jenis, $jenisPengingat) && $this->sudahDikirimHariIni($jenis, $usulan, $user)) {
             return null;
         }
 
@@ -46,6 +53,7 @@ class NotifikasiService
             'id_usulan' => $usulan?->id,
             'jenis' => $jenis->value,
             'pesan' => "{$judul}\n\n{$pesan}",
+            'url' => $url, // ✅ Simpan URL ke database
             'kanal' => 'IN_APP',
             'terkirim_pada' => now(),
         ]);
@@ -79,6 +87,7 @@ class NotifikasiService
         array $data = [],
         ?int $idWilayah = null,
         ?int $idSkpd = null,
+        ?string $url = null, // ✅ Parameter URL ditambahkan
     ): int {
         $query = User::where('role', $role)->where('aktif', true);
 
@@ -94,7 +103,7 @@ class NotifikasiService
 
         $jumlah = 0;
         foreach ($users as $user) {
-            if ($this->kirim($jenis, $user, $usulan, $data)) {
+            if ($this->kirim($jenis, $user, $usulan, $data, url: $url)) {
                 $jumlah++;
             }
         }

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Penerusan SKPD — AYO" active-menu="antrean">
+<x-layouts.operator title="Detail Penerusan SKPD — AYO" activeMenu="antrean">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
@@ -27,7 +27,7 @@
             </p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-100 text-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-800 dark:bg-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-500/10 dark:text-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-400 whitespace-nowrap">
+            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-100 text-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-800 dark:bg-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-500/10 dark:text-{{ $penerusan->status_tanggapan->value === 'MENUNGGU' ? 'blue' : ($penerusan->status_tanggapan->value === 'DITINDAKLANJUTI' ? 'emerald' : ($penerusan->status_tanggapan->value === 'DITOLAK' ? 'red' : 'slate')) }}-400 whitespace-nowrap uppercase">
                 {{ str_replace('_', ' ', $penerusan->status_tanggapan->value) }}
             </span>
             @if ($sisaWaktu['ada_deadline'] && $canProcess)
@@ -101,7 +101,7 @@
                                     <div class="text-xs font-semibold text-slate-900 dark:text-white">
                                         Versi {{ $b->versi }} · {{ $b->jenis_file }}
                                     </div>
-                                    <span class="text-[10px] font-medium bg-{{ $color }}-100 text-{{ $color }}-800 dark:bg-{{ $color }}-500/15 dark:text-{{ $color }}-300 px-2 py-0.5 rounded-full">
+                                    <span class="text-[10px] font-bold bg-{{ $color }}-100 text-{{ $color }}-800 dark:bg-{{ $color }}-500/15 dark:text-{{ $color }}-300 px-2 py-0.5 rounded-full uppercase">
                                         {{ str_replace('_', ' ', $b->status_verifikasi->value) }}
                                     </span>
                                 </div>
@@ -450,5 +450,31 @@
 
         </div>
     </div>
+
+    @push('scripts')
+    <script>
+        // Inisialisasi Tom Select khusus untuk halaman ini (jika belum global)
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
+                if (el.tomselect) return;
+                new TomSelect(el, {
+                    placeholder: el.dataset.placeholder || 'Cari...',
+                    allowEmptyOption: el.dataset.allowEmpty === 'true',
+                    maxOptions: null,
+                    searchField: ['text', 'optgroup'],
+                    sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
+                    render: {
+                        option: function(data, escape) {
+                            return '<div class="py-0.5">' + escape(data.text) + '</div>';
+                        },
+                        no_results: function(data, escape) {
+                            return '<div class="no-results">Tidak ada hasil untuk "' + escape(data.input) + '"</div>';
+                        },
+                    },
+                });
+            });
+        });
+    </script>
+    @endpush
 
 </x-layouts.operator>

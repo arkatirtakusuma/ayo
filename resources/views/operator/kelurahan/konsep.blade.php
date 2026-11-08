@@ -250,7 +250,7 @@
             <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
-                    Konsep telah diverifikasi oleh K{{ label_wilayah() }}
+                    Konsep telah diverifikasi oleh {{ label_wilayah() }}
                     @if ($konsep->diverifikasi_kecamatan_pada)
                         pada {{ $konsep->diverifikasi_kecamatan_pada->format('d M Y, H:i') }} WIB
                     @endif.
@@ -351,7 +351,7 @@
             @csrf
 
             <div class="mb-6">
-                <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Tema Utama {{ label_kelurahan }}</label>
+                <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Tema Utama {{ label_kelurahan() }}</label>
                 <input type="hidden" name="tema_utama" id="input_tema_utama" value="{{ old('tema_utama', $konsep->tema_utama ?? '') }}">
                 <div id="editor_tema_utama" class="bg-white dark:bg-white/5 min-h-[150px]"></div>
             </div>

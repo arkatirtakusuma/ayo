@@ -411,9 +411,29 @@
                     @endif
                 </a>
 
+                <a href="{{ route('dashboard') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Dashboard Monitoring</span>
+                </a>
+
                 <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'rekap-kota' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Rekap Kota</span>
+                    
+                    {{-- ✅ TAMBAHKAN BADGE INI --}}
+                    @php
+                        $__rekapBaru = \App\Models\RekapKota::whereHas('usulan', function($q) {
+                            $q->where('tahun_siklus', tahun_siklus_aktif());
+                        })->where('status', \App\Enums\StatusRekapKota::BARU->value)->count();
+                    @endphp
+                    @if ($__rekapBaru > 0)
+                        <span class="sidebar-label ml-auto bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__rekapBaru }}</span>
+                    @endif
+                </a>
+
+                <a href="{{ route('rekap-kota.arsip') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('rekap-kota.arsip') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="archive" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Arsip Musrenbang</span>
                 </a>
 
                 <a href="{{ route('operator.bappeda.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">

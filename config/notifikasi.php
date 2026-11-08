@@ -158,5 +158,26 @@ return [
             'kanal' => ['IN_APP'],
             'target_roles' => ['OP_KECAMATAN'],
         ],
+
+        'USULAN_MASUK_REKAP_KOTA' => [
+            'judul' => 'Usulan Masuk Rekap Kota',
+            'pesan' => 'Usulan :kode_ayo telah diteruskan ke tingkat Kota/Bappeda. Mohon periksa menu Rekap Kota.',
+            'kanal' => ['IN_APP'],
+            'target_roles' => ['BAPPEDA'],
+        ],
+
+        'USULAN_LAYAK_MUSRENBANG_KOTA' => [
+            'judul' => 'Usulan Layak ke Musrenbang Kota',
+            'pesan' => 'Usulan :kode_ayo telah dinyatakan LAYAK oleh Bappeda untuk dibahas pada Forum Musrenbang Kota. Usulan akan dibahas bersama Wali Kota, TAPD, dan DPRD untuk penentuan alokasi anggaran.',
+            'kanal' => ['IN_APP'],
+            'target_roles' => [],
+        ],
+
+        'USULAN_HASIL_MUSRENBANG_KOTA' => [
+            'judul' => 'Keputusan Forum Musrenbang Kota',
+            'pesan' => 'Usulan :kode_ayo telah diputuskan dalam Forum Musrenbang Kota. Hasil: :hasil. Catatan: :catatan',
+            'kanal' => ['IN_APP'],
+            'target_roles' => [],
+        ],
     ],
 ];

@@ -6,6 +6,8 @@ use App\Enums\AlasanPengembalian;
 use App\Enums\AlasanPenolakan;
 use App\Enums\EntitasAudit;
 use App\Enums\JenisAksi;
+use App\Enums\JenisNotifikasi;
+use App\Enums\Role;
 use App\Enums\StatusTanggapan;
 use App\Enums\StatusUsulan;
 use App\Models\PenerusanSkpd;
@@ -21,32 +23,39 @@ class PenerusanService
     public function __construct(
         private AuditService $audit,
         private SlaService $sla,
+        private NotifikasiService $notifikasi,
     ) {}
+
+    // ============================================================
+    // HELPER: Format Teks Enum agar Rapi
+    // ============================================================
+    private function getAlasanPengembalianText(AlasanPengembalian $alasan): string
+    {
+        return match($alasan) {
+            AlasanPengembalian::SALAH_KIRIM_SKPD => 'Salah Kirim SKPD',
+            AlasanPengembalian::KATEGORI_TIDAK_SESUAI => 'Kategori Tidak Sesuai',
+            AlasanPengembalian::BUKAN_KEWENANGAN_SKPD => 'Bukan Kewenangan SKPD',
+            AlasanPengembalian::LAINNYA => 'Lainnya',
+            default => ucwords(strtolower(str_replace('_', ' ', $alasan->value))),
+        };
+    }
 
     // ============================================================
     // TERUSKAN KE SKPD
     // ============================================================
 
-    /**
-     * Buat record penerusan baru ke SKPD.
-     * Otomatis set SLA deadline 14 hari.
-     *
-     * Jika sudah ada penerusan sebelumnya (re-routing), urutan otomatis naik.
-     */
     public function teruskan(
         Usulan $usulan,
         Skpd $skpd,
         User $operator,
         ?string $catatan = null,
     ): PenerusanSkpd {
-        // Cek: usulan harus berstatus DITERUSKAN_KE_SKPD
         if ($usulan->status !== StatusUsulan::DITERUSKAN_KE_SKPD) {
             throw new \RuntimeException(
                 "Usulan harus berstatus DITERUSKAN_KE_SKPD, saat ini: {$usulan->status->value}."
             );
         }
 
-        // Cek: tidak boleh ada penerusan aktif lain yang masih MENUNGGU
         $aktif = $this->getAktif($usulan);
         if ($aktif && $aktif->status_tanggapan === StatusTanggapan::MENUNGGU) {
             throw new \RuntimeException(
@@ -55,7 +64,6 @@ class PenerusanService
             );
         }
 
-        // Urutan: penerusan sebelumnya + 1
         $penerusanTerakhir = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
         $urutan = $penerusanTerakhir ? $penerusanTerakhir->urutan + 1 : 1;
 
@@ -69,13 +77,11 @@ class PenerusanService
                 'status_tanggapan' => StatusTanggapan::MENUNGGU->value,
             ]);
 
-            // Set SLA (14 hari dari sekarang)
             $this->sla->setDeadlinePenerusan($penerusan);
 
             return $penerusan;
         });
 
-        // Audit
         $this->audit->log(
             JenisAksi::UPDATE,
             EntitasAudit::PENERUSAN_SKPD,
@@ -90,6 +96,30 @@ class PenerusanService
             $catatan ?? "Diteruskan ke {$skpd->nama}",
         );
 
+        // ✅ Kirim Notifikasi ke SKPD + URL
+        try {
+            $operators = User::where('role', Role::OP_SKPD->value)
+                ->where('id_skpd', $skpd->id)
+                ->where('aktif', true)
+                ->get();
+
+            foreach ($operators as $op) {
+                $this->notifikasi->kirim(
+                    jenis: JenisNotifikasi::USULAN_DITERUSKAN_KE_SKPD,
+                    user: $op,
+                    usulan: $usulan->fresh(),
+                    data: [
+                        'kode_ayo' => $usulan->kode_ayo,
+                        'skpd_nama' => $skpd->nama,
+                        'sla_hari' => 14,
+                    ],
+                    url: route('operator.skpd.detail', $penerusan->id)
+                );
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke SKPD: ' . $e->getMessage());
+        }
+
         return $penerusan->fresh();
     }
 
@@ -97,11 +127,6 @@ class PenerusanService
     // TANGGAPAN SKPD
     // ============================================================
 
-    /**
-     * SKPD menanggapi dengan tindak lanjut.
-     * Status usulan berubah menjadi DITINDAKLANJUTI.
-     * Bukti dukung wajib diunggah terpisah (via BuktiDukungService) setelah ini.
-     */
     public function tanggapiTindakLanjut(
         PenerusanSkpd $penerusan,
         string $uraian,
@@ -130,7 +155,6 @@ class PenerusanService
                 'catatan' => 'SKPD menanggapi dengan tindak lanjut',
             ]);
 
-            // Set SLA Bappeda untuk verifikasi bukti (7 hari)
             $this->sla->setDeadlineUsulan($usulan, StatusUsulan::DITINDAKLANJUTI);
         });
 
@@ -146,13 +170,22 @@ class PenerusanService
             'SKPD menanggapi dengan tindak lanjut',
         );
 
+        // Notifikasi ke Bappeda
+        try {
+            $this->notifikasi->kirimKeRole(
+                JenisNotifikasi::USULAN_DITINDAKLANJUTI,
+                Role::BAPPEDA->value,
+                $usulan->fresh(),
+                ['kode_ayo' => $usulan->kode_ayo],
+                url: route('operator.bappeda.verifikasi-bukti')
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke Bappeda: ' . $e->getMessage());
+        }
+
         return $penerusan->fresh();
     }
 
-    /**
-     * SKPD menanggapi tetapi belum/tidak menindaklanjuti.
-     * Status usulan berubah menjadi DITANGGAPI_BELUM_TINDAK.
-     */
     public function tanggapiTanpaTindak(
         PenerusanSkpd $penerusan,
         string $uraian,
@@ -181,7 +214,6 @@ class PenerusanService
                 'catatan' => 'SKPD menanggapi tanpa tindak lanjut',
             ]);
 
-            // Set SLA Bappeda untuk keputusan (7 hari)
             $this->sla->setDeadlineUsulan($usulan, StatusUsulan::DITANGGAPI_BELUM_TINDAK);
         });
 
@@ -197,6 +229,19 @@ class PenerusanService
             'SKPD menanggapi tanpa tindak lanjut',
         );
 
+        // Notifikasi ke Bappeda
+        try {
+            $this->notifikasi->kirimKeRole(
+                JenisNotifikasi::USULAN_DITINDAKLANJUTI,
+                Role::BAPPEDA->value,
+                $usulan->fresh(),
+                ['kode_ayo' => $usulan->kode_ayo],
+                url: route('operator.bappeda.verifikasi-bukti')
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke Bappeda: ' . $e->getMessage());
+        }
+
         return $penerusan->fresh();
     }
 
@@ -204,9 +249,6 @@ class PenerusanService
     // PENOLAKAN SKPD
     // ============================================================
 
-    /**
-     * SKPD menolak usulan. Wajib alasan + saran SKPD pengganti (jika bukan kewenangan).
-     */
     public function tolak(
         PenerusanSkpd $penerusan,
         AlasanPenolakan $alasan,
@@ -216,7 +258,6 @@ class PenerusanService
     ): PenerusanSkpd {
         $this->validasiMasihMenunggu($penerusan);
 
-        // Jika alasan BUKAN_KEWENANGAN, wajib saran SKPD
         if ($alasan === AlasanPenolakan::BUKAN_KEWENANGAN && ! $skpdSaran) {
             throw new \InvalidArgumentException(
                 'Penolakan dengan alasan BUKAN_KEWENANGAN wajib menyertakan saran SKPD pengganti.'
@@ -243,10 +284,9 @@ class PenerusanService
                 'status_baru' => StatusUsulan::DITOLAK_SKPD->value,
                 'aktor' => $operator->id,
                 'waktu' => now(),
-                'catatan' => "SKPD menolak: {$alasan->value}",
+                'catatan' => "SKPD menolak: " . ucwords(strtolower(str_replace('_', ' ', $alasan->value))),
             ]);
 
-            // Set SLA Bappeda untuk verifikasi penolakan (7 hari)
             $this->sla->setDeadlineUsulan($usulan, StatusUsulan::DITOLAK_SKPD);
         });
 
@@ -263,27 +303,38 @@ class PenerusanService
             "SKPD menolak: {$alasan->value}",
         );
 
-        // AUTO-CANCEL PERPANJANGAN YANG MASIH PENDING
         $penerusan->pengajuanPerpanjangan()
             ->whereNull('disetujui')
             ->update([
                 'disetujui'       => false,
-                'disetujui_oleh'  => $operator->id, // <-- Menggunakan $operator
+                'disetujui_oleh'  => $operator->id,
                 'disetujui_pada'  => now(),
                 'catatan_bappeda' => 'Dibatalkan otomatis karena SKPD menolak usulan.',
             ]);
 
-        return $penerusan->fresh(); // <-- TAMBAHKAN BARIS INI
+        // Notifikasi ke Bappeda
+        try {
+            $this->notifikasi->kirimKeRole(
+                JenisNotifikasi::USULAN_DITOLAK,
+                Role::BAPPEDA->value,
+                $usulan->fresh(),
+                [
+                    'kode_ayo' => $usulan->kode_ayo, 
+                    'alasan' => ucwords(strtolower(str_replace('_', ' ', $alasan->value)))
+                ],
+                url: route('operator.bappeda.verifikasi-penolakan')
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke Bappeda: ' . $e->getMessage());
+        }
+
+        return $penerusan->fresh();
     }
 
     // ============================================================
     // PENGEMBALIAN KE KECAMATAN
     // ============================================================
 
-    /**
-     * SKPD mengembalikan usulan ke kecamatan (salah kirim, kategori salah, dst).
-     * Timer SKPD berhenti.
-     */
     public function kembalikan(
         PenerusanSkpd $penerusan,
         AlasanPengembalian $alasan,
@@ -312,7 +363,7 @@ class PenerusanService
                 'status_baru' => StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
                 'aktor' => $operator->id,
                 'waktu' => now(),
-                'catatan' => "SKPD mengembalikan: {$alasan->value}",
+                'catatan' => "SKPD mengembalikan: " . $this->getAlasanPengembalianText($alasan),
             ]);
         });
 
@@ -328,6 +379,27 @@ class PenerusanService
             "SKPD mengembalikan: {$alasan->value}",
         );
 
+        // ✅ Notifikasi ke Kecamatan
+        try {
+            $usulan->load('wilayah.induk');
+            $kecamatanId = $usulan->wilayah?->induk?->id;
+            if ($kecamatanId) {
+                $this->notifikasi->kirimKeRole(
+                    JenisNotifikasi::USULAN_DIKEMBALIKAN,
+                    Role::OP_KECAMATAN->value,
+                    $usulan->fresh(),
+                    [
+                        'kode_ayo' => $usulan->kode_ayo, 
+                        'alasan' => $this->getAlasanPengembalianText($alasan)
+                    ],
+                    idWilayah: $kecamatanId,
+                    url: route('operator.kecamatan.detail', $usulan->id)
+                );
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke Kecamatan: ' . $e->getMessage());
+        }
+
         return $penerusan->fresh();
     }
 
@@ -335,10 +407,6 @@ class PenerusanService
     // PERPANJANGAN SLA
     // ============================================================
 
-    /**
-     * SKPD mengajukan perpanjangan SLA.
-     * Wajib sebelum SLA habis.
-     */
     public function ajukanPerpanjangan(
         PenerusanSkpd $penerusan,
         string $alasan,
@@ -346,14 +414,12 @@ class PenerusanService
     ): PengajuanPerpanjangan {
         $this->validasiMasihMenunggu($penerusan);
 
-        // Cek SLA belum lewat
         if ($this->sla->isLewatSla($penerusan->sla_deadline)) {
             throw new \RuntimeException(
                 'SLA sudah habis. Perpanjangan hanya bisa diajukan sebelum deadline.'
             );
         }
 
-        // Cek maks perpanjangan
         $konfigurasi = $penerusan->usulan?->konfigurasiSiklus;
         $maks = $konfigurasi?->maks_perpanjangan ?? 1;
 
@@ -367,7 +433,6 @@ class PenerusanService
             );
         }
 
-        // Cek tidak ada pengajuan yang belum diputuskan
         $pending = $penerusan->pengajuanPerpanjangan()
             ->whereNull('disetujui')
             ->exists();
@@ -394,13 +459,22 @@ class PenerusanService
             'SKPD mengajukan perpanjangan SLA',
         );
 
+        // Notifikasi ke Bappeda
+        try {
+            $this->notifikasi->kirimKeRole(
+                JenisNotifikasi::PERPANJANGAN_DIAJUKAN,
+                Role::BAPPEDA->value,
+                $penerusan->usulan,
+                ['kode_ayo' => $penerusan->usulan->kode_ayo, 'alasan' => $alasan],
+                url: route('operator.bappeda.verifikasi-perpanjangan')
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke Bappeda: ' . $e->getMessage());
+        }
+
         return $pengajuan;
     }
 
-    /**
-     * Bappeda menyetujui perpanjangan.
-     * Timer SLA diperpanjang sesuai konfigurasi (default 3 hari).
-     */
     public function setujuiPerpanjangan(
         PengajuanPerpanjangan $pengajuan,
         User $bappeda,
@@ -420,7 +494,6 @@ class PenerusanService
                 'catatan_bappeda' => $catatan,
             ])->save();
 
-            // Set deadline perpanjangan
             $this->sla->setDeadlinePenerusan($penerusan, perpanjangan: true);
         });
 
@@ -433,12 +506,23 @@ class PenerusanService
             $catatan ?? 'Bappeda menyetujui perpanjangan',
         );
 
+        // Notifikasi ke SKPD
+        try {
+            $this->notifikasi->kirimKeRole(
+                JenisNotifikasi::PERPANJANGAN_DISETUJUI,
+                Role::OP_SKPD->value,
+                $penerusan->usulan,
+                ['kode_ayo' => $penerusan->usulan->kode_ayo, 'sla_hari' => 3],
+                idSkpd: $penerusan->id_skpd,
+                url: route('operator.skpd.detail', $penerusan->id)
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke SKPD: ' . $e->getMessage());
+        }
+
         return $pengajuan->fresh();
     }
 
-    /**
-     * Bappeda menolak perpanjangan.
-     */
     public function tolakPerpanjangan(
         PengajuanPerpanjangan $pengajuan,
         User $bappeda,
@@ -464,16 +548,27 @@ class PenerusanService
             $catatan ?? 'Bappeda menolak perpanjangan',
         );
 
+        // Notifikasi ke SKPD
+        try {
+            $this->notifikasi->kirimKeRole(
+                JenisNotifikasi::PERPANJANGAN_DITOLAK,
+                Role::OP_SKPD->value,
+                $pengajuan->penerusan->usulan,
+                ['kode_ayo' => $pengajuan->penerusan->usulan->kode_ayo, 'catatan' => $catatan ?? '-'],
+                idSkpd: $pengajuan->penerusan->id_skpd,
+                url: route('operator.skpd.detail', $pengajuan->penerusan->id)
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke SKPD: ' . $e->getMessage());
+        }
+
         return $pengajuan->fresh();
     }
 
     // ============================================================
-    // PEMBACAAN
+    // PEMBACAAN & VALIDASI (Ini yang sebelumnya hilang)
     // ============================================================
 
-    /**
-     * Penerusan aktif (yang masih berjalan) untuk usulan.
-     */
     public function getAktif(Usulan $usulan): ?PenerusanSkpd
     {
         return $usulan->penerusanSkpd()
@@ -485,17 +580,11 @@ class PenerusanService
             ->first();
     }
 
-    /**
-     * Semua penerusan untuk usulan (untuk re-routing / riwayat).
-     */
     public function getRiwayat(Usulan $usulan): Collection
     {
         return $usulan->penerusanSkpd()->orderBy('urutan')->get();
     }
 
-    /**
-     * Penerusan yang menunggu tanggapan untuk SKPD tertentu (dashboard SKPD).
-     */
     public function getAntreanSkpd(Skpd $skpd): Collection
     {
         return PenerusanSkpd::query()
@@ -505,13 +594,8 @@ class PenerusanService
             ->get();
     }
 
-    // ============================================================
-    // VALIDASI
-    // ============================================================
-
     private function validasiMasihMenunggu(PenerusanSkpd $penerusan): void
     {
-        // Terima MENUNGGU (normal) dan LEWAT_SLA (keterlambatan bukan alasan tidak bisa ditanggapi)
         if (! in_array($penerusan->status_tanggapan, [
             StatusTanggapan::MENUNGGU,
             StatusTanggapan::LEWAT_SLA,

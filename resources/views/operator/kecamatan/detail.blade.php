@@ -187,7 +187,7 @@
 
             @if ($canProcess)
                 {{-- Form Putuskan --}}
-                <form method="POST" action="{{ route('operator.kecamatan.putuskan', $usulan->id) }}"
+                <form method="POST" action="{{ route('operator.kecamatan.putuskan', $usulan->id) }}" id="formPutuskan"
                       class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     @csrf
 
@@ -234,6 +234,7 @@
                         </label>
                     </div>
 
+                    {{-- Bagian Kriteria --}}
                     <div id="sectionKriteria" class="mb-3">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                             Pilih Kriteria <span class="text-red-500">*</span>
@@ -277,6 +278,7 @@
                         </p>
                     </div>
 
+                    {{-- Bagian Manual --}}
                     <div id="sectionManual" class="mb-3 space-y-2">
                         <div>
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
@@ -294,8 +296,12 @@
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                                 SKPD Tujuan <span class="text-red-500">*</span>
                             </label>
-                            <select name="id_skpd_manual"
-                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
+                            {{-- ✅ Tambahkan data-searchable-select agar Tom Select aktif --}}
+                            <select name="id_skpd_manual" id="selectSkpd"
+                                    data-searchable-select 
+                                    data-allow-empty="true"
+                                    data-placeholder="Cari nama SKPD..."
+                                    class="w-full">
                                 <option value="">— Pilih SKPD —</option>
                                 @foreach ($allSkpd as $s)
                                     <option value="{{ $s->id }}" {{ old('id_skpd_manual') == $s->id ? 'selected' : '' }}>{{ $s->nama }}</option>
@@ -409,9 +415,8 @@
                 if (el.tomselect) return;
 
                 new TomSelect(el, {
-                    placeholder: 'Cari kategori atau item...',
-                    allowEmptyOption: false,
-                    hideEmptyOption: true,
+                    placeholder: el.dataset.placeholder || 'Cari...',
+                    allowEmptyOption: el.dataset.allowEmpty === 'true',
                     maxOptions: null,
                     searchField: ['text', 'optgroup'],
                     sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
@@ -434,6 +439,17 @@
             const mode = document.querySelector('input[name="mode"]:checked')?.value;
             document.getElementById('sectionKriteria').style.display = mode === 'kriteria' ? '' : 'none';
             document.getElementById('sectionManual').style.display = mode === 'manual' ? '' : 'none';
+            
+            // Matikan input yang sedang tidak aktif agar tidak bentrok saat validasi
+            if (mode === 'kriteria') {
+                document.getElementById('selectKewenangan').disabled = true;
+                document.getElementById('selectSkpd').disabled = true;
+            } else {
+                document.querySelectorAll('input[name="id_kriteria"]').forEach(r => r.disabled = true);
+                document.getElementById('selectKewenangan').disabled = false;
+                document.getElementById('selectSkpd').disabled = false;
+            }
+
             if (window.lucide) lucide.createIcons();
         }
 
@@ -448,17 +464,14 @@
                 const match = el.dataset.itemId === itemId;
                 el.style.display = match ? '' : 'none';
 
-                // Cari radio input di dalam label
                 const radio = el.querySelector('input[name="id_kriteria"]');
 
                 if (!match) {
-                    // Sembunyikan DAN disable supaya tidak dikirim via FormData
                     if (radio) {
                         radio.disabled = true;
-                        radio.checked = false;  // clear checked
+                        radio.checked = false;
                     }
                 } else {
-                    // Tampilkan dan aktifkan kembali
                     if (radio) {
                         radio.disabled = false;
                         if (! firstVisibleRadio) firstVisibleRadio = radio;
@@ -467,7 +480,6 @@
                 }
             });
 
-            // Kalau ada kriteria visible tapi belum ada yang checked, auto-check default atau first
             if (visible > 0) {
                 const adaChecked = Array.from(document.querySelectorAll('input[name="id_kriteria"]'))
                     .some(r => !r.disabled && r.checked);
@@ -496,7 +508,39 @@
             toggleSkpd();
             if (window.lucide) lucide.createIcons();
         });
+
+        // ✅ VALIDASI SEBELUM KIRIM: Mencegah silent error
+        document.getElementById('formPutuskan')?.addEventListener('submit', function(e) {
+            const mode = document.querySelector('input[name="mode"]:checked')?.value;
+            
+            if (mode === 'kriteria') {
+                const adaChecked = Array.from(document.querySelectorAll('input[name="id_kriteria"]'))
+                    .some(r => !r.disabled && r.checked);
+                if (!adaChecked) {
+                    e.preventDefault();
+                    alert('Anda memilih "Gunakan kriteria kamus", harap centang salah satu kriteria yang muncul di daftar!');
+                    return false;
+                }
+            } else if (mode === 'manual') {
+                const kewenangan = document.getElementById('selectKewenangan').value;
+                if (!kewenangan) {
+                    e.preventDefault();
+                    alert('Anda memilih "Override manual", harap pilih Kewenangan terlebih dahulu!');
+                    document.getElementById('selectKewenangan').focus();
+                    return false;
+                }
+                
+                if (kewenangan === 'SKPD') {
+                    const skpd = document.getElementById('selectSkpd').value;
+                    if (!skpd) {
+                        e.preventDefault();
+                        alert('Kewenangan SKPD dipilih, harap pilih SKPD Tujuannya!');
+                        document.getElementById('selectSkpd').focus();
+                        return false;
+                    }
+                }
+            }
+        });
     </script>
     @endpush
-
 </x-layouts.operator>
