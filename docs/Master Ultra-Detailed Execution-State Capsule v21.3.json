@@ -1,0 +1,84 @@
+{
+  "execution_state_capsule": {
+    "version": "21.3 (Dynamic Revision Workflow & User Management Fix Edition)",
+    "generated_at": "2026-11-09",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Alur Revisi Konsep Final & Manajemen User SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v21_2": [
+      "FIX User Management (Edit): Menambahkan UI checkbox is_koordinator dan assigned_wilayah. Memperbaiki 404 route menggunakan route() dinamis. Sync pivot bappeda_wilayah.",
+      "FIX User Management (Tabel): Staf Bappeda menampilkan nama kelurahan yang diampu (bukan 'Semua Wilayah').",
+      "FIX User Management (Modal Detail): Modal max-w-md, grid 3 kolom, label dinamis menyesuaikan role (Warga: Kelurahan, Kecamatan: Kemantren, dll).",
+      "ADD Bappeda Revisi Final: Bappeda dapat meminta revisi pada konsep yang sudah final (DIVERIFIKASI_BAPPEDA).",
+      "ADD Bappeda UI: Tombol berubah menjadi 'Terima Perbaikan & Finalisasi' saat ada revisi yang masuk. Konsep yang direvisi muncul kembali di tab 'Perlu Verifikasi'.",
+      "ADD Kelurahan UI: Banner dinamis (Kuning -> Biru -> Oranye -> Hijau) mengikuti siklus revisi. Warna oranye tegas saat menunggu finalisasi Bappeda.",
+      "ADD Kelurahan UI: Tombol Cetak Form 1 otomatis disabled (terkunci) jika konsep sedang dalam proses revisi.",
+      "FIX OperatorKelurahanController: Notifikasi ke Bappeda saat Kelurahan selesai mengirim revisi."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js v1.3.6 (CDN) + Chart.js + Vite",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Insight: gemini-2.5-flash)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "konsep_revision_workflow": "Konsep final (DIVERIFIKASI_BAPPEDA) bisa direvisi. Bappeda klik 'Minta Perbaikan'. Kelurahan edit dan kirim. Kecamatan verifikasi. Bappeda klik 'Terima Perbaikan & Finalisasi' untuk menutup revisi (status permintaan menjadi SELESAI) dan mengunci konsep kembali.",
+    "konsep_revision_indicators": "Gunakan $latestRequest dan perbandingan waktu diverifikasi_pada vs diverifikasi_bappeda_pada untuk mendeteksi revisi yang menggantung.",
+    "print_button_rule": "Tombol Cetak Form 1 HANYA aktif jika (Tahun lampau ATAU Final) DAN tidak ada permintaan perbaikan aktif (MENUNGGU, SEDANG_DIPERBAIKI, DIPERBAIKI) DAN tidak ada revisi yang menunggu finalisasi Bappeda.",
+    "user_management_update": "Form edit menggunakan route() dinamis dengan parameter prefix. Sync pivot bappeda_wilayah wajib menangani kondisi jika role diubah menjadi non-Bappeda (sync([])).",
+    "ai_matching_strategy": "Menggunakan Cosine Similarity (pgvector). Skor threshold minimal 70% (0.70). Jika kosong, Frontend wajib memunculkan dropdown manual (Tom Select).",
+    "otp_bypass_mode": "Dikontrol via .env (OTP_BYPASS=true). JANGAN biarkan aktif di production.",
+    "quill_integration": "Menggunakan Quill v1.3.6. Selalu gunakan div wrapper (.quill-editor-wrapper) untuk border."
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "BappedaController": "konsep() menghitung $totalSemua dan memfilter tab 'Perlu Verifikasi' (termasuk revisi yang belum difinalisasi). konsepDetail() mengirim $isRevisi. verifikasiFinal() menutup permintaan revisi (SELESAI) dan mengunci konsep.",
+      "OperatorKelurahanController": "tanggapiPermintaan() mengirim notifikasi ke Bappeda jika asal_permintaan = BAPPEDA.",
+      "OperatorUserController": "update() memproses is_koordinator dan assigned_wilayah. Sync pivot di-handle di akhir method."
+    },
+    "views_kunci": {
+      "operator/bappeda/konsep/index.blade.php": "Tab 'Semua' menampilkan angka $totalSemua.",
+      "operator/bappeda/konsep/show.blade.php": "Tombol berubah menjadi 'Terima Perbaikan & Finalisasi' jika $isRevisi true.",
+      "operator/kelurahan/konsep.blade.php": "Banner dinamis (Kuning -> Biru -> Oranye -> Hijau).",
+      "operator/kelurahan/konsep-index.blade.php": "Tombol Cetak disabled jika $hasActiveRevision atau $needsBappedaFinalization true.",
+      "operator/user/index.blade.php": "Modal edit memiliki panel Bappeda. Modal detail max-w-md dengan grid 3 kolom.",
+      "warga/usulan/input.blade.php": "Tom Select manual fallback dengan CSS optgroup kustom."
+    }
+  },
+
+  "testing_status": {
+    "user_management": "OK",
+    "ai_matching": "OK",
+    "otp_bypass": "OK",
+    "konsep_revisi_final": "OK — Alur Bappeda minta revisi -> Kelurahan edit -> Kecamatan verif -> Bappeda finalisasi berjalan sempurna.",
+    "kelurahan_dynamic_banner": "OK — Warna banner berubah sesuai status (Oranye terlihat jelas).",
+    "print_button_guard": "OK — Tombol cetak mati saat ada revisi aktif."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Alur Revisi & User Management Selesai. Lanjut Production Prep.",
+    "opsi_a_cloud_storage": "Migrasi bukti dukung ke S3/R2.",
+    "opsi_b_kop_surat_pdf": "Tambahkan Kop Surat Resmi Pemda di PDF Form 1, 2, 3."
+  }
+}

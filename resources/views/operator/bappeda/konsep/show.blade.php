@@ -178,27 +178,31 @@
                 </div>
             @endif
 
-            {{-- Aksi: Verifikasi Final --}}
+            {{-- Aksi: Verifikasi Final / Terima Perbaikan --}}
             @if ($bolehVerifikasiFinal)
                 <div class="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-500/10 dark:to-teal-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4">
                     <div class="flex items-start gap-2 mb-3">
-                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
+                        <i data-lucide="{{ $isRevisi ? 'check-check' : 'check-circle-2' }}" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                         <div>
-                            <h3 class="text-sm font-semibold text-emerald-900 dark:text-emerald-200 mb-1">Verifikasi Final</h3>
+                            <h3 class="text-sm font-semibold text-emerald-900 dark:text-emerald-200 mb-1">
+                                {{ $isRevisi ? 'Terima Perbaikan' : 'Verifikasi Final' }}
+                            </h3>
                             <p class="text-xs text-emerald-700 dark:text-emerald-300">
-                                Setujui konsep ini sebagai final. Setelah diverifikasi, konsep tidak bisa diubah.
+                                {{ $isRevisi 
+                                    ? 'Kelurahan telah mengirim perbaikan. Klik tombol di bawah untuk menyetujui revisi dan menutup permintaan perbaikan.' 
+                                    : 'Setujui konsep ini sebagai final. Setelah diverifikasi, konsep tidak bisa diubah.' }}
                             </p>
                         </div>
                     </div>
                     <form method="POST" action="{{ route('operator.bappeda.konsep.verifikasi-final', $konsep->id) }}" class="space-y-2">
                         @csrf
                         <textarea name="catatan_verifikasi" rows="2" maxlength="1000"
-                                  placeholder="Catatan verifikasi final (opsional)..."
+                                  placeholder="{{ $isRevisi ? 'Catatan persetujuan revisi (opsional)...' : 'Catatan verifikasi final (opsional)...' }}"
                                   class="w-full rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-white dark:bg-white/5 text-xs px-2 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"></textarea>
                         <button type="submit"
-                                onclick="return confirm('Verifikasi final? Konsep tidak bisa diubah setelah ini.')"
+                                onclick="return confirm('{{ $isRevisi ? 'Terima perbaikan ini dan tutup permintaan?' : 'Verifikasi final? Konsep tidak bisa diubah setelah ini.' }}')"
                                 class="w-full text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg transition">
-                            Verifikasi Final
+                            {{ $isRevisi ? 'Terima Perbaikan & Finalisasi' : 'Verifikasi Final' }}
                         </button>
                     </form>
                 </div>
@@ -266,6 +270,12 @@
                                     "{{ $konsep->catatan_verifikasi }}"
                                 </p>
                             @endif
+                            
+                            {{-- ✅ Tambahan Info Revisi --}}
+                            <div class="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-200">
+                                <i data-lucide="info" class="w-3.5 h-3.5 inline-block mr-1 align-text-bottom"></i>
+                                Jika ada revisi, Anda tetap dapat menggunakan menu <strong>Minta Perbaikan</strong> di atas. Form Kelurahan akan otomatis terbuka kembali.
+                            </div>
                         </div>
                     </div>
                 </div>

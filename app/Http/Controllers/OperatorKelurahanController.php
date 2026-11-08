@@ -184,7 +184,7 @@ class OperatorKelurahanController extends Controller
         $user = $request->user();
         $tahunAktif = $this->getTahunSiklus();
 
-        $konsepList = KonsepKelurahan::with('kampung')
+        $konsepList = KonsepKelurahan::with(['kampung', 'permintaanPerbaikan'])
             ->where('id_wilayah', $user->id_wilayah)
             ->orderByDesc('tahun_siklus')
             ->get();
@@ -221,6 +221,11 @@ class OperatorKelurahanController extends Controller
             ])
             : collect();
 
+        // ✅ TAMBAHKAN INI: Ambil request perbaikan terakhir (untuk banner dinamis)
+        $latestRequest = $konsep
+        ? $konsep->permintaanPerbaikan->sortByDesc('diminta_pada')->first()
+        : null;
+
         // Konsep terkunci = sudah diajukan dan tidak ada permintaan perbaikan aktif
         $isLocked = $konsep
             && $konsep->status !== \App\Enums\StatusKonsep::DRAFT
@@ -231,7 +236,7 @@ class OperatorKelurahanController extends Controller
 
         return view('operator.kelurahan.konsep', compact(
             'konsep', 'permintaanAktif', 'tahun', 'tahunAktif',
-            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly'
+            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly', 'latestRequest' // <-- Tambahkan
         ));
     }
 
@@ -364,6 +369,30 @@ class OperatorKelurahanController extends Controller
             'selesai_pada' => now(),
         ])->save();
 
+        // =================================================================
+        // ✅ NOTIFIKASI KE BAPPEDA (Hanya jika permintaan berasal dari BAPPEDA)
+        // Diletakkan di sini karena Kelurahan BARU SAJA selesai memperbaiki.
+        // =================================================================
+        if ($permintaan->asal_permintaan === 'BAPPEDA') {
+            try {
+                $bappedaUsers = \App\Models\User::where('role', \App\Enums\Role::BAPPEDA)->get();
+                foreach ($bappedaUsers as $op) {
+                    \App\Models\Notifikasi::create([
+                        'id_user' => $op->id,
+                        'id_usulan' => null,
+                        'jenis' => 'KONSEP_PERBAIKAN_DIKIRIM',
+                        'pesan' => "Kelurahan {$permintaan->konsepKelurahan?->wilayah?->nama} telah mengirim perbaikan konsep. Mohon di-review.",
+                        'url' => route('operator.bappeda.konsep.detail', $permintaan->id_konsep_kelurahan),
+                        'kanal' => 'IN_APP',
+                        'terkirim_pada' => now(),
+                    ]);
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Gagal kirim notifikasi perbaikan ke Bappeda: ' . $e->getMessage());
+            }
+        }
+
+        // Notifikasi ke Kecamatan (jika perbaikan dari Bappeda, kecamatan hanya sekedar tahu)
         try {
             $idKecamatan = $permintaan->konsepKelurahan?->wilayah?->id_induk;
             if ($idKecamatan) {
@@ -385,7 +414,7 @@ class OperatorKelurahanController extends Controller
                 }
             }
         } catch (\Throwable $e) {
-            \Log::warning('Gagal kirim notifikasi', ['error' => $e->getMessage()]);
+            \Log::warning('Gagal kirim notifikasi perbaikan ke Kecamatan', ['error' => $e->getMessage()]);
         }
 
         return back()->with('sukses', 'Perbaikan konsep telah dikirim ke ' . label_wilayah_lower() . ' untuk verifikasi.');

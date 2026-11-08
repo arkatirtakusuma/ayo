@@ -76,11 +76,28 @@
 
                             $isPastYear = $k->tahun_siklus < $tahunAktif;
                             $isFinal = $k->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA;
-                            $isPrintable = $isPastYear || $isFinal;
 
-                            $printTitle = $isPrintable
-                                ? 'Cetak Form 1 tahun ' . $k->tahun_siklus
-                                : 'Form 1 hanya bisa dicetak setelah Konsep disetujui final oleh Bappeda';
+                            // ✅ CEK ADANYA REVISI AKTIF
+                            $hasActiveRevision = $k->permintaanPerbaikan->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI'])->isNotEmpty();
+                            
+                            // ✅ CEK REVISI YANG MENUNGGU FINALISASI BAPPEDA (Sudah lolos Kecamatan)
+                            $latestReq = $k->permintaanPerbaikan->sortByDesc('diminta_pada')->first();
+                            $needsBappedaFinalization = false;
+                            if ($latestReq && $latestReq->status === \App\Enums\StatusPermintaanKonsep::SELESAI && $latestReq->diverifikasi_pada) {
+                                $needsBappedaFinalization = $latestReq->diverifikasi_pada->gt($k->diverifikasi_bappeda_pada);
+                            }
+
+                            // Tombol cetak aktif JIKA (Tahun lampau ATAU Final) DAN tidak ada revisi aktif / yang belum difinalisasi
+                            $isPrintable = ($isPastYear || $isFinal) && !$hasActiveRevision && !$needsBappedaFinalization;
+
+                            // Redaksi Tooltip Dinamis
+                            if ($hasActiveRevision || $needsBappedaFinalization) {
+                                $printTitle = 'Tidak bisa dicetak: Sedang dalam proses perbaikan/revisi.';
+                            } elseif ($isPrintable) {
+                                $printTitle = 'Cetak Form 1 tahun ' . $k->tahun_siklus;
+                            } else {
+                                $printTitle = 'Form 1 hanya bisa dicetak setelah Konsep disetujui final oleh Bappeda.';
+                            }
                         @endphp
                         <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                             <td class="px-4 py-3 font-bold text-slate-900 dark:text-white">

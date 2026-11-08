@@ -73,7 +73,7 @@
         </a>
         <a href="{{ route('operator.bappeda.konsep', ['tab' => 'semua']) }}"
            class="text-xs font-medium px-3 py-1.5 rounded-lg transition {{ $tab === 'semua' ? 'bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5' }}">
-            Semua
+            Semua ({{ $totalSemua }})
         </a>
     </div>
 

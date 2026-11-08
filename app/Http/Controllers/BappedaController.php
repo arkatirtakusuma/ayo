@@ -68,7 +68,16 @@ class BappedaController extends Controller
         }
 
         if ($tab === 'perlu_verifikasi') {
-            $query->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value);
+            $query->where(function($q) {
+                $q->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value)
+                  ->orWhere(function($sub) {
+                      $sub->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value)
+                          ->whereHas('permintaanPerbaikan', function($pr) {
+                              $pr->where('status', \App\Enums\StatusPermintaanKonsep::SELESAI->value)
+                                 ->whereColumn('diverifikasi_pada', '>', 'konsep_kelurahan.diverifikasi_bappeda_pada');
+                          });
+                  });
+            });
         } elseif ($tab === 'final') {
             $query->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value);
         }
@@ -79,7 +88,17 @@ class BappedaController extends Controller
             ->paginate(20);
 
         // Filter Stats
-        $stat1 = KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value);
+        $stat1 = KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())
+            ->where(function($q) {
+                $q->where('status', StatusKonsep::DIVERIFIKASI_KECAMATAN->value)
+                  ->orWhere(function($sub) {
+                      $sub->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value)
+                          ->whereHas('permintaanPerbaikan', function($pr) {
+                              $pr->where('status', \App\Enums\StatusPermintaanKonsep::SELESAI->value)
+                                 ->whereColumn('diverifikasi_pada', '>', 'konsep_kelurahan.diverifikasi_bappeda_pada');
+                          });
+                  });
+            });
         $stat2 = KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif())->where('status', StatusKonsep::DIVERIFIKASI_BAPPEDA->value);
         $stat3 = KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', fn($q) => $q->where('tahun_siklus', tahun_siklus_aktif()))
             ->where('asal_permintaan', 'BAPPEDA')->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI']);
@@ -100,7 +119,18 @@ class BappedaController extends Controller
             'perbaikan_aktif' => $stat3->count(),
         ];
 
-        return view('operator.bappeda.konsep.index', compact('konsep', 'stats', 'tab'));
+        // ✅ TAMBAHKAN INI: Hitung total semua status (untuk tab "Semua")
+        $statSemua = KonsepKelurahan::where('tahun_siklus', tahun_siklus_aktif());
+        if ($allowedWilayah !== null) {
+            if (empty($allowedWilayah)) {
+                $statSemua->whereRaw('1 = 0');
+            } else {
+                $statSemua->whereIn('id_wilayah', $allowedWilayah);
+            }
+        }
+        $totalSemua = $statSemua->count();
+
+        return view('operator.bappeda.konsep.index', compact('konsep', 'stats', 'tab', 'totalSemua'));
     }
 
     /**
@@ -135,17 +165,41 @@ class BappedaController extends Controller
             ->sortByDesc('diminta_pada')
             ->first();
 
-        $bolehVerifikasiFinal = $konsep->status === StatusKonsep::DIVERIFIKASI_KECAMATAN
-            && ! $permintaanAktif;
+        $bolehVerifikasiFinal = false;
+        $isRevisi = false; // <-- Tambahkan inisialisasi variabel
+        
+        $latestRequest = $konsep->permintaanPerbaikan->sortByDesc('diminta_pada')->first();
 
-        $bolehMintaPerbaikan = $konsep->status === StatusKonsep::DIVERIFIKASI_KECAMATAN
-            && ! $permintaanAktif;
+        if ($permintaanAktif) {
+            $bolehVerifikasiFinal = $permintaanAktif->status === StatusPermintaanKonsep::DIPERBAIKI;
+            $isRevisi = $bolehVerifikasiFinal; // <-- Set true jika ini murni revisi aktif
+        } else {
+            if ($konsep->status === StatusKonsep::DIVERIFIKASI_KECAMATAN) {
+                $bolehVerifikasiFinal = true;
+            } elseif ($konsep->status === StatusKonsep::DIVERIFIKASI_BAPPEDA) {
+                if ($latestRequest && $latestRequest->status === StatusPermintaanKonsep::SELESAI) {
+                    $waktuVerifKecamatan = $latestRequest->diverifikasi_pada ?? $latestRequest->selesai_pada;
+                    $waktuVerifBappeda = $konsep->diverifikasi_bappeda_pada;
+                    
+                    if ($waktuVerifKecamatan && (!$waktuVerifBappeda || $waktuVerifKecamatan->gt($waktuVerifBappeda))) {
+                        $bolehVerifikasiFinal = true;
+                        $isRevisi = true; // <-- Set true jika ini adalah revisi yang sudah selesai di Kecamatan
+                    }
+                }
+            }
+        }
+
+        $bolehMintaPerbaikan = in_array($konsep->status, [
+            StatusKonsep::DIVERIFIKASI_KECAMATAN,
+            StatusKonsep::DIVERIFIKASI_BAPPEDA
+        ]) && ! $permintaanAktif;
 
         return view('operator.bappeda.konsep.show', compact(
             'konsep',
             'permintaanAktif',
             'bolehVerifikasiFinal',
-            'bolehMintaPerbaikan'
+            'bolehMintaPerbaikan',
+            'isRevisi' // <-- Kirim variabel ke view
         ));
     }
 
@@ -157,19 +211,19 @@ class BappedaController extends Controller
         $user = $request->user();
         $konsep = KonsepKelurahan::findOrFail($id);
 
-        if ($konsep->status !== StatusKonsep::DIVERIFIKASI_KECAMATAN) {
-            return back()->withErrors([
-                'verifikasi_final' => 'Hanya konsep berstatus Diverifikasi ' . label_wilayah() . ' yang bisa diverifikasi final. Saat ini: ' . $konsep->status->label() . '.',
-            ]);
+        $validStatuses = [StatusKonsep::DIVERIFIKASI_KECAMATAN, StatusKonsep::DIVERIFIKASI_BAPPEDA];
+        if (!in_array($konsep->status, $validStatuses)) {
+            return back()->withErrors(['verifikasi_final' => 'Status konsep tidak valid.']);
         }
 
-        $adaPermintaanAktif = $konsep->permintaanPerbaikan()
+        $permintaanAktif = $konsep->permintaanPerbaikan()
             ->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI', 'DIPERBAIKI'])
-            ->exists();
+            ->latest('diminta_pada')
+            ->first();
 
-        if ($adaPermintaanAktif) {
+        if ($permintaanAktif && $permintaanAktif->status !== StatusPermintaanKonsep::DIPERBAIKI) {
             return back()->withErrors([
-                'verifikasi_final' => 'Masih ada permintaan perbaikan yang berjalan. Selesaikan dulu.',
+                'verifikasi_final' => 'Masih ada permintaan perbaikan yang belum selesai dikerjakan.',
             ]);
         }
 
@@ -179,32 +233,45 @@ class BappedaController extends Controller
 
         $statusLama = $konsep->status;
 
-        DB::transaction(function () use ($konsep, $validated, $user, $statusLama) {
+        DB::transaction(function () use ($konsep, $permintaanAktif, $validated, $user, $statusLama) {
+            // 1. Tutup permintaan perbaikan jika ada
+            if ($permintaanAktif) {
+                $permintaanAktif->forceFill([
+                    'status' => StatusPermintaanKonsep::SELESAI->value,
+                    'diverifikasi_oleh' => $user->id,
+                    'diverifikasi_pada' => now(),
+                ])->save();
+            }
+
+            // 2. Kunci konsep kembali ke Final
             $konsep->forceFill([
                 'status' => StatusKonsep::DIVERIFIKASI_BAPPEDA->value,
                 'diverifikasi_bappeda_oleh' => $user->id,
                 'diverifikasi_bappeda_pada' => now(),
-                'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
+                'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? $konsep->catatan_verifikasi,
             ])->save();
 
+            // 3. Audit
             app(\App\Services\AuditService::class)->log(
                 \App\Enums\JenisAksi::VERIFIKASI,
                 \App\Enums\EntitasAudit::USULAN,
                 $konsep->id,
                 ['status' => $statusLama->value],
-                [
-                    'status' => StatusKonsep::DIVERIFIKASI_BAPPEDA->value,
-                    'diverifikasi_bappeda_oleh' => $user->id,
-                ],
-                'Konsep ' . label_kelurahan_lower() . ' diverifikasi final oleh Bappeda',
+                ['status' => StatusKonsep::DIVERIFIKASI_BAPPEDA->value],
+                'Konsep final (atau perbaikan diterima) oleh Bappeda',
             );
 
-            // Notifikasi ke kecamatan + kelurahan
+            // 4. Notifikasi ke Kelurahan & Kecamatan
+            $isRevisi = $permintaanAktif !== null;
+            $pesanKelurahan = $isRevisi 
+                ? "Perbaikan Konsep " . label_kelurahan_lower() . " {$konsep->wilayah?->nama} telah DITERIMA oleh Bappeda. Proses selesai."
+                : "Konsep " . label_kelurahan_lower() . " {$konsep->wilayah?->nama} telah diverifikasi final oleh Bappeda.";
+            
             $this->kirimNotifikasiKonsep(
                 $konsep,
                 'KONSEP_VERIFIKASI_FINAL',
-                "Konsep " . label_kelurahan() . " {$konsep->wilayah?->nama} telah diverifikasi final oleh Bappeda. Proses selesai.",
-                "Konsep " . label_kelurahan_lower() . " {$konsep->wilayah?->nama} telah diverifikasi final oleh Bappeda.",
+                $pesanKelurahan,
+                "Konsep " . label_kelurahan_lower() . " {$konsep->wilayah?->nama} telah final (diverifikasi Bappeda).",
                 route('operator.kelurahan.konsep'),
                 route('operator.kecamatan.konsep.detail', $konsep->id),
             );
@@ -222,9 +289,9 @@ class BappedaController extends Controller
         $user = $request->user();
         $konsep = KonsepKelurahan::findOrFail($id);
 
-        if ($konsep->status !== StatusKonsep::DIVERIFIKASI_KECAMATAN) {
+        if (!in_array($konsep->status, [StatusKonsep::DIVERIFIKASI_KECAMATAN, StatusKonsep::DIVERIFIKASI_BAPPEDA])) {
             return back()->withErrors([
-                'minta_perbaikan' => 'Hanya konsep berstatus Diverifikasi ' . label_wilayah() . ' yang bisa dimintakan perbaikan oleh Bappeda.',
+                'minta_perbaikan' => 'Hanya konsep berstatus Diverifikasi ' . label_wilayah() . ' atau Diverifikasi Bappeda yang bisa dimintakan perbaikan.',
             ]);
         }
 

@@ -132,7 +132,7 @@
     {{-- ============ BANNER STATUS (selalu tampil sebagai info) ============ --}}
     @if ($konsep && $konsep->status === \App\Enums\StatusKonsep::DRAFT)
         {{-- Status DRAFT --}}
-        <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6">
+        <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6">
             <div class="flex items-start gap-3">
                 <i data-lucide="info" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <div class="flex-1">
@@ -169,7 +169,7 @@
 
         @if ($perbaikanKec)
             {{-- Kuning: Kemantren minta perbaikan --}}
-            <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+            <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
                 <div class="flex items-start gap-3">
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
                     <div>
@@ -188,7 +188,7 @@
             </div>
         @elseif ($verifikasiKec)
             {{-- Hijau: Perbaikan dikirim ke Kemantren --}}
-            <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+            <div class="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
                     Perbaikan konsep telah dikirim ke {{ label_wilayah() }} pada
@@ -198,7 +198,7 @@
             </div>
         @else
             {{-- Hijau: Ajuan awal --}}
-            <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+            <div class="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
                     Konsep sudah diajukan ke {{ label_wilayah() }} pada
@@ -218,7 +218,7 @@
 
         @if ($perbaikanBappeda)
             {{-- Kuning: Bappeda minta perbaikan --}}
-            <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+            <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
                 <div class="flex items-start gap-3">
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
                     <div>
@@ -237,7 +237,7 @@
             </div>
         @elseif ($verifikasiBappeda)
             {{-- Biru: Perbaikan dikirim ke Bappeda --}}
-            <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+            <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
                     Perbaikan konsep telah dikirim ke Bappeda pada
@@ -247,7 +247,7 @@
             </div>
         @else
             {{-- Biru: Default menunggu Bappeda --}}
-            <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+            <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
                     Konsep telah diverifikasi oleh {{ label_wilayah() }}
@@ -260,20 +260,63 @@
         @endif
 
     @elseif ($konsep && $konsep->status->value === 'DIVERIFIKASI_BAPPEDA')
-        {{-- Hijau: Final disetujui --}}
-        <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
-            <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
-            <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
-                Konsep telah <strong>disetujui final</strong> oleh Bappeda
-                @if ($konsep->diverifikasi_bappeda_pada)
-                    pada {{ $konsep->diverifikasi_bappeda_pada->format('d M Y, H:i') }} WIB
-                @endif.
-            </p>
-        </div>
+        @php
+            // Ambil request Bappeda terakhir
+            $bappedaReq = $latestRequest && $latestRequest->asal_permintaan === 'BAPPEDA' ? $latestRequest : null;
+            
+            // Cek apakah Kecamatan sudah verifikasi revisi ini tapi Bappeda belum
+            $butuhFinalisasiBappeda = $bappedaReq && $bappedaReq->status === \App\Enums\StatusPermintaanKonsep::SELESAI 
+                && $bappedaReq->diverifikasi_pada 
+                && $bappedaReq->diverifikasi_pada->gt($konsep->diverifikasi_bappeda_pada);
+        @endphp
+
+        @if ($bappedaReq && in_array($bappedaReq->status, [\App\Enums\StatusPermintaanKonsep::MENUNGGU, \App\Enums\StatusPermintaanKonsep::SEDANG_DIPERBAIKI]))
+            {{-- Kuning: Bappeda minta revisi (meskipun status konsep sudah final sebelumnya) --}}
+            <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm font-medium text-amber-800 dark:text-amber-300">
+                            <strong>Bappeda meminta perbaikan:</strong> {{ $bappedaReq->alasan }}
+                        </p>
+                        @if ($bappedaReq->saran)
+                            <p class="text-xs text-amber-700 dark:text-amber-400 italic mt-1">Saran: {{ $bappedaReq->saran }}</p>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        @elseif ($bappedaReq && $bappedaReq->status === \App\Enums\StatusPermintaanKonsep::DIPERBAIKI)
+            {{-- Biru: Revisi sudah dikirim, menunggu Bappeda --}}
+            <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+                <i data-lucide="send" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
+                    Perbaikan telah dikirim pada {{ $bappedaReq->selesai_pada?->format('d M Y, H:i') }} WIB. Menunggu verifikasi final dari Bappeda.
+                </p>
+            </div>
+        @elseif ($butuhFinalisasiBappeda)
+            {{-- Oranye: Sudah diverifikasi Kecamatan, menunggu Bappeda klik final --}}
+            <div class="bg-orange-100 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+                <i data-lucide="clock" class="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-sm font-medium text-orange-800 dark:text-orange-300">
+                    Perbaikan telah diverifikasi oleh {{ label_wilayah() }}. Menunggu finalisasi (persetujuan ulang) dari Bappeda.
+                </p>
+            </div>
+        @else
+            {{-- Hijau: Final disetujui --}}
+            <div class="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+                <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
+                <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
+                    Konsep telah <strong>disetujui final</strong> oleh Bappeda
+                    @if ($konsep->diverifikasi_bappeda_pada)
+                        pada {{ $konsep->diverifikasi_bappeda_pada->format('d M Y, H:i') }} WIB
+                    @endif.
+                </p>
+            </div>
+        @endif
 
     @elseif (! $konsep)
         {{-- Konsep belum ada (form kosong) --}}
-        <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+        <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
             <i data-lucide="sparkles" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
             <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
                 @if ($isTahunAktif && $periodeAktif)
