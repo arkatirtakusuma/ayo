@@ -179,6 +179,7 @@ class WargaUsulanController extends Controller
             'contact_hp' => 'required|string|max:20',
             'volume_nilai' => 'required|numeric|min:1',
             'volume_satuan' => 'required|string|max:50',
+            'estimasi_harga_warga' => 'nullable|numeric|min:0',
         ]);
 
         $user = $request->user();
@@ -218,6 +219,7 @@ class WargaUsulanController extends Controller
             'volume_nilai' => $request->volume_nilai,
             'volume_satuan' => $request->volume_satuan,
             'volume_teks' => trim($request->volume_nilai . ' ' . $request->volume_satuan),
+            'estimasi_harga_warga' => $request->estimasi_harga_warga,
         ];
 
         $editId = session('edit_usulan_id');

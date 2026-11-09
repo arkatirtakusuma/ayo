@@ -255,6 +255,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 ->where('id', '[0-9]+')->name('operator.kelurahan.tolak');
             Route::post('/usulan/{id}/kembalikan-warga', [OperatorKelurahanController::class, 'kembalikanWarga'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.kembalikan-warga');
+            Route::get('/usulan/{id}/map-iframe', [OperatorKelurahanController::class, 'petaUsulanIframe'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.usulan.map');
             
             // Jawab Pertanyaan Warga
             Route::post('/usulan/{id}/jawab-pertanyaan/{pertanyaan_id}', [OperatorKelurahanController::class, 'jawabPertanyaan'])
@@ -285,6 +288,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/usulan/{id}/tolak', [OperatorKecamatanController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.kecamatan.tolak');
             Route::post('/usulan/{id}/tarik', [OperatorKecamatanController::class, 'tarik'])->where('id', '[0-9]+')->name('operator.kecamatan.tarik');
             Route::post('/usulan/{id}/kembalikan-kelurahan', [OperatorKecamatanController::class, 'kembalikanKeKelurahan'])->where('id', '[0-9]+')->name('operator.kecamatan.kembalikan-kelurahan');
+            Route::get('/usulan/{id}/map-iframe', [OperatorKecamatanController::class, 'petaUsulanIframe'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.usulan.map');
 
             // Konsep
             Route::get('/konsep', [OperatorKecamatanController::class, 'konsep'])->name('operator.kecamatan.konsep');
@@ -308,6 +314,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/antrean', [OperatorSkpdController::class, 'antrean'])->name('operator.skpd.antrean');
             Route::get('/semua', [OperatorSkpdController::class, 'semua'])->name('operator.skpd.semua');
             Route::get('/penerusan/{id}', [OperatorSkpdController::class, 'detail'])->where('id', '[0-9]+')->name('operator.skpd.detail');
+            Route::get('/penerusan/{id}/map-iframe', [OperatorSkpdController::class, 'petaUsulanIframe'])
+            ->where('id', '[0-9]+')
+            ->name('operator.skpd.usulan.map');
             Route::post('/penerusan/{id}/tanggapi-tindak-lanjut', [OperatorSkpdController::class, 'tanggapiTindakLanjut'])->where('id', '[0-9]+')->name('operator.skpd.tanggapi-tindak-lanjut');
             Route::post('/penerusan/{id}/tanggapi-tanpa-tindak', [OperatorSkpdController::class, 'tanggapiTanpaTindak'])->where('id', '[0-9]+')->name('operator.skpd.tanggapi-tanpa-tindak');
             Route::post('/penerusan/{id}/tolak', [OperatorSkpdController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.skpd.tolak');
@@ -350,6 +359,8 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/rekap-kota/{id}/catatan-tapd', [\App\Http\Controllers\BappedaController::class, 'simpanCatatanTapd'])->name('rekap-kota.catatan-tapd');
             Route::get('/rekap-kota/{id}/detail', [\App\Http\Controllers\BappedaController::class, 'detailRekapKota'])->name('rekap-kota.detail');
             Route::get('/rekap-kota/{id}/detail-iframe', [\App\Http\Controllers\BappedaController::class, 'detailRekapKotaIframe'])->name('rekap-kota.detail-iframe');
+            // Route Pengembalian Usulan
+            Route::post('/rekap-kota/{id}/kembalikan', [BappedaController::class, 'kembalikanKeWilayah'])->name('rekap-kota.kembalikan');
 
 
             // Visi & Misi

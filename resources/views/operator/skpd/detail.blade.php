@@ -65,6 +65,7 @@
 
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Lokasi Pekerjaan</h2>
+                
                 <div class="flex items-start gap-3">
                     <div class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center flex-shrink-0">
                         <i data-lucide="map-pin" class="w-4 h-4 text-primary-600 dark:text-primary-400"></i>
@@ -76,8 +77,37 @@
                                 Kontak: {{ $usulan->contact_person ?? '—' }} · {{ $usulan->contact_hp ?? '—' }}
                             </p>
                         @endif
+
+                        @if($usulan->estimasi_harga_warga > 0)
+                            <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
+                                <span>Estimasi Biaya Warga: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                            </div>
+                        @endif
                     </div>
                 </div>
+
+                {{-- PETA LOKASI (IFRAME) --}}
+                @php
+                    $hasMap = \Illuminate\Support\Facades\DB::table('usulan')->where('id', $usulan->id)
+                        ->where(function($q) {
+                            $q->whereNotNull('lokasi_pekerjaan')->orWhereNotNull('lokasi_pelapor');
+                        })->exists();
+                @endphp
+
+                @if($hasMap)
+                    <div class="mt-5 pt-4 border-t border-slate-200 dark:border-white/10">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-500 mb-2">Titik Lokasi Peta:</div>
+                        <iframe 
+                            src="{{ route('operator.skpd.usulan.map', $penerusan->id) }}" 
+                            width="100%" 
+                            height="200" 
+                            style="border:0; border-radius: 0.5rem;" 
+                            allowfullscreen="" 
+                            loading="lazy">
+                        </iframe>
+                    </div>
+                @endif
             </div>
 
             {{-- Bukti dukung yang sudah diunggah --}}
@@ -179,8 +209,40 @@
                                 <div class="w-2 h-2 rounded-full bg-primary-500 mt-1.5 flex-shrink-0"></div>
                                 <div class="flex-1">
                                     <p class="text-slate-900 dark:text-slate-100">{{ \App\Enums\StatusUsulan::from($r->status_baru)->label() }}</p>
+                                    
+                                    {{-- Info SKPD Tujuan --}}
+                                    @if ($r->status_baru === \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value)
+                                        @php
+                                            $penerusanRiwayat = $usulan->penerusanSkpd
+                                                ->where('tanggal_terus', '>=', $r->waktu->copy()->subMinutes(1))
+                                                ->where('tanggal_terus', '<=', $r->waktu->copy()->addMinutes(1))
+                                                ->first();
+                                        @endphp
+                                        @if ($penerusanRiwayat && $penerusanRiwayat->skpd)
+                                            <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+                                                Tujuan: {{ $penerusanRiwayat->skpd->nama }}
+                                            </p>
+                                        @endif
+                                    @endif
+
                                     @if ($r->catatan)
                                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ $r->catatan }}</p>
+                                        {{-- ✅ TAMBAHKAN INI UNTUK MENAMPILKAN CATATAN PENGEMBALIAN --}}
+                                        @if ($r->status_baru === \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value)
+                                            @php
+                                                // Cari data penerusan yang dikembalikan tepat pada waktu riwayat ini
+                                                $penerusanKembali = $usulan->penerusanSkpd
+                                                    ->whereNotNull('catatan_pengembalian')
+                                                    ->where('dikembalikan_pada', '>=', $r->waktu->copy()->subMinutes(1))
+                                                    ->where('dikembalikan_pada', '<=', $r->waktu->copy()->addMinutes(1))
+                                                    ->first();
+                                            @endphp
+                                            @if ($penerusanKembali && $penerusanKembali->catatan_pengembalian)
+                                                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                                                    "Catatan SKPD: {{ $penerusanKembali->catatan_pengembalian }}"
+                                                </p>
+                                            @endif
+                                        @endif
                                     @endif
                                     <p class="text-xs text-slate-400 dark:text-slate-600 mt-0.5">{{ $r->waktu->translatedFormat('d M Y, H:i') }}</p>
                                 </div>

@@ -1046,6 +1046,31 @@ class BappedaController extends Controller
         }
     }
 
+    public function kembalikanKeWilayah(Request $request, int $id)
+    {
+        $request->validate([
+            'target' => 'required|in:KELURAHAN,KECAMATAN',
+            'alasan' => 'required|string|min:5|max:500',
+        ]);
+
+        $rekap = RekapKota::findOrFail($id);
+
+        try {
+            $this->rekapSvc->kembalikanKeWilayah(
+                $rekap, 
+                $request->user(), 
+                $request->target, 
+                $request->alasan
+            );
+
+            return redirect()->route('operator.bappeda.rekap-kota')
+                ->with('sukses', 'Usulan berhasil dikembalikan ke ' . strtolower($request->target) . '.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal kembalikan dari rekap: ' . $e->getMessage());
+            return back()->with('error', 'Gagal mengembalikan: ' . $e->getMessage());
+        }
+    }
+
     public function settingSiklus()
     {
         // PROTEKSI: Hanya Koordinator / Admin

@@ -363,7 +363,7 @@ class PenerusanService
                 'status_baru' => StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
                 'aktor' => $operator->id,
                 'waktu' => now(),
-                'catatan' => "SKPD mengembalikan: " . $this->getAlasanPengembalianText($alasan),
+                'catatan' => "SKPD mengembalikan: " . $this->getAlasanPengembalianText($alasan) . ". Catatan: " . $catatan,
             ]);
         });
 

@@ -61,8 +61,13 @@
 
                 <!-- 3. HARGA -->
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Estimasi Harga (Opsional)</label>
-                    <input type="text" name="harga_satuan_teks" value="{{ old('harga_satuan_teks') }}" placeholder="Contoh: Rp 150.000 / meter" class="w-full rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
+                    <label class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">Estimasi Biaya (Opsional)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-slate-500 text-sm">Rp</span>
+                        </div>
+                        <input type="number" name="estimasi_harga_warga" value="{{ old('estimasi_harga_warga') }}" placeholder="Contoh: 5000000" class="w-full pl-9 rounded-xl border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-4 py-2.5">
+                    </div>
                 </div>
 
                 <!-- 4. LOKASI TEKS -->

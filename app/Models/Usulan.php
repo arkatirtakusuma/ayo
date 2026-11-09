@@ -28,6 +28,7 @@ class Usulan extends Model
         'sasaran_perempuan', 'sasaran_lansia',
         'contact_person', 'contact_hp',
         'volume_teks', 'volume_nilai', 'volume_satuan',
+        'estimasi_harga_warga',
         'pembiayaan_kelurahan', 'pembiayaan_pd', 'pembiayaan_lain',
         'nama_pd_unit', 'formula_biaya_asli',
         'id_konsep_kelurahan', 'id_konsep_kampung',

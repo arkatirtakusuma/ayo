@@ -76,6 +76,7 @@
             {{-- Lokasi & Kontak --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Lokasi Pekerjaan</h2>
+                
                 <div class="flex items-start gap-3">
                     <div class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center flex-shrink-0">
                         <i data-lucide="map-pin" class="w-4 h-4 text-primary-600 dark:text-primary-400"></i>
@@ -87,8 +88,37 @@
                                 Kontak: {{ $usulan->contact_person ?? '—' }} · {{ $usulan->contact_hp ?? '—' }}
                             </p>
                         @endif
+
+                        @if($usulan->estimasi_harga_warga > 0)
+                            <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
+                                <span>Estimasi Biaya Warga: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                            </div>
+                        @endif
                     </div>
                 </div>
+
+                {{-- ✅ PETA LOKASI (IFRAME) --}}
+                @php
+                    $hasMap = \Illuminate\Support\Facades\DB::table('usulan')->where('id', $usulan->id)
+                        ->where(function($q) {
+                            $q->whereNotNull('lokasi_pekerjaan')->orWhereNotNull('lokasi_pelapor');
+                        })->exists();
+                @endphp
+
+                @if($hasMap)
+                    <div class="mt-5 pt-4 border-t border-slate-200 dark:border-white/10">
+                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-500 mb-2">Titik Lokasi Peta:</div>
+                        <iframe 
+                            src="{{ route('operator.kelurahan.usulan.map', $usulan->id) }}" 
+                            width="100%" 
+                            height="200" 
+                            style="border:0; border-radius: 0.5rem;" 
+                            allowfullscreen="" 
+                            loading="lazy">
+                        </iframe>
+                    </div>
+                @endif
             </div>
 
             {{-- Rekomendasi AI --}}
@@ -116,7 +146,6 @@
                 </div>
             @endif
 
-            {{-- Riwayat Status --}}
             @if ($usulan->riwayatStatus->isNotEmpty())
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Riwayat Status</h2>
@@ -126,8 +155,41 @@
                                 <div class="w-2 h-2 rounded-full bg-primary-500 mt-1.5 flex-shrink-0"></div>
                                 <div class="flex-1">
                                     <p class="text-slate-900 dark:text-slate-100">{{ \App\Enums\StatusUsulan::from($r->status_baru)->label() }}</p>
+                                    
+                                    {{-- ✅ TAMBAHKAN: Info SKPD Tujuan --}}
+                                    @if ($r->status_baru === \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value)
+                                        @php
+                                            // Cari penerusan yang waktunya paling dekat dengan riwayat ini
+                                            $penerusan = $usulan->penerusanSkpd
+                                                ->where('tanggal_terus', '>=', $r->waktu->copy()->subMinutes(1))
+                                                ->where('tanggal_terus', '<=', $r->waktu->copy()->addMinutes(1))
+                                                ->first();
+                                        @endphp
+                                        @if ($penerusan && $penerusan->skpd)
+                                            <p class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+                                                Tujuan: {{ $penerusan->skpd->nama }}
+                                            </p>
+                                        @endif
+                                    @endif
+
                                     @if ($r->catatan)
                                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ $r->catatan }}</p>
+                                        {{-- ✅ TAMBAHKAN INI UNTUK MENAMPILKAN CATATAN PENGEMBALIAN --}}
+                                        @if ($r->status_baru === \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value)
+                                            @php
+                                                // Cari data penerusan yang dikembalikan tepat pada waktu riwayat ini
+                                                $penerusanKembali = $usulan->penerusanSkpd
+                                                    ->whereNotNull('catatan_pengembalian')
+                                                    ->where('dikembalikan_pada', '>=', $r->waktu->copy()->subMinutes(1))
+                                                    ->where('dikembalikan_pada', '<=', $r->waktu->copy()->addMinutes(1))
+                                                    ->first();
+                                            @endphp
+                                            @if ($penerusanKembali && $penerusanKembali->catatan_pengembalian)
+                                                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                                                    "Catatan SKPD: {{ $penerusanKembali->catatan_pengembalian }}"
+                                                </p>
+                                            @endif
+                                        @endif
                                     @endif
                                     <p class="text-xs text-slate-400 dark:text-slate-600 mt-0.5">{{ $r->waktu->translatedFormat('d M Y, H:i') }}</p>
                                 </div>
@@ -240,14 +302,20 @@
 
             @if ($canProcess)
                 {{-- Form: Putuskan Kewenangan --}}
+                {{-- Form: Putuskan Kewenangan (PROGRESSIVE DISCLOSURE) --}}
                 <form method="POST" action="{{ route('operator.kelurahan.putuskan', $usulan->id) }}"
+                    x-data="keputusanForm({{ json_encode($kriteriaByItem) }}, '{{ old('id_item_kamus', $usulan->id_item_kamus) }}')"
                     class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
-                  @csrf
+                    @csrf
 
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
                         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
                         Putuskan Kewenangan
                     </h2>
+
+                    {{-- Hidden Inputs untuk Alpine --}}
+                    <input type="hidden" name="mode" x-model="mode">
+                    <input type="hidden" name="id_kriteria" x-model="selectedKriteria">
 
                     {{-- Item Kamus --}}
                     <div class="mb-4">
@@ -255,6 +323,7 @@
                             Kategori & Item Kamus <span class="text-red-500">*</span>
                         </label>
                         <select name="id_item_kamus" id="selectItem" required
+                                x-model="selectedItem" x-on:change="handleItemChange()"
                                 data-searchable-select
                                 data-allow-empty="false"
                                 data-placeholder="Cari kategori atau item..."
@@ -263,80 +332,56 @@
                             @foreach ($allItems->groupBy(fn ($i) => $i->kategori?->nama_kategori ?? 'Lainnya') as $kategori => $items)
                                 <optgroup label="{{ $kategori }}">
                                     @foreach ($items as $item)
-                                        <option value="{{ $item->id }}"
-                                                {{ (int) old('id_item_kamus', $usulan->id_item_kamus) === (int) $item->id ? 'selected' : '' }}>
+                                        <option value="{{ $item->id }}">
                                             {{ $item->kode ?? '-' }} - {{ $item->nama_item }}
                                         </option>
                                     @endforeach
                                 </optgroup>
                             @endforeach
                         </select>
-                        <p class="text-[10px] text-slate-500 mt-1">
-                            ⓘ Item ini otomatis terpilih dari usulan warga. Anda bisa menggantinya jika ada pencocokan yang lebih tepat.
-                        </p>
                     </div>
 
-                    {{-- Mode --}}
-                    <div class="mb-3 space-y-1.5">
-                        <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                            <input type="radio" name="mode" value="kriteria"
-                                    {{ old('mode', 'kriteria') === 'kriteria' ? 'checked' : '' }}
-                                    onchange="updateMode()" class="text-primary-600 focus:ring-primary-500">
-                            Gunakan kriteria kamus
-                        </label>
-                        <label class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                            <input type="radio" name="mode" value="manual"
-                                    {{ old('mode') === 'manual' ? 'checked' : '' }}
-                                    onchange="updateMode()" class="text-primary-600 focus:ring-primary-500">
-                            Override manual
-                        </label>
+                    {{-- SECTION 1: REKOMENDASI OTOMATIS (Tampil jika mode = kriteria) --}}
+                    <div x-show="mode === 'kriteria'" x-transition class="mb-4">
+                        <template x-if="recommendation">
+                            <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mb-1">Sistem merekomendasikan usulan ini untuk:</p>
+                                        <h4 class="text-base font-bold text-emerald-900 dark:text-white" x-text="recommendation.text"></h4>
+                                        <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1" x-text="recommendation.subtext"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="!recommendation">
+                            <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
+                                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                Kriteria belum diatur untuk item ini. Silakan gunakan Override Manual.
+                            </div>
+                        </template>
                     </div>
 
-                    {{-- Section: Kriteria --}}
-                    <div id="sectionKriteria" class="mb-3">
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Pilih Kriteria <span class="text-red-500">*</span>
-                        </label>
-                        <div id="listKriteria" class="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                            @foreach ($allItems as $item)
-                                @foreach ($kriteriaByItem[$item->id] ?? [] as $k)
-                                    <label class="kriteria-item flex items-start gap-2 p-2 rounded-lg border border-slate-200 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer text-xs"
-                                            data-item-id="{{ $item->id }}">
-                                        <input type="radio" name="id_kriteria" value="{{ $k->id }}"
-                                                {{ (int) old('id_kriteria', $k->is_default ? $k->id : 0) === (int) $k->id ? 'checked' : '' }}
-                                                class="mt-0.5 text-primary-600 focus:ring-primary-500">
-                                        <div class="flex-1 min-w-0">
-                                            <div class="text-slate-900 dark:text-slate-100">
-                                                <span class="text-slate-400 dark:text-slate-500 font-mono">P{{ $k->prioritas }}</span>
-                                                {{ $k->nama_kriteria }}
-                                            </div>
-                                            <div class="text-[10px] text-slate-500 mt-0.5">
-                                                → <strong>{{ $k->kewenangan_hasil->value }}</strong>
-                                                @if ($k->skpdPelaksana)
-                                                    ({{ $k->skpdPelaksana->singkatan ?? $k->skpdPelaksana->nama }})
-                                                @endif
-                                                @if ($k->is_default)
-                                                    · <span class="text-emerald-600 dark:text-emerald-400">default</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </label>
-                                @endforeach
-                            @endforeach
-                        </div>
-                        <p id="noKriteria" class="hidden text-xs text-amber-600 dark:text-amber-400 mt-1.5">
-                            ⚠ Kriteria belum tersedia untuk item ini. Gunakan override manual.
-                        </p>
+                    {{-- Tombol Toggle Manual --}}
+                    <div class="mb-4 text-center">
+                        <button type="button" x-on:click="toggleMode()" 
+                                class="text-xs font-semibold text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 underline underline-offset-2 transition">
+                            <span x-text="mode === 'kriteria' ? 'Rekomendasi kurang tepat? Ubah Keputusan Manual' : 'Kembali gunakan Rekomendasi Sistem'"></span>
+                        </button>
                     </div>
 
-                    {{-- Section: Manual --}}
-                    <div id="sectionManual" class="mb-3 space-y-2">
+                    {{-- SECTION 2: MANUAL OVERRIDE (Tampil jika mode = manual) --}}
+                    <div x-show="mode === 'manual'" x-transition class="mb-4 space-y-3 bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-200 dark:border-white/10">
                         <div>
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                                 Kewenangan <span class="text-red-500">*</span>
                             </label>
                             <select name="kewenangan_manual" id="selectKewenangan" onchange="toggleSkpd()"
-                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
+                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
                                 <option value="">— Pilih —</option>
                                 <option value="KELURAHAN" {{ old('kewenangan_manual') === 'KELURAHAN' ? 'selected' : '' }}>{{ label_kelurahan() }}</option>
                                 <option value="KECAMATAN" {{ old('kewenangan_manual') === 'KECAMATAN' ? 'selected' : '' }}>{{ label_wilayah() }}</option>
@@ -348,7 +393,6 @@
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                                 SKPD Tujuan <span class="text-red-500">*</span>
                             </label>
-                            {{-- ✅ Tambahkan data-searchable-select di sini --}}
                             <select name="id_skpd_manual"
                                 data-searchable-select
                                 data-allow-empty="true"
@@ -365,13 +409,13 @@
                                 Alasan Override <span class="text-red-500">*</span>
                             </label>
                             <textarea name="alasan_override" rows="2" maxlength="500"
-                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white"
+                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white"
                                         placeholder="Jelaskan alasan override...">{{ old('alasan_override') }}</textarea>
                         </div>
                     </div>
 
                     {{-- Catatan --}}
-                    <div class="mb-3">
+                    <div class="mb-4">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Catatan (opsional)</label>
                         <textarea name="catatan" rows="2" maxlength="500"
                                     class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white"
@@ -415,6 +459,14 @@
                     {{-- INPUT PEMBIAYAAN --}}
                     <div class="mt-4 mb-4 pt-4 border-t border-slate-200 dark:border-white/10">
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Rekapitulasi Pembiayaan (Form 2)</h4>
+                        
+                        @if($usulan->estimasi_harga_warga > 0)
+                            <div class="mb-4 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 p-2.5 rounded-lg border border-amber-200 dark:border-amber-500/20">
+                                <i data-lucide="info" class="w-4 h-4 flex-shrink-0"></i>
+                                <span>Warga mengusulkan estimasi biaya sebesar <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong>.</span>
+                            </div>
+                        @endif
+
                         <div class="grid grid-cols-1 gap-4">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
@@ -438,7 +490,7 @@
                     </div>
 
                     <button type="submit"
-                            class="w-full rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold py-2.5 transition">
+                            class="w-full rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold py-2.5 transition mt-2">
                         Putuskan & Proses
                     </button>
                 </form>
@@ -521,8 +573,10 @@
 
     @push('scripts')
     <script>
+        // ==========================================
+        // 1. INISIALISASI TOM SELECT (Dropdown Search)
+        // ==========================================
         document.addEventListener('DOMContentLoaded', function() {
-            // Inisialisasi Tom Select
             document.querySelectorAll('select[data-searchable-select]').forEach(function(el) {
                 if (el.tomselect) return;
 
@@ -533,6 +587,7 @@
                     searchField: ['text', 'optgroup'],
                     sortField: [{ field: 'optgroup', direction: 'asc' }, { field: '$order' }],
                     onChange: function(value) {
+                        // Beri tahu Alpine.js bahwa nilai berubah
                         el.dispatchEvent(new Event('change', { bubbles: true }));
                     },
                     render: {
@@ -547,83 +602,87 @@
             });
         });
 
-        function updateMode() {
-            const mode = document.querySelector('input[name="mode"]:checked')?.value;
-            document.getElementById('sectionKriteria').style.display = mode === 'kriteria' ? '' : 'none';
-            document.getElementById('sectionManual').style.display = mode === 'manual' ? '' : 'none';
-            
-            // Matikan input yang sedang tidak aktif agar tidak bentrok saat validasi
-            if (mode === 'kriteria') {
-                document.getElementById('selectKewenangan').disabled = true;
-                // document.getElementById('selectSkpd').disabled = true; // Jika ada id
-            } else {
-                document.querySelectorAll('input[name="id_kriteria"]').forEach(r => r.disabled = true);
-                document.getElementById('selectKewenangan').disabled = false;
-                // document.getElementById('selectSkpd').disabled = false;
-            }
+        // ==========================================
+        // 2. LOGIKA ALPINE.JS (Progressive Disclosure)
+        // ==========================================
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('keputusanForm', (kriteriaByItem, initialItemId) => ({
+                mode: 'kriteria',
+                selectedItem: String(initialItemId || ''),
+                selectedKriteria: '',
+                recommendation: null,
 
-            if (window.lucide) lucide.createIcons();
-        }
+                init() {
+                    // Jalankan pengecekan pertama kali dimuat
+                    this.handleItemChange();
+                },
 
-        function filterKriteria() {
-            const itemId = document.getElementById('selectItem')?.value;
-            if (!itemId) return;
-
-            let visible = 0;
-            let firstVisibleRadio = null;
-
-            document.querySelectorAll('.kriteria-item').forEach(el => {
-                const match = el.dataset.itemId === itemId;
-                el.style.display = match ? '' : 'none';
-
-                const radio = el.querySelector('input[name="id_kriteria"]');
-
-                if (!match) {
-                    if (radio) {
-                        radio.disabled = true;
-                        radio.checked = false;
+                handleItemChange() {
+                    this.recommendation = null;
+                    this.selectedKriteria = '';
+                    
+                    const itemId = this.selectedItem;
+                    if (!itemId || !kriteriaByItem[itemId] || kriteriaByItem[itemId].length === 0) {
+                        this.mode = 'manual'; // Otomatis ke manual jika tidak ada kriteria
+                        return;
                     }
-                } else {
-                    if (radio) {
-                        radio.disabled = false;
-                        if (! firstVisibleRadio) firstVisibleRadio = radio;
+
+                    // Ambil kriteria default (is_default = true) atau kriteria pertama
+                    const kriteriaList = kriteriaByItem[itemId];
+                    const defaultKriteria = kriteriaList.find(k => k.is_default) || kriteriaList[0];
+
+                    this.selectedKriteria = defaultKriteria.id;
+                    this.mode = 'kriteria';
+
+                    // Format teks rekomendasi yang enak dibaca
+                    let kewenangan = defaultKriteria.kewenangan_hasil;
+                    if (kewenangan === 'KELURAHAN') kewenangan = '{{ label_kelurahan() }}';
+                    if (kewenangan === 'KECAMATAN') kewenangan = '{{ label_wilayah() }}';
+                    if (kewenangan === 'KOTA') kewenangan = '{{ label_wilayah_induk() }}';
+                    
+                    let subtext = 'Berdasarkan aturan kamus yang berlaku.';
+                    if (defaultKriteria.skpd_pelaksana) {
+                        subtext = 'Pelaksana: ' + (defaultKriteria.skpd_pelaksana.singkatan || defaultKriteria.skpd_pelaksana.nama);
                     }
-                    visible++;
+
+                    this.recommendation = {
+                        text: 'Teruskan ke ' + kewenangan,
+                        subtext: subtext
+                    };
+                },
+
+                toggleMode() {
+                    if (this.mode === 'kriteria') {
+                        this.mode = 'manual';
+                    } else {
+                        // Jika balik ke kriteria tapi tidak ada kriteria, cegah
+                        if (!this.selectedKriteria) {
+                            alert('Tidak ada kriteria otomatis untuk item ini. Silakan tetap gunakan form manual.');
+                            return;
+                        }
+                        this.mode = 'kriteria';
+                    }
                 }
-            });
-
-            if (visible > 0) {
-                const adaChecked = Array.from(document.querySelectorAll('input[name="id_kriteria"]'))
-                    .some(r => !r.disabled && r.checked);
-
-                if (! adaChecked && firstVisibleRadio) {
-                    firstVisibleRadio.checked = true;
-                }
-            }
-
-            const noKriteria = document.getElementById('noKriteria');
-            if (visible === 0) {
-                noKriteria?.classList.remove('hidden');
-            } else {
-                noKriteria?.classList.add('hidden');
-            }
-        }
-
-        function toggleSkpd() {
-            const val = document.getElementById('selectKewenangan')?.value;
-            document.getElementById('wrapSkpd').style.display = val === 'SKPD' ? '' : 'none';
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            updateMode();
-            filterKriteria();
-            toggleSkpd();
-            if (window.lucide) lucide.createIcons();
+            }));
         });
 
-        // Init Quill per form jawaban (pakai Quill global dari layout v1.3.6)
+        // ==========================================
+        // 3. FUNGSI BANTUAN MANUAL (Tampil SKPD)
+        // ==========================================
+        function toggleSkpd() {
+            const val = document.getElementById('selectKewenangan')?.value;
+            const wrap = document.getElementById('wrapSkpd');
+            if (wrap) {
+                wrap.style.display = val === 'SKPD' ? '' : 'none';
+            }
+        }
+
+        // ==========================================
+        // 4. INISIALISASI QUILL (Form Balas Pertanyaan)
+        // ==========================================
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof Quill === 'undefined') return;
+            
             document.querySelectorAll('[data-quill-jawaban]').forEach(function(editorEl) {
                 const pid = editorEl.dataset.quillJawaban;
                 const formEl = document.getElementById('form-jawaban-' + pid);

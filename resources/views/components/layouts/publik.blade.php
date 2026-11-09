@@ -30,7 +30,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-slate-50 dark:bg-[#0F1014] text-slate-900 dark:text-slate-200 antialiased min-h-screen flex flex-col font-sans">
+<body x-data="{ mobileMenuOpen: false }" class="bg-slate-50 dark:bg-[#0F1014] text-slate-900 dark:text-slate-200 antialiased min-h-screen flex flex-col font-sans">
 
     {{-- Navbar Atas --}}
     <header class="bg-white/80 dark:bg-[#0F1014]/80 backdrop-blur border-b border-slate-200 dark:border-white/5 sticky top-0 z-50">
@@ -158,15 +158,16 @@
                 @endauth
 
                 {{-- Hamburger Mobile --}}
-                <button type="button" x-data @click="$refs.mobileNav.classList.toggle('hidden')" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400">
-                    <i data-lucide="menu" class="w-5 h-5"></i>
+                <button type="button" @click="mobileMenuOpen = !mobileMenuOpen" class="lg:hidden p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 text-slate-600 dark:text-slate-400">
+                    <i data-lucide="menu" class="w-5 h-5" x-show="!mobileMenuOpen"></i>
+                    <i data-lucide="x" class="w-5 h-5" x-show="mobileMenuOpen" style="display: none;"></i>
                 </button>
             </div>
         </div>
     </header>
 
     {{-- Menu Mobile --}}
-    <div x-ref="mobileNav" class="hidden lg:hidden bg-white dark:bg-[#0F1014] border-b border-slate-200 dark:border-white/5">
+    <div x-show="mobileMenuOpen" x-cloak class="lg:hidden bg-white dark:bg-[#0F1014] border-b border-slate-200 dark:border-white/5">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-col">
             <a href="{{ route('beranda') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Beranda</a>
             <a href="{{ route('kamus.publik.index') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Kamus</a>

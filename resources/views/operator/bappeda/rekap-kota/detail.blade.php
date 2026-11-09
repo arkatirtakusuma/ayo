@@ -161,6 +161,46 @@
                         </div>
                     </dl>
                 </div>
+
+                {{-- ✅ PANEL KEMBALIKAN KE WILAYAH --}}
+                @if(in_array($rekap->status->value, ['BARU', 'DIBAHAS']))
+                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-4 shadow-sm">
+                    <details>
+                        <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
+                            <i data-lucide="undo-2" class="w-4 h-4"></i>
+                            Kembalikan Usulan (Salah Rute)
+                        </summary>
+                        <form method="POST" action="{{ route('rekap-kota.kembalikan', $rekap->id) }}" class="mt-3 space-y-3">
+                            @csrf
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Kembalikan Ke <span class="text-red-500">*</span>
+                                </label>
+                                <select name="target" required class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white">
+                                    <option value="">— Pilih —</option>
+                                    <option value="KELURAHAN">{{ label_kelurahan() }}</option>
+                                    <option value="KECAMATAN">{{ label_wilayah() }}</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Alasan <span class="text-red-500">*</span>
+                                </label>
+                                <textarea name="alasan" rows="2" required minlength="5" maxlength="500"
+                                          class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white"
+                                          placeholder="Contoh: Ini kewenangan kelurahan, bukan kota."></textarea>
+                            </div>
+                            <p class="text-[10px] text-amber-600 dark:text-amber-400">
+                                ⚠ Usulan akan dihapus dari Rekap Kota dan dikembalikan ke antrean wilayah.
+                            </p>
+                            <button type="submit"
+                                    class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
+                                Kembalikan Usulan
+                            </button>
+                        </form>
+                    </details>
+                </div>
+                @endif
             </div>
         </div>
     </div>

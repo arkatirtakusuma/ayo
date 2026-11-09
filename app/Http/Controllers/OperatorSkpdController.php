@@ -370,4 +370,17 @@ class OperatorSkpdController extends Controller
             ->with('sukses', 'Pengajuan perpanjangan SLA terkirim ke Bappeda. Menunggu persetujuan.');
     }
 
+    public function petaUsulanIframe($id)
+    {
+        $user = auth()->user();
+        $penerusan = \App\Models\PenerusanSkpd::where('id_skpd', $user->id_skpd)->findOrFail($id);
+
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $penerusan->id_usulan)
+            ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+
+        return view('operator.skpd.map-iframe', compact('lokasiWkt'));
+    }
+
 }

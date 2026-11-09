@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <title>Form 2.1 - Rekapitulasi Prioritas Usulan</title>
     <style>
-        body { font-family: Arial, sans-serif; font-size: 8px; }
+        body { font-family: Arial, sans-serif; font-size: 7.5px; }
         .header { text-align: center; margin-bottom: 10px; }
-        .header h3 { margin: 0; font-size: 12px; }
-        .header h2 { margin: 3px 0; font-size: 14px; }
+        .header h3 { margin: 0; font-size: 12px; text-transform: uppercase; }
+        .header h2 { margin: 3px 0; font-size: 13px; text-transform: uppercase; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #000; padding: 4px; vertical-align: top; }
+        th, td { border: 1px solid #000; padding: 3px; vertical-align: top; }
         th { background-color: #f0f0f0; text-align: center; font-weight: bold; }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
@@ -18,20 +18,19 @@
 </head>
 <body>
     <div class="header">
-        <h3>FORM 2.1 REKAPITULASI PRIORITAS USULAN KEGIATAN {{ label_kelurahan_upper() }} {{ strtoupper($user->wilayah?->nama) }}</h3>
-        <h2>KECAMATAN/KEMANTREN {{ strtoupper($user->wilayah?->induk?->nama) }}</h2>
-        <p>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
+        <h3>FORM 2.1 REKAPITULASI PRIORITAS USULAN KEGIATAN KELURAHAN {{ strtoupper($user->wilayah?->nama) }}</h3>
+        <p>KECAMATAN/KEMANTREN {{ strtoupper($user->wilayah?->induk?->nama) }}<br>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
     </div>
 
     <table>
         <thead>
             <tr>
                 <th rowspan="3" width="3%">No</th>
-                <th rowspan="3" width="6%">Kode Usulan</th>
+                <th rowspan="3" width="8%">Kode Usulan</th>
                 <th rowspan="3" width="12%">Usulan Kegiatan</th>
                 <th rowspan="3" width="15%">Permasalahan</th>
                 <th rowspan="3" width="10%">Manfaat</th>
-                <th colspan="6" width="20%">Kelompok Sasaran</th>
+                <th colspan="6" width="18%">Kelompok Sasaran</th>
                 <th rowspan="3" width="10%">Lokasi & Contact Person</th>
                 <th rowspan="3" width="5%">Volume</th>
                 <th colspan="3" width="12%">Pembiayaan (Rp)</th>
@@ -51,7 +50,7 @@
             <tr>
                 <th colspan="5">(centang)</th>
             </tr>
-            <tr class="bg-gray">
+            <tr class="bg-gray text-center" style="font-size: 6.5px;">
                 <td>(1)</td><td>(2)</td><td>(3)</td><td>(4)</td><td>(5)</td>
                 <td>(6)</td><td>(7)</td><td>(8)</td><td>(9)</td><td>(10)</td><td>(11)</td>
                 <td>(12)</td><td>(13)</td><td>(14)</td><td>(15)</td><td>(16)</td><td>(17)</td>
@@ -68,10 +67,17 @@
                     $totalKel += $u->pembiayaan_kelurahan ?? 0;
                     $totalPd += $u->pembiayaan_pd ?? 0;
                     $totalLain += $u->pembiayaan_lain ?? 0;
+                    
+                    // Format Kode Usulan: [Kode] . [Kemantren] [Nama]
+                    $kodeUsulan = '-';
+                    if ($u->itemKamus?->kode) {
+                        $kecName = $u->wilayah?->induk?->nama ?? $user->wilayah?->induk?->nama;
+                        $kodeUsulan = $u->itemKamus->kode . '. ' . label_wilayah() . ' ' . $kecName;
+                    }
                 @endphp
                 <tr>
-                    <td class="text-center">{{ $loop->iteration }}.0</td>
-                    <td class="text-center">{{ $u->itemKamus?->kode ?? '-' }}</td>
+                    <td class="text-center">{{ $loop->iteration }}</td>
+                    <td class="text-center">{{ $kodeUsulan }}</td>
                     <td>{{ $u->namaItemTampil() !== '—' ? $u->namaItemTampil() : $u->permasalahan }}</td>
                     <td>{{ $u->permasalahan }}</td>
                     <td>{{ $u->manfaat ?? '-' }}</td>
@@ -109,10 +115,16 @@
                     $totalKelPd += $u->pembiayaan_kelurahan ?? 0;
                     $totalPdPd += $u->pembiayaan_pd ?? 0;
                     $totalLainPd += $u->pembiayaan_lain ?? 0;
+                    
+                    $kodeUsulan = '-';
+                    if ($u->itemKamus?->kode) {
+                        $kecName = $u->wilayah?->induk?->nama ?? $user->wilayah?->induk?->nama;
+                        $kodeUsulan = $u->itemKamus->kode . '. ' . label_wilayah() . ' ' . $kecName;
+                    }
                 @endphp
                 <tr>
-                    <td class="text-center">{{ $loop->iteration }}.0</td>
-                    <td class="text-center">{{ $u->itemKamus?->kode ?? '-' }}</td>
+                    <td class="text-center">{{ $loop->iteration }}</td>
+                    <td class="text-center">{{ $kodeUsulan }}</td>
                     <td>{{ $u->namaItemTampil() !== '—' ? $u->namaItemTampil() : $u->permasalahan }}</td>
                     <td>{{ $u->permasalahan }}</td>
                     <td>{{ $u->manfaat ?? '-' }}</td>
@@ -141,7 +153,7 @@
             </tr>
 
             {{-- JUMLAH TOTAL KESELURUHAN --}}
-            <tr class="bg-gray" style="font-size: 10px;">
+            <tr class="bg-gray" style="font-size: 9px;">
                 <td colspan="13" class="text-right">JUMLAH TOTAL USULAN KESELURUHAN</td>
                 <td class="text-right">{{ number_format($totalKel + $totalKelPd, 0, ',', '.') }}</td>
                 <td class="text-right">{{ number_format($totalPd + $totalPdPd, 0, ',', '.') }}</td>

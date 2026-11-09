@@ -741,4 +741,18 @@ class OperatorKecamatanController extends Controller
 
         return $pdf->stream('Form-3-Musrenbang-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
     }
+
+    public function petaUsulanIframe($id)
+    {
+        $user = auth()->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+        $usulan = Usulan::whereIn('id_wilayah', $idKelurahan)->findOrFail($id);
+
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+
+        return view('operator.kecamatan.map-iframe', compact('lokasiWkt'));
+    }
 }

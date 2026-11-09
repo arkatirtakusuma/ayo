@@ -469,16 +469,14 @@ class OperatorKelurahanController extends Controller
             StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ]);
 
-        // Tambahkan baris ini di dalam method detail() sebelum return view
+        // Ambil daftar pertanyaan progres
         $pertanyaanProgres = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
 
+        // Hapus $lokasiWkt dari sini karena sudah ditangani oleh method petaUsulanIframe()
+        
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
-            'pertanyaanProgres' // <-- Tambahkan ini
-        ));
-
-        return view('operator.kelurahan.detail', compact(
-            'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess'
+            'pertanyaanProgres'
         ));
     }
 
@@ -940,5 +938,18 @@ class OperatorKelurahanController extends Controller
         }
 
         return back()->with('sukses', 'Jawaban berhasil dikirim ke warga.');
+    }
+
+    public function petaUsulanIframe($id)
+    {
+        $user = auth()->user();
+        $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($id);
+
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+
+        return view('operator.kelurahan.map-iframe', compact('lokasiWkt'));
     }
 }

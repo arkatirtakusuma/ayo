@@ -6,6 +6,7 @@ use App\Enums\AlasanMasukRekap;
 use App\Enums\EntitasAudit;
 use App\Enums\JenisAksi;
 use App\Enums\JenisNotifikasi;
+use App\Enums\Role;
 use App\Enums\StatusRekapKota;
 use App\Enums\StatusUsulan;
 use App\Models\PenerusanSkpd;
@@ -887,5 +888,66 @@ class RekapService
         $this->audit->log(JenisAksi::UPDATE, EntitasAudit::REKAP_KOTA, $rekap->id, ['status' => StatusRekapKota::DITOLAK->value], ['status' => StatusRekapKota::BARU->value], "Penolakan dibatalkan, usulan kembali ke antrean.");
 
         return $rekap->fresh();
+    }
+
+    public function kembalikanKeWilayah(RekapKota $rekap, User $bappeda, string $target, string $alasan): void
+    {
+        $usulan = $rekap->usulan;
+        if (!$usulan) throw new \RuntimeException('Usulan tidak ditemukan.');
+
+        $statusLama = $usulan->status->value;
+        $statusBaru = $target === 'KELURAHAN' 
+            ? StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value 
+            : StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value;
+
+        DB::transaction(function () use ($rekap, $usulan, $bappeda, $target, $alasan, $statusLama, $statusBaru) {
+            // 1. Hapus dari Rekap Kota
+            $rekap->delete();
+
+            // 2. Ubah status usulan
+            $usulan->forceFill([
+                'status' => $statusBaru,
+                'sla_deadline' => null, // Hapus SLA Rekap Kota
+            ])->save();
+
+            // 3. Catat Riwayat
+            \App\Models\RiwayatStatus::create([
+                'id_usulan' => $usulan->id,
+                'status_lama' => $statusLama,
+                'status_baru' => $statusBaru,
+                'aktor' => $bappeda->id,
+                'waktu' => now(),
+                'catatan' => "Dikembalikan oleh Bappeda ke {$target}: {$alasan}",
+            ]);
+
+            // 4. Audit Log
+            $this->audit->log(
+                JenisAksi::KEMBALIKAN,
+                EntitasAudit::REKAP_KOTA,
+                $rekap->id,
+                ['status' => 'MASUK_REKAP_KOTA'],
+                ['status' => $statusBaru, 'target' => $target],
+                "Usulan dikembalikan ke {$target}. Alasan: {$alasan}"
+            );
+
+            // 5. Kirim Notifikasi
+            $data = ['kode_ayo' => $usulan->kode_ayo, 'alasan' => $alasan];
+            
+            if ($target === 'KELURAHAN') {
+                $this->notif->kirimKeRole(
+                    JenisNotifikasi::USULAN_DIKEMBALIKAN_KE_KELURAHAN,
+                    Role::OP_KELURAHAN->value,
+                    $usulan, $data, idWilayah: $usulan->id_wilayah, 
+                    url: route('operator.kelurahan.detail', $usulan->id)
+                );
+            } else {
+                $this->notif->kirimKeRole(
+                    JenisNotifikasi::USULAN_DIKEMBALIKAN,
+                    Role::OP_KECAMATAN->value,
+                    $usulan, $data, idWilayah: $usulan->wilayah?->id_induk, 
+                    url: route('operator.kecamatan.detail', $usulan->id)
+                );
+            }
+        });
     }
 }

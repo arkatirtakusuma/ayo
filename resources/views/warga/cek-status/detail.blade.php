@@ -58,6 +58,12 @@
                         <p class="text-sm text-slate-800 dark:text-slate-200 italic leading-relaxed">
                             "{{ $usulan->permasalahan }}"
                         </p>
+                        @if($usulan->estimasi_harga_warga > 0)
+                            <div class="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                                <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
+                                <span>Estimasi Biaya Warga: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                            </div>
+                        @endif
                     </div>
 
                     @php
