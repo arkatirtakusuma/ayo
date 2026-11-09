@@ -253,6 +253,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 ->where('id', '[0-9]+')->name('operator.kelurahan.putuskan');
             Route::post('/usulan/{id}/tolak', [OperatorKelurahanController::class, 'tolak'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.tolak');
+            // Route Batalkan Penolakan
+            Route::post('/usulan/{id}/batal-tolak', [OperatorKelurahanController::class, 'batalkanPenolakan'])
+                ->where('id', '[0-9]+')->name('operator.kelurahan.batal-tolak');
             Route::post('/usulan/{id}/kembalikan-warga', [OperatorKelurahanController::class, 'kembalikanWarga'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.kembalikan-warga');
             Route::get('/usulan/{id}/map-iframe', [OperatorKelurahanController::class, 'petaUsulanIframe'])

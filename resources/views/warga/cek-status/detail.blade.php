@@ -66,6 +66,27 @@
                         @endif
                     </div>
 
+                    {{-- ✅ TAMBAHKAN INI: Kotak Alasan Penolakan --}}
+                    @if(in_array($usulan->status->value, ['DITOLAK_KELURAHAN', 'DITOLAK_KECAMATAN', 'DITOLAK_SKPD']) && $usulan->penolakan->isNotEmpty())
+                        @php $penolakan = $usulan->penolakan->last(); @endphp
+                        <div class="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl p-5 mb-6">
+                            <div class="flex items-start gap-3">
+                                <i data-lucide="x-circle" class="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"></i>
+                                <div>
+                                    <h3 class="text-sm font-bold text-red-800 dark:text-red-300 mb-1">
+                                        Usulan Ditolak ({{ str_replace('_', ' ', $penolakan->level->value) }})
+                                    </h3>
+                                    <p class="text-xs text-red-700 dark:text-red-400 mb-2">
+                                        <strong>Alasan:</strong> {{ str_replace('_', ' ', $penolakan->alasan->value) }}
+                                    </p>
+                                    <p class="text-xs text-red-700 dark:text-red-400 italic">
+                                        "{{ $penolakan->catatan }}"
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
                     @php
                         $lokasiWkt = null;
                         if ($usulan->lokasi_pelapor) {

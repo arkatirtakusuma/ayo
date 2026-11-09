@@ -300,8 +300,25 @@
                 </dl>
             </div>
 
+            @if ($usulan->status->value === 'DITOLAK_KELURAHAN')
+                <div class="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl p-4">
+                    <h3 class="text-sm font-bold text-red-800 dark:text-red-300 mb-2 flex items-center gap-2">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i> Usulan Telah Ditolak
+                    </h3>
+                    <p class="text-xs text-red-700 dark:text-red-400 mb-3">
+                        Jika Anda salah menekan tombol tolak, Anda dapat mengembalikannya ke antrean verifikasi.
+                    </p>
+                    <form method="POST" action="{{ route('operator.kelurahan.batal-tolak', $usulan->id) }}">
+                        @csrf
+                        <button type="submit" onclick="return confirm('Batalkan penolakan dan kembalikan usulan ke antrean?')"
+                                class="w-full rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2 transition">
+                            Batalkan Penolakan
+                        </button>
+                    </form>
+                </div>
+            @endif
+
             @if ($canProcess)
-                {{-- Form: Putuskan Kewenangan --}}
                 {{-- Form: Putuskan Kewenangan (PROGRESSIVE DISCLOSURE) --}}
                 <form method="POST" action="{{ route('operator.kelurahan.putuskan', $usulan->id) }}"
                     x-data="keputusanForm({{ json_encode($kriteriaByItem) }}, '{{ old('id_item_kamus', $usulan->id_item_kamus) }}')"

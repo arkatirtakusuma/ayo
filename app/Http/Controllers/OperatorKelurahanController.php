@@ -643,6 +643,26 @@ class OperatorKelurahanController extends Controller
                     'catatan' => "Ditolak " . label_kelurahan_lower() . ": {$validated['alasan']}",
                 ]);
 
+                // ✅ TAMBAHKAN INI: Notifikasi ke Warga
+                try {
+                    $warga = \App\Models\User::find($usulan->id_warga);
+                    if ($warga) {
+                        app(\App\Services\NotifikasiService::class)->kirim(
+                            jenis: \App\Enums\JenisNotifikasi::USULAN_DITOLAK,
+                            user: $warga,
+                            usulan: $usulan,
+                            data: [
+                                'kode_ayo' => $usulan->kode_ayo,
+                                'alasan' => str_replace('_', ' ', $validated['alasan']),
+                                'catatan' => $validated['catatan'],
+                            ],
+                            url: route('cek-status.detail', $usulan->kode_ayo)
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi penolakan ke warga: ' . $e->getMessage());
+                }
+
                 app(\App\Services\AuditService::class)->log(
                     \App\Enums\JenisAksi::TOLAK,
                     \App\Enums\EntitasAudit::USULAN,
@@ -661,6 +681,64 @@ class OperatorKelurahanController extends Controller
 
         return redirect()->route('operator.kelurahan.antrean')
             ->with('sukses', 'Usulan ditolak.');
+    }
+
+    public function batalkanPenolakan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($id);
+
+        if (!in_array($usulan->status->value, ['DITOLAK_KELURAHAN'])) {
+            return back()->withErrors(['error' => 'Hanya usulan yang ditolak Kelurahan yang bisa dibatalkan.']);
+        }
+
+        try {
+            DB::transaction(function () use ($usulan, $user) {
+                $statusLama = $usulan->status;
+
+                // 1. Hapus data penolakan
+                Penolakan::where('id_usulan', $usulan->id)->where('level', LevelPenolakan::KELURAHAN->value)->delete();
+
+                // 2. Kembalikan status ke DIVERIFIKASI
+                $usulan->forceFill([
+                    'status' => StatusUsulan::DIVERIFIKASI,
+                    // SLA bisa di-set ulang atau biarkan null (menunggu diteruskan)
+                ])->save();
+
+                // 3. Catat Riwayat
+                RiwayatStatus::create([
+                    'id_usulan' => $usulan->id,
+                    'status_lama' => $statusLama->value,
+                    'status_baru' => StatusUsulan::DIVERIFIKASI->value,
+                    'aktor' => $user->id,
+                    'waktu' => now(),
+                    'catatan' => "Penolakan dibatalkan oleh " . label_kelurahan_lower() . ". Usulan dikembalikan ke antrean.",
+                ]);
+
+                // ✅ 4. TAMBAHKAN INI: Notifikasi ke Warga
+                try {
+                    $warga = \App\Models\User::find($usulan->id_warga);
+                    if ($warga) {
+                        app(\App\Services\NotifikasiService::class)->kirim(
+                            jenis: \App\Enums\JenisNotifikasi::USULAN_PENOLAKAN_DIBATALKAN,
+                            user: $warga,
+                            usulan: $usulan,
+                            data: [
+                                'kode_ayo' => $usulan->kode_ayo,
+                                'nama_kelurahan' => label_kelurahan() . ' ' . $usulan->wilayah?->nama,
+                            ],
+                            url: route('cek-status.detail', $usulan->kode_ayo)
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi batal tolak: ' . $e->getMessage());
+                }
+            });
+
+            return back()->with('sukses', 'Penolakan dibatalkan. Usulan kembali ke antrean verifikasi.');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['error' => 'Gagal membatalkan: ' . $e->getMessage()]);
+        }
     }
 
     public function simpanKampung(Request $request)

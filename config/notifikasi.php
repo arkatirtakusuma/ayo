@@ -47,6 +47,13 @@ return [
             'target_roles' => ['WARGA'],
         ],
 
+        'USULAN_PENOLAKAN_DIBATALKAN' => [
+            'judul' => 'Kabar Baik: Penolakan Dibatalkan',
+            'pesan' => 'Penolakan usulan :kode_ayo telah dibatalkan oleh :nama_kelurahan. Usulan Anda akan diproses kembali.',
+            'kanal' => ['IN_APP'],
+            'target_roles' => ['WARGA'],
+        ],
+
         'USULAN_DIKEMBALIKAN' => [
             'judul' => 'Usulan dikembalikan ke kecamatan',
             'pesan' => 'Usulan :kode_ayo dikembalikan oleh SKPD. Alasan: :alasan',
@@ -191,5 +198,7 @@ return [
             'pesan' => 'Usulan :kode_ayo dinyatakan TIDAK LAYAK oleh Bappeda. Alasan: :alasan',
             'kanal' => ['IN_APP'],
         ],
+
+        
     ],
 ];
