@@ -28,7 +28,7 @@
                 </div>
                 <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Skor Rata-Rata Global</div>
             </div>
-            <div class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $globalAvg }}%</div>
+            <div id="global-avg-card" class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $globalAvg }}%</div>
         </div>
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-sm">
             <div class="flex items-center gap-3 mb-2">
@@ -159,6 +159,11 @@
                     btn.disabled = false;
                     btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span class="btn-text">Analisis Ulang</span>';
                     if (window.lucide) lucide.createIcons();
+
+                    // ✅ UPDATE GLOBAL AVERAGE CARD
+                    if (data.global_avg !== undefined) {
+                        document.getElementById('global-avg-card').innerText = data.global_avg + '%';
+                    }
 
                     // Optional: Toast sukses
                     alert(data.message);

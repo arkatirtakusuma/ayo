@@ -37,7 +37,6 @@ class EvaluasiRelevansiController extends Controller
             ->map(function ($k) {
                 $k->total_usulan = Usulan::where('id_wilayah', $k->id_wilayah)
                     ->where('tahun_siklus', $k->tahun_siklus)
-                    ->whereNotNull('embedding_vector')
                     ->count();
 
                 $evaluasi = EvaluasiRelevansi::where('id_konsep_kelurahan', $k->id);
@@ -71,18 +70,45 @@ class EvaluasiRelevansiController extends Controller
     public function analisis(KonsepKelurahan $konsep)
     {
         $this->authorizeKoordinator();
+        
+        // ✅ Cegah timeout jika usulan warga banyak
+        set_time_limit(300); 
 
         try {
-            // 1. Generate embedding Form 1 (selalu di-refresh)
+            // 1. Generate embedding Form 1 (Konsep)
             $this->aiService->generateEmbeddingKonsep($konsep);
             $konsep->refresh();
 
-            // 2. Hitung relevansi semua Form 2 di kelurahan ini
+            // 2. Proses Embedding Usulan Warga (jika belum punya vektor)
+            // Ini adalah bagian yang dilakukan Tinker, sekarang kita otomatiskan di tombol.
+            $usulansMissing = Usulan::where('id_wilayah', $konsep->id_wilayah)
+                ->where('tahun_siklus', $konsep->tahun_siklus)
+                ->whereNull('embedding_vector')
+                ->get();
+
+            foreach ($usulansMissing as $u) {
+                try {
+                    $this->aiService->embedUsulan($u);
+                    usleep(200000); // ✅ Jeda 0.2 detik agar Google Gemini tidak kena Rate Limit
+                } catch (\Throwable $e) {
+                    \Log::warning("Gagal embed usulan ID {$u->id} di Evaluasi Relevansi: " . $e->getMessage());
+                }
+            }
+
+            // 3. Hitung relevansi semua Form 2 di kelurahan ini
             $result = $this->aiService->hitungRelevansiPerKelurahan($konsep);
 
-            // 3. Hitung rata-rata skor terbaru
+            // 4. Hitung rata-rata skor terbaru
             $avgSkor = round(
                 EvaluasiRelevansi::where('id_konsep_kelurahan', $konsep->id)->avg('skor_relevansi') ?? 0,
+                2
+            );
+
+            // ✅ Hitung ulang rata-rata global setelah proses selesai
+            $newGlobalAvg = round(
+                EvaluasiRelevansi::whereHas('konsepKelurahan', fn ($q) =>
+                    $q->where('tahun_siklus', $konsep->tahun_siklus)
+                )->avg('skor_relevansi') ?? 0,
                 2
             );
 
@@ -92,6 +118,7 @@ class EvaluasiRelevansiController extends Controller
                 'gagal' => $result['gagal'],
                 'total' => $result['total'],
                 'avg_skor' => $avgSkor,
+                'global_avg' => $newGlobalAvg, // <-- TAMBAHKAN INI
                 'message' => "Analisis selesai: {$result['berhasil']} dari {$result['total']} usulan berhasil dievaluasi.",
             ]);
         } catch (\Throwable $e) {
