@@ -469,6 +469,21 @@ class OperatorKelurahanController extends Controller
             StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ]);
 
+        // ✅ CEK APAKAH BISA UBAH KEPUTUSAN (Human Error)
+        $bisaUbahKeputusan = false;
+        if (in_array($usulan->status->value, [
+            StatusUsulan::KEWENANGAN_KELURAHAN->value,
+            StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+            StatusUsulan::DITERUSKAN_KE_SKPD->value,
+        ])) {
+            if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
+                $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
+                $bisaUbahKeputusan = $penerusan && $penerusan->status_tanggapan === 'MENUNGGU';
+            } else {
+                $bisaUbahKeputusan = true;
+            }
+        }
+
         // Ambil daftar pertanyaan progres
         $pertanyaanProgres = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
 
@@ -476,7 +491,7 @@ class OperatorKelurahanController extends Controller
         
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
-            'pertanyaanProgres'
+            'pertanyaanProgres', 'bisaUbahKeputusan'
         ));
     }
 
@@ -503,7 +518,7 @@ class OperatorKelurahanController extends Controller
             'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
             'pembiayaan_pd' => 'nullable|numeric|min:0',
             'pembiayaan_lain' => 'nullable|numeric|min:0',
-            'uraian_kelompok_sasaran' => 'nullable|string|max:500',
+            'uraian_kelompok_sasaran' => 'required|string|min:5', // <-- Ubah jadi required
             'sasaran_miskin' => 'nullable|boolean',
             'sasaran_difabel' => 'nullable|boolean',
             'sasaran_anak' => 'nullable|boolean',
@@ -523,6 +538,12 @@ class OperatorKelurahanController extends Controller
         }
 
         $validated = $request->validate($rules);
+
+        // ✅ TAMBAHKAN: Validasi minimal satu pembiayaan > 0
+        $totalPembiayaan = ($validated['pembiayaan_kelurahan'] ?? 0) + ($validated['pembiayaan_pd'] ?? 0) + ($validated['pembiayaan_lain'] ?? 0);
+        if ($totalPembiayaan <= 0) {
+            return back()->withErrors(['pembiayaan_kelurahan' => 'Minimal salah satu dari Pembiayaan Kelurahan/PD/Lain-lain harus diisi lebih dari 0.'])->withInput();
+        }
 
         // Validasi: kriteria harus milik item yang dipilih
         if ($mode === 'kriteria') {
@@ -597,6 +618,65 @@ class OperatorKelurahanController extends Controller
 
         return redirect()->route('operator.kelurahan.detail', $id)
             ->with('sukses', 'Usulan berhasil diputuskan.');
+    }
+
+    public function ubahKeputusan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($id);
+
+        $allowed = [
+            StatusUsulan::KEWENANGAN_KELURAHAN->value,
+            StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+            StatusUsulan::DITERUSKAN_KE_SKPD->value,
+        ];
+
+        if (!in_array($usulan->status->value, $allowed)) {
+            return back()->withErrors(['error' => 'Usulan tidak dalam status yang bisa diubah.']);
+        }
+
+        // Cek jika sudah DITERUSKAN_KE_SKPD, pastikan SKPD belum menanggapi
+        if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
+            $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
+            if ($penerusan && $penerusan->status_tanggapan !== 'MENUNGGU') {
+                return back()->withErrors(['error' => 'SKPD sudah menanggapi usulan ini. Tidak bisa diubah.']);
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($usulan, $user) {
+                $statusLama = $usulan->status->value;
+
+                // Kembalikan status ke DIVERIFIKASI agar bisa diputuskan ulang
+                $usulan->forceFill([
+                    'status' => StatusUsulan::DIVERIFIKASI,
+                    'sla_deadline' => null,
+                ])->save();
+
+                RiwayatStatus::create([
+                    'id_usulan' => $usulan->id,
+                    'status_lama' => $statusLama,
+                    'status_baru' => StatusUsulan::DIVERIFIKASI->value,
+                    'aktor' => $user->id,
+                    'waktu' => now(),
+                    'catatan' => "Keputusan diubah oleh " . label_kelurahan_lower() . " (koreksi human error).",
+                ]);
+
+                app(\App\Services\AuditService::class)->log(
+                    \App\Enums\JenisAksi::UPDATE,
+                    \App\Enums\EntitasAudit::USULAN,
+                    $usulan->id,
+                    ['status' => $statusLama],
+                    ['status' => StatusUsulan::DIVERIFIKASI->value],
+                    "Ubah keputusan oleh Kelurahan (Human Error)",
+                );
+            });
+
+            return redirect()->route('operator.kelurahan.detail', $id)
+                ->with('sukses', 'Keputusan berhasil diubah. Silakan putuskan ulang.');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['error' => 'Gagal mengubah keputusan: ' . $e->getMessage()]);
+        }
     }
 
     public function tolak(Request $request, int $id)
@@ -883,15 +963,15 @@ class OperatorKelurahanController extends Controller
             ->orderBy('created_at')
             ->get();
 
-        // Pisahkan Usulan Wilayah dan Usulan Perangkat Daerah
+        // ✅ PERBAIKAN: Pisahkan berdasarkan Sumber Pembiayaan
+        // Masuk Bagian I (Wilayah) JIKA ada biaya di kolom Kelurahan
         $usulanWilayah = $allUsulans->filter(function ($u) {
-            $keputusan = $u->keputusanKewenangan->last();
-            return ! $keputusan || ($keputusan->kewenangan !== \App\Enums\Kewenangan::SKPD);
+            return ($u->pembiayaan_kelurahan ?? 0) > 0;
         });
 
+        // Masuk Bagian II (Perangkat Daerah/Kemantren) JIKA ada biaya di kolom PD atau Lain-lain
         $usulanPd = $allUsulans->filter(function ($u) {
-            $keputusan = $u->keputusanKewenangan->last();
-            return $keputusan && $keputusan->kewenangan === \App\Enums\Kewenangan::SKPD;
+            return ($u->pembiayaan_pd ?? 0) > 0 || ($u->pembiayaan_lain ?? 0) > 0;
         });
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form2', compact('usulanWilayah', 'usulanPd', 'user'))

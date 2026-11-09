@@ -318,9 +318,30 @@
                 </div>
             @endif
 
+            {{-- ✅ TOMBOL UBAH KEPUTUSAN (Human Error) --}}
+            @if ($bisaUbahKeputusan ?? false)
+                <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
+                    <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                        <i data-lucide="pencil-line" class="w-4 h-4"></i> Ubah Keputusan
+                    </h3>
+                    <p class="text-xs text-amber-700 dark:text-amber-400 mb-3">
+                        Jika Anda salah memilih kewenangan atau lupa mengisi data, Anda dapat mengembalikan usulan ke antrean verifikasi.
+                    </p>
+                    <form method="POST" action="{{ route('operator.kelurahan.ubah-keputusan', $usulan->id) }}">
+                        @csrf
+                        <button type="submit" onclick="return confirm('Kembalikan keputusan? Usulan akan masuk kembali ke antrean verifikasi.')"
+                                class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
+                            Ubah Keputusan Sekarang
+                        </button>
+                    </form>
+                </div>
+            @endif
+
             @if ($canProcess)
                 {{-- Form: Putuskan Kewenangan (PROGRESSIVE DISCLOSURE) --}}
                 <form method="POST" action="{{ route('operator.kelurahan.putuskan', $usulan->id) }}"
+                    id="formPutuskanKelurahan"
+                    onsubmit="return cekSasaranKelurahan()"
                     x-data="keputusanForm({{ json_encode($kriteriaByItem) }}, '{{ old('id_item_kamus', $usulan->id_item_kamus) }}')"
                     class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     @csrf
@@ -445,7 +466,7 @@
                         
                         <div class="mb-3">
                             <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Uraian Kelompok Penerima Manfaat</label>
-                            <textarea name="uraian_kelompok_sasaran" rows="2" placeholder="Contoh: Masyarakat sekitar bantaran sungai, kelompok pelajar SMP"
+                            <textarea name="uraian_kelompok_sasaran" rows="2" required minlength="5" placeholder="Contoh: Masyarakat sekitar bantaran sungai, kelompok pelajar SMP"
                                       class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white">{{ old('uraian_kelompok_sasaran', $usulan->uraian_kelompok_sasaran) }}</textarea>
                         </div>
 
@@ -731,6 +752,17 @@
                 });
             });
         });
+        
+        // ==========================================
+        // 5. AGAR INPUT SASARAN TIDAK LUPA DIISI
+        // ==========================================
+        function cekSasaranKelurahan() {
+            const checked = document.querySelectorAll('input[name="sasaran_miskin"]:checked, input[name="sasaran_difabel"]:checked, input[name="sasaran_anak"]:checked, input[name="sasaran_perempuan"]:checked, input[name="sasaran_lansia"]:checked');
+            if (checked.length === 0) {
+                return confirm('Data penerima sasaran kelompok khusus belum diisi. Yakin ingin melanjutkan?');
+            }
+            return true;
+        }
     </script>
     @endpush
 

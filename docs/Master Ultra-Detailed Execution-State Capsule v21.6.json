@@ -1,0 +1,102 @@
+{
+  "execution_state_capsule": {
+    "version": "21.6 (Kecamatan Routing Fix & Human Error Mitigation Edition)",
+    "generated_at": "2026-11-09",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Perbaikan Routing Kecamatan & Jaring Pengaman Human Error SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v21_5": [
+      "ADD Human Error Prevention (Kelurahan): Memvalidasi 'uraian_kelompok_sasaran' (wajib) dan minimal satu 'pembiayaan_*' > 0 sebelum usulan bisa diputuskan. Menambahkan JS confirm jika tidak ada checkbox sasaran yang dicentang.",
+      "ADD Human Error Correction (Kelurahan & Kecamatan): Menambahkan tombol 'Ubah Keputusan' untuk menarik usulan kembali ke antrean verifikasi jika operator salah memilih kewenangan, selama usulan belum diproses oleh pihak tujuan (SKPD/Atasan).",
+      "FIX Kecamatan Override Manual (Routing): Memperbaiki bug di putuskan() di mana pilihan manual ke SKPD diabaikan karena id_kriteria yang tersembunyi masih ikut terkirim. Logika kini berbasis $mode.",
+      "FIX Kelurahan Validasi Submit: Redirect di putuskan() diubah ke halaman detail agar pesan alert sukses muncul.",
+      "FIX PDF Form 2: Memisahkan Bagian I (Usulan Wilayah) dan Bagian II (Perangkat Daerah) berdasarkan sumber pembiayaan (pembiayaan_kelurahan > 0 vs pembiayaan_pd/lain > 0), bukan sekadar teks kewenangan."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js v1.3.6 (CDN) + Chart.js + Vite",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Insight: gemini-2.5-flash)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "human_error_safety_net": "Sistem menggunakan 2 lapis perlindungan: (1) Preventif: Validasi required form Kelurahan & JS confirm. (2) Kuratif: Tombol 'Ubah Keputusan' di Kelurahan dan Kecamatan yang akan mereset status ke DIVERIFIKASI / DITERUSKAN_KE_KECAMATAN.",
+    "kecamatan_routing_logic": "Proses keputusan di Kecamatan WAJIB membaca input 'mode' (kriteria vs manual). Jangan gunakan cek !empty() pada ID karena hidden input Alpine bisa mengirim nilai palsu.",
+    "pdf_funding_logic": "Pengelompokan Form 2 (Bagian I vs II) murni berdasarkan sumber dana (pembiayaan_kelurahan vs pembiayaan_pd). Jangan mencampur dengan teks kewenangan.",
+    "map_iframe_isolation": "Peta (Operator & Publik) dirender di dalam <iframe> (map-iframe.blade.php) untuk menghindari konflik CSS Tailwind.",
+    "progressive_disclosure_form": "Form keputusan kewenangan menggunakan Alpine.js (x-data='keputusanForm'). Menampilkan rekomendasi pintar (hijau) secara default. Tombol 'Override Manual' membuka form manual.",
+    "konsep_revision_workflow": "Konsep final bisa direvisi. Bappeda klik 'Minta Perbaikan'. Kelurahan edit dan kirim. Kecamatan verifikasi. Bappeda klik 'Terima Perbaikan & Finalisasi'.",
+    "rekap_kota_routing": "Bappeda dapat mengembalikan usulan yang salah rute ke Rekap Kota. Sistem akan menghapus data dari tabel RekapKota dan mengubah status usulan menjadi DIKEMBALIKAN_KE_KELURAHAN/KECAMATAN.",
+    "undo_penolakan": "Kelurahan dapat membatalkan penolakan (Undo) jika salah klik. Menghapus data dari tabel Penolakan, mengubah status ke DIVERIFIKASI, dan mengirim notifikasi USULAN_PENOLAKAN_DIBATALKAN.",
+    "ai_matching_strategy": "Menggunakan Cosine Similarity (pgvector). Skor threshold minimal 70% (0.70). Jika kosong, Frontend wajib memunculkan dropdown manual (Tom Select).",
+    "otp_bypass_mode": "Dikontrol via .env (OTP_BYPASS=true). JANGAN biarkan aktif di production."
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "OperatorKecamatanController": "putuskan() menggunakan logika $mode. ubahKeputusan() mereset status ke DITERUSKAN_KE_KECAMATAN.",
+      "OperatorKelurahanController": "putuskan() memvalidasi uraian & pembiayaan. ubahKeputusan() mereset status ke DIVERIFIKASI. batalkanPenolakan() mengirim notifikasi undo.",
+      "BappedaController": "kembalikanKeWilayah() menghapus RekapKota & mengembalikan status usulan.",
+      "OperatorSkpdController": "petaUsulanIframe() ditambahkan untuk rendering peta.",
+      "WargaUsulanController": "apiRekomendasi() menggunakan threshold 0.70."
+    },
+    "services": {
+      "NotifikasiService": "Membaca template dinamis dari config/notifikasi.php.",
+      "PenerusanService": "kembalikan() menyertakan $catatan di RiwayatStatus.",
+      "RekapService": "kembalikanKeWilayah() menghapus rekap & mengubah status usulan.",
+      "KewenanganService": "simpanKeputusan() melempar exception jika kewenangan SKPD tapi SKPD tujuan null."
+    },
+    "enums": {
+      "JenisNotifikasi": "Menambahkan USULAN_PENOLAKAN_DIBATALKAN."
+    },
+    "views_kunci": {
+      "operator/kelurahan/detail.blade.php": "Tombol 'Ubah Keputusan', Peta Iframe, validasi required, JS confirm sasaran.",
+      "operator/kecamatan/detail.blade.php": "Tombol 'Ubah Keputusan', Peta Iframe, Progressive Disclosure.",
+      "operator/skpd/detail.blade.php": "Peta Iframe & Info Dompet.",
+      "operator/bappeda/rekap-kota/detail.blade.php": "Panel 'Kembalikan Usulan'.",
+      "operator/kelurahan/pdf/form2.blade.php": "Filter pembiayaan untuk Bagian I & II."
+    }
+  },
+
+  "testing_status": {
+    "human_error_correction": "OK — Tombol Ubah Keputusan di Kelurahan dan Kecamatan berfungsi.",
+    "human_error_prevention": "OK — Validasi required dan JS confirm sasaran berfungsi.",
+    "kecamatan_routing_to_skpd": "OK — Override manual ke SKPD berhasil masuk antrean SKPD.",
+    "undo_penolakan_notifikasi": "OK",
+    "ui_sync_operator": "OK",
+    "rekap_kota_routing": "OK",
+    "pdf_format": "OK",
+    "mobile_menu_publik": "OK",
+    "user_management": "OK",
+    "ai_matching": "OK",
+    "otp_bypass": "OK"
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Jaring Pengaman Human Error Selesai. Lanjut Production Prep.",
+    "opsi_a_privacy_cek_status": "Diskusi & perbaiki privasi halaman /cek-status publik.",
+    "opsi_b_cloud_storage": "Migrasi bukti dukung ke S3/R2.",
+    "opsi_c_kop_surat_pdf": "Tambahkan Kop Surat Resmi Pemda di PDF."
+  }
+}

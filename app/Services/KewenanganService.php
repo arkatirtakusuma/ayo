@@ -211,6 +211,11 @@ class KewenanganService
                 'catatan' => $catatan,
             ]);
 
+            // ✅ VALIDASI KETAT: Jika SKPD, pastikan SKPD tujuan ada SEBELUM ubah status
+            if ($kewenangan === Kewenangan::SKPD && ! $idSkpdTujuan) {
+                throw new \InvalidArgumentException('Gagal: Kewenangan SKPD dipilih, tetapi SKPD tujuan tidak ditemukan. Silakan pilih SKPD kembali.');
+            }
+
             $usulan->forceFill(['status' => $statusBaru])->save();
 
             \App\Models\RiwayatStatus::create([

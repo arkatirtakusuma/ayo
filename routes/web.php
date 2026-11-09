@@ -249,11 +249,15 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             // Usulan (Aksi)
             Route::get('/usulan/{id}', [OperatorKelurahanController::class, 'detail'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.detail');
+            // Route Putuskan & Batalkan Keputusan
             Route::post('/usulan/{id}/putuskan', [OperatorKelurahanController::class, 'putuskan'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.putuskan');
+            Route::post('/usulan/{id}/ubah-keputusan', [OperatorKelurahanController::class, 'ubahKeputusan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kelurahan.ubah-keputusan');
+            // Route Tolak & Batalkan Penolakan
             Route::post('/usulan/{id}/tolak', [OperatorKelurahanController::class, 'tolak'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.tolak');
-            // Route Batalkan Penolakan
             Route::post('/usulan/{id}/batal-tolak', [OperatorKelurahanController::class, 'batalkanPenolakan'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.batal-tolak');
             Route::post('/usulan/{id}/kembalikan-warga', [OperatorKelurahanController::class, 'kembalikanWarga'])
@@ -287,7 +291,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/semua', [OperatorKecamatanController::class, 'semua'])->name('operator.kecamatan.semua');
             
             Route::get('/usulan/{id}', [OperatorKecamatanController::class, 'detail'])->where('id', '[0-9]+')->name('operator.kecamatan.detail');
+            // Route Putuskan & Batalkan Keputusan
             Route::post('/usulan/{id}/putuskan', [OperatorKecamatanController::class, 'putuskan'])->where('id', '[0-9]+')->name('operator.kecamatan.putuskan');
+            Route::post('/usulan/{id}/ubah-keputusan', [OperatorKecamatanController::class, 'ubahKeputusan'])
+                ->where('id', '[0-9]+')
+                ->name('operator.kecamatan.ubah-keputusan');            // Route Tolak & Tarik
             Route::post('/usulan/{id}/tolak', [OperatorKecamatanController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.kecamatan.tolak');
             Route::post('/usulan/{id}/tarik', [OperatorKecamatanController::class, 'tarik'])->where('id', '[0-9]+')->name('operator.kecamatan.tarik');
             Route::post('/usulan/{id}/kembalikan-kelurahan', [OperatorKecamatanController::class, 'kembalikanKeKelurahan'])->where('id', '[0-9]+')->name('operator.kecamatan.kembalikan-kelurahan');

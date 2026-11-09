@@ -190,8 +190,22 @@ class OperatorKecamatanController extends Controller
 
         $canTarik = $usulan->status === StatusUsulan::KEWENANGAN_KELURAHAN;
 
+        // ✅ CEK APAKAH BISA UBAH KEPUTUSAN (Human Error)
+        $bisaUbahKeputusan = false;
+        if (in_array($usulan->status->value, [
+            StatusUsulan::KEWENANGAN_KECAMATAN->value,
+            StatusUsulan::DITERUSKAN_KE_SKPD->value,
+        ])) {
+            if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
+                $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
+                $bisaUbahKeputusan = $penerusan && $penerusan->status_tanggapan === 'MENUNGGU';
+            } else {
+                $bisaUbahKeputusan = true;
+            }
+        }
+
         return view('operator.kecamatan.detail', compact(
-            'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess', 'canTarik'
+            'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess', 'canTarik', 'bisaUbahKeputusan'
         ));
     }
 
@@ -210,15 +224,27 @@ class OperatorKecamatanController extends Controller
             return back()->withErrors(['error' => 'Usulan tidak dalam status yang bisa diputuskan.']);
         }
 
-        // ✅ PERBAIKAN: Sesuaikan nama field dengan yang ada di Form View
-        $validated = $request->validate([
-            'id_kriteria' => 'nullable|exists:item_kriteria_kewenangan,id',
-            'kewenangan_manual' => 'nullable|string',
-            'id_skpd_manual' => 'nullable|exists:skpd,id',
-            'alasan_override' => 'nullable|string|min:5',
-            'id_item_kamus' => 'nullable|exists:item_kamus_usulan,id',
+        $mode = $request->input('mode');
+
+        // VALIDASI: Sesuaikan dengan mode
+        $rules = [
+            'id_item_kamus' => 'required|exists:item_kamus_usulan,id',
+            'mode' => 'required|in:kriteria,manual',
             'catatan' => 'nullable|string|max:500',
-        ]);
+        ];
+
+        if ($mode === 'kriteria') {
+            $rules['id_kriteria'] = 'required|exists:item_kriteria_kewenangan,id';
+        } elseif ($mode === 'manual') {
+            $rules['kewenangan_manual'] = 'required|in:KECAMATAN,SKPD,KOTA';
+            $rules['alasan_override'] = 'required|string|min:5';
+
+            if ($request->input('kewenangan_manual') === 'SKPD') {
+                $rules['id_skpd_manual'] = 'required|exists:skpd,id';
+            }
+        }
+
+        $validated = $request->validate($rules);
 
         try {
             // 1. Jika operator mengubah/mencocokkan item kamus terlebih dahulu
@@ -226,8 +252,8 @@ class OperatorKecamatanController extends Controller
                 $usulan->forceFill(['id_item_kamus' => $validated['id_item_kamus']])->save();
             }
 
-            // 2. Proses keputusan kewenangan
-            if (!empty($validated['id_kriteria'])) {
+            // 2. Proses keputusan kewenangan berdasarkan mode
+            if ($mode === 'kriteria') {
                 $kriteria = \App\Models\ItemKriteriaKewenangan::findOrFail($validated['id_kriteria']);
 
                 if ($usulan->id_item_kamus !== $kriteria->id_item) {
@@ -242,7 +268,7 @@ class OperatorKecamatanController extends Controller
                     $validated['catatan'] ?? null,
                     'KECAMATAN' 
                 );
-            } elseif (!empty($validated['kewenangan_manual'])) {
+            } elseif ($mode === 'manual') { // ✅ PERBAIKAN: Gunakan $mode, bukan empty()
                 $skpd = !empty($validated['id_skpd_manual']) ? \App\Models\Skpd::find($validated['id_skpd_manual']) : null;
                 
                 $this->kewenangan->putuskanManual(
@@ -254,15 +280,74 @@ class OperatorKecamatanController extends Controller
                     'KECAMATAN'
                 );
             } else {
-                return back()->withErrors(['error' => 'Silakan pilih kriteria atau kewenangan manual.']);
+                return back()->withErrors(['error' => 'Mode keputusan tidak valid.']);
             }
 
-            return redirect()->route('operator.kecamatan.antrean')
+            return redirect()->route('operator.kecamatan.detail', $id)
                 ->with('sukses', 'Keputusan kewenangan berhasil disimpan.');
 
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Gagal putuskan usulan: ' . $e->getMessage());
             return back()->withErrors(['error' => 'Gagal memproses: ' . $e->getMessage()])->withInput();
+        }
+    }
+
+    public function ubahKeputusan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+        $usulan = Usulan::whereIn('id_wilayah', $idKelurahan)->findOrFail($id);
+
+        $allowed = [
+            StatusUsulan::KEWENANGAN_KECAMATAN->value,
+            StatusUsulan::DITERUSKAN_KE_SKPD->value,
+        ];
+
+        if (!in_array($usulan->status->value, $allowed)) {
+            return back()->withErrors(['error' => 'Usulan tidak dalam status yang bisa diubah.']);
+        }
+
+        // Cek jika sudah DITERUSKAN_KE_SKPD, pastikan SKPD belum menanggapi
+        if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
+            $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
+            if ($penerusan && $penerusan->status_tanggapan !== 'MENUNGGU') {
+                return back()->withErrors(['error' => 'SKPD sudah menanggapi usulan ini. Tidak bisa diubah.']);
+            }
+        }
+
+        try {
+            DB::transaction(function () use ($usulan, $user) {
+                $statusLama = $usulan->status->value;
+
+                // Kembalikan status ke DITERUSKAN_KE_KECAMATAN agar bisa diputuskan ulang
+                $usulan->forceFill([
+                    'status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN,
+                    'sla_deadline' => null,
+                ])->save();
+
+                RiwayatStatus::create([
+                    'id_usulan' => $usulan->id,
+                    'status_lama' => $statusLama,
+                    'status_baru' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+                    'aktor' => $user->id,
+                    'waktu' => now(),
+                    'catatan' => "Keputusan diubah oleh " . label_wilayah_lower() . " (koreksi human error).",
+                ]);
+
+                app(\App\Services\AuditService::class)->log(
+                    \App\Enums\JenisAksi::UPDATE,
+                    \App\Enums\EntitasAudit::USULAN,
+                    $usulan->id,
+                    ['status' => $statusLama],
+                    ['status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value],
+                    "Ubah keputusan oleh Kecamatan (Human Error)",
+                );
+            });
+
+            return redirect()->route('operator.kecamatan.detail', $id)
+                ->with('sukses', 'Keputusan berhasil diubah. Silakan putuskan ulang.');
+        } catch (\Throwable $e) {
+            return back()->withErrors(['error' => 'Gagal mengubah keputusan: ' . $e->getMessage()]);
         }
     }
 

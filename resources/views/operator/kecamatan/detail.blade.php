@@ -335,7 +335,7 @@
                                 SKPD Tujuan <span class="text-red-500">*</span>
                             </label>
                             <select name="id_skpd_manual" id="selectSkpd" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama SKPD..." class="w-full">
-                                <option value="">— Pilih SKPD —</option>
+                                <option value=""></option>
                                 @foreach ($allSkpd as $s)
                                     <option value="{{ $s->id }}">{{ $s->nama }}</option>
                                 @endforeach
@@ -429,6 +429,22 @@
                             </button>
                         </form>
                     </details>
+                </div>
+            @elseif ($bisaUbahKeputusan ?? false)
+                <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
+                    <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                        <i data-lucide="pencil-line" class="w-4 h-4"></i> Ubah Keputusan
+                    </h3>
+                    <p class="text-xs text-amber-700 dark:text-amber-400 mb-3">
+                        Jika Anda salah memilih kewenangan, Anda dapat mengembalikan usulan ke antrean untuk diputuskan ulang.
+                    </p>
+                    <form method="POST" action="{{ route('operator.kecamatan.ubah-keputusan', $usulan->id) }}">
+                        @csrf
+                        <button type="submit" onclick="return confirm('Kembalikan keputusan? Usulan akan masuk kembali ke antrean verifikasi.')"
+                                class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
+                            Ubah Keputusan Sekarang
+                        </button>
+                    </form>
                 </div>
             @elseif (! $canTarik)
                 <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-xl p-4 text-center">

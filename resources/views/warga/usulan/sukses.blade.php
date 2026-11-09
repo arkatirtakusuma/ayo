@@ -11,15 +11,15 @@
             </div>
             
             {{-- Judul & Deskripsi --}}
-            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight">Usulan Berhasil Terkirim!</h1>
-            <p class="text-base sm:text-lg text-slate-500 dark:text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight">Usulan Berhasil Terkirim!</h1>
+            <p class="text-lg sm:text-lg text-slate-500 dark:text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
                 Terima kasih atas partisipasi Anda. Usulan Anda akan segera diverifikasi oleh Operator {{ label_kelurahan() }}.
             </p>
 
             {{-- Box Kode AYO --}}
             <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl p-8 sm:p-12 mb-10 max-w-3xl mx-auto">
                 <div class="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-widest mb-3">Kode AYO Anda</div>
-                <div class="text-4xl sm:text-5xl lg:text-6xl font-mono font-extrabold text-primary-600 dark:text-primary-400 tracking-widest select-all drop-shadow-sm">
+                <div class="text-2xl sm:text-3xl lg:text-4xl font-mono font-extrabold text-primary-600 dark:text-primary-400 tracking-widest select-all drop-shadow-sm">
                     {{ $kode ?? $usulan->kode_ayo }}
                 </div>
                 <p class="text-xs sm:text-sm text-slate-500 mt-4">Simpan kode ini untuk melacak progres usulan Anda.</p>
@@ -27,10 +27,10 @@
 
             {{-- Tombol Aksi --}}
             <div class="flex flex-col sm:flex-row justify-center gap-4 max-w-2xl mx-auto">
-                <a href="{{ route('cek-status.detail', $kode ?? $usulan->kode_ayo) }}" class="w-full sm:w-auto flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold text-lg py-4 px-8 rounded-xl shadow-lg shadow-primary-600/30 transition transform hover:-translate-y-0.5">
+                <a href="{{ route('cek-status.detail', $kode ?? $usulan->kode_ayo) }}" class="w-full sm:w-auto flex-1 bg-primary-600 hover:bg-primary-700 text-white font-bold text-base py-4 px-8 rounded-xl shadow-lg shadow-primary-600/30 transition transform hover:-translate-y-0.5">
                     Lacak Usulan Saya
                 </a>
-                <a href="{{ route('warga.beranda') }}" class="w-full sm:w-auto flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-bold text-lg py-4 px-8 rounded-xl transition">
+                <a href="{{ route('warga.beranda') }}" class="w-full sm:w-auto flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-bold text-base py-4 px-8 rounded-xl transition">
                     Kembali ke Beranda
                 </a>
             </div>
