@@ -19,7 +19,36 @@ class PetaUsulanPublikController extends Controller
         
         $tahunAktif = tahun_siklus_aktif(); // <--- TAMBAHKAN INI
 
-        return view('publik.peta-usulan', compact('tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris', 'tahunAktif'));
+        // ✅ URL GeoJSON berdasarkan folder public/storage/geojson/yog/
+        // Gunakan asset() agar URL-nya absolut (http://domain.com/storage/...)
+        $kodeTenant = app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog';
+        
+        // Sesuaikan nama file persis dengan yang ada di folder Anda
+        $urlGeoKelurahan = asset("storage/geojson/{$kodeTenant}/batas_kelurahan.geojson");
+        $urlGeoKecamatan = asset("storage/geojson/{$kodeTenant}/batas_kecamatan.geojson");
+
+        // ✅ TAMBAHKAN INI: Deteksi Role User untuk Filter Peta
+        $user = auth()->user();
+        $filterKelurahan = null;
+        $filterKecamatan = null;
+
+        if ($user) {
+            if (in_array($user->role, [\App\Enums\Role::WARGA, \App\Enums\Role::OP_KELURAHAN])) {
+                // Warga & Operator Kelurahan: Hanya lihat kelurahannya sendiri
+                $filterKelurahan = $user->wilayah?->nama; 
+                $filterKecamatan = $user->wilayah?->induk?->nama; 
+            } elseif ($user->role === \App\Enums\Role::OP_KECAMATAN) {
+                // Operator Kecamatan: Lihat seluruh kecamatannya
+                $filterKecamatan = $user->wilayah?->nama;
+            }
+            // Bappeda & Admin: Biarkan null (tampil semua)
+        }
+
+        return view('publik.peta-usulan', compact(
+            'tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris', 
+            'tahunAktif', 'urlGeoKelurahan', 'urlGeoKecamatan',
+            'filterKelurahan', 'filterKecamatan' // <-- Kirim ke view
+        ));
     }
 
     public function iframe()
@@ -30,10 +59,17 @@ class PetaUsulanPublikController extends Controller
     public function api(Request $request)
     {
         $query = Usulan::query()
-            // TAMBAHKAN 'usulan.id_kategori_item' DI SINI
-            ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kategori_item')
-            ->selectRaw('ST_X(usulan.lokasi_pekerjaan::geometry) as lng, ST_Y(usulan.lokasi_pekerjaan::geometry) as lat')
-            ->whereNotNull('usulan.lokasi_pekerjaan')
+            // Tambahkan 'nama_item_manual' untuk Luar Kamus
+            ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.nama_item_manual', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kategori_item')
+            
+            // ✅ FIX: Gunakan COALESCE (Prioritas lokasi_pekerjaan, fallback ke lokasi_pelapor)
+            ->selectRaw('ST_X(COALESCE(usulan.lokasi_pekerjaan, usulan.lokasi_pelapor)::geometry) as lng, ST_Y(COALESCE(usulan.lokasi_pekerjaan, usulan.lokasi_pelapor)::geometry) as lat')
+            
+            // ✅ FIX: Cek jika salah satu (pekerjaan atau pelapor) tidak null
+            ->where(function($q) {
+                $q->whereNotNull('usulan.lokasi_pekerjaan')
+                  ->orWhereNotNull('usulan.lokasi_pelapor');
+            })
             ->with(['kategoriItem:id,nama_kategori', 'wilayah:id,nama,id_induk', 'wilayah.induk:id,nama']);
 
         // Filter Kecamatan (melalui relasi wilayah.induk)
@@ -49,15 +85,13 @@ class PetaUsulanPublikController extends Controller
         }
 
         if ($request->filled('tahun')) $query->where('usulan.tahun_siklus', $request->tahun);
-        if ($request->filled('kecamatan')) {
-            $query->whereHas('wilayah', fn($q) => $q->where('id_induk', $request->kecamatan));
-        }
-        if ($request->filled('kelurahan')) $query->where('usulan.id_wilayah', $request->kelurahan);
         if ($request->filled('kategori') && is_array($request->kategori)) {
             $query->whereIn('usulan.id_kategori_item', $request->kategori);
         }
 
-        $usulan = $query->limit(1000)->get();
+        // Ambil data (naikkan limit jika usulan banyak)
+        $usulan = $query->limit(2000)->get();
+        
         return response()->json($usulan);
     }
 }

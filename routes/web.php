@@ -119,6 +119,7 @@ Route::get('/kamus/print', [\App\Http\Controllers\KamusPublikController::class, 
 Route::get('/peta-usulan', [\App\Http\Controllers\PetaUsulanPublikController::class, 'index'])->name('publik.peta-usulan');
 Route::get('/peta-usulan/iframe', [\App\Http\Controllers\PetaUsulanPublikController::class, 'iframe'])->name('publik.peta-usulan.iframe');
 Route::get('/peta-usulan/api', [\App\Http\Controllers\PetaUsulanPublikController::class, 'api'])->name('publik.peta-usulan.api');
+Route::get('/peta-usulan/geojson/{level}', [\App\Http\Controllers\PetaUsulanPublikController::class, 'getGeojson'])->name('publik.peta-usulan.geojson');
 
 // Profil (semua role)
 Route::middleware(['auth', RequireTenant::class])

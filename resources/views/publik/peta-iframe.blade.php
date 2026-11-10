@@ -12,7 +12,7 @@
         #map { height: 100%; width: 100%; z-index: 1; }
         .leaflet-container img { max-width: none !important; max-height: none !important; }
         
-        /* Styling Custom Cluster agar elegan di Dark Mode */
+        /* Styling Custom Cluster */
         .marker-cluster-custom {
             background-color: rgba(37, 99, 235, 0.8);
             border-radius: 50%;
@@ -32,15 +32,17 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <script>
+        // 1. Inisialisasi Peta
         var map = L.map('map').setView([-7.7956, 110.3695], 12);
         
-        // Gunakan OpenStreetMap (Gratis, Tanpa API Key)
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
-        // Custom Marker Cluster
+        // 2. Setup Marker Cluster (Opsi B: Pecah saat Zoom 16)
         var markers = L.markerClusterGroup({
+            disableClusteringAtZoom: 16, 
+            maxClusterRadius: 50,
             iconCreateFunction: function(cluster) {
                 return L.divIcon({
                     html: '<div>' + cluster.getChildCount() + '</div>',
@@ -53,8 +55,9 @@
         
         setTimeout(function() { map.invalidateSize(); }, 200);
 
+        // 3. Fungsi Warna Marker
         function getCategoryColor(categoryName) {
-            if (!categoryName) return '#9CA3AF'; // Abu-abu
+            if (!categoryName) return '#9CA3AF';
             const colors = ['#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316'];
             let hash = 0;
             for (let i = 0; i < categoryName.length; i++) {
@@ -63,15 +66,16 @@
             return colors[Math.abs(hash) % colors.length];
         }
 
+        // 4. Fungsi Ambil Data Usulan (Marker)
         function fetchData(url) {
             markers.clearLayers();
             fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
             .then(res => res.json())
             .then(data => {
                 data.forEach(item => {
-                    // Pastikan relasi kategori_item dibaca dengan benar
                     let namaKategori = item.kategori_item ? item.kategori_item.nama_kategori : null;
                     let color = getCategoryColor(namaKategori);
+                    let namaItem = item.nama_item_snapshot || item.nama_item_manual || 'Tanpa Nama';
 
                     let myIcon = L.divIcon({
                         className: 'custom-icon',
@@ -87,7 +91,7 @@
                     marker.bindPopup(`
                         <div style="font-family:sans-serif;font-size:12px; min-width: 200px;">
                             <strong style="color:#2563EB;">${item.kode_ayo}</strong><br>
-                            <span style="font-weight:bold;">${item.nama_item_snapshot}</span><br>
+                            <span style="font-weight:bold;">${namaItem}</span><br>
                             <hr style="margin: 4px 0; border-color:#eee;">
                             <span style="color:#6b7280; font-size:11px;">Kategori: <b>${namaKategori || 'Tidak Ada'}</b></span><br>
                             <span style="color:#6b7280; font-size:11px;">${kecamatan}, ${kelurahan}</span><br>
@@ -102,8 +106,91 @@
             .catch(err => console.error("Gagal load peta:", err));
         }
 
+        // 5. Ambil URL & Filter dari Parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlGeoKel = urlParams.get('geo_kel');
+        const urlGeoKec = urlParams.get('geo_kec');
+        const filterKel = urlParams.get('f_kel');
+        const filterKec = urlParams.get('f_kec');
+
+        console.log("Filter Kel diterima:", filterKel);
+        console.log("Filter Kec diterima:", filterKec);
+
+        // 6. Fungsi Load Layer GeoJSON
+        function loadBoundary(url, color, weight, tipeWilayah) {
+            if (!url) return L.layerGroup();
+
+            let layerGroup = L.layerGroup();
+            
+            fetch(url)
+                .then(res => {
+                    if (!res.ok) throw new Error('File GeoJSON tidak ditemukan');
+                    return res.json();
+                })
+                .then(data => {
+                    L.geoJSON(data, {
+                        filter: function(feature) {
+                            // ✅ CEK BERDASARKAN TIPE FILE
+                            if (tipeWilayah === 'kelurahan' && filterKel) {
+                                let featureKel = (feature.properties.KELURAHAN || '').toLowerCase().trim();
+                                if (featureKel !== filterKel.toLowerCase().trim()) return false;
+                            } 
+                            else if (tipeWilayah === 'kecamatan' && filterKec) {
+                                let featureKec = (feature.properties.KECAMATAN || '').toLowerCase().trim();
+                                // Bersihkan awalan "KEC."
+                                featureKec = featureKec.replace(/^(kec\.?|kecamatan)\s+/i, '');
+                                if (featureKec !== filterKec.toLowerCase().trim()) return false;
+                            }
+                            return true; 
+                        },
+                        style: {
+                            color: color,
+                            weight: weight,
+                            opacity: 1,
+                            fillOpacity: 0.1,
+                            fillColor: color
+                        },
+                        onEachFeature: function(feature, layer) {
+                            let nama = feature.properties.KELURAHAN || feature.properties.KECAMATAN;
+                            if (nama) {
+                                layer.bindTooltip(nama, { permanent: true, direction: 'center', className: 'bg-transparent border-0 shadow-none text-slate-800 text-xs font-bold opacity-70' });
+                            }
+                        }
+                    }).addTo(layerGroup);
+                })
+                .catch(err => console.warn("Gagal Load Batas:", err.message));
+                
+            return layerGroup;
+        }
+
+        // 7. Muat Kedua Layer (Kecamatan dibuat lebih tebal)
+        const layerKelurahan = loadBoundary(urlGeoKel, '#3B82F6', 2, 'kelurahan'); 
+        const layerKecamatan = loadBoundary(urlGeoKec, '#F59E0B', 4, 'kecamatan');
+
+        // ✅ Paksa Tampil dan Taruh Kecamatan di Atas
+        layerKelurahan.addTo(map); 
+        layerKecamatan.addTo(map); 
+
+        // Pastikan garis Kecamatan selalu berada di lapisan paling atas
+        if (layerKecamatan.getLayers().length > 0) {
+            layerKecamatan.eachLayer(function(layer) {
+                if (layer.bringToFront) {
+                    layer.bringToFront();
+                }
+            });
+        }
+
+        // 8. Layer Control (Checkbox)
+        const overlayMaps = {
+            "Batas Kelurahan": layerKelurahan,
+            "Batas Kecamatan": layerKecamatan
+        };
+        L.control.layers(null, overlayMaps, { position: 'topright' }).addTo(map);
+
+        // 9. Load Marker Usulan
         fetchData("{{ route('publik.peta-usulan.api') }}");
 
+        // 10. Listener Komunikasi antar Iframe
         window.addEventListener('message', function(event) {
             if (event.data.type === 'zoom') map.setView([event.data.lat, event.data.lng], 18);
             else if (event.data.type === 'filter') fetchData(event.data.url);

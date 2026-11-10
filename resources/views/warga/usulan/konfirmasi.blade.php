@@ -3,6 +3,7 @@
     @push('styles')
         <!-- Leaflet CSS -->
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.css" />
         <style>
             #map-picker { z-index: 0; }
         </style>
@@ -95,6 +96,7 @@
 
     @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const defaultLat = -7.7956;
@@ -139,6 +141,31 @@
             });
 
             setTimeout(() => { map.invalidateSize(); }, 300);
+
+            // ✅ TAMBAHKAN INISIALISASI GEOCODER DI SINI
+            L.Control.geocoder({
+                defaultMarkGeocode: false,
+                placeholder: 'Cari alamat / tempat...',
+                errorMessage: 'Lokasi tidak ditemukan.',
+                position: 'topleft',
+                geocoder: L.Control.Geocoder.nominatim()
+            }).on('markgeocode', function(e) {
+                const bbox = e.geocode.bbox;
+                const poly = L.polygon([
+                    bbox.getSouthEast(),
+                    bbox.getNorthEast(),
+                    bbox.getNorthWest(),
+                    bbox.getSouthWest()
+                ]);
+                
+                // Peta zoom ke area yang dicari
+                map.fitBounds(poly.getBounds());
+                
+                // Pindahkan marker & update input hidden
+                const center = e.geocode.center;
+                marker.setLatLng([center.lat, center.lng]);
+                updateCoordinate(center.lat, center.lng);
+            }).addTo(map);
         });
     </script>
     @endpush

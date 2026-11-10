@@ -73,7 +73,14 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
             <div class="lg:col-span-3 bg-white dark:bg-[#16171C] rounded-xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
-                <iframe id="map-iframe" src="{{ route('publik.peta-usulan.iframe') }}" style="width: 100%; height: 600px; border: none; display: block;"></iframe>
+                {{-- ✅ TAMBAHKAN id="map-iframe" DI SINI --}}
+                <iframe id="map-iframe" src="{{ route('publik.peta-usulan.iframe', [
+                    'geo_kel' => $urlGeoKelurahan, 
+                    'geo_kec' => $urlGeoKecamatan,
+                    'f_kel'   => $filterKelurahan ?? null, 
+                    'f_kec'   => $filterKecamatan ?? null
+                ]) }}" style="width: 100%; height: 600px; border: none; display: block;">
+                </iframe>
             </div>
 
             <!-- Panel List: Tambah dark:bg -->
