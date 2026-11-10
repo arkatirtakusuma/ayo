@@ -52,6 +52,8 @@ class Usulan extends Model
         'ai_misi_id',
         'ai_skor_kecocokan',
         'ai_dianalisis_pada',
+        'nama_item_manual',
+        'is_luar_pagu',
     ];
 
     protected $casts = [
@@ -80,6 +82,7 @@ class Usulan extends Model
         'lokasi_pekerjaan_diverifikasi_pada' => 'datetime',
         'harga_satuan_min_snapshot' => 'decimal:2',
         'harga_satuan_max_snapshot' => 'decimal:2',
+        'is_luar_pagu' => 'boolean',
     ];
 
     // ================================================================

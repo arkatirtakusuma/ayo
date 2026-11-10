@@ -91,8 +91,7 @@ Meningkatnya kapasitas tata kelola pemerintahan
 
 Saya ingin dibangunkan kafe bintang lima
 
-
-
+menggunakan plugin Leaflet Control Geocoder dengan penyedia OpenStreetMap (Nominatim)
 
 
 

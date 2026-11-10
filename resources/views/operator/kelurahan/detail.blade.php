@@ -318,23 +318,40 @@
                 </div>
             @endif
 
-            {{-- ✅ TOMBOL UBAH KEPUTUSAN (Human Error) --}}
+            {{-- ✅ TOMBOL UBAH KEPUTUSAN (Berdasarkan Sumber Usulan) --}}
             @if ($bisaUbahKeputusan ?? false)
-                <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
-                    <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
-                        <i data-lucide="pencil-line" class="w-4 h-4"></i> Ubah Keputusan
-                    </h3>
-                    <p class="text-xs text-amber-700 dark:text-amber-400 mb-3">
-                        Jika Anda salah memilih kewenangan atau lupa mengisi data, Anda dapat mengembalikan usulan ke antrean verifikasi.
-                    </p>
-                    <form method="POST" action="{{ route('operator.kelurahan.ubah-keputusan', $usulan->id) }}">
-                        @csrf
-                        <button type="submit" onclick="return confirm('Kembalikan keputusan? Usulan akan masuk kembali ke antrean verifikasi.')"
-                                class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
-                            Ubah Keputusan Sekarang
-                        </button>
-                    </form>
-                </div>
+                @if ($usulan->sumber_usulan === \App\Enums\SumberUsulan::WARGA)
+                    {{-- Usulan Warga: Form standar --}}
+                    <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
+                        <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                            <i data-lucide="pencil-line" class="w-4 h-4"></i> Ubah Keputusan
+                        </h3>
+                        <p class="text-xs text-amber-700 dark:text-amber-400 mb-3">
+                            Jika Anda salah memilih kewenangan, Anda dapat mengembalikan usulan ke antrean.
+                        </p>
+                        <form method="POST" action="{{ route('operator.kelurahan.ubah-keputusan', $usulan->id) }}">
+                            @csrf
+                            <button type="submit" onclick="return confirm('Kembalikan keputusan? Usulan akan masuk kembali ke antrean verifikasi.')"
+                                    class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
+                                Ubah Keputusan Sekarang
+                            </button>
+                        </form>
+                    </div>
+                @else
+                    {{-- Usulan Inisiatif / Pokir: Arahkan ke Wizard --}}
+                    <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
+                        <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                            <i data-lucide="pencil-line" class="w-4 h-4"></i> Edit Usulan
+                        </h3>
+                        <p class="text-xs text-amber-700 dark:text-amber-400 mb-3">
+                            Usulan ini dibuat via Wizard. Anda akan diarahkan ke form Wizard untuk memperbaikinya.
+                        </p>
+                        <a href="{{ route('operator.kelurahan.semua', ['edit' => $usulan->id]) }}" 
+                           class="w-full flex items-center justify-center rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
+                            Edit via Wizard
+                        </a>
+                    </div>
+                @endif
             @endif
 
             @if ($canProcess)

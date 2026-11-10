@@ -226,7 +226,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
         Route::get('/beranda/umum', [DashboardController::class, 'operator'])->name('operator.beranda.umum');
 
-        // === Operator Kelurahan ===
+        // === OPERATOR KELURAHAN ===
         Route::middleware('role:OP_KELURAHAN,ADMIN')->prefix('kelurahan')->group(function () {
             Route::get('/antrean', [OperatorKelurahanController::class, 'antrean'])->name('operator.kelurahan.antrean');
             Route::get('/semua',   [OperatorKelurahanController::class, 'semua'])->name('operator.kelurahan.semua');
@@ -245,7 +245,6 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
                 ->where('id', '[0-9]+')->name('operator.kelurahan.konsep.kampung.hapus');
             Route::post('/konsep/{id}/ajukan', [OperatorKelurahanController::class, 'ajukanKonsep'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.konsep.ajukan');
-
             // Usulan (Aksi)
             Route::get('/usulan/{id}', [OperatorKelurahanController::class, 'detail'])
                 ->where('id', '[0-9]+')->name('operator.kelurahan.detail');
@@ -265,17 +264,22 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/usulan/{id}/map-iframe', [OperatorKelurahanController::class, 'petaUsulanIframe'])
                 ->where('id', '[0-9]+')
                 ->name('operator.kelurahan.usulan.map');
-            
+            // Rute untuk Iframe Peta Form
+            Route::get('/usulan/map-form-iframe', [OperatorKelurahanController::class, 'petaFormIframe'])
+            ->name('operator.kelurahan.usulan.map-form');
+            // Rute untuk Usulan Inisiatif / Pokir (Kelurahan)
+            Route::post('/usulan/simpan-inisiatif', [OperatorKelurahanController::class, 'simpanInisiatif'])
+                ->name('operator.kelurahan.usulan.simpan-inisiatif');
+            Route::post('/usulan/update-inisiatif', [OperatorKelurahanController::class, 'updateInisiatif'])->name('operator.kelurahan.usulan.update-inisiatif');
             // Jawab Pertanyaan Warga
             Route::post('/usulan/{id}/jawab-pertanyaan/{pertanyaan_id}', [OperatorKelurahanController::class, 'jawabPertanyaan'])
                 ->where('id', '[0-9]+')
                 ->where('pertanyaan_id', '[0-9]+')
                 ->name('operator.kelurahan.jawab-pertanyaan');
-
             // Cetak PDF
             Route::get('/usulan/cetak-form1', [OperatorKelurahanController::class, 'cetakForm1'])->name('operator.kelurahan.cetak-form1');
             Route::get('/usulan/cetak-form2', [OperatorKelurahanController::class, 'cetakForm2'])->name('operator.kelurahan.cetak-form2');
-
+            Route::get('/usulan/cetak-form2-2', [OperatorKelurahanController::class, 'cetakForm22'])->name('operator.kelurahan.cetak-form2-2');
             // User & Statistik
             Route::get('/user',         [OperatorUserController::class, 'index'])->name('operator.kelurahan.user.index');
             Route::post('/user',        [OperatorUserController::class, 'store'])->name('operator.kelurahan.user.store');
@@ -285,17 +289,24 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/statistik', [OperatorKelurahanController::class, 'statistik'])->name('operator.kelurahan.statistik');
         });
 
-        // === Operator Kecamatan ===
+        // === OPERATOR KECAMATAN ===
         Route::middleware('role:OP_KECAMATAN,ADMIN')->prefix('kecamatan')->group(function () {
             Route::get('/antrean', [OperatorKecamatanController::class, 'antrean'])->name('operator.kecamatan.antrean');
             Route::get('/semua', [OperatorKecamatanController::class, 'semua'])->name('operator.kecamatan.semua');
-            
             Route::get('/usulan/{id}', [OperatorKecamatanController::class, 'detail'])->where('id', '[0-9]+')->name('operator.kecamatan.detail');
+            // Rute untuk Iframe Peta Form (Kecamatan)
+            Route::get('/usulan/map-form-iframe', [OperatorKecamatanController::class, 'petaFormIframe'])
+                ->name('operator.kecamatan.usulan.map-form');
+            // Rute untuk Simpan Usulan Inisiatif / Pokir (Kecamatan)
+            Route::post('/usulan/simpan-inisiatif', [OperatorKecamatanController::class, 'simpanInisiatif'])
+                ->name('operator.kecamatan.usulan.simpan-inisiatif');
+            Route::post('/usulan/update-inisiatif', [OperatorKecamatanController::class, 'updateInisiatif'])->name('operator.kecamatan.usulan.update-inisiatif');
             // Route Putuskan & Batalkan Keputusan
             Route::post('/usulan/{id}/putuskan', [OperatorKecamatanController::class, 'putuskan'])->where('id', '[0-9]+')->name('operator.kecamatan.putuskan');
             Route::post('/usulan/{id}/ubah-keputusan', [OperatorKecamatanController::class, 'ubahKeputusan'])
                 ->where('id', '[0-9]+')
-                ->name('operator.kecamatan.ubah-keputusan');            // Route Tolak & Tarik
+                ->name('operator.kecamatan.ubah-keputusan');
+            // Route Tolak & Tarik
             Route::post('/usulan/{id}/tolak', [OperatorKecamatanController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.kecamatan.tolak');
             Route::post('/usulan/{id}/tarik', [OperatorKecamatanController::class, 'tarik'])->where('id', '[0-9]+')->name('operator.kecamatan.tarik');
             Route::post('/usulan/{id}/kembalikan-kelurahan', [OperatorKecamatanController::class, 'kembalikanKeKelurahan'])->where('id', '[0-9]+')->name('operator.kecamatan.kembalikan-kelurahan');

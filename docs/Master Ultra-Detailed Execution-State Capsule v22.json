@@ -1,0 +1,96 @@
+{
+  "execution_state_capsule": {
+    "version": "22.0 (Operator Inisiatif/Pokir Wizard, Form 2.2, & Edit Wizard Mode Edition)",
+    "generated_at": "2026-11-10",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Fitur Inisiatif/Pokir, Form 2.2, & Mode Edit SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v21_7": [
+      "ADD Operator Inisiatif/Pokir: Wizard 4 slide (Dasar, Peta, Volume/Sasaran, Pembiayaan) dengan Iframe postMessage untuk Kelurahan & Kecamatan.",
+      "ADD Kolom Database: is_luar_pagu (boolean), nama_item_manual (string) di tabel usulan.",
+      "ADD Opsi B (Luar Kamus): Jika dicentang, Pembiayaan Kelurahan & PD dikunci ke 0, fokus ke Pembiayaan Lain-lain.",
+      "ADD Form 2.2: Memisahkan Bagian III (Luar Pagu) & IV (Luar Kamus) di cetak PDF. Luar Kamus dipaksa '-' untuk Nama PD.",
+      "ADD Edit Wizard Mode: Usulan Inisiatif/Pokir diedit via Wizard (bukan form standar). Tombol 'Edit via Wizard' di halaman detail.",
+      "FIX Boolean Check: Mengubah $request->has('is_luar_pagu') menjadi $request->boolean('is_luar_pagu') agar uncheck berfungsi.",
+      "FIX Enum Casting: Menambahkan fallback pengecekan SumberUsulan::POKIR->value === 'POKIR' untuk badge UI.",
+      "ADD UI Badges: POKIR (ungu), Luar Pagu (oranye), Luar Kamus (merah) di tabel operator.",
+      "ADD UI Kecamatan: Penanda Kelurahan di setiap baris tabel & dropdown filter Kelurahan di atas tabel.",
+      "FIX Layout Filter: Memindahkan tombol Tambah ke header & merapikan form filter jadi 1 baris (flex-row)."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js v1.3.6 (CDN) + Chart.js + Vite",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Insight: gemini-2.5-flash)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "operator_initiative_wizard": "Usulan Inisiatif/Pokir dibuat via Modal Wizard 4 Slide. Form Luar Kamus akan mengunci pembiayaan ke Lain-lain. Edit usulan inisiatif HARUS via Wizard (bukan form detail standar) untuk mencegah error mandatory.",
+    "pdf_form_2_2_logic": "Bagian III: is_luar_pagu = true. Bagian IV: id_item_kamus = null. Luar Kamus selalu memakai Pembiayaan Lain-lain dan Nama PD '-'.",
+    "boolean_request_laravel": "Selalu gunakan $request->boolean('field') untuk checkbox, JANGAN $request->has('field') karena akan selalu true saat mengirim nilai 0.",
+    "kecamatan_table_grouping": "Tabel Kecamatan menampilkan badge Kelurahan di setiap baris. Filter Kelurahan ditambahkan di form pencarian.",
+    "human_error_safety_net": "Lapis 1: Validasi form. Lapis 2: Ubah Keputusan (Wizard untuk Inisiatif, Form standar untuk Warga).",
+    "kecamatan_routing_logic": "Proses keputusan di Kecamatan WAJIB membaca input 'mode' (kriteria vs manual).",
+    "map_iframe_isolation": "Peta dirender di dalam <iframe> (map-form-iframe.blade.php) untuk menghindari konflik CSS Tailwind.",
+    "progressive_disclosure_form": "Form keputusan kewenangan menggunakan Alpine.js.",
+    "otp_bypass_mode": "Dikontrol via .env (OTP_BYPASS=true). JANGAN biarkan aktif di production."
+  },
+
+  "codebase_map": {
+    "controllers": {
+      "OperatorKelurahanController": "simpanInisiatif(), updateInisiatif(), petaFormIframe(), batalkanPenolakan().",
+      "OperatorKecamatanController": "simpanInisiatif(), updateInisiatif(), petaFormIframe().",
+      "BappedaController": "kembalikanKeWilayah() menghapus RekapKota & mengembalikan status usulan.",
+      "OperatorSkpdController": "petaUsulanIframe() ditambahkan untuk rendering peta."
+    },
+    "services": {
+      "AiMatchingService": "hitungRelevansiPerKelurahan() dan embedUsulan() dipanggil di Controller Evaluasi.",
+      "RekapService": "kembalikanKeWilayah() menghapus rekap & mengubah status usulan.",
+      "PenerusanService": "kembalikan() menyertakan $catatan di RiwayatStatus."
+    },
+    "views_kunci": {
+      "operator/kelurahan/semua.blade.php": "Tabel + Tombol Tambah Inisiatif + Modal Wizard + Script Mode Edit.",
+      "operator/kecamatan/semua.blade.php": "Sama dengan Kelurahan, ditambah penanda Kelurahan di baris & filter Kelurahan.",
+      "operator/kelurahan/detail.blade.php": "Tombol 'Edit via Wizard' (jika inisiatif) atau 'Ubah Keputusan' (jika warga).",
+      "operator/kecamatan/detail.blade.php": "Sama dengan Kelurahan.",
+      "operator/kelurahan/pdf/form2-2.blade.php": "PDF Form 2.2 (Bagian III & IV).",
+      "operator/kelurahan/map-form-iframe.blade.php": "Iframe peta untuk Wizard (postMessage)."
+    }
+  },
+
+  "testing_status": {
+    "operator_initiative_wizard": "OK — Tambah/Edit berjalan, form reset & auto-fill benar.",
+    "form_2_2_pdf": "OK — Data terpisah Bagian III & IV, Lain-lain terisi, PD diset '-'.",
+    "boolean_uncheck_fix": "OK — Uncheck Luar Pagu berhasil menghapus badge.",
+    "ui_kecamatan_filter": "OK — Filter kelurahan berfungsi, layout 1 baris.",
+    "ai_matching": "OK"
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Fitur Inisiatif/Pokir & Form 2.2 Selesai. Lanjut Production Prep.",
+    "opsi_a_privacy_cek_status": "Diskusi privasi halaman /cek-status publik.",
+    "opsi_b_cloud_storage": "Migrasi bukti dukung ke S3/R2.",
+    "opsi_c_kop_surat_pdf": "Tambahkan Kop Surat Resmi Pemda di PDF."
+  }
+}
