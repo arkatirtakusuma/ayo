@@ -3,9 +3,22 @@
     @push('styles')
         <!-- Leaflet CSS -->
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+        <!-- Leaflet Geocoder CSS -->
         <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.css" />
         <style>
             #map-picker { z-index: 0; }
+            /* Styling Tooltip Batas Wilayah */
+            .leaflet-tooltip-custom {
+                background: rgba(255, 255, 255, 0.85) !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                border-radius: 6px !important;
+                padding: 2px 6px !important;
+                font-size: 10px !important;
+                font-weight: 800 !important;
+                text-transform: uppercase !important;
+                color: #1e293b !important;
+            }
         </style>
     @endpush
 
@@ -99,6 +112,7 @@
     <script src="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // 1. Setup Peta
             const defaultLat = -7.7956;
             const defaultLng = 110.3695;
 
@@ -108,6 +122,7 @@
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
 
+            // 2. Setup Marker
             const customIcon = L.divIcon({
                 className: 'custom-pin',
                 html: "<div style='background-color:#2563EB; width:20px; height:20px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.4);'></div>",
@@ -140,9 +155,7 @@
                 updateCoordinate(position.lat, position.lng);
             });
 
-            setTimeout(() => { map.invalidateSize(); }, 300);
-
-            // ✅ TAMBAHKAN INISIALISASI GEOCODER DI SINI
+            // 3. Fitur Pencarian (Geocoder)
             L.Control.geocoder({
                 defaultMarkGeocode: false,
                 placeholder: 'Cari alamat / tempat...',
@@ -152,20 +165,66 @@
             }).on('markgeocode', function(e) {
                 const bbox = e.geocode.bbox;
                 const poly = L.polygon([
-                    bbox.getSouthEast(),
-                    bbox.getNorthEast(),
-                    bbox.getNorthWest(),
-                    bbox.getSouthWest()
+                    bbox.getSouthEast(), bbox.getNorthEast(), bbox.getNorthWest(), bbox.getSouthWest()
                 ]);
-                
-                // Peta zoom ke area yang dicari
                 map.fitBounds(poly.getBounds());
-                
-                // Pindahkan marker & update input hidden
                 const center = e.geocode.center;
                 marker.setLatLng([center.lat, center.lng]);
                 updateCoordinate(center.lat, center.lng);
             }).addTo(map);
+
+            // 4. Load Batas Wilayah (GeoJSON)
+            const userKel = "{{ auth()->user()->wilayah->nama ?? '' }}".toLowerCase().trim();
+            const userKec = "{{ auth()->user()->wilayah->induk->nama ?? '' }}".toLowerCase().trim();
+            
+            // ✅ GUNAKAN VARIABEL DARI CONTROLLER
+            const urlGeoKel = "{{ $urlGeoKelurahan }}";
+            const urlGeoKec = "{{ $urlGeoKecamatan }}";
+
+            function loadBoundary(url, color, weight, tipe) {
+                if (!url) return L.featureGroup(); // ✅ Ubah ke featureGroup
+                let lg = L.featureGroup();         // ✅ Ubah ke featureGroup
+                
+                fetch(url).then(res => res.json()).then(data => {
+                    L.geoJSON(data, {
+                        filter: function(f) {
+                            if (tipe === 'kelurahan' && userKel) return (f.properties.KELURAHAN || '').toLowerCase().trim() === userKel;
+                            if (tipe === 'kecamatan' && userKec) {
+                                let fKec = (f.properties.KECAMATAN || '').toLowerCase().trim().replace(/^(kec\.?|kecamatan)\s+/i, '');
+                                return fKec === userKec;
+                            }
+                            return true;
+                        },
+                        style: { color: color, weight: weight, fillOpacity: 0.05, fillColor: color },
+                        onEachFeature: function(feature, layer) {
+                            let nama = feature.properties.KELURAHAN || feature.properties.KECAMATAN;
+                            if (nama) layer.bindTooltip(nama, { permanent: true, direction: 'center', className: 'leaflet-tooltip-custom' });
+                        }
+                    }).addTo(lg);
+                }).catch(() => {});
+                return lg;
+            }
+
+            const layerKel = loadBoundary(urlGeoKel, '#3B82F6', 2, 'kelurahan');
+            const layerKec = loadBoundary(urlGeoKec, '#F59E0B', 3, 'kecamatan');
+
+            layerKec.addTo(map);
+            layerKel.addTo(map);
+
+            // ✅ TAMBAHKAN LAYER CONTROL
+            const overlayMaps = {
+                "Batas Kelurahan": layerKel,
+                "Batas Kecamatan": layerKec
+            };
+            L.control.layers(null, overlayMaps, { position: 'topright' }).addTo(map);
+
+            setTimeout(() => { map.invalidateSize(); }, 300);
+            
+            // Peta otomatis zoom ke wilayah user
+            setTimeout(() => {
+                if (layerKel.getLayers().length > 0) map.fitBounds(layerKel.getBounds());
+                else if (layerKec.getLayers().length > 0) map.fitBounds(layerKec.getBounds());
+            }, 500);
         });
     </script>
     @endpush

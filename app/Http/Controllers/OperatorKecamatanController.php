@@ -163,7 +163,14 @@ class OperatorKecamatanController extends Controller
         // ✅ Ambil daftar kelurahan di kecamatan ini untuk dropdown filter
         $availableKelurahans = \App\Models\Wilayah::whereIn('id', $idKelurahan)->orderBy('nama')->get();
 
-        return view('operator.kecamatan.semua', compact('usulan', 'stats', 'search', 'status', 'kelurahanFilter', 'availableKelurahans'));
+        $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
+
+        // ✅ TAMBAHKAN INI: URL GeoJSON Dinamis
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
+        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
     public function petaFormIframe()

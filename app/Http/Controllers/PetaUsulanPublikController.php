@@ -21,7 +21,7 @@ class PetaUsulanPublikController extends Controller
 
         // ✅ URL GeoJSON berdasarkan folder public/storage/geojson/yog/
         // Gunakan asset() agar URL-nya absolut (http://domain.com/storage/...)
-        $kodeTenant = app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog';
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         
         // Sesuaikan nama file persis dengan yang ada di folder Anda
         $urlGeoKelurahan = asset("storage/geojson/{$kodeTenant}/batas_kelurahan.geojson");

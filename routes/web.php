@@ -92,6 +92,25 @@ Route::get('/', function () {
     return view('welcome-ayo');
 })->name('beranda');
 
+Route::get('/geojson/{tenant}/{file}', function ($tenant, $file) {
+    // Cek di public/storage/geojson/
+    $path = public_path("storage/geojson/{$tenant}/{$file}");
+    
+    // Jika tidak ada, cek di public/geojson/
+    if (!\Illuminate\Support\Facades\File::exists($path)) {
+        $path = public_path("geojson/{$tenant}/{$file}");
+    }
+
+    if (!\Illuminate\Support\Facades\File::exists($path)) {
+        abort(404, "File {$file} tidak ditemukan di folder {$tenant}.");
+    }
+
+    return response()->file($path, [
+        'Content-Type' => 'application/json',
+        'Access-Control-Allow-Origin' => '*'
+    ]);
+})->name('geojson.serve');
+
 // Cek Status Usulan (publik)
 Route::get('/cek-status', [\App\Http\Controllers\CekStatusController::class, 'form'])->name('cek-status.form');
 Route::get('/cek-status/api-usulan', [\App\Http\Controllers\CekStatusController::class, 'apiUsulan'])->name('cek-status.api');

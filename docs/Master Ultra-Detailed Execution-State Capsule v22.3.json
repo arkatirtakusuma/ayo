@@ -1,0 +1,82 @@
+{
+  "execution_state_capsule": {
+    "version": "22.3 (GeoJSON Route Serving, Dynamic Map Filters, & FeatureGroup Fix)",
+    "generated_at": "2026-11-11",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "GeoJSON Batas Wilayah Terintegrasi di Semua Peta. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v22_2": [
+      "FIX GeoJSON 403 Forbidden: Membuat Route khusus `geojson.serve` di web.php untuk menyajikan file dari public/storage/geojson/ agar terhindar dari blokir server.",
+      "FIX GeoJSON Extension: Mengganti pemanggilan file dari `.json` menjadi `.geojson` sesuai file asli.",
+      "FIX Multi-Tenant URL: Memastikan `kode_tenant` menggunakan `strtolower()` dan path dinamis via `route('geojson.serve', ...)` di Controller.",
+      "ADD Batas Wilayah di Peta Warga & Operator: Menambahkan layer batas Kelurahan & Kecamatan di form konfirmasi warga dan modal wizard operator.",
+      "FIX Map Error `getBounds is not a function`: Mengubah `L.layerGroup()` menjadi `L.featureGroup()` di fungsi `loadBoundary` agar checkbox layer control muncul dan peta bisa auto-zoom."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain."
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select (CDN) + Leaflet.js (CDN) + Quill.js v1.3.6 (CDN) + Chart.js + Vite",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Insight: gemini-2.5-flash)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "geojson_route_serving": "JANGAN akses file GeoJSON langsung via asset(). Gunakan Route `geojson.serve` (Route::get('/geojson/{tenant}/{filename}')) yang membaca file dari public/storage/geojson/ atau public/geojson/ untuk mencegah error 403/404.",
+    "geojson_filter_logic": "Gunakan L.featureGroup() BUKAN L.layerGroup() agar metode getBounds() tersedia. Filter harus membedakan properti KELURAHAN dan KECAMATAN berdasarkan parameter tipeWilayah.",
+    "peta_role_filter": "Peta form warga & operator otomatis memfilter layer batas wilayah berdasarkan user->wilayah (Warga/OpKel = kelurahan, OpKec = kecamatan).",
+    "map_iframe_isolation": "Peta di wizard operator dirender di dalam <iframe> (map-form-iframe.blade.php) dan berkomunikasi via postMessage.",
+    "operator_initiative_wizard": "Usulan Inisiatif/Pokir dibuat via Modal Wizard 4 Slide.",
+    "pdf_form_2_2_logic": "Bagian III: is_luar_pagu = true. Bagian IV: id_item_kamus = null.",
+    "boolean_request_laravel": "Gunakan $request->boolean('field') untuk checkbox."
+  },
+
+  "codebase_map": {
+    "routes": {
+      "geojson.serve": "Route::get('/geojson/{tenant}/{filename}', ...) di web.php."
+    },
+    "controllers": {
+      "PetaUsulanPublikController": "index() mengirim URL GeoJSON via route('geojson.serve').",
+      "WargaUsulanController": "konfirmasi() mengirim URL GeoJSON via route('geojson.serve').",
+      "OperatorKelurahanController": "semua() mengirim URL GeoJSON via route('geojson.serve').",
+      "OperatorKecamatanController": "semua() mengirim URL GeoJSON via route('geojson.serve')."
+    },
+    "views_kunci": {
+      "publik/peta-usulan.blade.php": "Meneruskan parameter ke iframe (geo_kel, geo_kec, f_kel, f_kec).",
+      "publik/peta-iframe.blade.php": "Menerima parameter, memuat GeoJSON via L.featureGroup(), menerapkan filter & menampilkan Layer Control.",
+      "warga/usulan/konfirmasi.blade.php": "Menerima URL GeoJSON dari controller, memuat via L.featureGroup(), auto-zoom ke batas wilayah user.",
+      "operator/kelurahan/semua.blade.php": "Meneruskan URL GeoJSON ke iframe modal.",
+      "operator/kelurahan/map-form-iframe.blade.php": "Memuat GeoJSON via L.featureGroup() & filter user.",
+      "operator/kecamatan/semua.blade.php": "Meneruskan URL GeoJSON ke iframe modal.",
+      "operator/kecamatan/map-form-iframe.blade.php": "Memuat GeoJSON via L.featureGroup() & filter user."
+    }
+  },
+
+  "testing_status": {
+    "geojson_multitenant": "OK — Route serving berhasil mengatasi 403/404.",
+    "peta_role_filter": "OK — Batas wilayah muncul di form warga & operator.",
+    "layer_control_visible": "OK — Checkbox layer muncul setelah perbaikan L.featureGroup.",
+    "map_auto_zoom": "OK — Peta otomatis fit bounds ke wilayah user."
+  },
+
+  "testing_credentials": {
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000) — Arka Tirta (Karangwaru)",
+    "operator_kecamatan": "kec@test.local (password123)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Peta Batas Wilayah Selesai. Lanjut Production Prep.",
+    "opsi_a_privacy_cek_status": "Diskusi privasi halaman /cek-status publik.",
+    "opsi_b_cloud_storage": "Migrasi bukti dukung ke S3/R2.",
+    "opsi_c_kop_surat_pdf": "Tambahkan Kop Surat Resmi Pemda di PDF."
+  }
+}

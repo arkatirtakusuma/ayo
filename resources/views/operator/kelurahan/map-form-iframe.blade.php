@@ -9,7 +9,6 @@
         html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; }
         #map { height: 100vh; width: 100vw; cursor: crosshair; }
         
-        /* Sedikit penyesuaian agar kotak pencarian lebih lebar dan modern */
         .leaflet-control-geocoder {
             border-radius: 8px !important;
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1) !important;
@@ -20,6 +19,19 @@
             padding: 8px 12px !important;
             font-family: inherit !important;
             width: 250px !important;
+        }
+        
+        /* Styling Tooltip Batas Wilayah */
+        .leaflet-tooltip-custom {
+            background: rgba(255, 255, 255, 0.85) !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: none !important;
+            border-radius: 6px !important;
+            padding: 2px 6px !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            text-transform: uppercase !important;
+            color: #1e293b !important;
         }
     </style>
 </head>
@@ -51,7 +63,6 @@
 
             let marker = null;
 
-            // 3. Fungsi Update Marker & Kirim Pesan ke Modal Induk
             function updateMarker(lat, lng) {
                 if (marker) {
                     marker.setLatLng([lat, lng]);
@@ -59,43 +70,83 @@
                     marker = L.marker([lat, lng], { icon: customIcon }).addTo(map);
                 }
 
-                // Kirim koordinat ke form induk (Wizard)
-                window.parent.postMessage({
-                    type: 'SET_COORDINATE',
-                    lat: lat,
-                    lng: lng
-                }, '*');
+                window.parent.postMessage({ type: 'SET_COORDINATE', lat: lat, lng: lng }, '*');
             }
 
-            // 4. Event Listener saat Peta Diklik Manual
             map.on('click', function(e) {
                 updateMarker(e.latlng.lat, e.latlng.lng);
             });
 
-            // 5. Inisialisasi Fitur Pencarian (Geocoder)
-            const geocoder = L.Control.geocoder({
-                defaultMarkGeocode: false, // Kita handle sendiri markernya
+            // 3. Fitur Pencarian (Geocoder)
+            L.Control.geocoder({
+                defaultMarkGeocode: false,
                 placeholder: 'Cari lokasi atau alamat...',
                 errorMessage: 'Lokasi tidak ditemukan.',
                 position: 'topleft',
-                geocoder: L.Control.Geocoder.nominatim() // Menggunakan OpenStreetMap Gratis
+                geocoder: L.Control.Geocoder.nominatim()
             }).on('markgeocode', function(e) {
-                // Saat user memilih hasil pencarian
                 const bbox = e.geocode.bbox;
                 const poly = L.polygon([
-                    bbox.getSouthEast(),
-                    bbox.getNorthEast(),
-                    bbox.getNorthWest(),
-                    bbox.getSouthWest()
+                    bbox.getSouthEast(), bbox.getNorthEast(), bbox.getNorthWest(), bbox.getSouthWest()
                 ]);
-                
-                // Peta zoom ke area yang dicari
                 map.fitBounds(poly.getBounds());
-                
-                // Pindahkan marker & kirim koordinat ke modal
                 const center = e.geocode.center;
                 updateMarker(center.lat, center.lng);
             }).addTo(map);
+
+            // 4. Load Batas Wilayah (GeoJSON) via Parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlGeoKel = urlParams.get('geo_kel');
+            const urlGeoKec = urlParams.get('geo_kec');
+            const fKel = urlParams.get('f_kel');
+            const fKec = urlParams.get('f_kec');
+
+            function loadBoundary(url, color, weight, tipe) {
+                if (!url) return L.featureGroup(); // ✅ Ubah ke featureGroup
+                let lg = L.featureGroup();         // ✅ Ubah ke featureGroup
+                
+                fetch(url).then(res => res.json()).then(data => {
+                    L.geoJSON(data, {
+                        filter: function(f) {
+                            if (tipe === 'kelurahan' && fKel) {
+                                let featureKel = (f.properties.KELURAHAN || '').toLowerCase().trim();
+                                if (featureKel !== fKel.toLowerCase().trim()) return false;
+                            }
+                            if (tipe === 'kecamatan' && fKec) {
+                                let featureKec = (f.properties.KECAMATAN || '').toLowerCase().trim().replace(/^(kec\.?|kecamatan)\s+/i, '');
+                                if (featureKec !== fKec.toLowerCase().trim()) return false;
+                            }
+                            return true;
+                        },
+                        style: { color: color, weight: weight, fillOpacity: 0.05, fillColor: color },
+                        onEachFeature: function(feature, layer) {
+                            let nama = feature.properties.KELURAHAN || feature.properties.KECAMATAN;
+                            if (nama) layer.bindTooltip(nama, { permanent: true, direction: 'center', className: 'leaflet-tooltip-custom' });
+                        }
+                    }).addTo(lg);
+                }).catch(() => {});
+                return lg;
+            }
+
+            const layerKel = loadBoundary(urlGeoKel, '#3B82F6', 2, 'kelurahan');
+            const layerKec = loadBoundary(urlGeoKec, '#F59E0B', 3, 'kecamatan');
+
+            layerKec.addTo(map);
+            layerKel.addTo(map);
+
+            // ✅ TAMBAHKAN INI: Menampilkan kotak centang layer di pojok kanan atas
+            L.control.layers(null, {
+                "Batas Kelurahan": layerKel,
+                "Batas Kecamatan": layerKec
+            }, { position: 'topright' }).addTo(map);
+
+            setTimeout(() => { map.invalidateSize(); }, 300);
+
+            // Peta otomatis zoom ke wilayah user
+            setTimeout(() => {
+                if (layerKel.getLayers().length > 0) map.fitBounds(layerKel.getBounds());
+                else if (layerKec.getLayers().length > 0) map.fitBounds(layerKec.getBounds());
+            }, 500);
         });
     </script>
 </body>

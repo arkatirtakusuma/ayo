@@ -156,7 +156,14 @@ class OperatorKelurahanController extends Controller
         // ✅ Ambil daftar SKPD untuk keperluan Override Manual
         $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
 
-        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd'));
+        $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
+
+        // ✅ TAMBAHKAN INI: URL GeoJSON Dinamis
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
+        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
     /**
