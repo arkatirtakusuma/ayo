@@ -59,6 +59,7 @@ class PetaUsulanPublikController extends Controller
     public function api(Request $request)
     {
         $query = Usulan::query()
+            ->where('usulan.tenant_id', app()->bound('tenant') ? app('tenant')->id : 0)  // ✅ BARU: filter tenant eksplisit    
             // Tambahkan 'nama_item_manual' untuk Luar Kamus
             ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.nama_item_manual', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kategori_item')
             

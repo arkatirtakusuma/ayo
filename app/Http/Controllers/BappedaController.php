@@ -1309,6 +1309,11 @@ class BappedaController extends Controller
             ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
             ->value('wkt');
 
-        return view('operator.bappeda.rekap-kota.detail-iframe', compact('lokasiWkt'));
+        // ✅ TAMBAHKAN INI: URL GeoJSON untuk Batas Wilayah
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
+        return view('operator.bappeda.rekap-kota.detail-iframe', compact('lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 }

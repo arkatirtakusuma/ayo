@@ -15,6 +15,7 @@ use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardEksekutifController extends Controller
 {
@@ -33,7 +34,19 @@ class DashboardEksekutifController extends Controller
 
         $rekapKota = RekapKota::whereHas('usulan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->count();
 
-        $topIsu = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->select('nama_item_snapshot', DB::raw('count(*) as total'))->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->take(5)->get();
+        // ✅ MODIFIKASI QUERY TOP ISU: Tambahkan SUM Anggaran
+        $topIsu = Usulan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunAktif)
+            ->select(
+                'nama_item_snapshot', 
+                DB::raw('count(*) as total'),
+                DB::raw('SUM(COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)) as total_anggaran')
+            )
+            ->whereNotNull('nama_item_snapshot')
+            ->groupBy('nama_item_snapshot')
+            ->orderByDesc('total')
+            ->take(5)
+            ->get();
 
         // Visi/Misi Alignment
         $usulans = Usulan::with('kategoriItem.visiMisi')->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->get();
@@ -44,7 +57,35 @@ class DashboardEksekutifController extends Controller
         }
         $visiMisiStats = collect($visiCounter)->map(fn($total, $nama) => (object)['visi' => $nama, 'total' => $total])->sortByDesc('total')->take(3)->values();
 
-        return view('operator.eksekutif.ringkasan', compact('tahunAktif', 'totalUsulan', 'totalAnggaran', 'kepatuhanSla', 'rekapKota', 'topIsu', 'visiMisiStats'));
+        // ✅ GENERATE AI EXECUTIVE SUMMARY (Netral & Cached 1 Jam)
+        $cacheKey = "exec_summary_{$tenantId}_{$tahunAktif}";
+        $aiSummary = Cache::remember($cacheKey, 3600, function () use ($totalUsulan, $kepatuhanSla, $topIsu) {
+            try {
+                $prompt = "Tuliskan ringkasan eksekutif (maksimal 3 kalimat) yang netral, profesional, dan padat berdasarkan data perencanaan berikut:\n";
+                $prompt .= "Total usulan warga tahun ini: {$totalUsulan}.\n";
+                $prompt .= "Tingkat kepatuhan SLA: {$kepatuhanSla}%.\n";
+                $prompt .= "Top 3 isu utama: " . $topIsu->take(3)->pluck('nama_item_snapshot')->implode(', ') . ".\n";
+                $prompt .= "Berikan kesimpulan singkat mengenai fokus pembangunan dan area yang membutuhkan perhatian khusus (jika ada). Jangan menggunakan sapaan atau kata ganti orang pertama/kedua.";
+                
+                $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
+                if (empty(trim($res)) || str_contains($res, 'Gagal')) {
+                    return "Data usulan menunjukkan fokus utama pada sektor " . $topIsu->take(1)->pluck('nama_item_snapshot')->implode('') . ". Tingkat kepatuhan SLA saat ini berada di angka {$kepatuhanSla}%, memerlukan optimalisasi koordinasi lintas sektor untuk memastikan seluruh aspirasi dapat ditindaklanjuti tepat waktu.";
+                }
+                return $res;
+            } catch (\Throwable $e) {
+                return "Sistem sedang merangkum data secara statis. Terdapat {$totalUsulan} usulan dengan tingkat kepatuhan SLA sebesar {$kepatuhanSla}%. Fokus utama tahun ini tertuju pada penyelesaian isu strategis daerah.";
+            }
+        });
+
+        // ✅ URL GEOJSON UNTUK HERO MAP
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
+        return view('operator.eksekutif.ringkasan', compact(
+            'tahunAktif', 'totalUsulan', 'totalAnggaran', 'kepatuhanSla', 'rekapKota', 
+            'topIsu', 'visiMisiStats', 'aiSummary', 'urlGeoKelurahan', 'urlGeoKecamatan'
+        ));
     }
 
     public function peta()
@@ -53,10 +94,16 @@ class DashboardEksekutifController extends Controller
         $tahunAktif = tahun_siklus_aktif();
         $tahunTersedia = Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
         if (!$tahunTersedia->contains($tahunAktif)) { $tahunTersedia->push($tahunAktif); }
+        
         $kecamatans = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
         $kelurahans = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->orderBy('nama')->get();
         $kategoris = \App\Models\KategoriItem::where('tenant_id', $tenantId)->where('aktif', true)->orderBy('nama_kategori')->get();
-        return view('operator.eksekutif.peta', compact('tahunAktif', 'tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris'));
+
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
+        return view('operator.eksekutif.peta', compact('tahunAktif', 'tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
     public function sla()
@@ -97,7 +144,6 @@ class DashboardEksekutifController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
 
-        // === 1. STATISTIK RELEVANSI (Form 1 vs Form 2) ===
         $relevansiQuery = EvaluasiRelevansi::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif));
         
         $totalDievaluasi = (clone $relevansiQuery)->count();
@@ -113,7 +159,6 @@ class DashboardEksekutifController extends Controller
         $persenCukup = $totalDievaluasi > 0 ? round(($cukup / $totalDievaluasi) * 100) : 0;
         $persenKurang = $totalDievaluasi > 0 ? round(($kurang / $totalDievaluasi) * 100) : 0;
 
-        // === 2. DETAIL PER KELURAHAN ===
         $perKelurahan = KonsepKelurahan::with(['wilayah.induk'])->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->get()
             ->map(function($k) {
                 $eval = EvaluasiRelevansi::where('id_konsep_kelurahan', $k->id);
@@ -134,16 +179,13 @@ class DashboardEksekutifController extends Controller
                 ];
             })->filter(fn($item) => $item->total_dievaluasi > 0)->sortByDesc('avg_skor')->values();
 
-        // === 3. PENERJEMAHAN ASPIRASI AI (BERDASARKAN ai_misi_id) ===
         $totalUsulanAll = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
         
-        // Ambil semua Misi beserta jumlah usulan yang sudah diterjemahkan oleh AI
         $misiStats = VisiMisi::where('tenant_id', $tenantId)
             ->where('level', 'MISI')
             ->where('tahun_mulai', '<=', $tahunAktif)
             ->where('tahun_akhir', '>=', $tahunAktif)
             ->withCount(['aiUsulans' => function($q) use ($tenantId, $tahunAktif) {
-                // Relasi: Misi memiliki banyak Usulan (via kolom ai_misi_id)
                 $q->where('tenant_id', $tenantId)
                   ->where('tahun_siklus', $tahunAktif);
             }])
@@ -157,7 +199,6 @@ class DashboardEksekutifController extends Controller
             })
             ->sortByDesc('total_usulan_ai');
 
-        // Hitung berapa usulan yang belum terpetakan (ai_misi_id = NULL)
         $usulanBelumTerpetakan = Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
             ->whereNull('ai_misi_id')

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Penerusan SKPD — AYO" activeMenu="antrean">
+<x-layouts.operator title="Detail Penerusan SKPD — AYO" activeMenu="semua">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
@@ -9,10 +9,11 @@
         </x-alert>
     @endif
 
-    <a href="{{ route('operator.skpd.antrean') }}"
+    {{-- ✅ PERBAIKAN: Link kembali diarahkan ke Semua Usulan --}}
+    <a href="{{ route('operator.skpd.semua') }}"
        class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-4">
         <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        Kembali ke Antrean
+        Kembali ke Semua Usulan
     </a>
 
     {{-- Header --}}
@@ -22,8 +23,8 @@
                 {{ $usulan->kode_ayo }}
             </h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Diteruskan {{ $penerusan->tanggal_terus->translatedFormat('d M Y, H:i') }} ·
-                dari {{ $usulan->wilayah?->nama }} ({{ $usulan->wilayah?->induk?->nama }})
+                {{ $penerusan->tanggal_terus->translatedFormat('d M Y, H:i') }} · 
+                Diteruskan dari: {{ format_kelurahan($usulan->wilayah?->nama) }} ({{ format_wilayah($usulan->wilayah?->induk?->nama) }})
             </p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
@@ -172,7 +173,6 @@
                 <form method="POST" action="{{ route('operator.skpd.unggah-bukti-perbaikan', $penerusan->id) }}" enctype="multipart/form-data" class="space-y-4" x-data="{ fileName: '' }">
                     @csrf
                     
-                    {{-- Custom File Input (Dropzone Style) --}}
                     <div>
                         <label for="file-upload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-amber-300 dark:border-amber-500/50 border-dashed rounded-lg cursor-pointer bg-amber-50/50 dark:bg-amber-500/5 hover:bg-amber-100 dark:hover:bg-amber-500/10 transition">
                             <div class="flex flex-col items-center justify-center pt-5 pb-6">
@@ -180,7 +180,6 @@
                                 <p class="mb-2 text-sm text-amber-800 dark:text-amber-300 font-semibold px-4 text-center truncate w-full" x-text="fileName ? fileName : 'Klik di sini untuk memilih file'"></p>
                                 <p class="text-[11px] text-amber-600/70 dark:text-amber-400/70">Format: PDF, JPG, PNG (Maks. 5MB)</p>
                             </div>
-                            {{-- Input asli disembunyikan --}}
                             <input id="file-upload" type="file" name="file_bukti" required accept=".jpg,.jpeg,.png,.pdf" class="hidden"
                                    x-on:change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''">
                         </label>
@@ -210,7 +209,6 @@
                                 <div class="flex-1">
                                     <p class="text-slate-900 dark:text-slate-100">{{ \App\Enums\StatusUsulan::from($r->status_baru)->label() }}</p>
                                     
-                                    {{-- Info SKPD Tujuan --}}
                                     @if ($r->status_baru === \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value)
                                         @php
                                             $penerusanRiwayat = $usulan->penerusanSkpd
@@ -227,10 +225,8 @@
 
                                     @if ($r->catatan)
                                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ $r->catatan }}</p>
-                                        {{-- ✅ TAMBAHKAN INI UNTUK MENAMPILKAN CATATAN PENGEMBALIAN --}}
                                         @if ($r->status_baru === \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value)
                                             @php
-                                                // Cari data penerusan yang dikembalikan tepat pada waktu riwayat ini
                                                 $penerusanKembali = $usulan->penerusanSkpd
                                                     ->whereNotNull('catatan_pengembalian')
                                                     ->where('dikembalikan_pada', '>=', $r->waktu->copy()->subMinutes(1))
@@ -265,7 +261,7 @@
                     </div>
                     <div class="flex justify-between gap-2">
                         <dt class="text-slate-500 dark:text-slate-500">Asal</dt>
-                        <dd class="text-slate-900 dark:text-slate-100 text-right">{{ $usulan->wilayah?->nama }}</dd>
+                        <dd class="text-slate-900 dark:text-slate-100 text-right">{{ format_kelurahan($usulan->wilayah?->nama) }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
                         <dt class="text-slate-500 dark:text-slate-500">Kategori</dt>

@@ -280,10 +280,6 @@
                     <div x-show="step === 2" x-transition style="display: none;">
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-sm font-medium mb-1">Lokasi Detail / Patokan <span class="text-red-500">*</span></label>
-                                <input type="text" x-model="form.lokasi_teks" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 mb-3" placeholder="Contoh: Depan Balai RW 05">
-                            </div>
-                            <div>
                                 <div class="flex items-center justify-between mb-2">
                                     <label class="block text-sm font-medium">Klik pada Peta <span class="text-red-500">*</span></label>
                                     <span id="coord-status" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/10">
@@ -291,14 +287,19 @@
                                     </span>
                                 </div>
                                 <div class="border border-slate-300 dark:border-white/10 rounded-lg overflow-hidden h-[300px]">
-                                    <iframe src="{{ route('operator.kelurahan.usulan.map-form', [
+                                    <iframe src="{{ route('operator.kecamatan.usulan.map-form', [
                                             'geo_kel' => $urlGeoKelurahan,
                                             'geo_kec' => $urlGeoKecamatan,
-                                            'f_kel' => auth()->user()->wilayah->nama ?? '',
-                                            'f_kec' => auth()->user()->wilayah->induk->nama ?? ''
+                                            'f_kel' => '', // Kecamatan tidak memfilter 1 kelurahan
+                                            'f_kec' => auth()->user()->wilayah->nama ?? ''
                                         ]) }}" width="100%" height="100%" style="border:0;">
                                     </iframe>
                                 </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Lokasi Detail / Patokan <span class="text-red-500">*</span></label>
+                                <input type="text" x-model="form.lokasi_teks" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 mb-3" placeholder="Contoh: Depan Balai RW 05">
                             </div>
                         </div>
                     </div>

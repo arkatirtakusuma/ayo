@@ -233,11 +233,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/beranda', function () {
             $user = auth()->user();
             return match ($user->role) {
-                Role::OP_KELURAHAN => redirect()->route('operator.kelurahan.antrean'),
-                Role::OP_KECAMATAN => redirect()->route('operator.kecamatan.antrean'),
-                Role::OP_SKPD      => redirect()->route('operator.skpd.antrean'),
-                Role::BAPPEDA      => redirect()->route('operator.bappeda.konsep'),
-                Role::ADMIN        => redirect()->route('operator.bappeda.konsep'),
+                Role::OP_KELURAHAN => redirect()->route('operator.kelurahan.semua'),
+                Role::OP_KECAMATAN => redirect()->route('operator.kecamatan.semua'),
+                Role::OP_SKPD      => redirect()->route('operator.skpd.semua'),
+                Role::BAPPEDA      => redirect()->route('dashboard'),
+                Role::ADMIN        => redirect()->route('dashboard'),
                 Role::EKSEKUTIF    => redirect()->route('eksekutif.ringkasan'),
                 Role::DPR          => redirect()->route('eksekutif.ringkasan'),
                 default            => redirect()->route('operator.beranda.umum'),

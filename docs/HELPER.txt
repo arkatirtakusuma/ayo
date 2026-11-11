@@ -93,6 +93,10 @@ Saya ingin dibangunkan kafe bintang lima
 
 menggunakan plugin Leaflet Control Geocoder dengan penyedia OpenStreetMap (Nominatim)
 
+Form 1. adalah konsep pembangunan kelurahan
+Form 2.1. adalah I. Usulan wilayah (sesuai pagu kelurahan) dan II.  Usulan ke perangkat daerah (termasuk usulan ke kemantren)
+
+Pelajari capsule tersebut, dan lanjutkan proyek AYO. Tugas anda membantu saya menyelesaikan proyek tersebut dengan kondisi: 1) Saya tidak tahu coding, maka pandu saya sejelas-jelasnya atau buat script lengkap sekalian; 2) Diskusikan dulu langkah2 sebelum eksekusi coding, anda bisa meminta saya untuk mengrimkan file yang anda butuhkan.
 
 
 

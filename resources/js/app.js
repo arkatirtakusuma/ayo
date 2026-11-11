@@ -29,7 +29,7 @@ import {
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
-    Power, PowerCircle, BrainCircuit, GitCompare, Compass,
+    Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
     // Utility
     Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel,
@@ -50,7 +50,7 @@ const icons = {
     TrendingUp, TrendingDown, ArrowUpDown, Calendar,CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
-    Power, PowerCircle, BrainCircuit, GitCompare, Compass,
+    Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
     Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel,
 };

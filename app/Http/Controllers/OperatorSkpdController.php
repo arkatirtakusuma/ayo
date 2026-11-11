@@ -380,7 +380,12 @@ class OperatorSkpdController extends Controller
             ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
             ->value('wkt');
 
-        return view('operator.skpd.map-iframe', compact('lokasiWkt'));
+        // ✅ TAMBAHKAN INI: URL GeoJSON untuk Batas Wilayah
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
+        return view('operator.skpd.map-iframe', compact('lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
 }

@@ -1,17 +1,5 @@
 <x-layouts.operator title="Detail Rekap Kota — AYO" activeMenu="rekap-kota">
     
-    @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <style>
-        #map-detail { height: 250px; width: 100%; z-index: 1; border-radius: 0.5rem; }
-        /* ✅ FIX KONFLIK TAILWIND & LEAFLET */
-        .leaflet-container img {
-            max-width: none !important;
-            max-height: none !important;
-        }
-    </style>
-    @endpush
-
     <div class="max-w-5xl mx-auto space-y-4">
 
         {{-- Back Link --}}
@@ -63,7 +51,7 @@
                     @endif
                 </div>
 
-                {{-- ✅ PETA LOKASI (Iframe Isolation) --}}
+                {{-- PETA LOKASI (Iframe Isolation) --}}
                 @if (!empty($lokasiWkt))
                     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-6 shadow-sm">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Titik Koordinat Peta</h2>
@@ -162,7 +150,7 @@
                     </dl>
                 </div>
 
-                {{-- ✅ PANEL KEMBALIKAN KE WILAYAH --}}
+                {{-- PANEL KEMBALIKAN KE WILAYAH --}}
                 @if(in_array($rekap->status->value, ['BARU', 'DIBAHAS']))
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-2xl p-4 shadow-sm">
                     <details>
@@ -205,41 +193,4 @@
         </div>
     </div>
 
-    @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    @if(!empty($lokasiWkt))
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Ekstrak angka dari string "POINT(lng lat)"
-            const wkt = "{{ $lokasiWkt }}";
-            const coords = wkt.match(/POINT\(([^ ]+) ([^)]+)\)/);
-            
-            if (coords && coords.length === 3) {
-                const lng = parseFloat(coords[1]);
-                const lat = parseFloat(coords[2]);
-
-                // Inisialisasi Peta
-                const map = L.map('map-detail').setView([lat, lng], 16);
-                
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap'
-                }).addTo(map);
-
-                // Marker
-                const customIcon = L.divIcon({
-                    className: 'custom-pin',
-                    html: "<div style='background-color:#2563EB; width:16px; height:16px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.4);'></div>",
-                    iconSize: [16, 16],
-                    iconAnchor: [8, 8]
-                });
-
-                L.marker([lat, lng], { icon: customIcon }).addTo(map);
-                
-                // Fix untuk masalah ukuran render peta
-                setTimeout(() => { map.invalidateSize(); }, 200);
-            }
-        });
-    </script>
-    @endif
-    @endpush
 </x-layouts.operator>

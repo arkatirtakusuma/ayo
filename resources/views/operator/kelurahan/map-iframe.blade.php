@@ -29,14 +29,8 @@
                     attribution: '&copy; OpenStreetMap'
                 }).addTo(map);
 
-                const customIcon = L.divIcon({
-                    className: 'custom-pin',
-                    html: "<div style='background-color:#2563EB; width:20px; height:20px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.4);'></div>",
-                    iconSize: [20, 20],
-                    iconAnchor: [10, 10]
-                });
-
-                L.marker([lat, lng], { icon: customIcon }).addTo(map);
+                // ✅ PERBAIKAN: Hapus customIcon (lingkaran), gunakan marker default (Pin) Leaflet
+                L.marker([lat, lng]).addTo(map);
                 
                 setTimeout(() => { map.invalidateSize(); }, 200);
             }

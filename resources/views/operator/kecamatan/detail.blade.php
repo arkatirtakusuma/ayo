@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Usulan {{ label_wilayah() }} — AYO" active-menu="antrean">
+<x-layouts.operator title="Detail Usulan {{ label_wilayah() }} — AYO" active-menu="semua">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
@@ -9,42 +9,10 @@
         </x-alert>
     @endif
 
-    {{-- Card Tarik dari Kelurahan --}}
-    @if ($canTarik)
-        <div class="mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
-            <div class="flex items-start gap-3">
-                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
-                <div class="flex-1">
-                    <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1">
-                        Usulan ini sudah diputuskan {{ label_kelurahan_lower() }}
-                    </h3>
-                    <p class="text-xs text-amber-700 dark:text-amber-300 mb-2">
-                        Status: <strong>{{ $usulan->status->label() }}</strong>. Jika keputusan {{ label_kelurahan_lower() }} tidak tepat, tarik usulan untuk diproses di {{ label_wilayah_lower() }}.
-                    </p>
-                    <details class="mt-2">
-                        <summary class="cursor-pointer text-xs font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 inline-flex items-center gap-1">
-                            <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i>
-                            Tarik dari {{ label_kelurahan() }}
-                        </summary>
-                        <form method="POST" action="{{ route('operator.kecamatan.tarik', $usulan->id) }}" class="mt-3 space-y-2">
-                            @csrf
-                            <textarea name="alasan" rows="2" required maxlength="500"
-                                      class="w-full rounded-lg border border-amber-300 dark:border-amber-500/30 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:focus:ring-amber-500/20"
-                                      placeholder="Jelaskan alasan penarikan...">{{ old('alasan') }}</textarea>
-                            <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition">
-                                Tarik Sekarang
-                            </button>
-                        </form>
-                    </details>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    <a href="{{ route('operator.kecamatan.antrean') }}"
+    <a href="{{ route('operator.kecamatan.semua') }}"
        class="inline-flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 mb-4">
         <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        Kembali ke Antrean
+        Kembali ke Semua Usulan
     </a>
 
     {{-- Header --}}
@@ -53,10 +21,22 @@
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight font-mono">
                 {{ $usulan->kode_ayo }}
             </h1>
+            @php
+                $sumber = $usulan->sumber_usulan instanceof \App\Enums\SumberUsulan ? $usulan->sumber_usulan->value : $usulan->sumber_usulan;
+                if ($sumber === 'WARGA') {
+                    $pembuat = ($usulan->warga?->name ?? 'Anonim') . ' (Warga)';
+                } elseif ($sumber === 'KECAMATAN') {
+                    $pembuat = ($usulan->contact_person ?? 'Operator') . ' (Operator ' . label_wilayah() . ' ' . $usulan->wilayah?->nama . ')';
+                } elseif ($sumber === 'KELURAHAN') {
+                    $pembuat = ($usulan->contact_person ?? 'Operator') . ' (Operator ' . label_kelurahan() . ' ' . $usulan->wilayah?->nama . ')';
+                } elseif ($sumber === 'POKIR') {
+                    $pembuat = ($usulan->contact_person ?? 'Anggota DPRD') . ' (Pokir DPRD)';
+                } else {
+                    $pembuat = ($usulan->contact_person ?? 'Sistem');
+                }
+            @endphp
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                {{ $usulan->created_at->translatedFormat('d M Y, H:i') }} ·
-                {{ format_kelurahan($usulan->wilayah?->nama) }} ·
-                oleh {{ $usulan->warga?->name ?? 'Anonim' }}
+                {{ $usulan->created_at->translatedFormat('d M Y, H:i') }} · Oleh: {{ $pembuat }}
             </p>
         </div>
         <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400 whitespace-nowrap">
@@ -179,10 +159,9 @@
                                 <div class="flex-1">
                                     <p class="text-slate-900 dark:text-slate-100">{{ \App\Enums\StatusUsulan::from($r->status_baru)->label() }}</p>
                                     
-                                    {{-- ✅ TAMBAHKAN: Info SKPD Tujuan --}}
+                                    {{-- ✅ Info SKPD Tujuan --}}
                                     @if ($r->status_baru === \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value)
                                         @php
-                                            // Cari penerusan yang waktunya paling dekat dengan riwayat ini
                                             $penerusan = $usulan->penerusanSkpd
                                                 ->where('tanggal_terus', '>=', $r->waktu->copy()->subMinutes(1))
                                                 ->where('tanggal_terus', '<=', $r->waktu->copy()->addMinutes(1))
@@ -197,10 +176,10 @@
 
                                     @if ($r->catatan)
                                         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{{ $r->catatan }}</p>
-                                        {{-- ✅ TAMBAHKAN INI UNTUK MENAMPILKAN CATATAN PENGEMBALIAN --}}
+                                        
+                                        {{-- ✅ Catatan Pengembalian --}}
                                         @if ($r->status_baru === \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value)
                                             @php
-                                                // Cari data penerusan yang dikembalikan tepat pada waktu riwayat ini
                                                 $penerusanKembali = $usulan->penerusanSkpd
                                                     ->whereNotNull('catatan_pengembalian')
                                                     ->where('dikembalikan_pada', '>=', $r->waktu->copy()->subMinutes(1))
@@ -223,7 +202,7 @@
             @endif
         </div>
 
-        {{-- ============ KOLOM KANAN ============ --}}
+        {{-- ============ KOLOM KANAN (AKSI & INFO) ============ --}}
         <div class="lg:col-span-1 space-y-4">
 
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
@@ -248,127 +227,158 @@
                 </dl>
             </div>
 
-            @if ($canProcess)
-                {{-- Form Putuskan (PROGRESSIVE DISCLOSURE) --}}
-                <form method="POST" action="{{ route('operator.kecamatan.putuskan', $usulan->id) }}" id="formPutuskan"
-                        x-data="keputusanForm({{ json_encode($kriteriaByItem) }}, '{{ old('id_item_kamus', $usulan->id_item_kamus) }}')"
-                        class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
-                    @csrf
+            {{-- ✅ PERINGATAN & TARIK DARI KELURAHAN (Dipindah ke sini) --}}
+            @if ($canTarik)
+                <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
+                    <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1 flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+                        Usulan diputuskan {{ label_kelurahan_lower() }}
+                    </h3>
+                    <p class="text-xs text-amber-700 dark:text-amber-300 mb-3">
+                        Status: <strong>{{ $usulan->status->label() }}</strong>. Jika keputusan {{ label_kelurahan_lower() }} tidak tepat, tarik usulan ke {{ label_wilayah_lower() }}.
+                    </p>
                     
-                    <input type="hidden" name="mode" x-model="mode">
-                    <input type="hidden" name="id_kriteria" x-model="selectedKriteria">
+                    <details class="group">
+                        <summary class="cursor-pointer text-xs font-bold text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100 inline-flex items-center gap-1">
+                            <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5 transition-transform group-open:rotate-180"></i>
+                            Tarik dari {{ label_kelurahan() }}
+                        </summary>
+                        <form method="POST" action="{{ route('operator.kecamatan.tarik', $usulan->id) }}" class="mt-3 space-y-2">
+                            @csrf
+                            <textarea name="alasan" rows="2" required maxlength="500"
+                                      class="w-full rounded-lg border border-amber-300 dark:border-amber-500/30 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:focus:ring-amber-500/20"
+                                      placeholder="Jelaskan alasan penarikan...">{{ old('alasan') }}</textarea>
+                            <button type="submit" class="w-full px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition">
+                                Tarik Sekarang
+                            </button>
+                        </form>
+                    </details>
+                </div>
+            @endif
 
-                    <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
-                        Putuskan Kewenangan
-                    </h2>
+            {{-- AKSI UTAMA (ACCORDION) --}}
+            @if ($canProcess)
+                {{-- Form Putuskan --}}
+                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
+                    <details open>
+                        <summary class="cursor-pointer text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-2 mb-2">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            Putuskan Kewenangan
+                        </summary>
+                        <form method="POST" action="{{ route('operator.kecamatan.putuskan', $usulan->id) }}" id="formPutuskan"
+                                x-data="keputusanForm({{ json_encode($kriteriaByItem) }}, '{{ old('id_item_kamus', $usulan->id_item_kamus) }}')"
+                                class="mt-3 space-y-3">
+                            @csrf
+                            
+                            <input type="hidden" name="mode" x-model="mode">
+                            <input type="hidden" name="id_kriteria" x-model="selectedKriteria">
 
-                    <div class="mb-4">
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Kategori & Item <span class="text-red-500">*</span>
-                        </label>
-                        <select name="id_item_kamus" id="selectItem" required
-                                x-model="selectedItem" x-on:change="handleItemChange()"
-                                data-searchable-select data-allow-empty="false" data-placeholder="Cari kategori atau item..." class="w-full">
-                            <option value=""></option>
-                            @foreach ($allItems->groupBy(fn ($i) => $i->kategori?->nama_kategori ?? 'Lainnya') as $kategori => $items)
-                                <optgroup label="{{ $kategori }}">
-                                    @foreach ($items as $item)
-                                        <option value="{{ $item->id }}">
-                                            {{ $item->nama_item }}
-                                        </option>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Kategori & Item <span class="text-red-500">*</span>
+                                </label>
+                                <select name="id_item_kamus" id="selectItem" required
+                                        x-model="selectedItem" x-on:change="handleItemChange()"
+                                        data-searchable-select data-allow-empty="false" data-placeholder="Cari kategori atau item..." class="w-full">
+                                    <option value=""></option>
+                                    @foreach ($allItems->groupBy(fn ($i) => $i->kategori?->nama_kategori ?? 'Lainnya') as $kategori => $items)
+                                        <optgroup label="{{ $kategori }}">
+                                            @foreach ($items as $item)
+                                                <option value="{{ $item->id }}">
+                                                    {{ $item->nama_item }}
+                                                </option>
+                                            @endforeach
+                                        </optgroup>
                                     @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                    </div>
+                                </select>
+                            </div>
 
-                    {{-- Rekomendasi Otomatis --}}
-                    <div x-show="mode === 'kriteria'" x-transition class="mb-4">
-                        <template x-if="recommendation">
-                            <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4">
-                                <div class="flex items-start gap-3">
-                                    <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                                        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                            {{-- Rekomendasi Otomatis --}}
+                            <div x-show="mode === 'kriteria'" x-transition>
+                                <template x-if="recommendation">
+                                    <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-3">
+                                        <div class="flex items-start gap-2">
+                                            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
+                                            <div>
+                                                <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Sistem merekomendasikan:</p>
+                                                <h4 class="text-sm font-bold text-emerald-900 dark:text-white" x-text="recommendation.text"></h4>
+                                                <p class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1" x-text="recommendation.subtext"></p>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mb-1">Sistem merekomendasikan:</p>
-                                        <h4 class="text-base font-bold text-emerald-900 dark:text-white" x-text="recommendation.text"></h4>
-                                        <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1" x-text="recommendation.subtext"></p>
+                                </template>
+
+                                <template x-if="!recommendation">
+                                    <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-2 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
+                                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                                        Kriteria tidak tersedia. Gunakan Override Manual.
                                     </div>
+                                </template>
+                            </div>
+
+                            {{-- Toggle Manual --}}
+                            <div class="text-center">
+                                <button type="button" x-on:click="toggleMode()" 
+                                        class="text-[10px] font-semibold text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 underline underline-offset-2 transition">
+                                    <span x-text="mode === 'kriteria' ? 'Ganti ke Keputusan Manual' : 'Kembali gunakan Rekomendasi Sistem'"></span>
+                                </button>
+                            </div>
+
+                            {{-- Form Manual --}}
+                            <div x-show="mode === 'manual'" x-transition class="space-y-2 bg-slate-50 dark:bg-white/5 p-2 rounded-lg border border-slate-200 dark:border-white/10">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                        Kewenangan <span class="text-red-500">*</span>
+                                    </label>
+                                    <select name="kewenangan_manual" id="selectKewenangan" onchange="toggleSkpd()"
+                                            class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
+                                        <option value="">— Pilih —</option>
+                                        <option value="KECAMATAN"> {{ label_wilayah() }}</option>
+                                        <option value="SKPD"> SKPD</option>
+                                        <option value="KOTA"> {{ label_wilayah_induk() }}</option>
+                                    </select>
+                                </div>
+                                <div id="wrapSkpd" style="display:none;">
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                        SKPD Tujuan <span class="text-red-500">*</span>
+                                    </label>
+                                    <select name="id_skpd_manual" id="selectSkpd" data-searchable-select data-allow-empty="true" data-placeholder="Cari SKPD..." class="w-full">
+                                        <option value=""></option>
+                                        @foreach ($allSkpd as $s)
+                                            <option value="{{ $s->id }}">{{ $s->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                                        Alasan Override <span class="text-red-500">*</span>
+                                    </label>
+                                    <textarea name="alasan_override" rows="2" maxlength="500"
+                                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white"
+                                                placeholder="Alasan override...">{{ old('alasan_override') }}</textarea>
                                 </div>
                             </div>
-                        </template>
 
-                        <template x-if="!recommendation">
-                            <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
-                                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-                                Kriteria tidak tersedia. Silakan gunakan Override Manual.
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catatan (opsional)</label>
+                                <textarea name="catatan" rows="2" maxlength="500"
+                                            class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500"
+                                            placeholder="Catatan verifikasi...">{{ old('catatan') }}</textarea>
                             </div>
-                        </template>
-                    </div>
 
-                    {{-- Toggle Manual --}}
-                    <div class="mb-4 text-center">
-                        <button type="button" x-on:click="toggleMode()" 
-                                class="text-xs font-semibold text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300 underline underline-offset-2 transition">
-                            <span x-text="mode === 'kriteria' ? 'Rekomendasi kurang tepat? Ubah Keputusan Manual' : 'Kembali gunakan Rekomendasi Sistem'"></span>
-                        </button>
-                    </div>
+                            <button type="submit" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 transition">
+                                Putuskan & Proses
+                            </button>
+                        </form>
+                    </details>
+                </div>
 
-                    {{-- Form Manual --}}
-                    <div x-show="mode === 'manual'" x-transition class="mb-4 space-y-3 bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-200 dark:border-white/10">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                Kewenangan <span class="text-red-500">*</span>
-                            </label>
-                            <select name="kewenangan_manual" id="selectKewenangan" onchange="toggleSkpd()"
-                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
-                                <option value="">— Pilih —</option>
-                                <option value="KECAMATAN"> {{ label_wilayah() }}</option>
-                                <option value="SKPD"> SKPD</option>
-                                <option value="KOTA"> {{ label_wilayah_induk() }}</option>
-                            </select>
-                        </div>
-                        <div id="wrapSkpd" style="display:none;">
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                SKPD Tujuan <span class="text-red-500">*</span>
-                            </label>
-                            <select name="id_skpd_manual" id="selectSkpd" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama SKPD..." class="w-full">
-                                <option value=""></option>
-                                @foreach ($allSkpd as $s)
-                                    <option value="{{ $s->id }}">{{ $s->nama }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                Alasan Override <span class="text-red-500">*</span>
-                            </label>
-                            <textarea name="alasan_override" rows="2" maxlength="500"
-                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#16171C] text-sm px-3 py-2 text-slate-900 dark:text-white"
-                                        placeholder="Jelaskan alasan override...">{{ old('alasan_override') }}</textarea>
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Catatan (opsional)</label>
-                        <textarea name="catatan" rows="2" maxlength="500"
-                                    class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20"
-                                    placeholder="Catatan verifikasi...">{{ old('catatan') }}</textarea>
-                    </div>
-
-                    <button type="submit" class="w-full rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold py-2.5 transition mt-2">
-                        Putuskan & Proses
-                    </button>
-                </form>
-
-                {{-- Form Kembalikan ke Kelurahan (Accordion) --}}
+                {{-- Form Kembalikan ke Kelurahan --}}
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     <details>
                         <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
                             <i data-lucide="undo-2" class="w-4 h-4"></i>
-                            Kembalikan ke Kelurahan
+                            Kembalikan ke {{ label_kelurahan() }}
                         </summary>
                         <form method="POST" action="{{ route('operator.kecamatan.kembalikan-kelurahan', $usulan->id) }}" class="mt-3 space-y-3">
                             @csrf
@@ -450,20 +460,21 @@
                         </form>
                     </div>
                 @else
-                    {{-- Usulan Inisiatif / Pokir: Arahkan ke Wizard --}}
+                    {{-- Usulan Inisiatif / Pokir: Desain disamakan dengan Kelurahan --}}
                     <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
                         <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
                             <i data-lucide="pencil-line" class="w-4 h-4"></i> Edit Usulan
                         </h3>
                         <p class="text-xs text-amber-700 dark:text-amber-400 mb-3">
-                            Usulan ini dibuat via Wizard. Anda akan diarahkan ke form Wizard untuk memperbaikinya.
+                            Perbaiki data permasalahan, item kamus, atau titik lokasi peta jika ada kesalahan input.
                         </p>
                         <a href="{{ route('operator.kecamatan.semua', ['edit' => $usulan->id]) }}" 
-                        class="w-full flex items-center justify-center rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
+                           class="w-full flex items-center justify-center rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">
                             Edit via Wizard
                         </a>
                     </div>
                 @endif
+                </div>
             @elseif (! $canTarik)
                 <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-xl p-4 text-center">
                     <p class="text-sm text-slate-600 dark:text-slate-400">

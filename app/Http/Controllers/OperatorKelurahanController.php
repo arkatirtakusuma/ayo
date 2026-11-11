@@ -28,28 +28,15 @@ class OperatorKelurahanController extends Controller
         private KewenanganService $kewenangan,
     ) {}
 
-    /**
-     * Mendapatkan tahun siklus aktif secara dinamis via helper
-     */
     private function getTahunSiklus(): int
     {
         return tahun_siklus_aktif();
     }
 
-    /**
-     * Guard v16.7: Pastikan konsep tidak terkunci sebelum diubah.
-     *
-     * Konsep terkunci jika:
-     *  - Status BUKAN DRAFT (sudah diajukan ke Kemantren/Bappeda/final), DAN
-     *  - TIDAK ADA permintaan perbaikan aktif (MENUNGGU / SEDANG_DIPERBAIKI).
-     *
-     * Jika ada permintaan perbaikan aktif → otomatis UNLOCK agar operator
-     * bisa memperbaiki. Ini melengkapi UI disable di konsep.blade.php.
-     */
     private function pastikanKonsepTidakTerkunci(KonsepKelurahan $konsep): void
     {
         if ($konsep->status === StatusKonsep::DRAFT) {
-            return; // Draft bebas diedit
+            return;
         }
 
         $adaPermintaanAktif = $konsep->permintaanPerbaikan()
@@ -71,7 +58,6 @@ class OperatorKelurahanController extends Controller
 
         $baseQuery = Usulan::where('id_wilayah', $user->id_wilayah);
 
-        // ✅ PERBAIKAN: Hitung statistik secara statis untuk semua tab
         $stats = [
             'semua' => (clone $baseQuery)->whereIn('status', [
                 StatusUsulan::USULAN_BARU->value,
@@ -146,19 +132,14 @@ class OperatorKelurahanController extends Controller
                 ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
         ];
 
-        // ✅ Ambil item kamus untuk form inisiatif (diurutkan berdasarkan kode)
-        $allItems = \App\Models\ItemKamusUsulan::with('kategori')
+        $allItems = ItemKamusUsulan::with('kategori')
             ->where('tahun_kamus', tahun_siklus_aktif())
             ->where('aktif', true)
-            ->orderBy('kode') // <-- Urutkan berdasarkan kode kamus
+            ->orderBy('kode')
             ->get();
 
-        // ✅ Ambil daftar SKPD untuk keperluan Override Manual
-        $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
+        $allSkpd = Skpd::orderBy('nama')->get();
 
-        $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
-
-        // ✅ TAMBAHKAN INI: URL GeoJSON Dinamis
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
@@ -166,36 +147,21 @@ class OperatorKelurahanController extends Controller
         return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
-    /**
-     * Helper: apakah siklus tahun ini boleh diisi?
-     * - Tahun harus = tahun_siklus_aktif()
-     * - Jika KonfigurasiSiklus ada: cek window_mulai & window_akhir
-     * - Jika KonfigurasiSiklus tidak ada: fallback = boleh (backward compatible)
-     */
     private function isPeriodeAktif(int $tahun): bool
     {
         if ($tahun !== $this->getTahunSiklus()) {
             return false;
         }
-
         $konfig = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
-
-        // Belum ada KonfigurasiSiklus → izinkan (backward compatible).
-        // Ubah ke `return false;` jika ingin strict (Bappeda wajib buat dulu).
         if (! $konfig) {
             return true;
         }
-
         $now = now();
         if ($konfig->window_mulai && $now->lt($konfig->window_mulai)) return false;
         if ($konfig->window_akhir && $now->gt($konfig->window_akhir)) return false;
-
         return true;
     }
 
-    /**
-     * INDEX: daftar semua konsep per tahun untuk kelurahan ini.
-     */
     public function konsep(Request $request)
     {
         $user = $request->user();
@@ -215,10 +181,6 @@ class OperatorKelurahanController extends Controller
         ));
     }
 
-    /**
-     * FORM: tampilkan / edit konsep untuk tahun tertentu.
-     * Readonly jika bukan tahun aktif atau periode tidak aktif.
-     */
     public function konsepForm(Request $request, int $tahun)
     {
         $user = $request->user();
@@ -238,22 +200,19 @@ class OperatorKelurahanController extends Controller
             ])
             : collect();
 
-        // ✅ TAMBAHKAN INI: Ambil request perbaikan terakhir (untuk banner dinamis)
         $latestRequest = $konsep
         ? $konsep->permintaanPerbaikan->sortByDesc('diminta_pada')->first()
         : null;
 
-        // Konsep terkunci = sudah diajukan dan tidak ada permintaan perbaikan aktif
         $isLocked = $konsep
             && $konsep->status !== \App\Enums\StatusKonsep::DRAFT
             && $permintaanAktif->isEmpty();
 
-        // Readonly final = bukan tahun aktif ATAU periode tidak aktif ATAU terkunci
         $isReadonly = ! $isTahunAktif || ! $periodeAktif || $isLocked;
 
         return view('operator.kelurahan.konsep', compact(
             'konsep', 'permintaanAktif', 'tahun', 'tahunAktif',
-            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly', 'latestRequest' // <-- Tambahkan
+            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly', 'latestRequest'
         ));
     }
 
@@ -271,7 +230,6 @@ class OperatorKelurahanController extends Controller
             ->where('tahun_siklus', $tahun)
             ->first();
 
-        // Guard: cegah edit saat terkunci (menunggu verifikasi Kemantren)
         if ($existing) {
             $this->pastikanKonsepTidakTerkunci($existing);
 
@@ -315,7 +273,6 @@ class OperatorKelurahanController extends Controller
             return back()->withErrors(['error' => 'Konsep tidak dalam status Draft.']);
         }
 
-        // Validasi minimal
         if (empty($konsep->tema_utama) || empty($konsep->lokasi_prioritas_utama)) {
             return back()->withErrors(['error' => 'Tema Utama dan Lokasi Prioritas wajib diisi sebelum diajukan ke ' . label_wilayah() . '.']);
         }
@@ -325,7 +282,6 @@ class OperatorKelurahanController extends Controller
             'disepakati_forum_pada' => now(),
         ]);
 
-        // Notifikasi ke Operator Kecamatan
         try {
             $operatorKecamatan = \App\Models\User::where('role', 'OP_KECAMATAN')
                 ->where('id_wilayah', $konsep->wilayah->id_induk)
@@ -386,10 +342,6 @@ class OperatorKelurahanController extends Controller
             'selesai_pada' => now(),
         ])->save();
 
-        // =================================================================
-        // ✅ NOTIFIKASI KE BAPPEDA (Hanya jika permintaan berasal dari BAPPEDA)
-        // Diletakkan di sini karena Kelurahan BARU SAJA selesai memperbaiki.
-        // =================================================================
         if ($permintaan->asal_permintaan === 'BAPPEDA') {
             try {
                 $bappedaUsers = \App\Models\User::where('role', \App\Enums\Role::BAPPEDA)->get();
@@ -409,7 +361,6 @@ class OperatorKelurahanController extends Controller
             }
         }
 
-        // Notifikasi ke Kecamatan (jika perbaikan dari Bappeda, kecamatan hanya sekedar tahu)
         try {
             $idKecamatan = $permintaan->konsepKelurahan?->wilayah?->id_induk;
             if ($idKecamatan) {
@@ -452,14 +403,12 @@ class OperatorKelurahanController extends Controller
             ->where('id_wilayah', $user->id_wilayah)
             ->findOrFail($id);
 
-        // 1. Ambil item kamus berdasarkan tahun siklus usulan
         $allItems = ItemKamusUsulan::with('kategori')
             ->where('tahun_kamus', $usulan->tahun_siklus)
             ->where('aktif', true)
             ->orderBy('nama_item')
             ->get();
 
-        // 2. FALLBACK: Jika kosong, ambil tahun terbaru
         if ($allItems->isEmpty()) {
             $tahunTerbaru = ItemKamusUsulan::max('tahun_kamus') ?? date('Y');
             $allItems = ItemKamusUsulan::with('kategori')
@@ -486,7 +435,6 @@ class OperatorKelurahanController extends Controller
             StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ]);
 
-        // ✅ CEK APAKAH BISA UBAH KEPUTUSAN (Human Error)
         $bisaUbahKeputusan = false;
         if (in_array($usulan->status->value, [
             StatusUsulan::KEWENANGAN_KELURAHAN->value,
@@ -501,14 +449,22 @@ class OperatorKelurahanController extends Controller
             }
         }
 
-        // Ambil daftar pertanyaan progres
         $pertanyaanProgres = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
 
-        // Hapus $lokasiWkt dari sini karena sudah ditangani oleh method petaUsulanIframe()
-        
+        // ✅ Siapkan Data Wizard
+        $usulan->wkt = \Illuminate\Support\Facades\DB::table('usulan')->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(COALESCE(lokasi_pekerjaan, lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+        $editUsulanData = $usulan->toArray();
+        $editUsulanData['sumber_usulan'] = $usulan->sumber_usulan?->value ?? 'WARGA';
+
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
-            'pertanyaanProgres', 'bisaUbahKeputusan'
+            'pertanyaanProgres', 'bisaUbahKeputusan', 'editUsulanData', 'urlGeoKelurahan', 'urlGeoKecamatan'
         ));
     }
 
@@ -527,7 +483,6 @@ class OperatorKelurahanController extends Controller
 
         $mode = $request->input('mode');
 
-        // VALIDASI: Pembiayaan, Kelompok Sasaran, dan Kewenangan
         $rules = [
             'id_item_kamus' => 'required|exists:item_kamus_usulan,id',
             'mode' => 'required|in:kriteria,manual',
@@ -535,7 +490,7 @@ class OperatorKelurahanController extends Controller
             'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
             'pembiayaan_pd' => 'nullable|numeric|min:0',
             'pembiayaan_lain' => 'nullable|numeric|min:0',
-            'uraian_kelompok_sasaran' => 'required|string|min:5', // <-- Ubah jadi required
+            'uraian_kelompok_sasaran' => 'required|string|min:5',
             'sasaran_miskin' => 'nullable|boolean',
             'sasaran_difabel' => 'nullable|boolean',
             'sasaran_anak' => 'nullable|boolean',
@@ -556,13 +511,11 @@ class OperatorKelurahanController extends Controller
 
         $validated = $request->validate($rules);
 
-        // ✅ TAMBAHKAN: Validasi minimal satu pembiayaan > 0
         $totalPembiayaan = ($validated['pembiayaan_kelurahan'] ?? 0) + ($validated['pembiayaan_pd'] ?? 0) + ($validated['pembiayaan_lain'] ?? 0);
         if ($totalPembiayaan <= 0) {
             return back()->withErrors(['pembiayaan_kelurahan' => 'Minimal salah satu dari Pembiayaan Kelurahan/PD/Lain-lain harus diisi lebih dari 0.'])->withInput();
         }
 
-        // Validasi: kriteria harus milik item yang dipilih
         if ($mode === 'kriteria') {
             $item = ItemKamusUsulan::findOrFail($validated['id_item_kamus']);
             $kriteria = ItemKriteriaKewenangan::findOrFail($validated['id_kriteria']);
@@ -576,7 +529,6 @@ class OperatorKelurahanController extends Controller
 
         try {
             DB::transaction(function () use ($usulan, $validated, $user, $mode, $request) {
-                // 1. SIMPAN PEMBIAYAAN & KELOMPOK SASARAN
                 $usulan->update([
                     'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
@@ -596,8 +548,6 @@ class OperatorKelurahanController extends Controller
                         'id_item_kamus' => $item->id,
                         'id_kategori_item' => $item->id_kategori_item,
                     ])->save();
-                
-                    // SNAPSHOT v17.0: refresh snapshot saat ganti item kamus
                     $usulan->applySnapshotFromKamus($item);
                 }
 
@@ -652,7 +602,6 @@ class OperatorKelurahanController extends Controller
             return back()->withErrors(['error' => 'Usulan tidak dalam status yang bisa diubah.']);
         }
 
-        // Cek jika sudah DITERUSKAN_KE_SKPD, pastikan SKPD belum menanggapi
         if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
             $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
             if ($penerusan && $penerusan->status_tanggapan !== 'MENUNGGU') {
@@ -664,7 +613,6 @@ class OperatorKelurahanController extends Controller
             DB::transaction(function () use ($usulan, $user) {
                 $statusLama = $usulan->status->value;
 
-                // Kembalikan status ke DIVERIFIKASI agar bisa diputuskan ulang
                 $usulan->forceFill([
                     'status' => StatusUsulan::DIVERIFIKASI,
                     'sla_deadline' => null,
@@ -740,7 +688,6 @@ class OperatorKelurahanController extends Controller
                     'catatan' => "Ditolak " . label_kelurahan_lower() . ": {$validated['alasan']}",
                 ]);
 
-                // ✅ TAMBAHKAN INI: Notifikasi ke Warga
                 try {
                     $warga = \App\Models\User::find($usulan->id_warga);
                     if ($warga) {
@@ -793,16 +740,12 @@ class OperatorKelurahanController extends Controller
             DB::transaction(function () use ($usulan, $user) {
                 $statusLama = $usulan->status;
 
-                // 1. Hapus data penolakan
                 Penolakan::where('id_usulan', $usulan->id)->where('level', LevelPenolakan::KELURAHAN->value)->delete();
 
-                // 2. Kembalikan status ke DIVERIFIKASI
                 $usulan->forceFill([
                     'status' => StatusUsulan::DIVERIFIKASI,
-                    // SLA bisa di-set ulang atau biarkan null (menunggu diteruskan)
                 ])->save();
 
-                // 3. Catat Riwayat
                 RiwayatStatus::create([
                     'id_usulan' => $usulan->id,
                     'status_lama' => $statusLama->value,
@@ -812,7 +755,6 @@ class OperatorKelurahanController extends Controller
                     'catatan' => "Penolakan dibatalkan oleh " . label_kelurahan_lower() . ". Usulan dikembalikan ke antrean.",
                 ]);
 
-                // ✅ 4. TAMBAHKAN INI: Notifikasi ke Warga
                 try {
                     $warga = \App\Models\User::find($usulan->id_warga);
                     if ($warga) {
@@ -847,7 +789,6 @@ class OperatorKelurahanController extends Controller
         $user = $request->user();
         $tahun = $this->getTahunSiklus();
 
-        // SESUAIKAN NAMA KOLOM DATABASE
         $validated = $request->validate([
             'id_kampung' => 'nullable|integer|exists:konsep_kampung,id',
             'nama_kampung' => 'required|string|max:150',
@@ -855,12 +796,10 @@ class OperatorKelurahanController extends Controller
             'lokasi_prioritas' => 'nullable|string',
         ]);
 
-        // Cari atau buat konsep kelurahan
         $konsep = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', $tahun)
             ->first();
 
-        // Guard: cegah edit saat terkunci (menunggu verifikasi Kemantren)
         if ($konsep) {
             $this->pastikanKonsepTidakTerkunci($konsep);
         }
@@ -889,7 +828,6 @@ class OperatorKelurahanController extends Controller
             return back()->with('sukses', label_kampung() . " \"{$kampung->nama_kampung}\" berhasil diperbarui.");
         }
 
-        // Create
         $urutan = $konsep->kampung()->max('urutan') ?? 0;
 
         $kampung = KonsepKampung::create([
@@ -917,7 +855,6 @@ class OperatorKelurahanController extends Controller
             ->where('tahun_siklus', $tahun)
             ->firstOrFail();
 
-        // Guard: cegah hapus saat terkunci (menunggu verifikasi Kemantren)
         $this->pastikanKonsepTidakTerkunci($konsep);
 
         $kampung = KonsepKampung::where('id', $id)
@@ -948,7 +885,6 @@ class OperatorKelurahanController extends Controller
         $isPastYear = $tahun < $tahunAktif;
         $isFinal = $konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA;
 
-        // Guard: hanya tahun lewat (arsip) atau final disetujui Bappeda
         if (! $isPastYear && ! $isFinal) {
             abort(403, 'Form 1 hanya bisa dicetak setelah Konsep disetujui final oleh Bappeda, atau untuk tahun yang sudah lewat.');
         }
@@ -980,13 +916,10 @@ class OperatorKelurahanController extends Controller
             ->orderBy('created_at')
             ->get();
 
-        // ✅ PERBAIKAN: Pisahkan berdasarkan Sumber Pembiayaan
-        // Masuk Bagian I (Wilayah) JIKA ada biaya di kolom Kelurahan
         $usulanWilayah = $allUsulans->filter(function ($u) {
             return ($u->pembiayaan_kelurahan ?? 0) > 0;
         });
 
-        // Masuk Bagian II (Perangkat Daerah/Kemantren) JIKA ada biaya di kolom PD atau Lain-lain
         $usulanPd = $allUsulans->filter(function ($u) {
             return ($u->pembiayaan_pd ?? 0) > 0 || ($u->pembiayaan_lain ?? 0) > 0;
         });
@@ -1001,14 +934,12 @@ class OperatorKelurahanController extends Controller
     {
         $user = auth()->user();
         
-        // Ambil usulan Luar Pagu (Bagian III)
         $usulanLuarPagu = Usulan::with(['itemKamus', 'penerusanSkpd.skpd'])
             ->where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', tahun_siklus_aktif())
             ->where('is_luar_pagu', true)
             ->get();
 
-        // Ambil usulan Luar Kamus (Bagian IV) - Pastikan BUKAN Luar Pagu
         $usulanLuarKamus = Usulan::with(['penerusanSkpd.skpd'])
             ->where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', tahun_siklus_aktif())
@@ -1032,7 +963,6 @@ class OperatorKelurahanController extends Controller
             'anggaran' => $usulans->sum(fn ($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
         ];
 
-        // Data Chart
         $statusData = $usulans->groupBy('status.value')->map->count();
         
         return view('operator.kelurahan.statistik', compact('stats', 'statusData'));
@@ -1040,7 +970,6 @@ class OperatorKelurahanController extends Controller
 
     public function kembalikanWarga(Request $request, $id)
     {
-        // Validasi input wajib diisi
         $request->validate([
             'catatan' => 'required|string|min:10|max:500',
         ], [
@@ -1059,13 +988,11 @@ class OperatorKelurahanController extends Controller
         try {
             \DB::beginTransaction();
     
-            // 1. Update Status Usulan
             $usulan->update([
                 'status' => \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA,
-                'sla_deadline' => null, // Hentikan SLA karena menunggu warga
+                'sla_deadline' => null,
             ]);
     
-            // 2. Catat di Riwayat Status
             \App\Models\RiwayatStatus::create([
                 'id_usulan' => $usulan->id,
                 'status_lama' => $statusLama->value,
@@ -1075,7 +1002,6 @@ class OperatorKelurahanController extends Controller
                 'catatan' => "Dikembalikan ke Warga: " . $request->catatan,
             ]);
     
-            // 3. Kirim Notifikasi ke Warga
             \App\Models\Notifikasi::create([
                 'id_user' => $usulan->id_warga,
                 'id_usulan' => $usulan->id,
@@ -1101,7 +1027,6 @@ class OperatorKelurahanController extends Controller
         $usulan = \App\Models\Usulan::where('id_wilayah', auth()->user()->id_wilayah)->findOrFail($usulanId);
         $pertanyaan = \App\Models\PertanyaanProgres::where('id_usulan', $usulan->id)->findOrFail($pertanyaanId);
 
-        // SANITASI HTML dari Quill
         $jawabanClean = trim(strip_tags(
             (string) $request->input('jawaban', ''),
             '<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote>'
@@ -1116,7 +1041,6 @@ class OperatorKelurahanController extends Controller
         $request->merge(['jawaban' => $jawabanClean]);
         $request->validate(['jawaban' => 'required|string|min:5']);
 
-        // FIX: simpan dijawab_oleh juga
         $pertanyaan->update([
             'jawaban' => $request->jawaban,
             'dijawab_oleh' => auth()->id(),
@@ -1155,7 +1079,6 @@ class OperatorKelurahanController extends Controller
 
     public function petaFormIframe()
     {
-        // Hanya merender HTML peta kosong tanpa layout
         return view('operator.kelurahan.map-form-iframe');
     }
 
@@ -1183,15 +1106,18 @@ class OperatorKelurahanController extends Controller
             'sasaran_lansia' => 'nullable|boolean',
             'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
             'pembiayaan_pd' => 'nullable|numeric|min:0',
-            'pembiayaan_lain' => 'required_if:is_luar_kamus,true|nullable|numeric|min:1',
+            'pembiayaan_lain' => 'nullable|numeric|min:0',
             'kewenangan_override' => 'nullable|in:KELURAHAN,KECAMATAN,SKPD,KOTA',
             'id_skpd_override' => 'nullable|exists:skpd,id',
             'is_luar_pagu' => 'nullable|boolean',
         ]);
 
+        if ($request->boolean('is_luar_kamus') && ($request->pembiayaan_lain ?? 0) <= 0) {
+            return response()->json(['success' => false, 'message' => 'Untuk usulan Luar Kamus, Pembiayaan Lain-lain wajib diisi > 0.'], 422);
+        }
+
         $item = $validated['id_item_kamus'] ? \App\Models\ItemKamusUsulan::find($validated['id_item_kamus']) : null;
 
-        // 1. Tentukan Kewenangan
         $kewenangan = \App\Enums\Kewenangan::KELURAHAN;
         $idSkpd = null;
 
@@ -1203,7 +1129,7 @@ class OperatorKelurahanController extends Controller
             $idSkpd = $request->id_skpd_override;
         } elseif ($biayaKel > 0 && $biayaPd == 0) {
             $kewenangan = \App\Enums\Kewenangan::KELURAHAN;
-        } elseif ($item) { // Hanya cek kamus jika item ada
+        } elseif ($item) {
             $kriteria = $item->kriteria()->where('is_default', true)->first() ?? $item->kriteria()->first();
             if ($kriteria) {
                 $kewenangan = $kriteria->kewenangan_hasil;
@@ -1303,154 +1229,106 @@ class OperatorKelurahanController extends Controller
 
     public function updateInisiatif(Request $request)
     {
-        $user = $request->user();
         $validated = $request->validate([
             'usulan_id' => 'required|exists:usulan,id',
-            'sumber_usulan' => 'required|in:KELURAHAN,KECAMATAN,POKIR',
-            'nama_dprd' => 'nullable|string|max:150',
-            'is_luar_kamus' => 'nullable|boolean',
-            'nama_item_manual' => 'required_if:is_luar_kamus,true|nullable|string|max:255',
-            'id_item_kamus' => 'required_if:is_luar_kamus,false|nullable|exists:item_kamus_usulan,id',
-            'permasalahan' => 'required|string|min:10',
-            'lokasi_pekerjaan_teks' => 'required|string|max:255',
-            'lokasi_pelapor' => 'required|string',
-            'volume_nilai' => 'required|numeric|min:1',
-            'volume_satuan' => 'required|string|max:50',
-            'uraian_kelompok_sasaran' => 'required|string|min:5',
-            'sasaran_miskin' => 'nullable|boolean',
-            'sasaran_difabel' => 'nullable|boolean',
-            'sasaran_anak' => 'nullable|boolean',
-            'sasaran_perempuan' => 'nullable|boolean',
-            'sasaran_lansia' => 'nullable|boolean',
+            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN,POKIR,SKPD_INISIATIF',
+            'permasalahan' => 'required|string',
+            'lokasi_pekerjaan_teks' => 'required|string',
+            'lokasi_pelapor' => 'required|string', 
+            'volume_nilai' => 'required|numeric|min:0',
+            'volume_satuan' => 'required|string',
+            'uraian_kelompok_sasaran' => 'required|string',
+            'is_luar_kamus' => 'required|boolean',
+            'id_item_kamus' => 'nullable|required_if:is_luar_kamus,0|exists:item_kamus_usulan,id',
+            'nama_item_manual' => 'nullable|required_if:is_luar_kamus,1|string|max:255',
             'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
             'pembiayaan_pd' => 'nullable|numeric|min:0',
-            'pembiayaan_lain' => 'required_if:is_luar_kamus,true|nullable|numeric|min:0',
+            'pembiayaan_lain' => 'nullable|numeric|min:0',
             'kewenangan_override' => 'nullable|in:KELURAHAN,KECAMATAN,SKPD,KOTA',
-            'id_skpd_override' => 'nullable|exists:skpd,id',
-            'is_luar_pagu' => 'nullable|boolean',
+            'id_skpd_override' => 'nullable|required_if:kewenangan_override,SKPD|exists:skpd,id',
         ]);
 
-        $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($validated['usulan_id']);
-        
-        // Cek guard: Jangan izinkan edit jika sudah diproses SKPD
-        if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
-            $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
-            if ($penerusan && $penerusan->status_tanggapan !== 'MENUNGGU') {
-                return response()->json(['success' => false, 'message' => 'SKPD sudah menanggapi usulan ini. Tidak bisa diedit.'], 403);
-            }
+        $usulan = Usulan::where('id_wilayah', auth()->user()->id_wilayah)->findOrFail($request->usulan_id);
+
+        if (in_array($usulan->status->value, ['SELESAI', 'MASUK_REKAP_KOTA', 'DIARSIPKAN'])) {
+            return response()->json(['message' => 'Usulan yang sudah final tidak dapat diedit.'], 403);
         }
 
-        $item = $validated['id_item_kamus'] ? \App\Models\ItemKamusUsulan::find($validated['id_item_kamus']) : null;
+        $pembiayaan_kelurahan = $request->is_luar_kamus ? 0 : ($request->pembiayaan_kelurahan ?? 0);
+        $pembiayaan_pd = $request->is_luar_kamus ? 0 : ($request->pembiayaan_pd ?? 0);
+        $pembiayaan_lain = $request->pembiayaan_lain ?? 0;
 
-        try {
-            DB::transaction(function () use ($usulan, $validated, $user, $item, $request) {
-                // 1. Update data dasar
-                $usulan->update([
-                    'sumber_usulan' => $validated['sumber_usulan'],
-                    'id_item_kamus' => $item?->id,
-                    'nama_item_manual' => $request->is_luar_kamus ? $validated['nama_item_manual'] : null,
-                    'id_kategori_item' => $item?->id_kategori_item,
-                    'permasalahan' => $validated['permasalahan'],
-                    'contact_person' => $validated['nama_dprd'] ?? $user->name,
-                    'lokasi_pekerjaan_teks' => $validated['lokasi_pekerjaan_teks'],
-                    'volume_nilai' => $validated['volume_nilai'],
-                    'volume_satuan' => $validated['volume_satuan'],
-                    'volume_teks' => $validated['volume_nilai'] . ' ' . $validated['volume_satuan'],
-                    'uraian_kelompok_sasaran' => $validated['uraian_kelompok_sasaran'],
-                    'sasaran_miskin' => $validated['sasaran_miskin'] ?? false,
-                    'sasaran_difabel' => $validated['sasaran_difabel'] ?? false,
-                    'sasaran_anak' => $validated['sasaran_anak'] ?? false,
-                    'sasaran_perempuan' => $validated['sasaran_perempuan'] ?? false,
-                    'sasaran_lansia' => $validated['sasaran_lansia'] ?? false,
-                    'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
-                    'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
-                    'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
-                    'is_luar_pagu' => $request->boolean('is_luar_pagu'),
-                ]);
+        $updateData = [
+            'sumber_usulan' => $request->sumber_usulan,
+            'permasalahan' => $request->permasalahan,
+            'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks,
+            'volume_nilai' => $request->volume_nilai,
+            'volume_satuan' => $request->volume_satuan,
+            'uraian_kelompok_sasaran' => $request->uraian_kelompok_sasaran,
+            'sasaran_miskin' => $request->sasaran_miskin ? 1 : 0,
+            'sasaran_difabel' => $request->sasaran_difabel ? 1 : 0,
+            'sasaran_anak' => $request->sasaran_anak ? 1 : 0,
+            'sasaran_perempuan' => $request->sasaran_perempuan ? 1 : 0,
+            'sasaran_lansia' => $request->sasaran_lansia ? 1 : 0,
+            'pembiayaan_kelurahan' => $pembiayaan_kelurahan,
+            'pembiayaan_pd' => $pembiayaan_pd,
+            'pembiayaan_lain' => $pembiayaan_lain,
+            'is_luar_pagu' => $request->is_luar_pagu ? 1 : 0,
+            'id_item_kamus' => $request->is_luar_kamus ? null : $request->id_item_kamus,
+            'nama_item_manual' => $request->is_luar_kamus ? $request->nama_item_manual : null,
+            'contact_person' => $request->sumber_usulan === 'POKIR' ? $request->nama_dprd : $usulan->contact_person,
+        ];
 
-                // 2. Update Koordinat
-                DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [$validated['lokasi_pelapor'], $usulan->id]);
-                
-                // 3. Update Snapshot
-                if ($item) {
-                    $usulan->applySnapshotFromKamus($item);
-                }
+        // 5. Eksekusi Update Data Teks
+        $usulan->update($updateData);
 
-                // 4. Reset Keputusan Kewenangan Lama (Hapus)
-                \App\Models\UsulanKeputusanKewenangan::where('id_usulan', $usulan->id)->delete();
-                // Hapus juga penerusan SKPD lama jika ada
-                \App\Models\PenerusanSkpd::where('id_usulan', $usulan->id)->delete();
-
-                // 5. Tentukan Kewenangan Baru (Sama seperti simpanInisiatif)
-                $kewenangan = \App\Enums\Kewenangan::KELURAHAN;
-                $idSkpd = null;
-                $biayaKel = $validated['pembiayaan_kelurahan'] ?? 0;
-                $biayaPd = $validated['pembiayaan_pd'] ?? 0;
-
-                if ($request->filled('kewenangan_override')) {
-                    $kewenangan = \App\Enums\Kewenangan::from($request->kewenangan_override);
-                    $idSkpd = $request->id_skpd_override;
-                } elseif ($biayaKel > 0 && $biayaPd == 0) {
-                    $kewenangan = \App\Enums\Kewenangan::KELURAHAN;
-                } elseif ($item) {
-                    $kriteria = $item->kriteria()->where('is_default', true)->first() ?? $item->kriteria()->first();
-                    if ($kriteria) {
-                        $kewenangan = $kriteria->kewenangan_hasil;
-                        $idSkpd = $kriteria->id_skpd_pelaksana;
-                    }
-                }
-
-                $statusBaru = match($kewenangan) {
-                    \App\Enums\Kewenangan::KELURAHAN => StatusUsulan::KEWENANGAN_KELURAHAN,
-                    \App\Enums\Kewenangan::KECAMATAN => StatusUsulan::KEWENANGAN_KECAMATAN,
-                    \App\Enums\Kewenangan::SKPD => StatusUsulan::DITERUSKAN_KE_SKPD,
-                    \App\Enums\Kewenangan::KOTA => StatusUsulan::MASUK_REKAP_KOTA,
-                    default => StatusUsulan::KEWENANGAN_KELURAHAN,
-                };
-
-                $usulan->update(['status' => $statusBaru]);
-
-                // 6. Buat Keputusan Kewenangan Baru
-                \App\Models\UsulanKeputusanKewenangan::create([
-                    'id_usulan' => $usulan->id,
-                    'id_item_kamus' => $item?->id,
-                    'id_kriteria' => null,
-                    'kewenangan' => $kewenangan->value,
-                    'id_skpd_tujuan' => $idSkpd,
-                    'diputuskan_oleh' => $user->id,
-                    'diputuskan_pada' => now(),
-                    'catatan' => 'Usulan diedit via Wizard (Update)',
-                ]);
-
-                // 7. Jika SKPD, buat Penerusan Baru
-                if ($kewenangan === \App\Enums\Kewenangan::SKPD && $idSkpd) {
-                    $skpd = \App\Models\Skpd::find($idSkpd);
-                    if ($skpd) {
-                        app(\App\Services\PenerusanService::class)->teruskan(
-                            $usulan->fresh(), $skpd, $user, 
-                            'Diteruskan otomatis setelah edit wizard'
-                        );
-                    }
-                }
-
-                if ($kewenangan === \App\Enums\Kewenangan::KOTA) {
-                    app(\App\Services\RekapService::class)->tandaiMasukRekap(
-                        $usulan->fresh(),
-                        \App\Enums\AlasanMasukRekap::KEWENANGAN_KOTA,
-                        $user,
-                        'Diteruskan langsung dari edit inisiatif/pokir'
-                    );
-                }
-            });
-
-            return response()->json([
-                'success' => true, 
-                'redirect_url' => route('operator.kelurahan.semua'),
-                'message' => 'Usulan berhasil diperbarui.'
+        // 6. Paksa Update Koordinat via Raw Statement (Agar PostGIS pasti tersimpan)
+        if (!empty($request->lokasi_pelapor) && str_contains($request->lokasi_pelapor, 'POINT')) {
+            \DB::statement("UPDATE usulan SET lokasi_pekerjaan = ST_GeomFromText(?, 4326) WHERE id = ?", [
+                $request->lokasi_pelapor, 
+                $usulan->id
             ]);
-        } catch (\Throwable $e) {
-            \Log::error('Gagal update inisiatif: ' . $e->getMessage());
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
+
+        if (!$request->is_luar_kamus) {
+            $itemKamus = \App\Models\ItemKamusUsulan::find($request->id_item_kamus);
+            if ($itemKamus) {
+                $usulan->applySnapshotFromKamus($itemKamus);
+            }
+        } else {
+            $usulan->update([
+                'nama_item_snapshot' => $request->nama_item_manual,
+                'harga_satuan_min_snapshot' => null,
+                'harga_satuan_max_snapshot' => null,
+                'satuan_snapshot' => $request->volume_satuan,
+                'kode_item_snapshot' => null,
+            ]);
+        }
+
+        // 8. Catat Riwayat Status (Audit Log)
+        \App\Models\RiwayatStatus::create([
+            'id_usulan' => $usulan->id,
+            'status_lama' => $usulan->status->value,
+            'status_baru' => $usulan->status->value,
+            'aktor' => auth()->id(), // ✅ Perbaikan: Gunakan ID User, bukan Nama
+            'waktu' => now(),
+            'catatan' => 'Operator (' . auth()->user()->name . ') memperbarui detail data usulan melalui form Wizard.',
+        ]);
+
+        if ($request->filled('kewenangan_override')) {
+            $kewenangan = $request->kewenangan_override;
+            app(\App\Services\KewenanganService::class)->putuskanManual(
+                $usulan,
+                $kewenangan,
+                $request->id_skpd_override,
+                'Diubah via form Edit Wizard oleh Operator.'
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Usulan berhasil diperbarui.',
+            'redirect_url' => route('operator.kelurahan.detail', $usulan->id) // ✅ Redirect ke halaman detail
+        ]);
     }
 }
