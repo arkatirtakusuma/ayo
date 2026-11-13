@@ -37,6 +37,8 @@
                       x-on:submit="if(!confirm('Proses ini akan memakan waktu beberapa menit. Lanjutkan?')) { $event.preventDefault(); } else { isEmbedding = true; }">
                     @csrf
                     <input type="hidden" name="tahun" value="{{ $tahun }}">
+                    <!-- Tambahkan reembed untuk paksa baca ulang semua item agar keyword masuk -->
+                    <input type="hidden" name="reembed" value="1">
                     <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition">
                         <i data-lucide="cpu" class="w-4 h-4"></i> Generate AI
                     </button>
@@ -97,7 +99,8 @@
         @endif
 
         {{-- Statistik --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            {{-- Card 1: Total Item --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center flex-shrink-0">
                     <i data-lucide="book" class="w-5 h-5 text-primary-600 dark:text-primary-400"></i>
@@ -107,6 +110,8 @@
                     <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Total Item Kamus</div>
                 </div>
             </div>
+
+            {{-- Card 2: Item Terpakai --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                     <i data-lucide="trending-up" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
@@ -115,6 +120,45 @@
                     <div class="text-2xl font-bold text-slate-900 dark:text-white">{{ $stats['total_terpakai'] }}</div>
                     <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Item Terpakai (Tahun {{ $tahun }})</div>
                 </div>
+            </div>
+
+            {{-- Card 3: Status AI Embedding --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
+                <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="cpu" class="w-4 h-4 text-indigo-500"></i>
+                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Status AI</span>
+                </div>
+                @if($stats['ai_last_updated'])
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">
+                        {{ \Carbon\Carbon::parse($stats['ai_last_updated'])->diffForHumans() }}
+                    </div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">
+                        {{ \Carbon\Carbon::parse($stats['ai_last_updated'])->format('d M Y, H:i') }} WIB
+                    </div>
+                @else
+                    <div class="text-sm font-bold text-red-500">Belum pernah di-embed</div>
+                @endif
+            </div>
+
+            {{-- Card 4: Kesiapan AI (Berhasil vs Gagal) --}}
+            <div class="bg-white dark:bg-[#16171C] border {{ $stats['ai_missing'] > 0 ? 'border-amber-300 dark:border-amber-500/50 bg-amber-50/30 dark:bg-amber-500/10' : 'border-slate-200 dark:border-white/5' }} rounded-xl p-5 flex flex-col justify-center">
+                <div class="flex items-center gap-2 mb-1">
+                    <i data-lucide="{{ $stats['ai_missing'] > 0 ? 'alert-triangle' : 'check-circle' }}" class="w-4 h-4 {{ $stats['ai_missing'] > 0 ? 'text-amber-500' : 'text-emerald-500' }}"></i>
+                    <span class="text-xs font-bold {{ $stats['ai_missing'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400' }}">Kesiapan AI</span>
+                </div>
+                <div class="flex items-baseline gap-1">
+                    <div class="text-xl font-bold {{ $stats['ai_missing'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400' }}">{{ $stats['ai_embedded'] }}</div>
+                    <div class="text-xs font-medium text-slate-500">/ {{ $stats['total_item'] }} selesai</div>
+                </div>
+                @if($stats['ai_missing'] > 0)
+                    <div class="text-[10px] font-bold text-amber-600 dark:text-amber-500 mt-1">
+                        {{ $stats['ai_missing'] }} item belum di-embed. Klik "Generate AI".
+                    </div>
+                @else
+                    <div class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
+                        Semua item sudah siap untuk AI.
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -268,6 +312,15 @@
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-medium mb-1">Nama Item / Usulan <span class="text-red-500">*</span></label>
                                 <input type="text" name="nama_item" value="{{ old('nama_item') }}" required class="w-full rounded-lg border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="block text-sm font-bold text-slate-700 mb-1">Keywords (Opsional)</label>
+                                <!-- Input untuk Tom Select (TIDAK punya name) -->
+                                <input type="text" id="add-keywords" value="{{ old('keywords') }}">
+                                <!-- Input Hidden (Yang dikirim ke Laravel) -->
+                                <input type="hidden" name="keywords" id="add-hidden-keywords" value="{{ old('keywords') }}">
+                                <p class="text-xs text-slate-500 mt-1">Ketik keyword lalu tekan Enter atau Koma (misal: gorong-gorong, selokan).</p>
                             </div>
                             
                             <div class="md:col-span-2 mb-4">
@@ -447,6 +500,27 @@
                     if (window.quillDefinisi && window.quillSyarat) {
                         document.getElementById('input_definisi').value = window.quillDefinisi.root.innerHTML;
                         document.getElementById('input_syarat').value = window.quillSyarat.root.innerHTML;
+                    }
+                });
+            }
+        });
+
+        // Tambahkan di dalam DOMContentLoaded atau script yang menangani modal
+        document.addEventListener('DOMContentLoaded', function() {
+            // Cek apakah elemen ada
+            const elKeywords = document.getElementById('add-keywords');
+            
+            if (elKeywords) {
+                new TomSelect('#add-keywords', {
+                    create: true,         // Izinkan user membuat tag baru
+                    createOnBlur: true,   // Simpan tag jika user klik di luar box
+                    persist: false,       // Jangan simpan opsi baru di dropdown secara permanen
+                    delimiter: ',',       // Pisahkan dengan koma
+                    placeholder: 'Ketik keyword lalu Enter...',
+                    dropdownParent: 'body', // Mencegah dropdown terpotong di dalam modal
+                    onChange: function(values) {
+                        // Gabungkan array values menjadi string dipisah koma
+                        document.getElementById('add-hidden-keywords').value = values.join(', ');
                     }
                 });
             }

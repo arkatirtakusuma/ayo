@@ -44,6 +44,7 @@
 
         const fieldLabels = {
             'nama_item': 'Nama Item',
+            'keywords': 'Keywords (Kata Kunci)',
             'definisi_operasional': 'Definisi Operasional',
             'syarat_ketentuan': 'Syarat & Ketentuan',
             'harga_satuan_min': 'Harga Min',

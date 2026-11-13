@@ -215,6 +215,24 @@
                     </div>
                 @endif
             </div>
+
+            {{-- ===== BOX 1.5: KEYWORDS (BARU) ===== --}}
+            @if ($item->keywords)
+                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3 flex items-center gap-2">
+                        <i data-lucide="tags" class="w-4 h-4 text-emerald-500"></i> Keywords (Pencarian AI)
+                    </h2>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach(explode(',', $item->keywords) as $kw)
+                            @if(trim($kw) !== '')
+                                <span class="px-2.5 py-1 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/10">
+                                    {{ trim($kw) }}
+                                </span>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- ============ KOLOM KANAN (1/3) ============ --}}

@@ -1,250 +1,310 @@
 <x-layouts.publik title="Detail Usulan — AYO">
+    
     @push('styles')
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css" />
         <style>
-            #map-detail-warga { height: 200px; width: 100%; z-index: 1; border-radius: 0.5rem; }
+            #map-detail-warga { height: 240px; width: 100%; z-index: 1; border-radius: 1rem; }
             .leaflet-container img { max-width: none !important; max-height: none !important; }
+            .ql-toolbar.ql-snow { border-color: #e2e8f0; border-top-left-radius: 0.75rem; border-top-right-radius: 0.75rem; background-color: #f8fafc; border-bottom: none; }
+            .ql-container.ql-snow { border-color: #e2e8f0; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; }
         </style>
     @endpush
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    {{-- ========== HERO SECTION ========== --}}
+    <section class="relative overflow-hidden bg-[#0A0F1E] text-white pt-32 pb-24">
+        <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A] opacity-80"></div>
+        <div class="absolute -top-40 -right-32 w-[500px] h-[500px] bg-blue-500/30 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-indigo-600/20 rounded-full blur-[100px]"></div>
+        <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 40px 40px;"></div>
 
-        <!-- Tombol Kembali & Judul -->
-        <div class="mb-6">
-            <a href="{{ route('cek-status.form') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition mb-4">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Lacak Status
-            </a>
+        <div class="relative max-w-7xl mx-auto px-6 text-center">
+            {{-- Teks Kecil di Atas --}}
+            <p class="text-sm font-semibold text-blue-300 uppercase tracking-widest mb-2">Hasil pelacakan usulan:</p>
+            
+            {{-- Kode Usulan (Besar) --}}
+            <h1 class="text-4xl md:text-6xl font-black font-mono tracking-tight mb-4 text-white">
+                {{ $usulan->kode_ayo }}
+            </h1>
+            
+            {{-- Subteks --}}
+            <p class="text-base text-slate-400 font-medium mb-6">Pantau perkembangan aspirasi Anda secara berkala.</p>
 
-            {{-- ✅ FLASH ALERT (SUKSES / ERROR / VALIDASI) --}}
+            {{-- Link Kembali --}}
+            <div>
+                <a href="{{ route('cek-status.form') }}" class="inline-flex items-center gap-2 text-sm font-bold text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/20 px-5 py-2.5 rounded-xl transition backdrop-blur-md">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Lacak Status
+                </a>
+            </div>
+        </div>
+    </section>
+
+    {{-- ========== AREA KONTEN ========== --}}
+    <div class="relative -mt-10 z-10 pb-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            {{-- Flash Alerts --}}
             @if (session('sukses'))
-                <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
+                <x-alert type="success" class="mb-4 shadow-lg">{{ session('sukses') }}</x-alert>
             @endif
             @if (session('error'))
-                <x-alert type="error" class="mb-4">{{ session('error') }}</x-alert>
+                <x-alert type="error" class="mb-4 shadow-lg">{{ session('error') }}</x-alert>
             @endif
             @if ($errors->any())
-                <x-alert type="error" class="mb-4">
-                    @foreach ($errors->all() as $e)
-                        <div>{{ $e }}</div>
-                    @endforeach
+                <x-alert type="error" class="mb-4 shadow-lg">
+                    @foreach ($errors->all() as $e) <div>{{ $e }}</div> @endforeach
                 </x-alert>
             @endif
 
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">Detail Usulan</h1>
-            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Pantau perkembangan aspirasi Anda secara berkala.</p>
-        </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            <!-- KOLOM KIRI (2/3) -->
-            <div class="lg:col-span-2 space-y-6">
-                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
-
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                        <div>
-                            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Kode Usulan</div>
-                            <div class="text-xl sm:text-2xl font-mono font-extrabold text-slate-900 dark:text-white">{{ $usulan->kode_ayo }}</div>
+                <!-- KOLOM KIRI (2/3) -->
+                <div class="lg:col-span-2 space-y-6">
+                    
+                    {{-- KARTU UTAMA (Detail Usulan) --}}
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-xl">
+                        
+                        {{-- Header Card --}}
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 pb-6 border-b border-slate-100">
+                            <div>
+                                <h2 class="text-2xl font-black text-slate-900">Detail Usulan</h2>
+                                <p class="text-sm text-slate-500 mt-1">Informasi lengkap mengenai aspirasi yang diajukan.</p>
+                            </div>
+                            <div>
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold {{ status_warna_warga($usulan) }}">
+                                    {{ status_label_warga($usulan) }}
+                                </span>
+                            </div>
                         </div>
-                        <div>
-                            <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-bold {{ status_warna_warga($usulan) }}">
-                                {{ status_label_warga($usulan) }}
-                            </span>
-                        </div>
-                    </div>
 
-                    <div class="bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 rounded-xl p-5 mb-6">
-                        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Usulan / Permasalahan:</div>
-                        <p class="text-sm text-slate-800 dark:text-slate-200 italic leading-relaxed">
-                            "{{ $usulan->permasalahan }}"
-                        </p>
-                        @if($usulan->estimasi_harga_warga > 0)
-                            <div class="mt-3 pt-3 border-t border-slate-200 dark:border-white/10 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                                <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
-                                <span>Estimasi Biaya Warga: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                        {{-- Usulan / Permasalahan --}}
+                        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-6 mb-6">
+                            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Usulan / Permasalahan:</div>
+                            <p class="text-lg text-slate-800 font-serif font-bold leading-relaxed">
+                                "{{ $usulan->permasalahan }}"
+                            </p>
+                            @if($usulan->estimasi_harga_warga > 0)
+                                <div class="mt-4 pt-4 border-t border-slate-200 flex items-center gap-2 text-sm text-slate-700">
+                                    <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
+                                    <span>Estimasi Biaya Warga: <strong class="text-slate-900">Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                                </div>
+                            @endif
+                        </div>
+
+                        {{-- Grid Info Usulan --}}
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                            <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                    <i data-lucide="user" class="w-3.5 h-3.5"></i> Pengusul
+                                </div>
+                                <div class="text-sm font-bold text-slate-900">{{ $usulan->warga->name ?? 'Anonim' }}</div>
+                            </div>
+
+                            <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                    <i data-lucide="tag" class="w-3.5 h-3.5"></i> Kategori
+                                </div>
+                                <div class="text-sm font-bold text-slate-900">{{ $usulan->kategoriItem->nama_kategori ?? '-' }}</div>
+                            </div>
+
+                            <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Item Kamus
+                                </div>
+                                <div class="text-sm font-bold text-slate-900 leading-snug">{{ $usulan->namaItemTampil() }}</div>
+                            </div>
+                        </div>
+
+                        {{-- Kotak Alasan Penolakan --}}
+                        @if(in_array($usulan->status->value, ['DITOLAK_KELURAHAN', 'DITOLAK_KECAMATAN', 'DITOLAK_SKPD']) && $usulan->penolakan->isNotEmpty())
+                            @php $penolakan = $usulan->penolakan->last(); @endphp
+                            <div class="bg-red-50 border border-red-200 rounded-2xl p-5 mb-6">
+                                <div class="flex items-start gap-3">
+                                    <i data-lucide="x-circle" class="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5"></i>
+                                    <div>
+                                        <h3 class="text-sm font-bold text-red-800 mb-1">
+                                            Usulan Ditolak ({{ str_replace('_', ' ', $penolakan->level->value) }})
+                                        </h3>
+                                        <p class="text-xs text-red-700 mb-2">
+                                            <strong>Alasan:</strong> {{ str_replace('_', ' ', $penolakan->alasan->value) }}
+                                        </p>
+                                        <p class="text-xs text-red-700 italic">
+                                            "{{ $penolakan->catatan }}"
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         @endif
-                    </div>
 
-                    {{-- ✅ TAMBAHKAN INI: Kotak Alasan Penolakan --}}
-                    @if(in_array($usulan->status->value, ['DITOLAK_KELURAHAN', 'DITOLAK_KECAMATAN', 'DITOLAK_SKPD']) && $usulan->penolakan->isNotEmpty())
-                        @php $penolakan = $usulan->penolakan->last(); @endphp
-                        <div class="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-xl p-5 mb-6">
-                            <div class="flex items-start gap-3">
-                                <i data-lucide="x-circle" class="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"></i>
-                                <div>
-                                    <h3 class="text-sm font-bold text-red-800 dark:text-red-300 mb-1">
-                                        Usulan Ditolak ({{ str_replace('_', ' ', $penolakan->level->value) }})
-                                    </h3>
-                                    <p class="text-xs text-red-700 dark:text-red-400 mb-2">
-                                        <strong>Alasan:</strong> {{ str_replace('_', ' ', $penolakan->alasan->value) }}
-                                    </p>
-                                    <p class="text-xs text-red-700 dark:text-red-400 italic">
-                                        "{{ $penolakan->catatan }}"
-                                    </p>
+                        {{-- Peta Lokasi --}}
+                        @php
+                            $lokasiWkt = null;
+                            if ($usulan->lokasi_pelapor) {
+                                $wktResult = \Illuminate\Support\Facades\DB::table('usulan')
+                                    ->where('id', $usulan->id)
+                                    ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
+                                    ->value('wkt');
+                                $lokasiWkt = $wktResult;
+                            }
+                        @endphp
+                        @if (!empty($lokasiWkt))
+                            <div class="mb-6">
+                                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Titik Lokasi Usulan:</div>
+                                <div id="map-detail-warga" class="border border-slate-200"></div>
+                            </div>
+                        @endif
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-slate-100">
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Wilayah
+                                </div>
+                                <div class="text-sm font-bold text-slate-900">
+                                    {{ $usulan->wilayah->nama ?? '-' }}, {{ $usulan->wilayah->induk->nama ?? '-' }}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Tanggal Usulan
+                                </div>
+                                <div class="text-sm font-bold text-slate-900">
+                                    {{ \Carbon\Carbon::parse($usulan->created_at)->translatedFormat('d F Y, H:i') }} WIB
                                 </div>
                             </div>
                         </div>
-                    @endif
+                    </div>
 
-                    @php
-                        $lokasiWkt = null;
-                        if ($usulan->lokasi_pelapor) {
-                            $wktResult = \Illuminate\Support\Facades\DB::table('usulan')
-                                ->where('id', $usulan->id)
-                                ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
-                                ->value('wkt');
-                            $lokasiWkt = $wktResult;
-                        }
-                    @endphp
-                    @if (!empty($lokasiWkt))
-                        <div class="mb-6">
-                            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Titik Lokasi Usulan:</div>
-                            <div id="map-detail-warga" class="border border-slate-200 dark:border-white/10"></div>
-                        </div>
-                    @endif
+                    {{-- Kartu Tanya Progres --}}
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-xl">
+                        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-6">
+                            <i data-lucide="message-circle" class="w-5 h-5 text-primary-600"></i> Tanya Progres
+                        </h3>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1.5">
-                                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Wilayah
+                        @if($periodeBuka ?? true)
+                            <form id="form-tanya" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}" method="POST" class="mb-8">
+                                @csrf
+                                <label class="block text-xs font-bold text-slate-700 mb-2">
+                                    Pertanyaan Anda <span class="text-red-500">*</span>
+                                </label>
+                                <div class="quill-editor-wrapper mb-4">
+                                    <div id="editor-pertanyaan"></div>
+                                </div>
+                                <input type="hidden" name="pertanyaan" id="input-pertanyaan" value="{{ old('pertanyaan') }}">
+                                @error('pertanyaan')
+                                    <p class="text-xs text-red-600 mb-2">{{ $message }}</p>
+                                @enderror
+                                <button type="submit" class="bg-slate-900 hover:bg-black text-white px-6 py-2.5 rounded-xl text-sm font-bold transition shadow-md">
+                                    Kirim Pertanyaan
+                                </button>
+                            </form>
+                        @else
+                            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+                                <p class="text-xs text-amber-700">Periode konsultasi untuk usulan ini sudah ditutup.</p>
                             </div>
-                            <div class="text-sm font-semibold text-slate-900 dark:text-white">
-                                {{ $usulan->wilayah->nama ?? '-' }}, {{ $usulan->wilayah->induk->nama ?? '-' }}
-                            </div>
-                        </div>
-                        <div>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1.5">
-                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Tanggal Usulan
-                            </div>
-                            <div class="text-sm font-semibold text-slate-900 dark:text-white">
-                                {{ \Carbon\Carbon::parse($usulan->created_at)->translatedFormat('d F Y, H:i') }} WIB
-                            </div>
+                        @endif
+
+                        <div class="space-y-6">
+                            @forelse($usulan->pertanyaanProgres ?? [] as $tanya)
+                                @php
+                                    $pRaw = $tanya->pertanyaan ?? '';
+                                    $pIsHtml = $pRaw !== strip_tags($pRaw);
+                                    $jRaw = $tanya->jawaban ?? '';
+                                    $jIsHtml = $jRaw !== strip_tags($jRaw);
+                                @endphp
+                                <div class="border-l-4 border-primary-500 pl-4">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs font-bold text-slate-800">{{ $tanya->nama_penanya ?? 'Warga' }}</span>
+                                        <span class="text-[10px] font-medium text-slate-500">{{ \Carbon\Carbon::parse($tanya->diajukan_pada)->diffForHumans() }}</span>
+                                    </div>
+                                    <div class="wysiwyg-content text-sm text-slate-600 mb-3">
+                                        {!! $pIsHtml ? $pRaw : nl2br(e($pRaw)) !!}
+                                    </div>
+
+                                    @if($tanya->jawaban)
+                                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                                            <div class="text-[10px] font-bold text-primary-600 mb-1 flex items-center gap-1.5">
+                                                <i data-lucide="corner-down-right" class="w-3 h-3"></i> Balasan Operator:
+                                            </div>
+                                            <div class="wysiwyg-content text-sm text-slate-700">
+                                                {!! $jIsHtml ? $jRaw : nl2br(e($jRaw)) !!}
+                                            </div>
+                                        </div>
+                                    @else
+                                        <span class="text-[10px] text-slate-400 italic flex items-center gap-1">
+                                            <i data-lucide="clock" class="w-3 h-3"></i> Menunggu jawaban...
+                                        </span>
+                                    @endif
+                                </div>
+                            @empty
+                                <p class="text-sm text-slate-500 text-center py-6 border border-dashed border-slate-200 rounded-xl">Belum ada pertanyaan.</p>
+                            @endforelse
                         </div>
                     </div>
                 </div>
 
-                {{-- Kartu Tanya Progres --}}
-                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
-                    <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-                        <i data-lucide="message-circle" class="w-5 h-5 text-primary-600 dark:text-primary-400"></i> Tanya Progres
-                    </h3>
+                <!-- KOLOM KANAN (Progres) -->
+                <div class="space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-xl sticky top-24">
+                        <h3 class="text-lg font-bold text-slate-900 mb-8">Progres Usulan</h3>
 
-                    @if($periodeBuka ?? true)
-                        <form id="form-tanya" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}" method="POST" class="mb-6">
-                            @csrf
-                            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                Pertanyaan Anda <span class="text-red-500">*</span>
-                            </label>
-                            <div class="quill-editor-wrapper mb-3">
-                                <div id="editor-pertanyaan"></div>
+                        <div class="relative border-l-2 border-slate-100 ml-4 space-y-8 pb-4">
+
+                            {{-- Step 1 --}}
+                            <div class="relative pl-8">
+                                <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full bg-primary-600 border-4 border-white flex items-center justify-center text-white text-xs font-bold shadow-sm">1</div>
+                                <h4 class="text-sm font-bold text-slate-900">Diterima Sistem</h4>
+                                <p class="text-xs text-slate-500 mt-1">Usulan berhasil masuk ke sistem.</p>
                             </div>
-                            <input type="hidden" name="pertanyaan" id="input-pertanyaan" value="{{ old('pertanyaan') }}">
-                            @error('pertanyaan')
-                                <p class="text-xs text-red-600 dark:text-red-400 mb-2">{{ $message }}</p>
-                            @enderror
-                            <button type="submit" class="bg-slate-900 hover:bg-black dark:bg-primary-600 dark:hover:bg-primary-700 text-white px-5 py-2 rounded-lg text-sm font-semibold transition">
-                                Kirim Pertanyaan
-                            </button>
-                        </form>
-                    @else
-                        <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-xl p-4 mb-6">
-                            <p class="text-xs text-amber-700 dark:text-amber-400">Periode konsultasi untuk usulan ini sudah ditutup.</p>
-                        </div>
-                    @endif
 
-                    <div class="space-y-4">
-                        @forelse($usulan->pertanyaanProgres ?? [] as $tanya)
-                            @php
-                                $pRaw = $tanya->pertanyaan ?? '';
-                                $pIsHtml = $pRaw !== strip_tags($pRaw);
-                                $jRaw = $tanya->jawaban ?? '';
-                                $jIsHtml = $jRaw !== strip_tags($jRaw);
-                            @endphp
-                            <div class="border-l-2 border-primary-500 pl-4">
-                                <div class="flex items-center justify-between mb-1">
-                                    <span class="text-xs font-bold text-slate-800 dark:text-slate-200">{{ $tanya->nama_penanya ?? 'Warga' }}</span>
-                                    <span class="text-[10px] text-slate-500">{{ \Carbon\Carbon::parse($tanya->diajukan_pada)->diffForHumans() }}</span>
-                                </div>
-                                <div class="wysiwyg-content text-sm text-slate-600 dark:text-slate-400 mb-2">
-                                    {!! $pIsHtml ? $pRaw : nl2br(e($pRaw)) !!}
-                                </div>
+                            {{-- Step 2 --}}
+                            <div class="relative pl-8">
+                                @php $step2 = in_array($usulan->status->value ?? $usulan->status, ['DIVERIFIKASI', 'DITERUSKAN_KE_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
+                                <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step2 ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">2</div>
+                                <h4 class="text-sm font-bold {{ $step2 ? 'text-slate-900' : 'text-slate-400' }}">Diverifikasi {{ label_kelurahan() }}</h4>
+                            </div>
 
-                                @if($tanya->jawaban)
-                                    <div class="bg-slate-50 dark:bg-white/5 rounded-lg p-3 mt-2">
-                                        <div class="text-[10px] font-bold text-primary-600 dark:text-primary-400 mb-1">Balasan Operator:</div>
-                                        <div class="wysiwyg-content text-sm text-slate-700 dark:text-slate-300">
-                                            {!! $jIsHtml ? $jRaw : nl2br(e($jRaw)) !!}
-                                        </div>
-                                    </div>
-                                @else
-                                    <span class="text-[10px] text-slate-400 italic">Menunggu jawaban...</span>
+                            {{-- Step 3 --}}
+                            <div class="relative pl-8">
+                                @php $step3 = in_array($usulan->status->value ?? $usulan->status, ['DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
+                                <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step3 ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">3</div>
+                                <h4 class="text-sm font-bold {{ $step3 ? 'text-slate-900' : 'text-slate-400' }}">Diteruskan ke {{ label_wilayah() }}/SKPD</h4>
+                            </div>
+
+                            {{-- Step 4 --}}
+                            <div class="relative pl-8">
+                                @php $step4 = $usulan->rekapKota !== null || in_array($usulan->status->value ?? $usulan->status, ['DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI']); @endphp
+                                <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step4 ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">4</div>
+                                <h4 class="text-sm font-bold {{ $step4 ? 'text-slate-900' : 'text-slate-400' }}">Dibahas Tingkat Pemkot</h4>
+                                @if($usulan->rekapKota && $usulan->rekapKota->status->value === 'DIBAHAS')
+                                    <p class="text-[10px] text-slate-500 mt-1">Sedang dibahas TAPD/Lintas Sektor</p>
                                 @endif
                             </div>
-                        @empty
-                            <p class="text-sm text-slate-500 text-center py-4">Belum ada pertanyaan.</p>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
 
-            <!-- KOLOM KANAN -->
-            <div class="space-y-6">
-                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm sticky top-24">
-                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-6">Progres Usulan</h3>
-
-                    <div class="relative border-l border-slate-200 dark:border-white/10 ml-3 space-y-8 pb-4">
-
-                        <div class="relative pl-6">
-                            <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full bg-primary-600 border-4 border-white dark:border-[#16171C] flex items-center justify-center text-white text-xs font-bold">1</div>
-                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Diterima Sistem</h4>
-                            <p class="text-xs text-slate-500 mt-1">Usulan berhasil masuk ke sistem.</p>
-                        </div>
-
-                        <div class="relative pl-6">
-                            @php $step2 = in_array($usulan->status->value ?? $usulan->status, ['DIVERIFIKASI', 'DITERUSKAN_KE_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
-                            <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step2 ? 'bg-primary-600 text-white border-primary-600' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">2</div>
-                            <h4 class="text-sm font-bold {{ $step2 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}">Diverifikasi {{ label_kelurahan() }}</h4>
-                        </div>
-
-                        <div class="relative pl-6">
-                            @php $step3 = in_array($usulan->status->value ?? $usulan->status, ['DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
-                            <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step3 ? 'bg-primary-600 text-white border-primary-600' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">3</div>
-                            <h4 class="text-sm font-bold {{ $step3 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}">Diteruskan ke {{ label_wilayah() }}/SKPD</h4>
-                        </div>
-
-                        <div class="relative pl-6">
-                            @php $step4 = $usulan->rekapKota !== null || in_array($usulan->status->value ?? $usulan->status, ['DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI']); @endphp
-                            <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step4 ? 'bg-primary-600 text-white border-primary-600' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">4</div>
-                            <h4 class="text-sm font-bold {{ $step4 ? 'text-slate-900 dark:text-white' : 'text-slate-400' }}">Dibahas Tingkat Pemkot</h4>
-                            @if($usulan->rekapKota && $usulan->rekapKota->status->value === 'DIBAHAS')
-                                <p class="text-[10px] text-slate-500 mt-0.5">Sedang dibahas TAPD/Lintas Sektor</p>
-                            @endif
-                        </div>
-
-                        <div class="relative pl-6">
-                            @php $step5 = optional($usulan->rekapKota)->hasil_musrenbang_kota !== null; @endphp
-                            <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step5 ? 'bg-green-500 text-white border-green-500' : 'bg-slate-100 dark:bg-white/5 text-slate-400 border-slate-200 dark:border-white/10' }} border-4 border-white dark:border-[#16171C] flex items-center justify-center text-xs font-bold">5</div>
-                            <h4 class="text-sm font-bold {{ $step5 ? 'text-green-600 dark:text-green-400' : 'text-slate-400' }}">Hasil Akhir</h4>
-                            @if($step5)
-                                <p class="text-[10px] font-semibold text-green-600 mt-0.5">{{ status_label_warga($usulan) }}</p>
-                            @endif
-                        </div>
-
-                    </div>
-
-                    @auth
-                        @if(in_array($usulan->status->value ?? $usulan->status, ['USULAN_BARU', 'DIKEMBALIKAN_KE_WARGA']) && auth()->id() === $usulan->id_warga)
-                            <div class="mt-8 pt-6 border-t border-slate-200 dark:border-white/10">
-                                <a href="{{ route('warga.usulan.edit', $usulan->id) }}" class="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 rounded-xl transition shadow-sm">
-                                    <i data-lucide="edit-3" class="w-4 h-4"></i> Edit Usulan Ini
-                                </a>
+                            {{-- Step 5 --}}
+                            <div class="relative pl-8">
+                                @php $step5 = optional($usulan->rekapKota)->hasil_musrenbang_kota !== null; @endphp
+                                <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step5 ? 'bg-green-500 text-white border-green-500 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">5</div>
+                                <h4 class="text-sm font-bold {{ $step5 ? 'text-green-600' : 'text-slate-400' }}">Hasil Akhir</h4>
+                                @if($step5)
+                                    <p class="text-[11px] font-bold text-green-600 mt-1">{{ status_label_warga($usulan) }}</p>
+                                @endif
                             </div>
-                        @endif
-                    @endauth
-                </div>
-            </div>
 
+                        </div>
+
+                        @auth
+                            @if(in_array($usulan->status->value ?? $usulan->status, ['USULAN_BARU', 'DIKEMBALIKAN_KE_WARGA']) && auth()->id() === $usulan->id_warga)
+                                <div class="mt-8 pt-6 border-t border-slate-100">
+                                    <a href="{{ route('warga.usulan.edit', $usulan->id) }}" class="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-primary-600/20">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i> Edit Usulan Ini
+                                    </a>
+                                </div>
+                            @endif
+                        @endauth
+                    </div>
+                </div>
+
+            </div>
         </div>
     </div>
 
@@ -262,19 +322,26 @@
                 const lat = parseFloat(coords[2]);
                 const map = L.map('map-detail-warga').setView([lat, lng], 16);
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
-                const customIcon = L.divIcon({
+                
+                const pinIcon = L.divIcon({
                     className: 'custom-pin',
-                    html: "<div style='background-color:#2563EB; width:16px; height:16px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.4);'></div>",
-                    iconSize: [16, 16], iconAnchor: [8, 8]
+                    html: `
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#EF4444" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width: 36px; height: 36px; filter: drop-shadow(0px 3px 4px rgba(0,0,0,0.4)); margin-left: -8px; margin-top: -32px;">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3" fill="#ffffff"></circle>
+                        </svg>
+                    `,
+                    iconSize: [20, 36], 
+                    iconAnchor: [10, 36]
                 });
-                L.marker([lat, lng], { icon: customIcon }).addTo(map);
+                
+                L.marker([lat, lng], { icon: pinIcon }).addTo(map);
                 setTimeout(() => { map.invalidateSize(); }, 200);
             }
         });
     </script>
     @endif
 
-    {{-- Quill Editor form pertanyaan warga (v1.3.6, sama dengan layout operator) --}}
     @if($periodeBuka ?? true)
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -295,7 +362,6 @@
                 }
             });
 
-            // Restore nilai lama saat validasi gagal (redirect back)
             const oldVal = inputEl.value;
             if (oldVal && oldVal.trim() !== '') {
                 try { quill.clipboard.dangerouslyPasteHTML(oldVal); }
@@ -316,4 +382,5 @@
     </script>
     @endif
     @endpush
+
 </x-layouts.publik>

@@ -172,8 +172,9 @@
             $page_width = $pdf->get_width();
             $page_height = $pdf->get_height();
             
-            // Rumus Rata Tengah Bawah
-            $x = ($page_width - $text_width) / 1;
+            // ✅ PERBAIKAN: Rata Kanan Bawah (dikurangi margin kanan 12mm ≈ 34pt)
+            $margin_right = -60; 
+            $x = $page_width - $text_width - $margin_right;
             $y = $page_height - 25;
             
             // Cetak

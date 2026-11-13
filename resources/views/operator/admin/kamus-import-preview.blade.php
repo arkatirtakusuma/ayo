@@ -61,29 +61,33 @@
         @csrf
         <input type="hidden" name="uuid" value="{{ $uuid }}">
 
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden">
+        {{-- Table Container (Dibatasi agar tidak melebarkan layar) --}}
+        <div class="w-full max-w-full overflow-hidden bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-slate-50 dark:bg-white/[0.02] text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">
                         <tr>
-                            <th class="px-4 py-3">Baris</th>
-                            <th class="px-4 py-3">Kode</th>
-                            <th class="px-4 py-3">Nama Item</th>
-                            <th class="px-4 py-3">Aksi</th>
-                            <th class="px-4 py-3">Perubahan</th>
-                            <th class="px-4 py-3">Resolusi</th>
+                            <th class="px-4 py-3 w-16 whitespace-nowrap">Baris</th>
+                            <th class="px-4 py-3 w-24 whitespace-nowrap">Kode</th>
+                            <th class="px-4 py-3 min-w-[250px]">Nama Item</th>
+                            <th class="px-4 py-3 w-24 whitespace-nowrap">Aksi</th>
+                            <th class="px-4 py-3 min-w-[150px]">Perubahan</th>
+                            <th class="px-4 py-3 w-32 whitespace-nowrap">Resolusi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                         @foreach ($data['items'] as $item)
                             <tr class="{{ $item['has_warning'] ? 'bg-amber-50/50 dark:bg-amber-500/5' : '' }}">
-                                <td class="px-4 py-3 text-xs text-slate-500">{{ $item['row_index'] + 1 }}</td>
-                                <td class="px-4 py-3 font-mono text-xs">{{ $item['kode'] ?? '—' }}</td>
-                                <td class="px-4 py-3">
-                                    <div class="font-medium text-slate-900 dark:text-white">{{ $item['nama_item'] }}</div>
-                                    <div class="text-[10px] text-slate-500 font-mono mt-0.5">{{ $item['kode_konsep'] }}</div>
+                                <td class="px-4 py-3 text-xs text-slate-500 align-top whitespace-nowrap">{{ $item['row_index'] + 1 }}</td>
+                                <td class="px-4 py-3 font-mono text-xs align-top whitespace-nowrap">{{ $item['kode'] ?? '—' }}</td>
+                                
+                                {{-- Kolom Nama Item (bisa text wrap) --}}
+                                <td class="px-4 py-3 align-top">
+                                    <div class="font-medium text-slate-900 dark:text-white leading-snug">{{ $item['nama_item'] }}</div>
+                                    <div class="text-[10px] text-slate-500 font-mono mt-1 break-all">{{ $item['kode_konsep'] }}</div>
                                 </td>
-                                <td class="px-4 py-3 text-xs">
+                                
+                                <td class="px-4 py-3 text-xs align-top whitespace-nowrap">
                                     @if ($item['action'] === 'create')
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold">
                                             BARU
@@ -94,20 +98,26 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-xs">
+                                
+                                {{-- Kolom Perubahan (bisa text wrap) --}}
+                                <td class="px-4 py-3 text-xs align-top">
                                     @if ($item['has_warning'])
-                                        <div class="space-y-0.5 text-amber-700 dark:text-amber-400">
+                                        <div class="space-y-1 text-amber-700 dark:text-amber-400 leading-snug">
                                             @foreach ($item['diff'] as $field => $d)
-                                                <div>⚠ {{ str_replace('_', ' ', $field) }}</div>
+                                                <div class="flex items-start gap-1">
+                                                    <span>⚠</span>
+                                                    <span>{{ str_replace('_', ' ', $field) }}</span>
+                                                </div>
                                             @endforeach
                                         </div>
                                     @else
                                         <span class="text-slate-400 italic">—</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
+                                
+                                <td class="px-4 py-3 align-top whitespace-nowrap">
                                     @if ($item['has_warning'])
-                                        <div class="flex flex-col gap-1">
+                                        <div class="flex flex-col gap-1.5">
                                             <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
                                                 <input type="radio" name="resolve[{{ $item['row_index'] }}]" value="berubah" class="resolve-radio" data-row="{{ $item['row_index'] }}">
                                                 <span class="text-amber-700 dark:text-amber-400 font-semibold">BERUBAH</span>
@@ -128,62 +138,78 @@
             </div>
         </div>
 
-        <div class="mt-4 flex flex-wrap justify-between items-center gap-3">
+        {{-- Action Bar Normal (Tidak Melayang) --}}
+        <div class="mt-6 flex flex-col-reverse sm:flex-row justify-between items-center gap-4 w-full">
             <a href="{{ route('operator.bappeda.kamus.index', ['tahun' => $data['tahun_kamus']]) }}"
-               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 rounded-lg transition">
+               class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300 rounded-xl transition border border-slate-200 dark:border-white/10">
                 <i data-lucide="x" class="w-4 h-4"></i> Batal & Hapus Temp
             </a>
 
-            <button type="submit" id="commitBtn"
-                    class="inline-flex items-center gap-2 px-6 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
-                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                <span id="commitBtnLabel">Commit Import</span>
-            </button>
+            <div class="flex items-center gap-4 w-full sm:w-auto justify-end">
+                <div id="commitStatus" class="text-xs font-medium text-amber-600 dark:text-amber-400">
+                    <!-- Pesan status dinamis -->
+                </div>
+                <button type="submit" id="commitBtn"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-2.5 text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-lg shadow-emerald-600/30 disabled:opacity-50 disabled:bg-slate-400 disabled:shadow-none disabled:cursor-not-allowed">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span id="commitBtnLabel">Commit Import</span>
+                </button>
+            </div>
         </div>
     </form>
 
     @push('scripts')
     <script>
-        const totalWarnings = {{ $data['summary']['warning'] }};
-
-        function checkAllResolved() {
-            if (totalWarnings === 0) return true;
-            const resolved = document.querySelectorAll('.resolve-radio:checked').length;
-            return resolved >= totalWarnings;
-        }
-
-        function updateCommitBtn() {
+        document.addEventListener('DOMContentLoaded', function() {
+            const totalWarnings = {{ $data['summary']['warning'] }};
             const btn = document.getElementById('commitBtn');
             const label = document.getElementById('commitBtnLabel');
-            if (totalWarnings === 0) {
-                btn.disabled = false;
-                label.textContent = 'Commit Import';
-            } else if (checkAllResolved()) {
-                btn.disabled = false;
-                label.textContent = 'Commit Import';
-            } else {
-                btn.disabled = true;
+            const statusText = document.getElementById('commitStatus');
+            const radios = document.querySelectorAll('.resolve-radio');
+
+            function checkAllResolved() {
+                if (totalWarnings === 0) return true;
                 const resolved = document.querySelectorAll('.resolve-radio:checked').length;
-                label.textContent = `Commit (${resolved}/${totalWarnings} resolved)`;
+                return resolved >= totalWarnings;
             }
-        }
 
-        function bulkResolve(value) {
-            document.querySelectorAll('.resolve-radio').forEach(r => {
-                if (value === null) {
-                    r.checked = false;
-                } else if (r.value === value) {
-                    r.checked = true;
+            function updateCommitBtn() {
+                if (!btn) return;
+                
+                if (totalWarnings === 0) {
+                    btn.disabled = false;
+                    label.textContent = 'Commit Import';
+                    statusText.textContent = '';
+                } else if (checkAllResolved()) {
+                    btn.disabled = false;
+                    label.textContent = 'Commit Import';
+                    statusText.textContent = '';
+                } else {
+                    btn.disabled = true;
+                    const resolved = document.querySelectorAll('.resolve-radio:checked').length;
+                    label.textContent = `Commit (${resolved}/${totalWarnings})`;
+                    statusText.textContent = `Selesaikan ${totalWarnings - resolved} warning lagi`;
                 }
+            }
+
+            window.bulkResolve = function(value) {
+                radios.forEach(r => {
+                    if (value === null) {
+                        r.checked = false;
+                    } else if (r.value === value) {
+                        r.checked = true;
+                    }
+                });
+                updateCommitBtn();
+            };
+
+            radios.forEach(r => {
+                r.addEventListener('change', updateCommitBtn);
             });
+
+            // Jalankan saat pertama kali load
             updateCommitBtn();
-        }
-
-        document.querySelectorAll('.resolve-radio').forEach(r => {
-            r.addEventListener('change', updateCommitBtn);
         });
-
-        document.addEventListener('DOMContentLoaded', updateCommitBtn);
     </script>
     @endpush
 

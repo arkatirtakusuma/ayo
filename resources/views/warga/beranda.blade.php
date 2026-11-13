@@ -1,100 +1,160 @@
-<x-layouts.publik title="Dashboard Warga — AYO">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        {{-- HERO SECTION --}}
-        <div class="bg-gradient-to-r from-primary-600 to-indigo-600 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden mb-8">
-            <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/10 blur-2xl"></div>
-            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div class="flex-1">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-[11px] font-bold mb-4">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Tahun Siklus {{ tahun_siklus_aktif() }}
-                    </div>
-                    <h1 class="text-2xl sm:text-4xl font-extrabold mb-2">Selamat datang, {{ auth()->user()->name }}!</h1>
-                    <p class="text-primary-100 max-w-xl text-sm leading-relaxed">
-                        Selamat datang di portal aspirasi warga <span class="font-bold">{{ label_kelurahan() }} {{ auth()->user()->wilayah->nama ?? '' }}. Sampaikan ide pembangunan dan pantau prosesnya hingga masuk ke Musrenbang.
-                    </p>
-                </div>
-                <div class="shrink-0">
-                    <a href="{{ route('warga.usulan.input') }}" class="inline-flex items-center justify-center w-full sm:w-auto gap-2 bg-white text-primary-700 hover:bg-slate-50 px-6 py-3 rounded-xl font-bold text-sm shadow-lg transition">
-                        <i data-lucide="plus-circle" class="w-5 h-5"></i> Buat Usulan Baru
-                    </a>
-                </div>
+<x-layouts.publik title="Beranda Warga — AYO">
+
+    {{-- ========== HERO SECTION (Gelap, Full Width, Center) ========== --}}
+    <section class="relative overflow-hidden bg-[#0A0F1E] text-white pt-32 pb-28">
+        {{-- Background Pattern & Glow --}}
+        <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A] opacity-80"></div>
+        <div class="absolute -top-40 -right-32 w-[500px] h-[500px] bg-blue-500/30 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-indigo-600/20 rounded-full blur-[100px]"></div>
+        <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 40px 40px;"></div>
+
+        <div class="relative max-w-4xl mx-auto px-6 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold uppercase tracking-widest text-blue-300 mb-6 backdrop-blur-md">
+                <i data-lucide="calendar" class="w-3 h-3"></i> Tahun Siklus {{ tahun_siklus_aktif() }}
             </div>
+            <h1 class="text-4xl md:text-6xl font-black tracking-tighter leading-[1.1] mb-6">
+                Halo, {{ auth()->user()->name }}!
+            </h1>
+            <p class="text-base md:text-lg text-slate-400 font-medium leading-relaxed max-w-2xl mx-auto">
+                Selamat datang di portal aspirasi warga {{ label_kelurahan() }} <strong class="text-white">{{ auth()->user()->wilayah->nama ?? '-' }}</strong>. Suarakan ide pembangunanmu dan pantau prosesnya hingga masuk ke Musrenbang.
+            </p>
         </div>
+    </section>
 
-        {{-- STATISTIK --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <a href="{{ route('cek-status.form') }}" class="block bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm hover:shadow-md transition">
-                <div class="flex items-center gap-3 mb-2">
-                    <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600"><i data-lucide="file-text" class="w-4 h-4"></i></div>
-                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Usulan Saya</div>
-                </div>
-                <div class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $stats['total'] ?? 0 }}</div>
-            </a>
+    {{-- ========== AREA KONTEN (Putih Melayang) ========== --}}
+    <main class="relative -mt-10 z-10 pb-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
-                <div class="flex items-center gap-3 mb-2">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600"><i data-lucide="wallet" class="w-4 h-4"></i></div>
-                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Anggaran Saya</div>
-                </div>
-                <div class="text-2xl font-extrabold text-slate-900 dark:text-white">Rp {{ number_format($stats['anggaran'] ?? 0, 0, ',', '.') }}</div>
-            </div>
-
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
-                <div class="flex items-center gap-3 mb-2">
-                    <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center text-amber-600"><i data-lucide="map-pin" class="w-4 h-4"></i></div>
-                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total di {{ label_kelurahan() }}</div>
-                </div>
-                <div class="text-2xl font-extrabold text-slate-900 dark:text-white">{{ $statsKelurahan['total'] ?? 0 }} Usulan</div>
-                <div class="text-[11px] text-emerald-600 font-semibold mt-1">Rp {{ number_format($statsKelurahan['anggaran'] ?? 0, 0, ',', '.') }}</div>
-            </div>
-
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
-                <div class="flex items-center gap-3 mb-2">
-                    <div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center text-purple-600"><i data-lucide="building" class="w-4 h-4"></i></div>
-                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total di {{ label_wilayah() }}</div>
-                </div>
-                <div class="text-2xl font-extrabold text-slate-900 dark:text-white">{{ $statsKecamatan['total'] ?? 0 }} Usulan</div>
-                <div class="text-[11px] text-amber-600 font-semibold mt-1">Rp {{ number_format($statsKecamatan['anggaran'] ?? 0, 0, ',', '.') }}</div>
-            </div>
-        </div>
-
-        {{-- RIWAYAT USULAN --}}
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Riwayat Usulan Anda</h2>
-                <a href="{{ route('cek-status.form') }}" class="text-sm font-bold text-primary-600 hover:text-primary-700 flex items-center gap-1">
-                    Lihat Semua <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                </a>
-            </div>
-            
-            <div class="divide-y divide-slate-100 dark:divide-white/5">
-                @forelse($usulanList ?? [] as $usulan)
-                    <div class="p-4 sm:p-5 hover:bg-slate-50 dark:hover:bg-white/5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="text-[10px] font-mono font-bold text-primary-600 bg-primary-50 dark:bg-primary-500/10 px-2 py-0.5 rounded">{{ $usulan->kode_ayo }}</span>
-                                <span class="text-xs text-slate-500">{{ \Carbon\Carbon::parse($usulan->created_at)->translatedFormat('d M Y') }}</span>
-                            </div>
-                            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $usulan->nama_item_snapshot }}</h3>
-                            <p class="text-xs text-slate-500 mt-1 line-clamp-1">{{ $usulan->permasalahan }}</p>
+            {{-- Grid Statistik (3 Kolom Sejajar) --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                
+                {{-- Kartu 1: Usulan Anda --}}
+                <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 flex flex-col justify-between">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                            <i data-lucide="user" class="w-5 h-5 text-primary-600"></i>
                         </div>
-                        
-                        <div class="flex items-center gap-3 shrink-0">
-                            {{-- ✅ GUNAKAN HELPER --}}
-                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold {{ status_warna_warga($usulan) }}">
-                                {{ status_label_warga($usulan) }}
-                            </span>
-                            <a href="{{ route('cek-status.detail', $usulan->kode_ayo) }}" class="p-2 text-slate-400 hover:text-primary-600 transition"><i data-lucide="chevron-right" class="w-5 h-5"></i></a>
+                        <h2 class="text-sm font-black text-slate-900 leading-tight">Ringkasan Usulan Anda</h2>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Total Usulan</div>
+                        <div class="flex items-baseline gap-2 mb-3">
+                            <div class="text-4xl font-black text-slate-900">{{ $stats['total'] }}</div>
+                            <div class="text-xs font-semibold text-slate-500">Usulan</div>
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Total Anggaran</div>
+                        <div class="text-xl font-black text-emerald-600">
+                            Rp {{ number_format($stats['anggaran'], 0, ',', '.') }}
                         </div>
                     </div>
-                @empty
-                    <div class="p-10 text-center">
-                        <i data-lucide="inbox" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
-                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum ada usulan</p>
+                </div>
+
+                {{-- Kartu 2: Kelurahan --}}
+                <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 flex flex-col justify-between">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                            <i data-lucide="map-pin" class="w-5 h-5 text-amber-500"></i>
+                        </div>
+                        <h2 class="text-sm font-black text-slate-900 leading-tight">Total di {{ label_kelurahan() }}</h2>
                     </div>
-                @endforelse
+                    <div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Usulan Warga</div>
+                        <div class="flex items-baseline gap-2 mb-3">
+                            <div class="text-4xl font-black text-slate-900">{{ $statsKelurahan['total'] }}</div>
+                            <div class="text-xs font-semibold text-slate-500">Usulan</div>
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Total Anggaran</div>
+                        <div class="text-xl font-black text-amber-600">
+                            Rp {{ number_format($statsKelurahan['anggaran'], 0, ',', '.') }}
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Kartu 3: Kecamatan --}}
+                <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 flex flex-col justify-between">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                            <i data-lucide="building-2" class="w-5 h-5 text-indigo-500"></i>
+                        </div>
+                        <h2 class="text-sm font-black text-slate-900 leading-tight">Total di {{ label_wilayah() }}</h2>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Usulan Warga</div>
+                        <div class="flex items-baseline gap-2 mb-3">
+                            <div class="text-4xl font-black text-slate-900">{{ $statsKecamatan['total'] }}</div>
+                            <div class="text-xs font-semibold text-slate-500">Usulan</div>
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Total Anggaran</div>
+                        <div class="text-xl font-black text-indigo-600">
+                            Rp {{ number_format($statsKecamatan['anggaran'], 0, ',', '.') }}
+                        </div>
+                    </div>
+                </div>
+
             </div>
+
+            {{-- Tabel Riwayat Usulan (Full Width Card) --}}
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 md:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900">Riwayat Usulan Terbaru</h2>
+                        <p class="text-sm text-slate-500 mt-1">5 usulan terakhir yang Anda sampaikan pada siklus ini.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="{{ route('warga.usulan.input') }}" class="inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Buat Usulan
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50">
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider rounded-tl-lg">Kode</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Usulan / Permasalahan</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Tanggal</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider rounded-tr-lg">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($usulanList as $u)
+                                <tr class="hover:bg-slate-50/80 transition group">
+                                    <td class="py-4 px-4 align-top whitespace-nowrap">
+                                        <a href="{{ route('cek-status.detail', $u->kode_ayo) }}" class="text-[11px] font-mono font-bold text-primary-600 bg-primary-50 border border-primary-100 px-2 py-1 rounded hover:bg-primary-100 transition">
+                                            {{ $u->kode_ayo }}
+                                        </a>
+                                    </td>
+                                    <td class="py-4 px-4 align-top">
+                                        <div class="text-sm font-bold text-slate-800 line-clamp-1 group-hover:text-primary-600 transition">{{ $u->namaItemTampil() }}</div>
+                                        <div class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ $u->permasalahan }}</div>
+                                    </td>
+                                    <td class="py-4 px-4 align-top whitespace-nowrap">
+                                        <div class="text-xs font-medium text-slate-600">{{ $u->created_at->translatedFormat('d M Y') }}</div>
+                                    </td>
+                                    <td class="py-4 px-4 align-top whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[10px] font-bold {{ status_warna_warga($u) }}">
+                                            {{ status_label_warga($u) }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-12 text-center">
+                                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                            <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
+                                        </div>
+                                        <p class="text-base font-bold text-slate-700">Belum ada usulan</p>
+                                        <p class="text-sm text-slate-500 mt-1">Anda belum pernah membuat usulan pada siklus ini.</p>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
-    </div>
+    </main>
+
 </x-layouts.publik>

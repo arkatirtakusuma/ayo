@@ -32,6 +32,7 @@ class KamusExport implements FromCollection, WithHeadings, ShouldAutoSize
                     'kode' => $item->kode, // Kunci untuk update (jika kosong berarti data baru)
                     'tahun_kamus' => $item->tahun_kamus,
                     'nama_item' => $item->nama_item,
+                    'keywords' => $item->keywords, // <-- TAMBAHKAN INI
                     'nama_kategori' => $item->kategori?->nama_kategori ?? '',
                     'definisi_operasional' => $item->definisi_operasional,
                     'syarat_ketentuan' => $item->syarat_ketentuan,
@@ -50,7 +51,7 @@ class KamusExport implements FromCollection, WithHeadings, ShouldAutoSize
     public function headings(): array
     {
         return [
-            'kode', 'tahun_kamus', 'nama_item', 'nama_kategori', 
+            'kode', 'tahun_kamus', 'nama_item', 'keywords', 'nama_kategori', // <-- TAMBAHKAN 'keywords'
             'definisi_operasional', 'syarat_ketentuan', 'satuan', 
             'harga_satuan_min', 'harga_satuan_max', 'harga_satuan_teks',
             'status_perubahan', 'kewenangan', 'singkatan_skpd', 'aktif'

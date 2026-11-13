@@ -20,7 +20,7 @@ class AiMatchingService
     ) {}
 
     /**
-     * Rekomendasi kamus (fungsi lama).
+     * Rekomendasi kamus (Tahap 1: Vector Search).
      */
     public function cariTopN(string $teksBebas, int $tahunKamus, int $n = 3): Collection
     {
@@ -40,7 +40,7 @@ class AiMatchingService
             $limit = max($n, 20); 
             
             $hasil = DB::select(
-                "SELECT i.id, i.id_kategori_item, i.kode, i.nama_item, k.nama_kategori,
+                "SELECT i.id, i.id_kategori_item, i.kode, i.nama_item, i.keywords, i.definisi_operasional, k.nama_kategori,
                     1 - (i.embedding_vector <=> ?::vector) AS similarity
                  FROM item_kamus_usulan i
                  LEFT JOIN kategori_item k ON k.id = i.id_kategori_item
@@ -154,12 +154,6 @@ class AiMatchingService
 
     /**
      * Generate insight AI via Gemini (untuk Perbandingan Periode).
-     *
-     * PENTING:
-     * - Pakai config('services.gemini.api_key'), BUKAN env() langsung
-     *   (env() return null setelah `php artisan config:cache`).
-     * - Pakai Http facade dengan timeout, bukan curl manual.
-     * - Return string kosong '' kalau gagal → controller anggap null.
      */
     public function generateInsight(string $prompt): string
     {
@@ -169,10 +163,12 @@ class AiMatchingService
             return '';
         }
 
+        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
+
         try {
             $response = Http::timeout(30)
                 ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={$apiKey}", [
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
                     'contents' => [[
                         'parts' => [['text' => $prompt]],
                     ]],
@@ -206,8 +202,10 @@ class AiMatchingService
         $kategori = strip_tags($item->kategori?->nama_kategori ?? '');
         $definisi = strip_tags($item->definisi_operasional ?? '');
         $syarat = strip_tags($item->syarat_ketentuan ?? '');
+        $keywords = strip_tags($item->keywords ?? ''); // <-- TAMBAHKAN INI
 
-        $teks = trim("{$namaItem} {$kategori} {$definisi} {$syarat}");
+        // Gabungkan keyword ke dalam teks
+        $teks = trim("{$namaItem} {$kategori} {$definisi} {$syarat} Keywords: {$keywords}");
         $teks = substr($teks, 0, 8000);
 
         $vec = $this->embedding->embed($teks);
@@ -283,6 +281,117 @@ class AiMatchingService
             'gagal' => $gagal,
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * Tahap 2: Reranking menggunakan LLM Gemini.
+     * Memilih Top 3 terbaik dari kandidat berdasarkan pemahaman konteks.
+     */
+    public function rerankDenganLLM(string $teksWarga, Collection $kandidatKamus): Collection
+    {
+        if ($kandidatKamus->isEmpty()) return $kandidatKamus;
+
+        $apiKey = config('services.gemini.api_key');
+        if (empty($apiKey)) {
+            Log::warning('Rerank LLM: API Key kosong, fallback ke Vector Search.');
+            return $kandidatKamus;
+        }
+
+        // Ambil nama model dari config
+        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
+
+        // 1. Susun daftar kandidat untuk Prompt
+        $daftarKandidat = "";
+        foreach ($kandidatKamus as $index => $item) {
+            $no = $index + 1;
+            // Potong definisi jadi 80 karakter saja agar prompt lebih ringan
+            $definisiSingkat = substr(strip_tags($item->definisi_operasional ?? ''), 0, 80);
+            $daftarKandidat .= "ID: {$item->id} | Nama: {$item->nama_item} | Keyword: {$item->keywords} | Definisi: {$definisiSingkat}...\n";
+        }
+
+        // 2. Susun Prompt
+        $prompt = "Kamu adalah Sistem Pendukung Keputusan dan Ahli Perencanaan Pembangunan Daerah yang sangat teliti.\n";
+        $prompt .= "Tugasmu adalah mencocokkan 'Teks Usulan Warga' (yang ditulis dalam bahasa sehari-hari, bahasa lokal, tidak formal, atau mengandung sinonim) dengan daftar 'Kandidat Kamus Usulan' yang diberikan.\n\n";
+
+        $prompt .= "Teks Usulan Warga: \"" . strip_tags($teksWarga) . "\"\n\n";
+        $prompt .= "Berikut adalah daftar kandidat program dari database beserta keywords lengkapnya:\n" . $daftarKandidat . "\n\n";
+
+        $prompt .= "PANDUAN PENILAIAN SKOR (Skor 0 - 100):\n";
+        $prompt .= "1. Skor 85 - 100 (Sangat Relevan / Kecocokan Tinggi):\n";
+        $prompt .= "   - Inti aktivitas, objek bantuan, atau masalah yang dikeluhkan warga SAMA PERSIS atau bersinonim kuat dengan 'nama_item' atau 'keywords' kandidat.\n";
+        $prompt .= "   - Contoh: Warga bilang 'benerin got mampet' maka cocok dengan 'Pemeliharaan Saluran Air Hujan (SAH) / Drainase' atau 'Pemeliharaan Sistem Drainase Perkotaan'.\n";
+        $prompt .= "   - Berikan skor di atas 80 jika syarat, tujuan, dan sasaran kegiatan benar-benar sejalan.\n";
+
+        $prompt .= "2. Skor 50 - 79 (Cukup Relevan / Kemiripan Konteks):\n";
+        $prompt .= "   - Masih berada dalam satu kategori atau rumpun masalah yang sama, tetapi cakupan atau medianya agak berbeda.\n";
+
+        $prompt .= "3. Skor 0 - 49 (Tidak Relevan):\n";
+        $prompt .= "   - Kandidat sama sekali tidak berhubungan dengan maksud usulan warga.\n\n";
+
+        $prompt .= "ATURAN UTAMA:\n";
+        $prompt .= "- Lakukan analisis semantik secara mendalam terhadap maksud/tujuan warga, bukan sekadar mencocokkan kata perkata.\n";
+        $prompt .= "- Kembalikan HANYA format JSON array murni tanpa blok markdown, dengan struktur contoh berikut:\n";
+        $prompt .= "[{\"id\": 12, \"skor\": 92, \"alasan\": \"Singkat alasan kecocokan\"}, {\"id\": 4, \"skor\": 65, \"alasan\": \"...\"}]\n";
+        $prompt .= "Urutkan hasil dari skor tertinggi ke terendah.\n";
+        $prompt .= "PENTING: Kolom 'keywords' adalah kunci utama pencarian. Jika warga menyebut kata yang ada di keywords (misal: stunting, got, talud), maka kandidat tersebut MUTLAK mendapat skor 90-100.\n";
+
+        try {
+            // 3. Panggil Gemini API (Naikkan timeout ke 60 detik)
+            $response = Http::timeout(60)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => [
+                        'temperature' => 0.1, // Rendah agar jawaban konsisten
+                        'responseMimeType' => 'application/json', // Paksa output JSON
+                    ],
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('Rerank LLM HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
+                return $kandidatKamus;
+            }
+
+            $json = $response->json();
+            $textResponse = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
+            
+            if (!$textResponse) {
+                Log::warning('Rerank LLM: Respons kosong dari Gemini.');
+                return $kandidatKamus;
+            }
+
+            // =========================================================
+            // PEMBERSIHAN FORMAT MARKDOWN (KUNCI PERBAIKAN)
+            // =========================================================
+            $textResponse = preg_replace('/```json/i', '', $textResponse);
+            $textResponse = preg_replace('/```/', '', $textResponse);
+            $textResponse = trim($textResponse);
+
+            // 5. Parse hasil JSON
+            $hasilLLM = json_decode($textResponse, true);
+            
+            if (!is_array($hasilLLM)) {
+                Log::error('Rerank LLM: Gagal decode JSON. Respons: ' . substr($textResponse, 0, 300));
+                return $kandidatKamus;
+            }
+
+            // 6. Update skor similarity berdasarkan hasil LLM
+            $hasilRerank = collect();
+            foreach ($hasilLLM as $h) {
+                $item = $kandidatKamus->firstWhere('id', $h['id'] ?? 0);
+                if ($item) {
+                    $item->similarity = ($h['skor'] ?? 0) / 100;
+                    $item->alasan_ai = $h['alasan'] ?? null; 
+                    $hasilRerank->push($item);
+                }
+            }
+
+            return $hasilRerank->sortByDesc('similarity')->values();
+
+        } catch (\Throwable $e) {
+            Log::error('Rerank LLM Exception: ' . $e->getMessage());
+            return $kandidatKamus; // Fallback jika error
+        }
     }
 
     public function modelName(): string

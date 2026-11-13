@@ -15,7 +15,7 @@ class ItemKamusUsulan extends Model
 
     protected $fillable = [
         'tahun_kamus', 'id_kategori_item', 'kode',
-        'urutan_dalam_kategori', 'nama_item', 'definisi_operasional',
+        'urutan_dalam_kategori', 'nama_item', 'keywords', 'definisi_operasional',
         'syarat_ketentuan', 'harga_satuan_teks', 'harga_satuan_min',
         'harga_satuan_max', 'satuan', 'id_item_induk',
         'status_perubahan', 'kode_nasional_lengkap',

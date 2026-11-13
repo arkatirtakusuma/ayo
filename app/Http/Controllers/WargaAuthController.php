@@ -382,7 +382,8 @@ class WargaAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('warga.masuk');
+        // Ubah bagian ini: Arahkan ke beranda (tenant-welcome) bukan ke halaman login
+        return redirect()->route('beranda')->with('sukses', 'Anda telah berhasil keluar.');
     }
 
     // ============================================================

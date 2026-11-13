@@ -70,6 +70,7 @@ class KamusPublikController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('nama_item', 'ILIKE', "%{$search}%")
+                  ->orWhere('keywords', 'ilike', "%{$search}%")
                   ->orWhere('kode', 'ILIKE', "%{$search}%")
                   ->orWhere('kode_konsep', 'ILIKE', "%{$search}%");
             });

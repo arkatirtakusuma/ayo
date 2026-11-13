@@ -351,7 +351,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/cetak-form3', [OperatorKecamatanController::class, 'cetakForm3'])->name('operator.kecamatan.cetak-form3');
         });
 
-        // === Operator SKPD ===
+        // === OPERATOR SKPD ===
         Route::middleware('role:OP_SKPD,ADMIN')->prefix('skpd')->group(function () {
             Route::get('/antrean', [OperatorSkpdController::class, 'antrean'])->name('operator.skpd.antrean');
             Route::get('/semua', [OperatorSkpdController::class, 'semua'])->name('operator.skpd.semua');
@@ -368,10 +368,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/statistik', [OperatorSkpdController::class, 'statistik'])->name('operator.skpd.statistik');
         });
 
-        // === Bappeda ===
+        // === BAPPEDA ===
         Route::middleware('role:BAPPEDA,ADMIN')->prefix('bappeda')->group(function () {
             Route::get('/dashboard', [\App\Http\Controllers\DashboardBappedaController::class, 'index'])->name('dashboard');
             Route::get('/dashboard/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKecamatan'])->name('dashboard.kecamatan');
+            Route::get('/dashboard/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKelurahan'])->name('dashboard.kelurahan');
             
             Route::get('/konsep', [BappedaController::class, 'konsep'])->name('operator.bappeda.konsep');
             Route::get('/konsep/{id}', [BappedaController::class, 'konsepDetail'])->where('id', '[0-9]+')->name('operator.bappeda.konsep.detail');

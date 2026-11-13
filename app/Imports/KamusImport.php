@@ -20,7 +20,6 @@ class KamusImport implements ToModel, WithHeadingRow
         $this->tahun = $tahun;
     }
 
-    // Tambahkan return type agar tidak error di PHP 8.3
     public function model(array $row): \Illuminate\Database\Eloquent\Model|array|null
     {
         if (empty($row['nama_item'])) return null;
@@ -28,7 +27,7 @@ class KamusImport implements ToModel, WithHeadingRow
         // 1. Cari Kategori berdasarkan nama
         $kategori = KategoriItem::where('tenant_id', $this->tenantId)
             ->where('tahun_kamus', $this->tahun)
-            ->where('nama_kategori', 'ilike', $row['nama_kategori'])
+            ->where('nama_kategori', 'ilike', $row['nama_kategori'] ?? '')
             ->first();
 
         // 2. Cari SKPD (jika ada)
@@ -42,12 +41,11 @@ class KamusImport implements ToModel, WithHeadingRow
 
         if (empty($kode)) {
             // Generate otomatis jika kolom kode di Excel kosong
-            // ABAIKAN kolom kode dari Excel, buat kode baru berdasarkan Kategori
             $prefixKategori = $kategori->kode_kategori ?? '99';
             
             $lastItem = ItemKamusUsulan::where('tenant_id', $this->tenantId)
                 ->where('tahun_kamus', $this->tahun)
-                ->where('id_kategori_item', $kategori->id)
+                ->where('id_kategori_item', $kategori->id ?? 0)
                 ->whereRaw("kode ~ '^[0-9.]+$'")
                 ->orderByRaw("CAST(SPLIT_PART(kode, '.', 2) AS INTEGER) DESC")
                 ->first();
@@ -76,11 +74,12 @@ class KamusImport implements ToModel, WithHeadingRow
 
         // 4. Simpan / Update Item Kamus
         $item = ItemKamusUsulan::updateOrCreate(
-            ['kode' => $kode, 'tenant_id' => $this->tenantId], // Kunci Pencarian
+            ['kode' => $kode, 'tenant_id' => $this->tenantId, 'tahun_kamus' => $this->tahun], // Kunci Pencarian diperketat
             [
                 'tahun_kamus' => $this->tahun,
                 'id_kategori_item' => $kategori ? $kategori->id : null,
                 'nama_item' => $row['nama_item'],
+                'keywords' => $row['keywords'] ?? null, // <-- TAMBAHKAN INI
                 'definisi_operasional' => $row['definisi_operasional'] ?? null,
                 'syarat_ketentuan' => $row['syarat_ketentuan'] ?? null,
                 'satuan' => $row['satuan'] ?? null,

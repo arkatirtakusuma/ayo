@@ -2,10 +2,12 @@
 
 namespace App\Imports;
 
+use Maatwebsite\Excel\Concerns\Import;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
 
-class KamusPreviewImport implements WithHeadingRow, SkipsEmptyRows
+class KamusPreviewImport implements Import, WithHeadingRow
 {
-    // Marker class — digunakan dengan Excel::toArray() untuk parse-only
+    // Kelas ini sengaja dibiarkan kosong.
+    // Fungsinya hanya sebagai "penanda" (marker) agar Excel::toArray()
+    // bisa membaca file dan mengembalikan array dengan nama kolom (heading) sebagai key.
 }

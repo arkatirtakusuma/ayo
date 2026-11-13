@@ -1,0 +1,83 @@
+{
+  "execution_state_capsule": {
+    "version": "25.0 (Public UI Sync, AI Keyword Reranking, & Auto-Embed Edition)",
+    "generated_at": "2026-11-13",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "MVP Finalization & AI Enhancement. Siap untuk Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v24_0": [
+      "ADD UI Synchronization: Menyelaraskan Navbar (transparan/dark hero) dan Footer di seluruh halaman publik (Beranda, Kamus, Cek Status, Jadwal, Peta Usulan, Profil) menggunakan layout terpusat.",
+      "ADD AI Keyword Reranking (Opsi 3): Menambahkan kolom 'keywords' di tabel item_kamus_usulan. AI sekarang menggunakan pendekatan Hybrid (Vector Search pgvector + LLM Reranking via Gemini).",
+      "ADD Auto-Embed: Setiap kali Admin menyimpan (Tambah/Edit) item kamus, sistem otomatis memanggil API Gemini untuk meng-update vektor item tersebut. Tidak perlu klik 'Generate AI' manual lagi.",
+      "ADD AI Status Info: Kartu statistik di Manajemen Kamus menampilkan kapan terakhir AI di-embed, jumlah item berhasil, dan jumlah item gagal (belum di-embed).",
+      "ADD Tom Select Keywords UI: Input keywords menggunakan Tom Select dengan fitur tagging (Enter/Koma) dan tombol X (remove_button) untuk UX yang lebih baik.",
+      "ADD Import/Export Keywords: Fitur Export dan Import Excel Kamus mendukung kolom 'keywords' untuk round-trip data.",
+      "FIX Gemini Deprecation: Mengatasi error 404 dan 503 dengan beralih ke model 'gemini-flash-lite-latest' (stabil, cepat, dan gratis) serta menambahkan logika Auto-Retry & Fallback di AiMatchingService.",
+      "FIX RouteNotFound (warga.keluar): Redirect logout warga diarahkan ke halaman depan tenant (welcome) bukan halaman login.",
+      "FIX Class DB Not Found: Menambahkan 'use Illuminate\\Support\\Facades\\DB;' di AdminKamusController.",
+      "FIX Tom Select Comma Bug: Mencegah koma (,) ikut menjadi tag atau tertinggal di input box saat menekan enter.",
+      "FIX UI Alasan AI: Menampilkan teks 'alasan' dari AI (jika ada) di bawah nama item pada halaman rekomendasi warga."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "public_ui_layout": "Semua halaman publik WAJIB menggunakan `<x-layouts.publik>`. Navbar bersifat transparan (absolute) dan diasumsikan menumpuk di atas Hero Section berwarna gelap (`#0A0F1E`).",
+    "ai_matching_strategy": "Menggunakan pendekatan 2 Tahap: (1) Vector Search pgvector mengambil Top 10-15 kandidat berdasarkan embedding. (2) LLM Reranking menggunakan Gemini untuk menilai dan memberi skor 0-100 berdasarkan teks usulan, nama item, dan keywords.",
+    "ai_keyword_priority": "Prompt LLM Reranking WAJIB menekankan bahwa jika kata di usulan warga cocok dengan 'keywords' item kamus, skor harus di atas 85.",
+    "ai_auto_embed": "Setiap operasi `store` dan `update` pada `AdminKamusController` wajib memanggil `AiMatchingService->embedItem($item)` di dalam blok try-catch agar kegagalan API tidak membatalkan penyimpanan data.",
+    "gemini_model_env": "Model Gemini TIDAK BOLEH di-hardcode. Gunakan config `services.gemini.chat_model` dan `.env` (`GEMINI_CHAT_MODEL`).",
+    "tom_select_keywords": "Input keywords menggunakan Tom Select dengan `plugins: ['remove_button']` dan `delimiter: ','`. Pastikan `create` function membersihkan koma/spasi sebelum membuat tag."
+  },
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Error 404: Model gemini-1.5-flash / 2.0-flash not found",
+      "cause": "Google menonaktifkan model lama secara berkala.",
+      "fix": "Gunakan `gemini-flash-lite-latest` di `.env`. Selalu jalankan `php artisan config:clear` setelah mengubah `.env`."
+    },
+    {
+      "trap": "Error 503: Model experiencing high demand / Timeout",
+      "cause": "Model Gemini (terutama tipe 'thinking' seperti 2.5-flash atau 3.8-flash) sedang sibuk.",
+      "fix": "Gunakan `gemini-flash-lite-latest` (lebih ringan). Implementasikan logika Auto-Retry dan Fallback Model di `AiMatchingService`."
+    },
+    {
+      "trap": "AI tidak mengenali keyword baru",
+      "cause": "Data sudah diinput di database tapi vektor (embedding) belum diperbarui.",
+      "fix": "Sistem sudah dilengkapi Auto-Embed saat simpan. Jika masih gagal, klik 'Generate AI' di menu Manajemen Kamus."
+    },
+    {
+      "trap": "Tom Select menyisakan karakter koma (,) di input box",
+      "cause": "Konfigurasi delimiter bawaan tidak membersihkan sisa karakter.",
+      "fix": "Gunakan `onKeyDown` intervensi atau pastikan fungsi `create` di Tom Select melakukan `.replace(/,/g, '').trim()`."
+    },
+    {
+      "trap": "Class 'App\\Http\\Controllers\\DB' not found",
+      "cause": "Lupa import Facade DB saat menggunakan DB::beginTransaction().",
+      "fix": "Tambahkan `use Illuminate\\Support\\Facades\\DB;` di bagian atas Controller."
+    },
+    {
+      "trap": "Footer halaman publik tetap terang di mode gelap",
+      "cause": "Menggunakan efek transparansi (misal: `bg-slate-50/90`) yang tertembus oleh background layout.",
+      "fix": "Gunakan warna solid `bg-white dark:bg-[#16171C]` pada footer."
+    }
+  ],
+  "testing_status": {
+    "public_ui_sync": "OK — Navbar dan footer seragam di Beranda, Kamus, Cek Status, Jadwal, Peta, Profil.",
+    "ai_reranking": "OK — Skor akurat (95% untuk gorong-gorong), alasan AI muncul di UI.",
+    "ai_auto_embed": "OK — Mengubah/menambah keywords langsung memperbarui vektor.",
+    "ai_status_dashboard": "OK — Kartu statistik AI berfungsi menampilkan status terakhir embed.",
+    "import_export_keywords": "OK — Round-trip Excel mendukung kolom keywords."
+  }
+}

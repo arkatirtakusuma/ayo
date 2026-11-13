@@ -33,14 +33,12 @@ class DashboardBappedaController extends Controller
             ->get();
 
         $perKecamatan = $kecamatans->map(function($kec) use ($tenantId, $tahunAktif) {
-            // Ambil ID Kelurahan di bawah Kecamatan ini
             $idKelurahans = Wilayah::where('tenant_id', $tenantId)
                 ->where('level', 'KELURAHAN')
                 ->where('id_induk', $kec->id)
                 ->pluck('id')
                 ->toArray();
 
-            // Query dasar usulan
             $usulanQuery = Usulan::where('tenant_id', $tenantId)
                 ->whereIn('id_wilayah', $idKelurahans)
                 ->where('tahun_siklus', $tahunAktif);
@@ -56,7 +54,6 @@ class DashboardBappedaController extends Controller
         ));
     }
 
-    // ✅ METHOD BARU: Halaman Detail per Kecamatan
     public function detailKecamatan($id)
     {
         $tenantId = auth()->user()->tenant_id;
@@ -64,14 +61,12 @@ class DashboardBappedaController extends Controller
 
         $kecamatan = Wilayah::where('tenant_id', $tenantId)->findOrFail($id);
 
-        // Ambil semua Kelurahan di Kecamatan ini
         $kelurahans = Wilayah::where('tenant_id', $tenantId)
             ->where('level', 'KELURAHAN')
             ->where('id_induk', $kecamatan->id)
             ->orderBy('nama')
             ->get();
 
-        // Hitung usulan & anggaran per Kelurahan
         $perKelurahan = $kelurahans->map(function($kel) use ($tenantId, $tahunAktif) {
             $usulanQuery = Usulan::where('tenant_id', $tenantId)
                 ->where('id_wilayah', $kel->id)
@@ -83,5 +78,46 @@ class DashboardBappedaController extends Controller
         });
 
         return view('operator.bappeda.dashboard-kecamatan', compact('kecamatan', 'perKelurahan', 'tahunAktif'));
+    }
+
+    // ✅ METHOD BARU: Halaman Detail per Kelurahan (Berisi Kategori Usulan)
+    public function detailKelurahan($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+
+        $kelurahan = Wilayah::where('tenant_id', $tenantId)->findOrFail($id);
+        $kecamatan = Wilayah::find($kelurahan->id_induk);
+
+        // Ambil semua usulan di kelurahan ini, kelompokkan berdasarkan kategori
+        $usulans = Usulan::with('kategoriItem')
+            ->where('tenant_id', $tenantId)
+            ->where('id_wilayah', $kelurahan->id)
+            ->where('tahun_siklus', $tahunAktif)
+            ->get();
+
+            $perKategori = $usulans->groupBy(function($item) {
+                return $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Tanpa Kategori / Luar Kamus';
+            })->map(function($group, $namaKategori) {
+                return (object) [
+                    'nama_kategori' => $namaKategori,
+                    'total_usulan' => $group->count(),
+                    'total_anggaran' => $group->sum(function($u) {
+                        return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+                    })
+                ];
+            })->sort(function($a, $b) {
+                // 1. Prioritas utama: Jumlah Usulan (Descending)
+                if ($a->total_usulan !== $b->total_usulan) {
+                    return $b->total_usulan <=> $a->total_usulan;
+                }
+                // 2. Jika jumlah usulan sama, urutkan berdasarkan Total Anggaran (Descending)
+                return $b->total_anggaran <=> $a->total_anggaran;
+            })->values();
+
+        $totalUsulan = $usulans->count();
+        $totalAnggaran = $perKategori->sum('total_anggaran');
+
+        return view('operator.bappeda.dashboard-kelurahan', compact('kelurahan', 'kecamatan', 'perKategori', 'tahunAktif', 'totalUsulan', 'totalAnggaran'));
     }
 }

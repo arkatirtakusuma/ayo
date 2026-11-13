@@ -24,17 +24,19 @@
 
             <div class="relative z-10 flex flex-col lg:flex-row items-center gap-8 p-8 lg:p-12">
                 
-                {{-- Kiri: AI Summary --}}
+                {{-- Kiri: Summary (AI) --}}
                 <div class="lg:w-5/12">
                     <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full pl-1.5 pr-3 py-1 mb-6">
                         <span class="bg-indigo-400 text-indigo-900 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">AI Insight</span>
                         <span class="text-xs font-medium text-white/90">Ringkasan Data Otomatis</span>
                     </div>
                     
+                    {{-- ✅ JUDUL BARU: Trending Aspirasi --}}
                     <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight leading-[1.1] mb-4">
-                        Fokus Pembangunan <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">{{ $tahunAktif }}</span>.
+                        Trending Aspirasi <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">{{ $tahunAktif }}</span>.
                     </h2>
                     
+                    {{-- ✅ NARASI DARI AI --}}
                     <p class="text-base text-white/80 leading-relaxed font-medium">
                         "{!! nl2br(e($aiSummary)) !!}"
                     </p>
@@ -86,11 +88,11 @@
             </div>
         </div>
 
-        {{-- ✅ KPI CARDS (Proporsi 1:2 agar Anggaran tidak meluber) --}}
+        {{-- ✅ KPI CARDS --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-1 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm hover:shadow-md transition group flex flex-col justify-between">
                 <div class="flex items-start justify-between">
-                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">JumlaH Usulan</p>
+                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Total Usulan</p>
                     <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
                         <i data-lucide="file-text" class="w-6 h-6"></i>
                     </div>
@@ -105,7 +107,7 @@
             
             <div class="lg:col-span-2 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm hover:shadow-md transition group flex flex-col justify-between relative overflow-hidden">
                 <div class="flex items-start justify-between mb-4">
-                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Total Usulan Anggaran</p>
+                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Total Estimasi Anggaran</p>
                     <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform flex-shrink-0">
                         <i data-lucide="banknote" class="w-6 h-6"></i>
                     </div>
@@ -122,7 +124,7 @@
             </div>
         </div>
 
-        {{-- ✅ TOP 5 ISU (Rich Bar Chart) --}}
+        {{-- ✅ TOP 5 ISU --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
             <div class="flex items-center justify-between mb-8 pb-4 border-b border-slate-100 dark:border-white/5">
                 <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
@@ -138,12 +140,7 @@
             
             <div class="space-y-8">
                 @php
-                    // Palet warna cerah untuk 5 bar
-                    $barColors = [
-                        'bg-rose-500', 'bg-orange-500', 'bg-amber-400', 'bg-emerald-500', 'bg-blue-500'
-                    ];
-
-                    // Helper function untuk ikon generik berdasarkan nama isu
+                    $barColors = ['bg-rose-500', 'bg-orange-500', 'bg-amber-400', 'bg-emerald-500', 'bg-blue-500'];
                     if (!function_exists('getIsuIcon')) {
                         function getIsuIcon($nama) {
                             $nama = strtolower($nama);
@@ -170,8 +167,6 @@
                     @endphp
                     <div class="relative">
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
-                            
-                            {{-- Kiri: Nomor, Ikon, Nama Isu --}}
                             <div class="flex items-center gap-4 flex-1 min-w-0">
                                 <span class="text-3xl font-black text-slate-200 dark:text-slate-700 w-8 shrink-0">{{ $index + 1 }}</span>
                                 <div class="w-10 h-10 rounded-xl {{ $colorClass }}/10 flex items-center justify-center shrink-0">
@@ -180,12 +175,11 @@
                                 <div class="min-w-0 pr-4">
                                     <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200 leading-tight truncate">{{ $isu->nama_item_snapshot }}</h3>
                                     <div class="text-xs font-semibold text-slate-500 mt-1">
-                                        Usulan Anggaran: Rp {{ number_format($anggaranIsu, 0, ',', '.') }}
+                                        Anggaran: Rp {{ number_format($anggaranIsu, 0, ',', '.') }}
                                     </div>
                                 </div>
                             </div>
                             
-                            {{-- Kanan: Angka & Persentase --}}
                             <div class="text-left md:text-right shrink-0">
                                 <div class="flex items-baseline md:justify-end gap-1">
                                     <span class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $isu->total }}</span>
@@ -197,7 +191,6 @@
                             </div>
                         </div>
                         
-                        {{-- Bar Besar --}}
                         <div class="w-full bg-slate-100 dark:bg-white/5 h-4 rounded-full overflow-hidden ml-0 md:ml-12">
                             <div class="h-full rounded-full {{ $colorClass }} relative" style="width: {{ $persen }}%">
                                 <div class="absolute inset-0 bg-white/20 w-full h-full animate-pulse opacity-0 hover:opacity-100 transition-opacity"></div>

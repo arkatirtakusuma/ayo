@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ItemKamusUsulan;
 use App\Models\KategoriItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminKamusController extends Controller
 {
@@ -26,11 +27,18 @@ class AdminKamusController extends Controller
             ->get();
 
         // 2. Hitung Statistik
+        $queryBase = \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)->where('tahun_kamus', $tahun);
+        
+        $totalItem = (clone $queryBase)->count();
+        $embeddedCount = (clone $queryBase)->where('aktif', true)->whereNotNull('embedding_vector')->count();
+        $lastEmbedded = (clone $queryBase)->whereNotNull('embedding_updated_at')->max('embedding_updated_at');
+
         $stats = [
-            'total_item' => \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)->where('tahun_kamus', $tahun)->count(),
-            'total_terpakai' => \App\Models\ItemKamusUsulan::where('tenant_id', $tenantId)
-                ->where('tahun_kamus', $tahun)
-                ->whereHas('usulan', fn($q) => $q->where('tahun_siklus', $tahun))->count(),
+            'total_item' => $totalItem,
+            'total_terpakai' => (clone $queryBase)->whereHas('usulan', fn($q) => $q->where('tahun_siklus', $tahun))->count(),
+            'ai_embedded' => $embeddedCount,
+            'ai_missing' => $totalItem - $embeddedCount,
+            'ai_last_updated' => $lastEmbedded,
         ];
 
         // 3. Query Tabel Utama dengan Sorting Kode (XX.YY)
@@ -106,6 +114,7 @@ class AdminKamusController extends Controller
             'tahun_kamus' => 'required|integer',
             'id_kategori_item' => 'required|exists:kategori_item,id',
             'nama_item' => 'required|string|max:255',
+            'keywords' => 'nullable|string', // <-- TAMBAHKAN INI (Tanpa max)
             'kode' => 'nullable|string|max:20',
             'definisi_operasional' => 'nullable|string',
             'syarat_ketentuan' => 'nullable|string',
@@ -160,6 +169,7 @@ class AdminKamusController extends Controller
             'kode' => $kode,
             'urutan_dalam_kategori' => 1,
             'nama_item' => $request->nama_item,
+            'keywords' => $request->keywords, // <-- TAMBAHKAN INI
             'definisi_operasional' => $request->definisi_operasional,
             'syarat_ketentuan' => $request->syarat_ketentuan,
             'harga_satuan_min' => $request->harga_satuan_min,
@@ -188,6 +198,13 @@ class AdminKamusController extends Controller
                 'is_default' => true,
                 'aktif' => true,
             ]);
+        }
+
+        // ===== AUTO-EMBED ON SAVE  =====
+        try {
+            app(\App\Services\AiMatchingService::class)->embedItem($item);
+        } catch (\Throwable $e) {
+            \Log::warning('Auto-embed gagal saat tambah kamus ID ' . $item->id . ': ' . $e->getMessage());
         }
 
         return back()->with('sukses', 'Item Kamus berhasil ditambahkan dengan Kode: ' . $kode);
@@ -249,6 +266,7 @@ class AdminKamusController extends Controller
 
         $request->validate([
             'nama_item' => 'required|string|max:255',
+            'keywords' => 'nullable|string', // <-- TAMBAHKAN INI (Tanpa max)
             'id_kategori_item' => 'required|exists:kategori_item,id',
             'syarat_ketentuan' => 'nullable|string',
             'harga_satuan_teks' => 'nullable|string',
@@ -266,6 +284,7 @@ class AdminKamusController extends Controller
         $proposed = clone $item;
         $proposed->forceFill([
             'nama_item' => $request->nama_item,
+            'keywords' => $request->keywords, // <-- TAMBAHKAN INI
             'definisi_operasional' => $request->definisi_operasional,
             'syarat_ketentuan' => $request->syarat_ketentuan,
             'harga_satuan_min' => $request->harga_satuan_min,
@@ -312,6 +331,7 @@ class AdminKamusController extends Controller
         // Simpan
         $item->update([
             'nama_item' => $request->nama_item,
+            'keywords' => $request->keywords, // <-- TAMBAHKAN INI
             'id_kategori_item' => $request->id_kategori_item,
             'definisi_operasional' => $request->definisi_operasional,
             'syarat_ketentuan' => $request->syarat_ketentuan,
@@ -336,6 +356,17 @@ class AdminKamusController extends Controller
                     'aktif' => true,
                 ]
             );
+        }
+
+        // ===== AUTO-EMBED ON SAVE =====
+        try {
+            // Panggil service untuk update vektor HANYA item ini
+            app(\App\Services\AiMatchingService::class)->embedItem($item);
+        } catch (\Throwable $e) {
+            // Jika gagal (misal koneksi Gemini putus), data tetap tersimpan
+            // tapi beri tahu user via session flash agar mereka bisa embed manual nanti
+            \Log::warning('Auto-embed gagal saat update kamus ID ' . $item->id . ': ' . $e->getMessage());
+            session()->flash('warning', 'Data berhasil disimpan, namun pembaruan AI gagal. Silakan klik "Generate AI" nanti.');
         }
 
         return redirect()->route('operator.bappeda.kamus.edit', $item->id)
@@ -372,20 +403,24 @@ class AdminKamusController extends Controller
 
     public function generateEmbedding(Request $request)
     {
-        $tahun = $request->input('tahun', tahun_siklus_aktif());
+        $tahun = (int) $request->input('tahun', tahun_siklus_aktif());
+
+        // ==========================================================
+        // ⚠️ PERHATIAN: SAAT INI DI-SET TRUE UNTUK MIGRASI KEYWORDS.
+        // Setelah semua item kamus di-embed ulang (cek log sukses),
+        // GANTI ke false agar proses berikutnya lebih cepat & hemat kuota.
+        // ==========================================================
+        $reembed = true;
 
         try {
             $aiSvc = app(\App\Services\AiMatchingService::class);
-            
-            // false = Hanya proses yang kosong/gagal
-            $hasil = $aiSvc->embedSemuaKamus($tahun, false);
+            $hasil = $aiSvc->embedSemuaKamus($tahun, $reembed);
 
             if ($hasil['total'] === 0) {
-                // UBAH 'info' MENJADI 'sukses'
                 return back()->with('sukses', "Semua item kamus untuk tahun {$tahun} sudah memiliki vektor AI. Tidak ada yang perlu diproses.");
             }
 
-            $pesan = "Berhasil memproses " . $hasil['berhasil'] . " dari " . $hasil['total'] . " item kamus (yang kosong/gagal).";
+            $pesan = "Berhasil memproses " . $hasil['berhasil'] . " dari " . $hasil['total'] . " item kamus.";
             if ($hasil['gagal'] > 0) {
                 $pesan .= " (" . $hasil['gagal'] . " masih gagal)";
             }
@@ -485,6 +520,7 @@ class AdminKamusController extends Controller
                     'tenant_id' => $tenantId,
                     'tahun_kamus' => $tahunKamus,
                     'nama_item' => $namaItem,
+                    'keywords' => $row['keywords'] ?? null, // <-- TAMBAHKAN INI
                     'definisi_operasional' => $row['definisi_operasional'] ?? null,
                     'syarat_ketentuan' => $row['syarat_ketentuan'] ?? null,
                     'harga_satuan_min' => $row['harga_satuan_min'] ?? null,
@@ -522,6 +558,7 @@ class AdminKamusController extends Controller
                     'id_skpd_pelaksana' => $row['id_skpd_pelaksana'] ?? null,
                     'data' => [
                         'nama_item' => $namaItem,
+                        'keywords' => $row['keywords'] ?? null, // <-- TAMBAHKAN INI
                         'definisi_operasional' => $row['definisi_operasional'] ?? null,
                         'syarat_ketentuan' => $row['syarat_ketentuan'] ?? null,
                         'harga_satuan_min' => $row['harga_satuan_min'] ?? null,
@@ -682,6 +719,7 @@ class AdminKamusController extends Controller
                         $existing->forceFill([
                             'id_kategori_item' => $kategori->id,
                             'nama_item' => $item['data']['nama_item'],
+                            'keywords' => $item['data']['keywords'], // <-- TAMBAHKAN INI
                             'definisi_operasional' => $item['data']['definisi_operasional'],
                             'syarat_ketentuan' => $item['data']['syarat_ketentuan'],
                             'harga_satuan_min' => $item['data']['harga_satuan_min'],
@@ -705,6 +743,7 @@ class AdminKamusController extends Controller
                     'kode_konsep' => $item['kode_konsep'],
                     'urutan_dalam_kategori' => 1,
                     'nama_item' => $item['data']['nama_item'],
+                    'keywords' => $item['data']['keywords'], // <-- TAMBAHKAN INI
                     'definisi_operasional' => $item['data']['definisi_operasional'],
                     'syarat_ketentuan' => $item['data']['syarat_ketentuan'],
                     'harga_satuan_min' => $item['data']['harga_satuan_min'],

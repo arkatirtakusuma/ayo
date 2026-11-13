@@ -357,6 +357,7 @@ class KamusService
 
     public const MATERIAL_FIELDS = [
         'nama_item',
+        'keywords',
         'definisi_operasional',
         'syarat_ketentuan',
         'harga_satuan_min',
@@ -432,6 +433,14 @@ class KamusService
         if (in_array($field, ['harga_satuan_min', 'harga_satuan_max'], true)) {
             return is_numeric($value) ? (float) $value : null;
         }
+
+        // ========== TAMBAHAN UNTUK KEYWORDS ==========
+        // Standarisasi: huruf kecil, hapus spasi di sekitar koma
+        if ($field === 'keywords') {
+            $text = trim((string) $value);
+            return strtolower(preg_replace('/\s*,\s*/', ',', $text)); 
+        }
+        // ==============================================
     
         return trim((string) $value);
     }

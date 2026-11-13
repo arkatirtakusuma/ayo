@@ -34,7 +34,7 @@ class DashboardEksekutifController extends Controller
 
         $rekapKota = RekapKota::whereHas('usulan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->count();
 
-        // ✅ MODIFIKASI QUERY TOP ISU: Tambahkan SUM Anggaran
+        // QUERY TOP ISU
         $topIsu = Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
             ->select(
@@ -48,6 +48,11 @@ class DashboardEksekutifController extends Controller
             ->take(5)
             ->get();
 
+        // Data untuk fallback template narasi
+        $topIsuFirst = $topIsu->first();
+        $topIsuName = $topIsuFirst ? $topIsuFirst->nama_item_snapshot : 'berbagai isu pembangunan';
+        $topIsuPercent = ($topIsuFirst && $totalUsulan > 0) ? round(($topIsuFirst->total / $totalUsulan) * 100, 1) : 0;
+
         // Visi/Misi Alignment
         $usulans = Usulan::with('kategoriItem.visiMisi')->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->get();
         $visiCounter = [];
@@ -57,34 +62,44 @@ class DashboardEksekutifController extends Controller
         }
         $visiMisiStats = collect($visiCounter)->map(fn($total, $nama) => (object)['visi' => $nama, 'total' => $total])->sortByDesc('total')->take(3)->values();
 
-        // ✅ GENERATE AI EXECUTIVE SUMMARY (Netral & Cached 1 Jam)
-        $cacheKey = "exec_summary_{$tenantId}_{$tahunAktif}";
-        $aiSummary = Cache::remember($cacheKey, 3600, function () use ($totalUsulan, $kepatuhanSla, $topIsu) {
+        // ✅ GENERATE AI EXECUTIVE SUMMARY (Cached 1 Jam)
+        $cacheKey = "exec_summary_v2_{$tenantId}_{$tahunAktif}";
+        $aiSummary = Cache::remember($cacheKey, 3600, function () use ($totalUsulan, $topIsu, $topIsuName, $topIsuPercent) {
             try {
-                $prompt = "Tuliskan ringkasan eksekutif (maksimal 3 kalimat) yang netral, profesional, dan padat berdasarkan data perencanaan berikut:\n";
-                $prompt .= "Total usulan warga tahun ini: {$totalUsulan}.\n";
-                $prompt .= "Tingkat kepatuhan SLA: {$kepatuhanSla}%.\n";
-                $prompt .= "Top 3 isu utama: " . $topIsu->take(3)->pluck('nama_item_snapshot')->implode(', ') . ".\n";
-                $prompt .= "Berikan kesimpulan singkat mengenai fokus pembangunan dan area yang membutuhkan perhatian khusus (jika ada). Jangan menggunakan sapaan atau kata ganti orang pertama/kedua.";
-                
+                // Prompt dirancang sangat spesifik agar AI menghasilkan redaksi yang konsisten
+                $prompt = "Anda adalah analis perencanaan pembangunan. Tuliskan narasi singkat maksimal 3 kalimat (bahasa Indonesia, netral, tanpa sapaan, tanpa kata ganti orang) dengan aturan WAJIB:\n";
+                $prompt .= "Kalimat 1: Sebutkan nama isu pembangunan yang paling dominan diusulkan warga.\n";
+                $prompt .= "Kalimat 2: Sebutkan persentase isu tersebut dari total seluruh usulan warga.\n";
+                $prompt .= "Kalimat 3: Berikan kesimpulan singkat yang menekankan perlunya koordinasi lintas sektor agar aspirasi warga dapat ditindaklanjuti.\n\n";
+                $prompt .= "Data pendukung:\n";
+                $prompt .= "- Total usulan warga tahun ini: {$totalUsulan}.\n";
+                $prompt .= "- Isu paling dominan: {$topIsuName} ({$topIsuPercent}% dari total usulan).\n";
+                $prompt .= "- Top 5 isu: " . $topIsu->take(5)->pluck('nama_item_snapshot')->implode(', ') . ".\n\n";
+                $prompt .= "Contoh format yang diharapkan: \"Data sistem menunjukkan bahwa [Nama Isu] paling banyak disuarakan masyarakat yaitu [XX]% dari seluruh usulan. Diperlukan koordinasi lintas sektor untuk memastikan seluruh aspirasi dapat ditindaklanjuti tepat waktu.\"\n";
+                $prompt .= "JANGAN menyebut tentang SLA atau batas waktu dalam narasi.";
+
                 $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
+
+                // Fallback jika AI kosong atau error
                 if (empty(trim($res)) || str_contains($res, 'Gagal')) {
-                    return "Data usulan menunjukkan fokus utama pada sektor " . $topIsu->take(1)->pluck('nama_item_snapshot')->implode('') . ". Tingkat kepatuhan SLA saat ini berada di angka {$kepatuhanSla}%, memerlukan optimalisasi koordinasi lintas sektor untuk memastikan seluruh aspirasi dapat ditindaklanjuti tepat waktu.";
+                    return "Data sistem menunjukkan bahwa {$topIsuName} paling banyak disuarakan masyarakat yaitu {$topIsuPercent}% dari seluruh usulan. Diperlukan koordinasi lintas sektor untuk memastikan seluruh aspirasi dapat ditindaklanjuti tepat waktu.";
                 }
-                return $res;
+                return trim($res);
+
             } catch (\Throwable $e) {
-                return "Sistem sedang merangkum data secara statis. Terdapat {$totalUsulan} usulan dengan tingkat kepatuhan SLA sebesar {$kepatuhanSla}%. Fokus utama tahun ini tertuju pada penyelesaian isu strategis daerah.";
+                return "Data sistem menunjukkan bahwa {$topIsuName} paling banyak disuarakan masyarakat yaitu {$topIsuPercent}% dari seluruh usulan. Diperlukan koordinasi lintas sektor untuk memastikan seluruh aspirasi dapat ditindaklanjuti tepat waktu.";
             }
         });
 
-        // ✅ URL GEOJSON UNTUK HERO MAP
+        // URL GEOJSON UNTUK HERO MAP
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
         return view('operator.eksekutif.ringkasan', compact(
             'tahunAktif', 'totalUsulan', 'totalAnggaran', 'kepatuhanSla', 'rekapKota', 
-            'topIsu', 'visiMisiStats', 'aiSummary', 'urlGeoKelurahan', 'urlGeoKecamatan'
+            'topIsu', 'visiMisiStats', 'aiSummary', 'topIsuName', 'topIsuPercent', 
+            'urlGeoKelurahan', 'urlGeoKecamatan'
         ));
     }
 

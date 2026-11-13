@@ -351,19 +351,40 @@ class WargaUsulanController extends Controller
             }
 
             $aiSvc = app(\App\Services\AiMatchingService::class);
-            $rawRekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 20);
+            
+            // Ambil Top 10 kandidat dari Vector Search (dikurangi dari 15 agar AI tidak timeout)
+            $rawRekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 10);
 
             if ($rawRekomendasi->isEmpty()) {
                 return response()->json([]);
             }
 
-            // THRESHOLD KETAT: Minimal kemiripan 65% (0.65)
-            $filtered = $rawRekomendasi->filter(function ($row) {
-                return $row->similarity >= 0.70;
+            // Ambil model lengkapnya untuk membaca keywords & definisi
+            $ids = $rawRekomendasi->pluck('id')->toArray();
+            $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
+                ->with(['kategori', 'kriteria'])
+                ->get()
+                ->keyBy('id');
+
+            // Gabungkan model ke dalam collection hasil vector
+            $kandidat = $rawRekomendasi->map(function ($row) use ($models) {
+                $item = $models->get($row->id);
+                $row->nama_item = $item->nama_item;
+                $row->keywords = $item->keywords;
+                $row->definisi_operasional = $item->definisi_operasional;
+                $row->kategori_data = $item->kategori;
+                $row->kriteria_data = $item->kriteria;
+                return $row;
             });
 
-            // Jika tidak ada yang >= 65%, kosongkan hasil (biarkan user pilih manual)
-            // JANGAN paksa ambil 3 teratas jika jelek, karena akan membingungkan user.
+            // 2. Reranking menggunakan LLM
+            $rekomendasiFinal = $aiSvc->rerankDenganLLM($request->text, $kandidat);
+
+            // 3. Filter (LLM biasanya memberikan skor tinggi untuk yang relevan)
+            $filtered = $rekomendasiFinal->filter(function ($row) {
+                return $row->similarity >= 0.70; // Threshold 60% setelah LLM
+            });
+
             if ($filtered->isEmpty()) {
                 return response()->json([
                     'status' => 'empty',
@@ -371,32 +392,26 @@ class WargaUsulanController extends Controller
                 ]);
             }
 
-            // Ambil maksimal 5 rekomendasi terbaik yang lolos threshold
+            // Ambil maksimal 5 rekomendasi terbaik
             $rekomendasi = $filtered->take(5);
-
-            $ids = $rekomendasi->pluck('id')->toArray();
-            $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
-                ->with(['kategori', 'kriteria'])
-                ->get()
-                ->keyBy('id');
 
             $results = [];
             foreach ($rekomendasi as $row) {
-                $item = $models->get($row->id);
-                if (!$item) continue;
+                $item = $row->kategori_data; // Ini objek KategoriItem
+                $kriteria = $row->kriteria_data->first();
 
                 $kewenanganLabel = '—';
-                $kriteria = $item->kriteria->first();
                 if ($kriteria && $kriteria->kewenangan_hasil) {
                     $kewenanganLabel = $kriteria->kewenangan_hasil->value ?? $kriteria->kewenangan_hasil;
                 }
 
                 $results[] = [
-                    'id' => $item->id,
-                    'nama_item' => $item->nama_item,
-                    'kategori' => $item->kategori?->nama_kategori ?? 'Umum',
+                    'id' => $row->id,
+                    'nama_item' => $row->nama_item,
+                    'kategori' => $item?->nama_kategori ?? 'Umum',
                     'kewenangan' => str_replace('_', ' ', (string) $kewenanganLabel),
                     'similarity' => round($row->similarity * 100, 1) . '%',
+                    'alasan' => $row->alasan_ai ?? null,
                 ];
             }
 
