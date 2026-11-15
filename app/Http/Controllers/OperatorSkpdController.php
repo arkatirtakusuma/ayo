@@ -28,17 +28,21 @@ class OperatorSkpdController extends Controller
     public function antrean(Request $request)
     {
         $user = $request->user();
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
-        if (! $user->id_skpd) {
+        if (! $isAdmin && ! $user->id_skpd) {
             abort(403, 'Akun Anda belum terhubung ke SKPD. Hubungi administrator.');
         }
 
         $query = PenerusanSkpd::with(['usulan', 'skpd'])
-            ->where('id_skpd', $user->id_skpd)
             ->whereIn('status_tanggapan', [
                 StatusTanggapan::MENUNGGU->value,
                 StatusTanggapan::LEWAT_SLA->value,
             ]);
+
+        if (! $isAdmin) {
+            $query->where('id_skpd', $user->id_skpd);
+        }
 
         $tab = $request->query('tab', 'semua');
         if ($tab === 'menunggu') {
@@ -49,18 +53,19 @@ class OperatorSkpdController extends Controller
 
         $penerusan = $query->orderBy('sla_deadline')->paginate(20);
 
+        $statsQuery = PenerusanSkpd::query();
+        if (! $isAdmin) {
+            $statsQuery->where('id_skpd', $user->id_skpd);
+        }
+
         $stats = [
-            'menunggu' => PenerusanSkpd::where('id_skpd', $user->id_skpd)
-                ->where('status_tanggapan', StatusTanggapan::MENUNGGU->value)->count(),
-            'hampir_sla' => PenerusanSkpd::where('id_skpd', $user->id_skpd)
-                ->where('status_tanggapan', StatusTanggapan::MENUNGGU->value)
+            'menunggu' => (clone $statsQuery)->where('status_tanggapan', StatusTanggapan::MENUNGGU->value)->count(),
+            'hampir_sla' => (clone $statsQuery)->where('status_tanggapan', StatusTanggapan::MENUNGGU->value)
                 ->whereNotNull('sla_deadline')
                 ->whereBetween('sla_deadline', [now(), now()->addDays(2)])
                 ->count(),
-            'lewat_sla' => PenerusanSkpd::where('id_skpd', $user->id_skpd)
-                ->where('status_tanggapan', StatusTanggapan::LEWAT_SLA->value)->count(),
-            'ditindaklanjuti' => PenerusanSkpd::where('id_skpd', $user->id_skpd)
-                ->where('status_tanggapan', StatusTanggapan::DITINDAKLANJUTI->value)->count(),
+            'lewat_sla' => (clone $statsQuery)->where('status_tanggapan', StatusTanggapan::LEWAT_SLA->value)->count(),
+            'ditindaklanjuti' => (clone $statsQuery)->where('status_tanggapan', StatusTanggapan::DITINDAKLANJUTI->value)->count(),
         ];
 
         return view('operator.skpd.antrean', compact('penerusan', 'stats', 'tab'));
@@ -72,12 +77,16 @@ class OperatorSkpdController extends Controller
     public function semua(Request $request)
     {
         $user = $request->user();
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
         $search = $request->query('q');
         $status = $request->query('status');
 
         $query = \App\Models\PenerusanSkpd::with(['usulan.wilayah', 'usulan.itemKamus', 'usulan.warga'])
-            ->where('id_skpd', $user->id_skpd)
             ->orderByDesc('tanggal_terus');
+
+        if (! $isAdmin) {
+            $query->where('id_skpd', $user->id_skpd);
+        }
 
         if ($search) {
             $query->whereHas('usulan', function($q) use ($search) {
@@ -92,10 +101,14 @@ class OperatorSkpdController extends Controller
 
         $penerusan = $query->paginate(20)->withQueryString();
 
-        // PASTIKAN $stats ADA DI SINI
+        $statsQuery = \App\Models\PenerusanSkpd::query();
+        if (! $isAdmin) {
+            $statsQuery->where('id_skpd', $user->id_skpd);
+        }
+
         $stats = [
-            'total' => \App\Models\PenerusanSkpd::where('id_skpd', $user->id_skpd)->count(),
-            'menunggu' => \App\Models\PenerusanSkpd::where('id_skpd', $user->id_skpd)->where('status_tanggapan', 'MENUNGGU')->count(),
+            'total' => (clone $statsQuery)->count(),
+            'menunggu' => (clone $statsQuery)->where('status_tanggapan', 'MENUNGGU')->count(),
         ];
 
         return view('operator.skpd.semua', compact('penerusan', 'stats', 'search', 'status'));
@@ -124,8 +137,9 @@ class OperatorSkpdController extends Controller
     public function detail(Request $request, int $id)
     {
         $user = $request->user();
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
-        $penerusan = PenerusanSkpd::with([
+        $query = PenerusanSkpd::with([
             'usulan.wilayah.induk',
             'usulan.itemKamus.kategori',
             'usulan.riwayatStatus',
@@ -134,19 +148,22 @@ class OperatorSkpdController extends Controller
             'skpdSaran',
             'buktiDukung.uploader',
             'pengajuanPerpanjangan',
-        ])
-            ->where('id_skpd', $user->id_skpd)
-            ->findOrFail($id);
+        ]);
+
+        if (! $isAdmin) {
+            $query->where('id_skpd', $user->id_skpd);
+        }
+
+        $penerusan = $query->findOrFail($id);
 
         $usulan = $penerusan->usulan;
         $sisaWaktu = app(\App\Services\SlaService::class)->sisaWaktu($penerusan->sla_deadline);
 
-        // Cek permintaan perpanjangan yang pending
         $perpanjanganPending = $penerusan->pengajuanPerpanjangan()
             ->whereNull('disetujui')
             ->first();
 
-        $canProcess = in_array($penerusan->status_tanggapan->value, [
+        $canProcess = ! $isAdmin && in_array($penerusan->status_tanggapan->value, [
             StatusTanggapan::MENUNGGU->value,
             StatusTanggapan::LEWAT_SLA->value,
         ]);
@@ -373,14 +390,20 @@ class OperatorSkpdController extends Controller
     public function petaUsulanIframe($id)
     {
         $user = auth()->user();
-        $penerusan = \App\Models\PenerusanSkpd::where('id_skpd', $user->id_skpd)->findOrFail($id);
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
+
+        $query = \App\Models\PenerusanSkpd::query();
+        if (! $isAdmin) {
+            $query->where('id_skpd', $user->id_skpd);
+        }
+
+        $penerusan = $query->findOrFail($id);
 
         $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
             ->where('id', $penerusan->id_usulan)
             ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
             ->value('wkt');
 
-        // ✅ TAMBAHKAN INI: URL GeoJSON untuk Batas Wilayah
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);

@@ -55,8 +55,12 @@ class OperatorKelurahanController extends Controller
     {
         $user = $request->user();
         $tab = $request->query('tab', 'semua');
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
-        $baseQuery = Usulan::where('id_wilayah', $user->id_wilayah);
+        $baseQuery = Usulan::query();
+        if (! $isAdmin) {
+            $baseQuery->where('id_wilayah', $user->id_wilayah);
+        }
 
         $stats = [
             'semua' => (clone $baseQuery)->whereIn('status', [
@@ -75,14 +79,16 @@ class OperatorKelurahanController extends Controller
             'dikembalikan' => (clone $baseQuery)->where('status', StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value)->count(),
 
             'hampir_sla' => (clone $baseQuery)->whereNotNull('sla_deadline')->whereBetween('sla_deadline', [now(), now()->addDays(2)])->whereNotIn('status', ['SELESAI', 'DIARSIPKAN', 'LEWAT_SLA'])->count(),
-            
+
             'lewat_sla' => (clone $baseQuery)->where('status', StatusUsulan::LEWAT_SLA->value)->count(),
-            
+
             'selesai_bulan_ini' => (clone $baseQuery)->where('status', StatusUsulan::SELESAI->value)->whereMonth('updated_at', now()->month)->whereYear('updated_at', now()->year)->count(),
         ];
 
-        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->where('id_wilayah', $user->id_wilayah);
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah']);
+        if (! $isAdmin) {
+            $query->where('id_wilayah', $user->id_wilayah);
+        }
 
         if ($tab === 'baru') {
             $query->where('status', StatusUsulan::USULAN_BARU->value);
@@ -108,10 +114,14 @@ class OperatorKelurahanController extends Controller
         $user = $request->user();
         $search = $request->query('q');
         $status = $request->query('status');
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
         $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->where('id_wilayah', $user->id_wilayah)
             ->orderByDesc('created_at');
+
+        if (! $isAdmin) {
+            $query->where('id_wilayah', $user->id_wilayah);
+        }
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -126,9 +136,14 @@ class OperatorKelurahanController extends Controller
 
         $usulan = $query->paginate(20)->withQueryString();
 
+        $statsQuery = Usulan::query();
+        if (! $isAdmin) {
+            $statsQuery->where('id_wilayah', $user->id_wilayah);
+        }
+
         $stats = [
-            'total' => Usulan::where('id_wilayah', $user->id_wilayah)->count(),
-            'anggaran' => Usulan::where('id_wilayah', $user->id_wilayah)
+            'total' => (clone $statsQuery)->count(),
+            'anggaran' => (clone $statsQuery)
                 ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
         ];
 
@@ -391,17 +406,22 @@ class OperatorKelurahanController extends Controller
     public function detail(Request $request, int $id)
     {
         $user = $request->user();
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
-        $usulan = Usulan::with([
+        $query = Usulan::with([
             'warga', 'itemKamus.kategori', 'wilayah.induk',
             'rekomendasiAi.itemKamus.kategori',
             'keputusanKewenangan.kriteria',
             'riwayatStatus',
             'penerusanSkpd.skpd',
             'penolakan',
-        ])
-            ->where('id_wilayah', $user->id_wilayah)
-            ->findOrFail($id);
+        ]);
+
+        if (! $isAdmin) {
+            $query->where('id_wilayah', $user->id_wilayah);
+        }
+
+        $usulan = $query->findOrFail($id);
 
         $allItems = ItemKamusUsulan::with('kategori')
             ->where('tahun_kamus', $usulan->tahun_siklus)
@@ -429,14 +449,14 @@ class OperatorKelurahanController extends Controller
 
         $allSkpd = Skpd::orderBy('nama')->get();
 
-        $canProcess = in_array($usulan->status->value, [
+        $canProcess = ! $isAdmin && in_array($usulan->status->value, [
             StatusUsulan::USULAN_BARU->value,
             StatusUsulan::DIVERIFIKASI->value,
             StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
         ]);
 
         $bisaUbahKeputusan = false;
-        if (in_array($usulan->status->value, [
+        if (! $isAdmin && in_array($usulan->status->value, [
             StatusUsulan::KEWENANGAN_KELURAHAN->value,
             StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             StatusUsulan::DITERUSKAN_KE_SKPD->value,
@@ -451,7 +471,6 @@ class OperatorKelurahanController extends Controller
 
         $pertanyaanProgres = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
 
-        // ✅ Siapkan Data Wizard
         $usulan->wkt = \Illuminate\Support\Facades\DB::table('usulan')->where('id', $usulan->id)
             ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(COALESCE(lokasi_pekerjaan, lokasi_pelapor)) as wkt'))
             ->value('wkt');
@@ -1067,7 +1086,14 @@ class OperatorKelurahanController extends Controller
     public function petaUsulanIframe($id)
     {
         $user = auth()->user();
-        $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($id);
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
+
+        $query = Usulan::query();
+        if (! $isAdmin) {
+            $query->where('id_wilayah', $user->id_wilayah);
+        }
+
+        $usulan = $query->findOrFail($id);
 
         $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
             ->where('id', $usulan->id)

@@ -16,3 +16,13 @@ Schedule::command('ayo:cleanup-imports')
     ->dailyAt('02:00')
     ->timezone('Asia/Jakarta')
     ->description('Cleanup temp import preview > 1 jam');
+
+Schedule::command('backup:clean')
+    ->dailyAt('01:30')
+    ->timezone('Asia/Jakarta')
+    ->description('Cleanup backup lama sesuai retensi');
+
+Schedule::command('backup:run')
+    ->dailyAt('02:30')
+    ->timezone('Asia/Jakarta')
+    ->description('Backup database harian ke disk lokal');

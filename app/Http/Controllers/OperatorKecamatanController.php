@@ -57,15 +57,19 @@ class OperatorKecamatanController extends Controller
     public function antrean(Request $request)
     {
         $user = $request->user();
-        $idWilayahScope = $this->idWilayahDiKecamatan($user);
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
+        $idWilayahScope = $isAdmin ? [] : $this->idWilayahDiKecamatan($user);
 
-        if (empty($idWilayahScope)) {
+        if (! $isAdmin && empty($idWilayahScope)) {
             abort(403, 'Anda tidak memiliki wilayah ' . label_wilayah_lower() . ' yang valid.');
         }
 
         $tab = $request->query('tab', 'semua');
 
-        $baseQuery = Usulan::whereIn('id_wilayah', $idWilayahScope);
+        $baseQuery = Usulan::query();
+        if (! $isAdmin) {
+            $baseQuery->whereIn('id_wilayah', $idWilayahScope);
+        }
 
         $stats = [
             'semua' => (clone $baseQuery)->whereIn('status', [
@@ -97,9 +101,10 @@ class OperatorKecamatanController extends Controller
             'diteruskan_skpd' => (clone $baseQuery)->where('status', StatusUsulan::DITERUSKAN_KE_SKPD->value)->count(),
         ];
 
-        // Query Data berdasarkan Tab
-        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->whereIn('id_wilayah', $idWilayahScope);
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah']);
+        if (! $isAdmin) {
+            $query->whereIn('id_wilayah', $idWilayahScope);
+        }
 
         if ($tab === 'baru') {
             $query->whereIn('status', [
@@ -131,14 +136,18 @@ class OperatorKecamatanController extends Controller
     public function semua(Request $request)
     {
         $user = $request->user();
-        $idWilayahScope = $this->idWilayahDiKecamatan($user);
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
+        $idWilayahScope = $isAdmin ? [] : $this->idWilayahDiKecamatan($user);
 
         $search = $request->query('q');
         $status = $request->query('status');
 
         $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
-            ->whereIn('id_wilayah', $idWilayahScope)
             ->orderByDesc('created_at');
+
+        if (! $isAdmin) {
+            $query->whereIn('id_wilayah', $idWilayahScope);
+        }
 
         if ($search) {
             $query->where(function($q) use ($search) {
@@ -158,9 +167,14 @@ class OperatorKecamatanController extends Controller
 
         $usulan = $query->paginate(20)->withQueryString();
 
+        $statsQuery = Usulan::query();
+        if (! $isAdmin) {
+            $statsQuery->whereIn('id_wilayah', $idWilayahScope);
+        }
+
         $stats = [
-            'total' => Usulan::whereIn('id_wilayah', $idWilayahScope)->count(),
-            'anggaran' => Usulan::whereIn('id_wilayah', $idWilayahScope)
+            'total' => (clone $statsQuery)->count(),
+            'anggaran' => (clone $statsQuery)
                 ->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
         ];
 
@@ -172,10 +186,10 @@ class OperatorKecamatanController extends Controller
 
         $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
 
-        // Dropdown filter kelurahan hanya menampilkan kelurahan, bukan kecamatan
-        $availableKelurahans = \App\Models\Wilayah::whereIn('id', $this->idKelurahanDiKecamatan($user))->orderBy('nama')->get();
+        $availableKelurahans = $isAdmin
+            ? \App\Models\Wilayah::where('level', 'KELURAHAN')->orderBy('nama')->get()
+            : \App\Models\Wilayah::whereIn('id', $this->idKelurahanDiKecamatan($user))->orderBy('nama')->get();
 
-        // ✅ URL GeoJSON Dinamis
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
@@ -480,18 +494,23 @@ class OperatorKecamatanController extends Controller
     public function detail(Request $request, int $id)
     {
         $user = $request->user();
-        $idWilayahScope = $this->idWilayahDiKecamatan($user);
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
+        $idWilayahScope = $isAdmin ? [] : $this->idWilayahDiKecamatan($user);
 
-        $usulan = Usulan::with([
+        $query = Usulan::with([
             'warga', 'itemKamus.kategori', 'wilayah.induk',
             'rekomendasiAi.itemKamus.kategori',
             'keputusanKewenangan.kriteria',
             'riwayatStatus',
             'penerusanSkpd.skpd',
             'penolakan',
-        ])
-            ->whereIn('id_wilayah', $idWilayahScope)
-            ->findOrFail($id);
+        ]);
+
+        if (! $isAdmin) {
+            $query->whereIn('id_wilayah', $idWilayahScope);
+        }
+
+        $usulan = $query->findOrFail($id);
 
         $allItems = ItemKamusUsulan::with('kategori')
             ->where('tahun_kamus', $usulan->tahun_siklus)
@@ -510,16 +529,16 @@ class OperatorKecamatanController extends Controller
 
         $allSkpd = Skpd::orderBy('nama')->get();
 
-        $canProcess = in_array($usulan->status->value, [
+        $canProcess = ! $isAdmin && in_array($usulan->status->value, [
             StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             StatusUsulan::DIVERIFIKASI->value,
-            StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value, 
+            StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
         ]);
 
-        $canTarik = $usulan->status === StatusUsulan::KEWENANGAN_KELURAHAN;
+        $canTarik = ! $isAdmin && $usulan->status === StatusUsulan::KEWENANGAN_KELURAHAN;
 
         $bisaUbahKeputusan = false;
-        if (in_array($usulan->status->value, [
+        if (! $isAdmin && in_array($usulan->status->value, [
             StatusUsulan::KEWENANGAN_KECAMATAN->value,
             StatusUsulan::DITERUSKAN_KE_SKPD->value,
         ])) {
@@ -1160,8 +1179,14 @@ class OperatorKecamatanController extends Controller
     public function petaUsulanIframe($id)
     {
         $user = auth()->user();
-        $idWilayahScope = $this->idWilayahDiKecamatan($user);
-        $usulan = Usulan::whereIn('id_wilayah', $idWilayahScope)->findOrFail($id);
+        $isAdmin = $user->role === \App\Enums\Role::ADMIN;
+
+        $query = Usulan::query();
+        if (! $isAdmin) {
+            $query->whereIn('id_wilayah', $this->idWilayahDiKecamatan($user));
+        }
+
+        $usulan = $query->findOrFail($id);
 
         $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
             ->where('id', $usulan->id)
