@@ -243,6 +243,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/dashboard', [\App\Http\Controllers\DashboardBappedaController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKecamatan'])->name('dashboard.kecamatan');
         Route::get('/dashboard/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKelurahan'])->name('dashboard.kelurahan');
+
+        Route::get('/dashboard/print/form1/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm1'])->whereNumber('kelurahan')->name('dashboard.print.form1');
+        Route::get('/dashboard/print/form2/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm2'])->whereNumber('kelurahan')->name('dashboard.print.form2');
+        Route::get('/dashboard/print/form2-2/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm22'])->whereNumber('kelurahan')->name('dashboard.print.form2-2');
+        Route::get('/dashboard/print/form3/{kecamatan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm3'])->whereNumber('kecamatan')->name('dashboard.print.form3');
         
         Route::get('/konsep', [BappedaController::class, 'konsep'])->name('operator.bappeda.konsep');
         Route::get('/konsep/{id}', [BappedaController::class, 'konsepDetail'])->where('id', '[0-9]+')->name('operator.bappeda.konsep.detail');
@@ -281,7 +286,6 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
         Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
         Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
-        Route::get('/statistik', [BappedaController::class, 'statistik'])->name('operator.bappeda.statistik');
 
         Route::prefix('kamus-tahun')->name('operator.bappeda.kamus-tahun.')->group(function () {
             Route::get('/', [KamusTahunController::class, 'index'])->name('index');

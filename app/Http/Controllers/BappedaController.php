@@ -1146,20 +1146,6 @@ class BappedaController extends Controller
         }
     }
 
-    public function statistik()
-    {
-        $usulans = Usulan::where('tenant_id', auth()->user()->tenant_id)->get();
-
-        $stats = [
-            'total' => $usulans->count(),
-            'anggaran' => $usulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
-        ];
-
-        $statusData = $usulans->groupBy('status.value')->map->count();
-        
-        return view('operator.bappeda.statistik', compact('stats', 'statusData'));
-    }
-
     public function simpanHasilMusrenbang(Request $request, int $id)
     {
         $request->validate([

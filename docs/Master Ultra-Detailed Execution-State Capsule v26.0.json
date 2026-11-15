@@ -1,0 +1,193 @@
+{
+  "execution_state_capsule": {
+    "version": "26.0 (Bappeda Print Forms, Dashboard Monitoring Refactor, Skema A Chart Edition)",
+    "generated_at": "2026-11-15",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Print Forms Bappeda + Dashboard Monitoring Refactor SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v25_2": [
+      "ADD Bappeda Print PDF: 4 method baru di DashboardBappedaController — cetakForm1, cetakForm2, cetakForm22, cetakForm3. Semua terima ?tahun= opsional (default tahun_siklus_aktif()). Helper buildMockUser() untuk bikin User model tiruan agar view PDF existing tetap jalan (view PDF pakai $user->wilayah).",
+      "ADD Route baru: dashboard.print.form1/{kelurahan}, dashboard.print.form2/{kelurahan}, dashboard.print.form2-2/{kelurahan}, dashboard.print.form3/{kecamatan} — semua di grup BAPPEDA/ADMIN.",
+      "ADD Guard Form 1 Bappeda: hanya bisa dicetak jika tahun lampau ATAU Konsep DIVERIFIKASI_BAPPEDA. Form 2.1, 2.2, 3 tanpa guard (mengikuti OperatorKelurahan versi existing).",
+      "ADD Pagination helper: paginateCollection() di DashboardBappedaController untuk bungkus Collection jadi LengthAwarePaginator (15 per page).",
+      "REFACTOR Dashboard Monitoring Bappeda: card Total Usulan (1/3) + Total Anggaran (2/3). Card Status Usulan lama dihapus, diganti Bar Chart full-width di bawah KPI. Tabel Pergerakan per Kecamatan (bukan grid card) dengan pagination + tombol Print Form 3 per baris.",
+      "REFACTOR Detail Kecamatan: KPI cards 1:2 (Usulan kecil, Anggaran besar) di atas tabel kelurahan. Tabel Kelurahan (bukan grid card) dengan pagination + tombol Detail (link ke dashboard.kelurahan). Tidak ada tombol print di sini (tombol print dipindah ke detail kelurahan).",
+      "REFACTOR Detail Kelurahan: KPI cards 1:3 + 2:3 (Usulan kecil, Anggaran besar) konsisten dengan dashboard. Tambah 3 tombol Print: Form 1 (guard), Form 2.1, Form 2.2 di atas chart kategori. Controller kirim $konsep untuk guard.",
+      "REMOVE Total halaman statistik Bappeda: hapus route operator.bappeda.statistik, hapus method statistik() di BappedaController, hapus menu sidebar (icon trending-up), hapus view operator/bappeda/statistik.blade.php.",
+      "ADD Bar Chart Status: Skema A Alur 5 Fase Warna — biru pucat -> biru tua -> ungu (alur maju), hijau (selesai), amber -> oranye (dikembalikan), merah muda -> maroon (ditolak), amber tua + slate (lain-lain). Semua 19 status tampil termasuk count=0.",
+      "ADD Chart styling: X-axis angka 1..19 (bukan nama status), legend Chart.js disembunyikan, legend pill bernomor 5 kolom (lg:grid-cols-5), warna badge pill sinkron dengan bar, kontras angka pill auto-adaptif (text dark/white per warna), tooltip dark dengan jumlah + anggaran per status.",
+      "ADD AnggaranByStatus: query agregasi SUM(pembiayaan) GROUP BY status, dipakai di tooltip chart sebagai info tambahan.",
+      "FIX Anti-pattern: Eloquent save() untuk kolom geography masih dihindari, pakai DB::statement raw (invariant lama tetap berlaku)."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "bappeda_print_forms": "Bappeda cetak PDF dari dashboard monitoring. Guard Form 1 SAMA dengan OperatorKelurahan: hanya tahun lampau ATAU Konsep DIVERIFIKASI_BAPPEDA. Form 2.1/2.2/3 tanpa guard (mengikuti perilaku existing).",
+    "bappeda_print_mock_user": "View PDF existing (form1/2/2-2/3) pakai $user->wilayah->nama. Untuk Bappeda yang cetak kelurahan lain, wajib bikin User model tiruan via new User() + setRelation('wilayah', $wilayah). Helper: buildMockUser().",
+    "dashboard_monitoring_layout": "Urutan dari atas: KPI cards (Usulan 1/3 + Anggaran 2/3) -> Bar Chart Status (full width) -> Tabel Pergerakan per Kecamatan (pagination 15 + Print Form 3 per baris).",
+    "chart_skema_a_5fase": "Fase 1 maju (biru #dbeafe -> #2563eb -> indigo #4f46e5 -> violet #7c3aed -> ungu #a78bfa). Fase 2 hasil (hijau #16a34a). Fase 3 dikembalikan (#fde68a -> #fbbf24 -> #f59e0b). Fase 4 ditolak (#fca5a5 -> #ef4444 -> #dc2626 -> #991b1b). Fase 5 lain (#d97706, #64748b).",
+    "chart_pill_contrast": "Setiap status punya metadata 'text' (dark/white). Warna pucat pakai text-slate-800, warna tua pakai text-white. JANGAN hardcode warna teks.",
+    "chart_tooltip_anggaran": "Query $anggaranByStatus di controller: SUM(pembiayaan_kelurahan+pd+lain) GROUP BY status. Field total_anggaran dikirim ke chart untuk tooltip.",
+    "chart_all_status_visible": "Semua 19 status tampil termasuk count=0 (untuk monitoring menyeluruh). Tidak filter where count > 0.",
+    "chart_x_axis_angka": "X-axis pakai angka 1..19, nama status dipindah ke legend pill bernomor di bawah chart (bukan label sumbu). Konsisten dengan Ringkasan Eksekutif.",
+    "statistik_bappeda_removed": "Halaman /operator/bappeda/statistik DIHAPUS TOTAL. Route, method, view, menu sidebar semua hilang. Jangan buat ulang. Kalau butuh chart, taruh di dashboard.",
+    "postgis_silent_fail": "Update kolom geography WAJIB pakai DB::statement raw. Eloquent save() gagal diam-diam.",
+    "riwayat_status_aktor": "Kolom aktor di RiwayatStatus bertipe bigint (user_id). JANGAN isi string nama.",
+    "boolean_request_laravel": "Selalu pakai $request->boolean('field') untuk checkbox, JANGAN $request->has().",
+    "peta_layout": "Semua peta pakai layout kiri (filter) + kanan (peta full). AbortController wajib untuk cancel request lama.",
+    "geojson_serving": "File GeoJSON disajikan via route geojson.serve (public/storage/geojson/{tenant}/*.geojson). JANGAN akses langsung via asset()."
+  },
+
+  "codebase_map_delta": {
+    "controllers": {
+      "DashboardBappedaController": {
+        "index": "Kirim totalUsulan, totalAnggaran, statusCounts, anggaranByStatus (BARU), perKecamatan (paginated 15).",
+        "detailKecamatan": "Kirim kecamatan, perKelurahan (paginated 15), tahunAktif, totalUsulan, totalAnggaran (2 field BARU).",
+        "detailKelurahan": "Kirim kelurahan, kecamatan, perKategori, tahunAktif, totalUsulan, totalAnggaran, konsep (BARU untuk guard print).",
+        "cetakForm1": "BARU. (Request, kelurahanId). Guard: isPastYear OR DIVERIFIKASI_BAPPEDA. Baca ?tahun= opsional.",
+        "cetakForm2": "BARU. Form 2.1. Tanpa guard. Baca ?tahun= opsional.",
+        "cetakForm22": "BARU. Form 2.2. Tanpa guard. Baca ?tahun= opsional.",
+        "cetakForm3": "BARU. (Request, kecamatanId). Tanpa guard. Baca ?tahun= opsional.",
+        "paginateCollection": "BARU helper private. Bungkus Collection jadi LengthAwarePaginator.",
+        "buildMockUser": "BARU helper private. Buat User tiruan untuk view PDF existing."
+      },
+      "BappedaController": {
+        "statistik": "DIHAPUS TOTAL. Jangan dibuat ulang."
+      }
+    },
+    "routes": {
+      "dashboard": "GET /operator/bappeda/dashboard -> DashboardBappedaController@index",
+      "dashboard.kecamatan": "GET /operator/bappeda/dashboard/kecamatan/{id}",
+      "dashboard.kelurahan": "GET /operator/bappeda/dashboard/kelurahan/{id}",
+      "dashboard.print.form1": "BARU. GET /operator/bappeda/dashboard/print/form1/{kelurahan}",
+      "dashboard.print.form2": "BARU. GET /operator/bappeda/dashboard/print/form2/{kelurahan}",
+      "dashboard.print.form2-2": "BARU. GET /operator/bappeda/dashboard/print/form2-2/{kelurahan}",
+      "dashboard.print.form3": "BARU. GET /operator/bappeda/dashboard/print/form3/{kecamatan}",
+      "operator.bappeda.statistik": "DIHAPUS TOTAL"
+    },
+    "views": {
+      "operator/bappeda/dashboard.blade.php": "REPLACED. KPI cards 1:2 + bar chart status (Skema A 5 fase) + tabel kecamatan pagination.",
+      "operator/bappeda/dashboard-kecamatan.blade.php": "REPLACED. KPI cards 1:2 + tabel kelurahan pagination.",
+      "operator/bappeda/dashboard-kelurahan.blade.php": "REPLACED. KPI cards 1:3 + 2:3 + 3 tombol print (Form 1 guard) + chart kategori.",
+      "operator/bappeda/statistik.blade.php": "DIHAPUS TOTAL",
+      "components/layouts/operator.blade.php": "Hapus 1 blok menu sidebar (icon trending-up, route operator.bappeda.statistik) di section BAPPEDA/ADMIN. Menu Statistik di OP_KELURAHAN/OP_KECAMATAN/OP_SKPD TETAP ADA."
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Print PDF Bappeda error Undefined property $user->wilayah",
+      "cause": "View PDF existing pakai $user->wilayah, tapi Bappeda bukan user kelurahan.",
+      "fix": "Gunakan helper buildMockUser($kelurahan): new User() + setRelation('wilayah', $kelurahan)."
+    },
+    {
+      "trap": "Tombol Print Form 1 di detail kelurahan bisa diklik padahal Konsep belum final",
+      "cause": "Lupa kirim $konsep dari controller atau lupa guard isFinal di view.",
+      "fix": "Controller kirim $konsep. View cek $konsep->status === StatusKonsep::DIVERIFIKASI_BAPPEDA. Disable + tooltip jika belum."
+    },
+    {
+      "trap": "Chart bar warna pucat, angka badge pill tidak terbaca",
+      "cause": "Warna putih di atas #dbeafe = tidak kontras.",
+      "fix": "Metadata 'text' per status (dark/white). Kelas conditional di blade."
+    },
+    {
+      "trap": "Chart bar count=0 tidak muncul",
+      "cause": "Default Chart.js tidak render bar dengan nilai 0.",
+      "fix": "Itu memang perilaku normal. Kalau perlu penanda, tambah border bottom tipis. Pill legend tetap tampil semua."
+    },
+    {
+      "trap": "Route [operator.bappeda.statistik] not defined setelah hapus",
+      "cause": "Ada view/controller lain yang masih pakai route() tersebut.",
+      "fix": "grep -rn 'operator.bappeda.statistik' di app/ dan resources/ — hapus semua referensi. Menu sidebar dan file view harus dihapus."
+    },
+    {
+      "trap": "PDF Form 1 tampil kosong setelah dicetak dari dashboard",
+      "cause": "Konsep tidak ditemukan untuk tahun tsb (404 ditelan) atau variabel di view PDF tidak lengkap.",
+      "fix": "Cek apakah ada KonsepKelurahan untuk (id_wilayah, tahun). Kalau memang belum ada, guard Form 1 di view sudah mencegah klik."
+    },
+    {
+      "trap": "Tombol Print Form 3 per baris kecamatan tidak muncul PDF",
+      "cause": "Route name salah atau controller method tidak menerima parameter.",
+      "fix": "Route: dashboard.print.form3 dengan param {kecamatan}. Method: cetakForm3(Request $request, int $kecamatanId). Buka di target=\"_blank\"."
+    },
+    {
+      "trap": "Chart bar semua warna sama padahal metadata color beda",
+      "cause": "JSON serialize objek dengan property 'color' tapi JS pakai s.color — harusnya OK. Kalau tidak, cek @json($statusOrdered).",
+      "fix": "Pastikan $statusOrdered adalah Collection of stdClass dengan field color. Test via dd() di controller sementara."
+    }
+  ],
+
+  "kamus_versioning_summary": {
+    "model": "Snapshot tahunan via tabel kamus_tahun (DRAFT/OPEN/CLOSED). Bitemporal ditolak.",
+    "kode_konsep": "Identitas lintas tahun, TEXT unlimited, tanpa truncation. Collision suffix _2 _3.",
+    "snapshot_usulan": "5 kolom di usulan (nama_item, harga_min, harga_max, satuan, kode). Render pakai helper namaItemTampil() dll.",
+    "recovery": "CLOSED -> DRAFT via revertToDraft() dengan guard berlapis + audit kamus_tahun_log.",
+    "hybrid_import": "detectMaterialDiff() + modal warning + import preview 2-langkah."
+  },
+
+  "ai_summary": {
+    "matching_strategy": "2 Tahap — pgvector Top 10-15 kandidat -> LLM Reranking (gemini-flash-lite-latest). Threshold akhir 0.70 untuk keputusan tampil.",
+    "keywords": "Kolom keywords di item_kamus_usulan. Match keyword = skor >= 85 di prompt rerank.",
+    "auto_embed": "Auto-embed saat store/update item kamus (dalam try-catch). Gagal embed tidak rollback data.",
+    "mapping_target": "AiSasaran (level terdalam RPJMD), bukan AiMisi. Cascading drill-down 3 level."
+  },
+
+  "testing_status": {
+    "bappeda_print_forms": "OK — Form 1 (guard), 2.1, 2.2, 3 berfungsi. Guard Form 1 disable + tooltip saat Konsep belum final.",
+    "dashboard_monitoring_refactor": "OK — KPI cards 1:2, chart bar full-width, tabel kecamatan pagination, Print Form 3 per baris.",
+    "detail_kecamatan_refactor": "OK — KPI cards di atas, tabel kelurahan pagination, tombol Detail ke kelurahan.",
+    "detail_kelurahan_refactor": "OK — KPI cards 1:3+2:3, 3 tombol print dengan guard, chart kategori tetap.",
+    "statistik_removal": "OK — route/method/view/menu semua hilang. URL lama 404.",
+    "chart_skema_a": "OK — 19 bar berjenjang 5 fase, pill 5 kolom, kontras badge adaptif, tooltip anggaran.",
+    "warga_flow": "OK",
+    "operator_flows": "OK",
+    "ai_matching": "OK",
+    "otp_bypass": "OK (hanya dev)"
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Bappeda print forms + dashboard refactor SELESAI. Lanjut Production Prep.",
+    "opsi_a_cloud_storage": "Migrasi bukti dukung ke S3/R2 (Signed URL).",
+    "opsi_b_kop_surat_pdf": "Tambahkan Kop Surat Resmi Pemda di PDF Form 1, 2.1, 2.2, 3, Kamus.",
+    "opsi_c_scheduler_cron": "Setup cron job untuk schedule:run & queue:work.",
+    "opsi_d_privacy_cek_status": "Diskusi & perbaiki privasi halaman /cek-status publik.",
+    "opsi_e_seed_riil": "Seed data 14 Kecamatan + 45 Kelurahan Kota Yogyakarta."
+  },
+
+  "future_roadmap": [
+    "Seed data riil: 14 Kecamatan + 45 Kelurahan Kota Yogyakarta",
+    "Billing System SaaS (Midtrans/Xendit)",
+    "WhatsApp Notifications (Fonnte/Wablas)",
+    "Ekspor Rekap Kota ke format SIPD",
+    "AI auto-suggest perubahan kamus (bandingkan tahun sebelumnya)",
+    "Responsive Mobile untuk Operator",
+    "Peta Usulan Leaflet production-ready"
+  ]
+}

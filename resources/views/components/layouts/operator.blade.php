@@ -202,18 +202,6 @@
                     <i data-lucide="git-merge" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-label">Cascading Alignment</span>
                 </a>
-
-                {{--
-                <a href="{{ route('eksekutif.sla') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-sla' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Kinerja SLA</span>
-                </a>
-
-                <a href="{{ route('eksekutif.perbandingan-periode') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-perbandingan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="git-compare" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Perbandingan Periode</span>
-                </a>
-                --}}
             @endif
   
             @if (auth()->user()->role === \App\Enums\Role::OP_KELURAHAN)
@@ -361,11 +349,6 @@
                     <span class="sidebar-label">Dashboard Monitoring</span>
                 </a>
 
-                <a href="{{ route('operator.bappeda.statistik') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'statistik' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="trending-up" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Statistik</span>
-                </a>
-
                 <a href="{{ route('operator.bappeda.evaluasi-relevansi.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'evaluasi-relevansi' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="activity" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Kualitas Perencanaan</span>
@@ -435,7 +418,7 @@
                     @endif
                 </a>
 
-                <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'rekap-kota' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu === 'rekap-kota' && !request()->routeIs('rekap-kota.arsip')) ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Rekap Kota</span>
                     
@@ -548,7 +531,8 @@
     </aside>
 
     {{-- ========== MAIN AREA ========== --}}
-    <div id="main-area" class="flex-1 ml-64 transition-[margin] duration-300 ease-out">
+    {{-- TAMBAHKAN CLASS min-w-0 AGAR BISA MENYUSUT SAAT SIDEBAR DIBUKA --}}
+    <div id="main-area" class="flex-1 min-w-0 ml-64 transition-[margin] duration-300 ease-out">
 
         {{-- Header --}}
         @php
@@ -768,7 +752,8 @@
             </div>
         </header>
 
-        <main class="p-6">
+        {{-- TAMBAHKAN overflow-x-hidden AGAR TABEL LEBAR TIDAK MERUSAK LAYAR --}}
+        <main class="p-6 overflow-x-hidden">
             {{ $slot }}
         </main>
     </div>
@@ -809,7 +794,13 @@
         if (saved === '1') setCollapsed(true);
 
         toggleBtn?.addEventListener('click', function() {
-            setCollapsed(!body.classList.contains('sidebar-collapsed'));
+            const isCollapsed = !body.classList.contains('sidebar-collapsed');
+            setCollapsed(isCollapsed);
+            
+            // FIX: Paksa browser menghitung ulang lebar Chart/Table setelah transisi selesai (300ms)
+            setTimeout(() => {
+                window.dispatchEvent(new Event('resize'));
+            }, 350);
         });
     })();
 
