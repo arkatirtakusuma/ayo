@@ -60,23 +60,33 @@ class CekStatusController extends Controller
 
     public function cari(Request $request)
     {
+        // 1. Validasi input
         $request->validate([
-            'kode' => ['required', 'string'],
+            'kode_ayo' => 'required|string'
         ]);
 
-        $kode = strtoupper(trim($request->input('kode')));
+        // 2. Bersihkan input (jadikan huruf besar & hapus spasi di ujung)
+        $kode = strtoupper(trim($request->kode_ayo));
 
-        $usulan = Usulan::where('kode_ayo', $kode)
-            ->orWhere('kode_unik_warga', $kode)
-            ->first();
+        // 3. Cari usulan berdasarkan kode_ayo
+        $query = \App\Models\Usulan::where('kode_ayo', $kode);
 
-        if (! $usulan) {
-            return back()
-                ->withErrors(['kode' => 'Kode tidak ditemukan. Periksa kembali atau hubungi ' . label_kelurahan_lower() . '.'])
-                ->withInput();
+        // Pastikan usulan yang dicari hanya milik tenant yang sedang aktif (jika ada)
+        if (app()->bound('tenant')) {
+            $query->where('tenant_id', app('tenant')->id);
         }
 
-        return redirect()->route('cek-status.detail', ['kode' => $usulan->kode_ayo]);
+        $usulan = $query->first();
+
+        // 4. Jika kode TIDAK ditemukan, kembalikan ke form dengan pesan error
+        if (!$usulan) {
+            return back()->withErrors([
+                'kode_ayo' => 'Kode AYO tidak ditemukan. Pastikan kode yang Anda masukkan sudah benar.'
+            ])->withInput();
+        }
+
+        // 5. Jika kode DITEMUKAN, arahkan ke halaman detail
+        return redirect()->route('cek-status.detail', $usulan->kode_ayo);
     }
 
     public function detail(string $kode)
@@ -121,99 +131,118 @@ class CekStatusController extends Controller
         ]);
     }
 
-    public function tanya(Request $request, string $kode)
+    /**
+     * Kirim pertanyaan progres (konsultasi) untuk usulan tertentu.
+     * HANYA untuk warga yang sudah login.
+     */
+    public function tanya(Request $request, $kode)
     {
-        $kode = strtoupper(trim($kode));
-
-        $usulan = Usulan::where('kode_ayo', $kode)
-            ->orWhere('kode_unik_warga', $kode)
-            ->first();
-
-        if (! $usulan) {
-            return redirect()->route('cek-status.form')
-                ->withErrors(['kode' => 'Kode tidak ditemukan.']);
+        // ==========================================
+        // 1. GUARD: Cek Login
+        // ==========================================
+        if (!auth()->check()) {
+            return back()->with('error', 'Anda harus masuk ke akun Anda untuk mengirim pertanyaan.');
         }
 
-        $konfigurasi = KonfigurasiSiklus::where('tahun_siklus', $usulan->tahun_siklus)->first();
+        // ==========================================
+        // 2. Cari Usulan
+        // ==========================================
+        $query = Usulan::where('kode_ayo', $kode);
+        
+        // Pastikan hanya usulan dari tenant yang aktif
+        if (app()->bound('tenant')) {
+            $query->where('tenant_id', app('tenant')->id);
+        }
+        
+        $usulan = $query->first();
+
+        if (!$usulan) {
+            return back()->with('error', 'Usulan tidak ditemukan. Pastikan Kode AYO valid.');
+        }
+
+        // ==========================================
+        // 3. GUARD: Cek Periode Siklus
+        // ==========================================
         $periodeBuka = false;
-        if ($konfigurasi) {
-            $sekarang = now()->startOfDay();
-            if ($sekarang->gte($konfigurasi->window_mulai) && $sekarang->lte($konfigurasi->window_akhir)) {
-                $periodeBuka = true;
-            }
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $usulan->tahun_siklus)->first();
+        
+        if ($konfigurasi && $konfigurasi->window_mulai && $konfigurasi->window_akhir) {
+            $periodeBuka = now()->between($konfigurasi->window_mulai, $konfigurasi->window_akhir);
         }
 
-        if (! $periodeBuka) {
-            return back()->withErrors([
-                'pertanyaan' => 'Masa konsultasi untuk siklus perencanaan tahun ' . $usulan->tahun_siklus . ' telah ditutup.',
-            ]);
+        if (!$periodeBuka) {
+            return back()->with('error', 'Periode konsultasi untuk usulan ini sudah ditutup.');
         }
 
-        // SANITASI HTML dari Quill — allowlist tag aman, cegah XSS
-        $pertanyaanClean = trim(strip_tags(
-            (string) $request->input('pertanyaan', ''),
-            '<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote>'
-        ));
-
-        if (mb_strlen(strip_tags($pertanyaanClean)) < 5) {
-            return back()
-                ->withErrors(['pertanyaan' => 'Pertanyaan minimal 5 karakter.'])
-                ->withInput();
-        }
-
-        $request->merge(['pertanyaan' => $pertanyaanClean]);
-
-        $user = auth()->user();
-
-        if ($user && $usulan->id_warga === $user->id) {
-            $validated = $request->validate(['pertanyaan' => 'required|string|min:5']);
-            $idUser = $user->id;
-            $nama = null;
-            $noHp = null;
-        } else {
-            $validated = $request->validate([
-                'pertanyaan' => 'required|string|min:5',
-                'nama_penanya' => 'required|string|max:100',
-                'no_hp_penanya' => 'required|string|max:20',
-            ]);
-            $idUser = null;
-            $nama = $validated['nama_penanya'];
-            $noHp = $validated['no_hp_penanya'];
-        }
-
-        PertanyaanProgres::create([
-            'id_usulan' => $usulan->id,
-            'id_user' => $idUser,
-            'nama_penanya' => $nama,
-            'no_hp_penanya' => $noHp,
-            'pertanyaan' => $validated['pertanyaan'],
-            'diajukan_pada' => now(),
+        // ==========================================
+        // 4. Validasi Input
+        // ==========================================
+        $request->validate([
+            'pertanyaan' => 'required|string|min:5',
+        ], [
+            'pertanyaan.required' => 'Pertanyaan tidak boleh kosong.',
+            'pertanyaan.min' => 'Pertanyaan minimal 5 karakter.',
         ]);
 
-        try {
-            $preview = \Illuminate\Support\Str::limit(strip_tags($pertanyaanClean), 50);
-
-            $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
-                ->where('id_wilayah', $usulan->id_wilayah)
-                ->where('aktif', true)
-                ->get();
-
-            foreach ($operatorKelurahan as $op) {
-                \App\Models\Notifikasi::create([
-                    'id_user' => $op->id,
-                    'id_usulan' => $usulan->id,
-                    'jenis' => 'PERTANYAAN_PROGRES',
-                    'pesan' => "Warga bertanya mengenai usulan {$usulan->kode_ayo}: \"{$preview}\"",
-                    'url' => route('operator.kelurahan.detail', $usulan->id),
-                    'kanal' => 'IN_APP',
-                    'terkirim_pada' => now(),
-                ]);
-            }
-        } catch (\Throwable $e) {
-            \Log::warning('Gagal kirim notifikasi pertanyaan', ['error' => $e->getMessage()]);
+        // ==========================================
+        // 5. Sanitasi HTML dari Quill Editor
+        // ==========================================
+        $pertanyaanMentah = $request->pertanyaan;
+        
+        // Izinkan tag HTML dasar (bold, italic, list, paragraf)
+        $pertanyaanBersih = strip_tags($pertanyaanMentah, '<p><br><strong><b><em><i><u><ul><ol><li>');
+        
+        // Jika setelah dibersihkan isinya kosong (hanya tag), tolak
+        if (trim(strip_tags($pertanyaanBersih)) === '') {
+            return back()->with('error', 'Pertanyaan tidak boleh hanya berisi format kosong.');
         }
 
-        return back()->with('sukses', 'Pertanyaan Anda telah dikirim ke petugas.');
+        // ==========================================
+        // 6. Simpan Pertanyaan
+        // ==========================================
+        try {
+            $pertanyaan = \App\Models\PertanyaanProgres::create([
+                'id_usulan'      => $usulan->id,
+                'id_user'        => auth()->id(),
+                'nama_penanya'   => auth()->user()->name,
+                'no_hp_penanya'  => auth()->user()->no_hp,
+                'pertanyaan'     => $pertanyaanBersih,
+                'diajukan_pada'  => now(),
+            ]);
+
+            // ==========================================
+            // 7. Kirim Notifikasi ke Operator Kelurahan
+            // ==========================================
+            try {
+                $operatorKelurahan = \App\Models\User::where('role', \App\Enums\Role::OP_KELURAHAN)
+                    ->where('id_wilayah', $usulan->id_wilayah)
+                    ->where('aktif', true)
+                    ->first();
+
+                if ($operatorKelurahan) {
+                    app(\App\Services\NotifikasiService::class)->kirim(
+                        jenis: \App\Enums\JenisNotifikasi::PERTANYAAN_PROGRES,
+                        user: $operatorKelurahan,
+                        usulan: $usulan,
+                        data: [
+                            'kode_ayo'      => $usulan->kode_ayo,
+                            'nama_warga'    => auth()->user()->name,
+                            'judul_usulan'  => \Illuminate\Support\Str::limit(strip_tags($usulan->permasalahan), 60),
+                            'isi_pertanyaan'=> \Illuminate\Support\Str::limit(strip_tags($pertanyaanBersih), 100),
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {
+                // Jika notifikasi gagal, jangan gagalkan seluruh proses
+                \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi pertanyaan: ' . $e->getMessage());
+            }
+
+            return back()->with('sukses', 'Pertanyaan Anda berhasil dikirim. Operator akan segera merespons di halaman ini.');
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal simpan pertanyaan: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan sistem. Silakan coba lagi.');
+        }
     }
 
     public function jadwal()

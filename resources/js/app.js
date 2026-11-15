@@ -24,7 +24,7 @@ import {
     // Form & auth
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
     // Operator dashboard
-    Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
+    Inbox, FileText, BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar, CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
@@ -46,7 +46,7 @@ const icons = {
     StarX, Wallet, Layers, Flag, Crosshair, Activity,
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
-    Inbox, FileText, BarChart3, Map, Settings, HelpCircle, Bell,
+    Inbox, FileText,BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar,CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,

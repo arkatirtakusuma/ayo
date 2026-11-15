@@ -175,6 +175,7 @@ class AiMatchingService
                     'generationConfig' => [
                         'temperature' => 0.4,
                         'maxOutputTokens' => 800,
+                        'responseMimeType' => 'application/json',
                     ],
                 ]);
 

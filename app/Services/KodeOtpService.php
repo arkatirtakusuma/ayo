@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\OtpMail;
 
 class KodeOtpService
 {
@@ -68,14 +70,17 @@ class KodeOtpService
         ]);
 
         // Kirim
-        $terkirim = $this->sender->send($identifier, $channel, $kode, $purpose->value);
-
-        if (! $terkirim) {
-            $otp->delete();
-            return [
-                'success' => false,
-                'message' => 'Gagal mengirim kode OTP. Coba lagi nanti.',
-            ];
+        if ($channel === 'EMAIL') {
+            try {
+                Mail::to($identifier)->send(new OtpMail($kode, $purpose->value));
+                $terkirim = true;
+            } catch (\Throwable $e) {
+                \Log::error('Gagal kirim OTP via Email: ' . $e->getMessage());
+                $terkirim = false;
+            }
+        } else {
+            // Kirim via WA/SMS (Handler lama)
+            $terkirim = $this->sender->send($identifier, $channel, $kode, $purpose->value);
         }
 
         return [
@@ -170,8 +175,12 @@ class KodeOtpService
             if (strlen($clean) < 10 || strlen($clean) > 15) {
                 throw new \InvalidArgumentException('Nomor HP tidak valid (10-15 digit).');
             }
+        } elseif ($channel === 'EMAIL') { // <-- TAMBAHKAN INI
+            if (! filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
+                throw new \InvalidArgumentException('Format email tidak valid.');
+            }
         } else {
-            throw new \InvalidArgumentException("Channel harus NIK atau HP.");
+            throw new \InvalidArgumentException("Channel tidak dikenali.");
         }
     }
 }

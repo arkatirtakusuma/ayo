@@ -56,6 +56,12 @@
                     <input type="text" name="no_hp" value="{{ old('no_hp') }}" required placeholder="0812xxxxxxxx" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:border-primary-500">
                 </div>
 
+                {{-- 5.5. Email (BARU) --}}
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Alamat Email <span class="text-red-400">*</span></label>
+                    <input type="email" name="email" value="{{ old('email') }}" required placeholder="nama@email.com" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:border-primary-500">
+                </div>
+
                 {{-- 6. Password --}}
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Password <span class="text-red-400">*</span></label>

@@ -176,69 +176,89 @@
 
                     {{-- Kartu Tanya Progres --}}
                     <div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-xl">
-                        <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-6">
-                            <i data-lucide="message-circle" class="w-5 h-5 text-primary-600"></i> Tanya Progres
-                        </h3>
+                        
+                        {{-- JIKA WARGA SUDAH LOGIN --}}
+                        @auth
+                            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-6">
+                                <i data-lucide="message-circle" class="w-5 h-5 text-primary-600"></i> Tanya Progres
+                            </h3>
 
-                        @if($periodeBuka ?? true)
-                            <form id="form-tanya" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}" method="POST" class="mb-8">
-                                @csrf
-                                <label class="block text-xs font-bold text-slate-700 mb-2">
-                                    Pertanyaan Anda <span class="text-red-500">*</span>
-                                </label>
-                                <div class="quill-editor-wrapper mb-4">
-                                    <div id="editor-pertanyaan"></div>
+                            @if($periodeBuka ?? true)
+                                <form id="form-tanya" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}" method="POST" class="mb-8">
+                                    @csrf
+                                    {{-- Hapus input nama & hp karena sudah login --}}
+                                    <label class="block text-xs font-bold text-slate-700 mb-2">
+                                        Pertanyaan Anda <span class="text-red-500">*</span>
+                                    </label>
+                                    <div class="quill-editor-wrapper mb-4">
+                                        <div id="editor-pertanyaan"></div>
+                                    </div>
+                                    <input type="hidden" name="pertanyaan" id="input-pertanyaan" value="{{ old('pertanyaan') }}">
+                                    @error('pertanyaan')
+                                        <p class="text-xs text-red-600 mb-2">{{ $message }}</p>
+                                    @enderror
+                                    <button type="submit" class="bg-slate-900 hover:bg-black text-white px-6 py-2.5 rounded-xl text-sm font-bold transition shadow-md">
+                                        Kirim Pertanyaan
+                                    </button>
+                                </form>
+                            @else
+                                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+                                    <p class="text-xs text-amber-700">Periode konsultasi untuk usulan ini sudah ditutup.</p>
                                 </div>
-                                <input type="hidden" name="pertanyaan" id="input-pertanyaan" value="{{ old('pertanyaan') }}">
-                                @error('pertanyaan')
-                                    <p class="text-xs text-red-600 mb-2">{{ $message }}</p>
-                                @enderror
-                                <button type="submit" class="bg-slate-900 hover:bg-black text-white px-6 py-2.5 rounded-xl text-sm font-bold transition shadow-md">
-                                    Kirim Pertanyaan
-                                </button>
-                            </form>
-                        @else
-                            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
-                                <p class="text-xs text-amber-700">Periode konsultasi untuk usulan ini sudah ditutup.</p>
-                            </div>
-                        @endif
+                            @endif
 
-                        <div class="space-y-6">
-                            @forelse($usulan->pertanyaanProgres ?? [] as $tanya)
-                                @php
-                                    $pRaw = $tanya->pertanyaan ?? '';
-                                    $pIsHtml = $pRaw !== strip_tags($pRaw);
-                                    $jRaw = $tanya->jawaban ?? '';
-                                    $jIsHtml = $jRaw !== strip_tags($jRaw);
-                                @endphp
-                                <div class="border-l-4 border-primary-500 pl-4">
-                                    <div class="flex items-center justify-between mb-1">
-                                        <span class="text-xs font-bold text-slate-800">{{ $tanya->nama_penanya ?? 'Warga' }}</span>
-                                        <span class="text-[10px] font-medium text-slate-500">{{ \Carbon\Carbon::parse($tanya->diajukan_pada)->diffForHumans() }}</span>
-                                    </div>
-                                    <div class="wysiwyg-content text-sm text-slate-600 mb-3">
-                                        {!! $pIsHtml ? $pRaw : nl2br(e($pRaw)) !!}
-                                    </div>
-
-                                    @if($tanya->jawaban)
-                                        <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                                            <div class="text-[10px] font-bold text-primary-600 mb-1 flex items-center gap-1.5">
-                                                <i data-lucide="corner-down-right" class="w-3 h-3"></i> Balasan Operator:
-                                            </div>
-                                            <div class="wysiwyg-content text-sm text-slate-700">
-                                                {!! $jIsHtml ? $jRaw : nl2br(e($jRaw)) !!}
-                                            </div>
+                            {{-- Riwayat Tanya Jawab (Hanya tampil untuk yang login) --}}
+                            <div class="space-y-6">
+                                @forelse($usulan->pertanyaanProgres ?? [] as $tanya)
+                                    @php
+                                        $pRaw = $tanya->pertanyaan ?? '';
+                                        $pIsHtml = $pRaw !== strip_tags($pRaw);
+                                        $jRaw = $tanya->jawaban ?? '';
+                                        $jIsHtml = $jRaw !== strip_tags($jRaw);
+                                    @endphp
+                                    <div class="border-l-4 border-primary-500 pl-4">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-xs font-bold text-slate-800">{{ $tanya->nama_penanya ?? 'Warga' }}</span>
+                                            <span class="text-[10px] font-medium text-slate-500">{{ \Carbon\Carbon::parse($tanya->diajukan_pada)->diffForHumans() }}</span>
                                         </div>
-                                    @else
-                                        <span class="text-[10px] text-slate-400 italic flex items-center gap-1">
-                                            <i data-lucide="clock" class="w-3 h-3"></i> Menunggu jawaban...
-                                        </span>
-                                    @endif
+                                        <div class="wysiwyg-content text-sm text-slate-600 mb-3">
+                                            {!! $pIsHtml ? $pRaw : nl2br(e($pRaw)) !!}
+                                        </div>
+
+                                        @if($tanya->jawaban)
+                                            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                                                <div class="text-[10px] font-bold text-primary-600 mb-1 flex items-center gap-1.5">
+                                                    <i data-lucide="corner-down-right" class="w-3 h-3"></i> Balasan Operator:
+                                                </div>
+                                                <div class="wysiwyg-content text-sm text-slate-700">
+                                                    {!! $jIsHtml ? $jRaw : nl2br(e($jRaw)) !!}
+                                                </div>
+                                            </div>
+                                        @else
+                                            <span class="text-[10px] text-slate-400 italic flex items-center gap-1">
+                                                <i data-lucide="clock" class="w-3 h-3"></i> Menunggu jawaban...
+                                            </span>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="text-sm text-slate-500 text-center py-6 border border-dashed border-slate-200 rounded-xl">Belum ada pertanyaan.</p>
+                                @endforelse
+                            </div>
+
+                        {{-- JIKA GUEST (BELUM LOGIN) --}}
+                        @else
+                            <div class="text-center py-6">
+                                <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <i data-lucide="lock" class="w-8 h-8 text-slate-400"></i>
                                 </div>
-                            @empty
-                                <p class="text-sm text-slate-500 text-center py-6 border border-dashed border-slate-200 rounded-xl">Belum ada pertanyaan.</p>
-                            @endforelse
-                        </div>
+                                <h3 class="text-base font-bold text-slate-900 mb-2">Ingin Bertanya?</h3>
+                                <p class="text-sm text-slate-500 mb-5 max-w-sm mx-auto">Untuk menjaga privasi dan memudahkan operator menghubungi Anda kembali, silakan masuk ke akun Anda terlebih dahulu untuk mengirim pertanyaan.</p>
+                                <a href="{{ route('warga.masuk') }}" class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-md transition">
+                                    <i data-lucide="log-in" class="w-4 h-4"></i> Masuk untuk Bertanya
+                                </a>
+                            </div>
+                        @endauth
+
                     </div>
                 </div>
 

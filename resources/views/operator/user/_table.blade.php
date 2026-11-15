@@ -32,7 +32,6 @@
                     if ($user->role === \App\Enums\Role::OP_SKPD && $user->skpd) {
                         $namaWilayah = $user->skpd->nama;
                     } elseif ($user->role === \App\Enums\Role::BAPPEDA) {
-                        // Logika baru khusus Bappeda
                         if ($user->is_koordinator) {
                             $namaWilayah = 'Semua Wilayah (Koordinator)';
                         } else {
@@ -48,7 +47,7 @@
                 <tr class="hover:bg-slate-50 dark:hover:bg-white/5 transition">
                     <td class="px-4 py-4">
                         <div class="text-sm font-bold text-slate-900 dark:text-white">{{ $user->name }}</div>
-                        <div class="text-[11px] font-mono text-slate-500 mt-0.5">{{ $user->nik ?? $user->email }}</div>
+                        <div class="text-[11px] font-mono text-slate-500 mt-0.5">{{ $user->nik ?? $user->email ?? '—' }}</div>
                     </td>
                     <td class="px-4 py-4">
                         <span class="inline-flex items-center px-2 py-1 rounded text-[10px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300">
@@ -80,12 +79,21 @@
                     <td class="px-4 py-4 text-right space-x-1 whitespace-nowrap">
                         @if($canManage)
                             {{-- Detail --}}
-                            <button type="button" @click="openDetailModal({{ json_encode($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'is_koordinator', 'aktif', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas')) }}, '{{ $namaWilayah }}')" class="p-1.5 text-blue-500 hover:text-blue-700 transition" title="Lihat Detail">
+                            <button type="button" 
+                                    @click="openDetailModal($event)" 
+                                    data-user="{{ json_encode($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'is_koordinator', 'aktif', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas')) }}" 
+                                    data-nama-wilayah="{{ $namaWilayah }}"
+                                    class="p-1.5 text-blue-500 hover:text-blue-700 transition" 
+                                    title="Lihat Detail">
                                 <i data-lucide="eye" class="w-4 h-4"></i>
                             </button>
 
                             {{-- Edit --}}
-                            <button type="button" @click="openEditModal({{ json_encode(array_merge($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas'), ['assigned_wilayah' => $user->kelurahanDiampu->pluck('id')->map(fn($id) => (string) $id)->toArray()])) }})" class="p-1.5 text-primary-500 hover:text-primary-700 transition" title="Edit">
+                            <button type="button" 
+                                    @click="openEditModal($event)" 
+                                    data-user="{{ json_encode(array_merge($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas'), ['assigned_wilayah' => $user->kelurahanDiampu->pluck('id')->map(fn($id) => (string) $id)->toArray()])) }}" 
+                                    class="p-1.5 text-primary-500 hover:text-primary-700 transition" 
+                                    title="Edit">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                             </button>
 
@@ -111,7 +119,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5" class="px-4 py-10 text-center text-slate-500">Belum ada data user.</td>
+                    <td colspan="6" class="px-4 py-10 text-center text-slate-500">Belum ada data user.</td>
                 </tr>
             @endforelse
         </tbody>

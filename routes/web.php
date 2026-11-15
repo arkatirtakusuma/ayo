@@ -77,7 +77,6 @@ Route::get('/cek-status', [CekStatusController::class, 'form'])->name('cek-statu
 Route::get('/cek-status/api-usulan', [CekStatusController::class, 'apiUsulan'])->name('cek-status.api');
 Route::post('/cek-status', [CekStatusController::class, 'cari'])->middleware('throttle:10,1')->name('cek-status.cari');
 Route::get('/cek-status/{kode}', [CekStatusController::class, 'detail'])->where('kode', '[A-Za-z0-9\-]+')->name('cek-status.detail');
-Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])->where('kode', '[A-Za-z0-9\-]+')->name('cek-status.tanya');
 
 // Tatakala & Kamus Publik
 Route::get('/jadwal-musrenbang', [CekStatusController::class, 'jadwal'])->name('jadwal.musrenbang');
@@ -141,6 +140,7 @@ Route::middleware(['auth', 'role:WARGA', RequireTenant::class])->prefix('warga')
     Route::get('/usulan/{id}/edit', [WargaUsulanController::class, 'edit'])->name('warga.usulan.edit');
     Route::put('/usulan/{id}', [WargaUsulanController::class, 'update'])->name('warga.usulan.update');
     Route::delete('/usulan/{id}', [WargaUsulanController::class, 'destroy'])->name('warga.usulan.destroy');
+    Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])->where('kode', '[A-Za-z0-9\-]+')->name('cek-status.tanya');
 });
 
 // ==========================================
@@ -395,6 +395,8 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::get('/peta', [DashboardEksekutifController::class, 'peta'])->name('peta');
     Route::get('/sla', [DashboardEksekutifController::class, 'sla'])->name('sla');
     Route::get('/analisis', [DashboardEksekutifController::class, 'analisis'])->name('analisis');
+    Route::get('/analisis/perencanaan', [DashboardEksekutifController::class, 'analisisPerencanaan'])->name('analisis.perencanaan');
+    Route::get('/analisis/kampung', [DashboardEksekutifController::class, 'analisisKampung'])->name('analisis.kampung');
     Route::get('/semua-isu', [DashboardEksekutifController::class, 'semuaIsu'])->name('semua-isu');
     Route::get('/isu/{namaIsu}', [DashboardEksekutifController::class, 'detailIsu'])->name('detail-isu');
     Route::post('/sla/nudge/{id_skpd}', [DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');

@@ -21,21 +21,47 @@ class ProfileController extends Controller
     public function updateProfile(Request $request)
     {
         $user = auth()->user();
-        
+
+        // Validasi input
         $validated = $request->validate([
             'name' => 'required|string|max:150',
+            'no_hp' => 'required|string|max:20',
+            'email' => [
+                'nullable',
+                'email',
+                'max:150',
+                // Email harus unik, KECUALI untuk user yang sedang login ini
+                Rule::unique('users')->ignore($user->id),
+            ],
             'alamat' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'no_hp' => 'nullable|string|max:20',
-            'nik' => 'nullable|string|size:16|unique:users,nik,' . $user->id,
-            'rt' => 'nullable|string|max:5',  // <-- Pastikan ini ada
-            'rw' => 'nullable|string|max:5',  // <-- Pastikan ini ada
-            'id_wilayah' => 'nullable|exists:wilayah,id',
+            'rt' => 'required|string|max:5',
+            'rw' => 'required|string|max:5',
+            'id_wilayah' => [
+                'required',
+                Rule::exists('wilayah', 'id')->where(function ($query) use ($user) {
+                    return $query->where('tenant_id', $user->tenant_id)
+                                 ->where('level', 'KELURAHAN');
+                }),
+            ],
         ]);
 
-        $user->update($validated);
+        try {
+            // Update data user
+            $user->update([
+                'name' => $validated['name'],
+                'no_hp' => $validated['no_hp'],
+                'email' => $validated['email'],
+                'alamat' => $validated['alamat'],
+                'rt' => $validated['rt'],
+                'rw' => $validated['rw'],
+                'id_wilayah' => $validated['id_wilayah'],
+            ]);
 
-        return back()->with('sukses', 'Profil berhasil diperbarui.');
+            return back()->with('sukses', 'Informasi profil berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            \Log::error('Gagal update profil: ' . $e->getMessage());
+            return back()->with('error', 'Terjadi kesalahan sistem saat menyimpan data.')->withInput();
+        }
     }
 
     public function updatePassword(Request $request)

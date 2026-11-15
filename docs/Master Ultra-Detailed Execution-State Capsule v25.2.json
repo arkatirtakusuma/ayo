@@ -1,0 +1,85 @@
+{
+  "execution_state_capsule": {
+    "version": "25.2 (Email OTP, Profil Edit, Guest Protection, & AI Tabs Edition)",
+    "generated_at": "2026-11-15",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Fitur Komunikasi & UI Eksekutif SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v25_1": [
+      "ADD Email OTP: Integrasi pengiriman OTP via Email menggunakan Mailable (`OtpMail`) dan App Password Gmail. Form login & daftar warga diperbarui untuk menerima input Email.",
+      "ADD Edit Profil Warga: Warga kini dapat mengubah Email, Alamat, RT/RW, dan Wilayah (Kelurahan) di halaman Profil. TomSelect diintegrasikan pada form edit.",
+      "FIX Guest Tanya Progres: Warga tanpa login (Guest) TIDAK BISA lagi melihat form pertanyaan atau riwayat konsultasi. Form dan riwayat disembunyikan, diganti dengan tombol 'Masuk untuk Bertanya'.",
+      "FIX Backend Tanya: `CekStatusController@tanya` diproteksi `auth` middleware. Data penanya otomatis diambil dari `auth()->user()`.",
+      "FIX Manajemen User Modal: Memperbaiki bug modal tidak muncul saat klik ikon mata (karena masalah escaping JSON di Alpine). Data dikirim via `data-user` attribute dan diproses menggunakan `JSON.parse`.",
+      "ADD Detail User Universal: Modal detail Manajemen User sekarang menampilkan NIK, No HP, dan Alamat untuk SEMUA role (tidak hanya Warga). Status Koordinator Bappeda juga ditampilkan.",
+      "REFACTOR Analisis AI Eksekutif: Memecah 1 halaman panjang menjadi 3 Tab terpisah (Penerjemahan Sasaran, Kualitas Perencanaan, Kualitas Kampung) agar ringan dan fokus.",
+      "ADD Drop Cap AI Insight: Mengubah output AI Insight menjadi 3 paragraf dengan gaya Drop Cap, Quote Mark, dan font Serif italic (menggunakan prompt JSON untuk memaksa AI konsisten).",
+      "FIX Cascading Alignment: Menambahkan pagination (15 baris), sorting (Usulan Terbanyak), dan ringkasan (Total Kelurahan & Usulan) di halaman Detail Sasaran."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "mailer": "Gmail SMTP (App Password) untuk Production/Testing, Mailpit/MailHog untuk Local",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "email_otp_rule": "Pengiriman OTP via Email WAJIB menggunakan `App\\Mail\\OtpMail` dan channel 'EMAIL' di `KodeOtpService`. Pastikan `PurposeOtp::LOGIN_EMAIL` terdaftar di Enum.",
+    "profile_edit_rule": "Form edit profil warga harus memvalidasi email unik (kecuali miliknya sendiri) dan membatasi pilihan wilayah sesuai `tenant_id` aktif.",
+    "guest_restriction_rule": "Fitur interaktif seperti 'Tanya Progres' HANYA untuk warga login. Guest hanya boleh melihat halaman detail (read-only) dan diarahkan untuk login jika ingin bertanya.",
+    "alpine_data_attribute_rule": "JANGAN PERNAH mengirim objek JSON langsung ke parameter fungsi Alpine (`@click='func({ data: ... })'`) jika data berisi tanda kutip. Gunakan atribut `data-*` (misal: `data-user='{{ json_encode(...) }}'`) dan parse menggunakan `JSON.parse(btn.dataset.user)` di JavaScript.",
+    "alpine_ajax_reinit_rule": "Saat me-render ulang tabel via AJAX (seperti di Manajemen User), WAJIB memanggil `window.Alpine.initTree(document.getElementById('table-container'))` agar tombol `@click` (modal) di dalam tabel baru bisa berfungsi.",
+    "ai_insight_json_prompt": "Untuk memaksa AI membuat teks format panjang (3 paragraf Drop Cap), JANGAN gunakan instruksi teks biasa. Paksa AI mengembalikan format JSON murni (`{\"p1\": \"...\", \"p2\": \"...\", \"p3\": \"...\"}`) dan parse di Controller menggunakan `json_decode`.",
+    "cascading_alignment_rule": "Tabel daftar kelurahan per sasaran WAJIB menggunakan `paginate(15)` dan diurutkan berdasarkan `total_usulan_sasaran` DESC, lalu `ai_skor_sasaran` DESC."
+  },
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Gmail SMTP Error 535: Username and Password not accepted",
+      "cause": "Menggunakan password akun Google biasa.",
+      "fix": "Buat 'App Password' di Google Account (harus aktif 2-Step Verification). Gunakan 16 digit tersebut di `.env` tanpa spasi."
+    },
+    {
+      "trap": "Modal Manajemen User tidak muncul saat klik ikon mata",
+      "cause": "JSON di dalam parameter Alpine `@click` mengandung karakter kutip tunggal (') dari nama user/wilayah, sehingga JS error.",
+      "fix": "Gunakan `data-user='{{ json_encode(...) }}'` pada tag button, lalu ubah `@click` untuk memanggil fungsi `openDetailModal($event)` dan lakukan `JSON.parse(event.target.closest('button').dataset.user)`."
+    },
+    {
+      "trap": "Tombol '@click' tidak berfungsi setelah tabel di-refresh via AJAX",
+      "cause": "Alpine.js tidak mengenali elemen DOM baru.",
+      "fix": "Di dalam `.then()` setelah `innerHTML = html`, panggil `window.Alpine.initTree(document.getElementById('table-container'))`."
+    },
+    {
+      "trap": "AI Insight mengeyel (tidak mau format 3 paragraf)",
+      "cause": "Model AI ringan sering mengabaikan prompt instruksi teks.",
+      "fix": "Paksa AI mengembalikan JSON murni dengan key `p1`, `p2`, `p3`, lalu parse di Controller. Pastikan cache key diganti (misal: `exec_summary_v5_...`) untuk menghapus cache lama."
+    },
+    {
+      "trap": "Drop Cap (Huruf pertama) ikut miring (italic)",
+      "cause": "Class `italic` di parent memaksa semua anak jadi miring.",
+      "fix": "Tambahkan inline style `style=\"font-style: normal !important;\"` pada tag `<span>` Drop Cap."
+    },
+    {
+      "trap": "Guest berhasil bypass form Tanya Progres",
+      "cause": "Route `cek-status.tanya` masih di grup publik.",
+      "fix": "Pindahkan route ke grup `middleware('auth')` dan tambahkan guard `if (!auth()->check())` di Controller."
+    }
+  ],
+  "testing_status": {
+    "email_otp": "OK — Pendaftaran, login via Email, dan verifikasi OTP berjalan.",
+    "profile_edit_warga": "OK — Dapat mengubah email, alamat, dan wilayah.",
+    "guest_protection": "OK — Guest tidak bisa melihat riwayat tanya jawab dan dilarang submit.",
+    "manajemen_user_modal": "OK — Modal detail dan edit muncul, data role operator/eksekutif tampil lengkap.",
+    "analisis_ai_tabs": "OK — 3 halaman tab terpisah, loading cepat.",
+    "ringkasan_ai_insight": "OK — Drop Cap dan Quote Mark tampil rapi, teks dipaksa JSON.",
+    "cascading_alignment_detail": "OK — Pagination, sorting, dan summary berjalan."
+  }
+}

@@ -76,6 +76,7 @@ class WargaAuthController extends Controller
             'name' => 'required|string|max:150',
             'alamat' => 'required|string|max:255',
             'no_hp' => 'required|string|max:20|unique:users,no_hp',
+            'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
             'id_wilayah' => [
                 'required',
@@ -95,6 +96,7 @@ class WargaAuthController extends Controller
                 'name' => $validated['name'],
                 'alamat' => $validated['alamat'],
                 'no_hp' => $validated['no_hp'],
+                'email' => $validated['email'],
                 // Catatan: kalau User model punya cast 'password' => 'hashed',
                 // kirim plain text: 'password' => $validated['password']
                 // Kalau tidak ada cast, pakai Hash::make():
@@ -160,7 +162,14 @@ class WargaAuthController extends Controller
 
         $channel = $validated['metode'];
         $identifier = trim($validated['identifier']);
-        $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
+        
+        // Tentukan kolom berdasarkan metode
+        $kolom = match($channel) {
+            'NIK' => 'nik',
+            'HP' => 'no_hp',
+            'EMAIL' => 'email',
+            default => 'nik',
+        };
 
         // FIX: wajib ada tenant (subdomain). Jangan fallback ke tenant 1 — data leak risk.
         if (! app()->bound('tenant')) {
@@ -191,7 +200,12 @@ class WargaAuthController extends Controller
         }
 
         // 4. Kirim OTP
-        $purpose = $channel === 'NIK' ? PurposeOtp::LOGIN_NIK : PurposeOtp::LOGIN_HP;
+        $purpose = match($channel) {
+            'NIK' => PurposeOtp::LOGIN_NIK,
+            'HP' => PurposeOtp::LOGIN_HP,
+            'EMAIL' => PurposeOtp::LOGIN_EMAIL, // <-- Pastikan Enum ini ditambahkan di PurposeOtp
+            default => PurposeOtp::LOGIN_NIK,
+        };
 
         try {
             $hasil = $this->otp->kirim($identifier, $channel, $purpose);

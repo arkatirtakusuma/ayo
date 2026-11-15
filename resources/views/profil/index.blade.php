@@ -6,6 +6,92 @@
 
 <x-dynamic-component :component="$layout" title="Profil Saya — AYO" :active-menu="$activeMenu">
     
+    {{-- LOAD TOM SELECT STYLES & CUSTOM CSS --}}
+    @push('styles')
+        <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+        <style>
+            /* Styling Tom Select agar selaras dengan desain profil (Light/Dark mode) */
+            .ts-wrapper.single .ts-control {
+                background-color: #f8fafc !important; /* bg-slate-50 */
+                border: 1px solid #cbd5e1 !important; /* border-slate-300 */
+                color: #0f172a !important;
+                border-radius: 0.75rem !important; /* rounded-xl */
+                padding: 0.75rem 1rem !important;
+                min-height: 46px;
+                font-size: 0.875rem !important;
+                box-shadow: none !important;
+            }
+            
+            /* Dark mode override */
+            html.dark .ts-wrapper.single .ts-control {
+                background-color: #0F1014 !important; /* dark:bg-[#0F1014] */
+                border-color: rgba(255, 255, 255, 0.1) !important;
+                color: #ffffff !important;
+            }
+
+            .ts-wrapper.focus .ts-control {
+                border-color: #3b82f6 !important;
+                box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+            }
+
+            /* Dropdown Container */
+            .ts-dropdown {
+                background-color: #ffffff !important;
+                border: 1px solid #e2e8f0 !important;
+                border-radius: 0.75rem !important;
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+                z-index: 9999 !important;
+                margin-top: 4px !important;
+            }
+            
+            html.dark .ts-dropdown {
+                background-color: #16171C !important;
+                border-color: rgba(255, 255, 255, 0.1) !important;
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+            }
+
+            /* Options */
+            .ts-dropdown .option {
+                color: #334155 !important;
+                padding: 8px 12px !important;
+            }
+            html.dark .ts-dropdown .option {
+                color: #cbd5e1 !important;
+            }
+
+            /* Hover State */
+            .ts-dropdown .option:hover, 
+            .ts-dropdown .option.active {
+                background-color: #eff6ff !important; /* light blue */
+                color: #1d4ed8 !important;
+            }
+            html.dark .ts-dropdown .option:hover, 
+            html.dark .ts-dropdown .option.active {
+                background-color: rgba(59, 130, 246, 0.2) !important;
+                color: #ffffff !important;
+            }
+
+            /* Optgroup Header (Kecamatan) */
+            .ts-dropdown .optgroup-header {
+                background-color: #f8fafc !important;
+                color: #64748b !important;
+                font-size: 10px !important;
+                font-weight: 800 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.05em !important;
+                padding: 10px 12px 6px !important;
+                border-top: 1px solid #f1f5f9 !important;
+                border-bottom: 1px solid #f1f5f9 !important;
+            }
+            html.dark .ts-dropdown .optgroup-header {
+                background-color: #0f172a !important;
+                color: #94a3b8 !important;
+                border-top-color: rgba(255, 255, 255, 0.05) !important;
+                border-bottom-color: rgba(255, 255, 255, 0.05) !important;
+            }
+        </style>
+    @endpush
+
     {{-- HERO SECTION (Hanya muncul untuk layout publik/warga) --}}
     @if(!$isOperator)
         <section class="relative overflow-hidden bg-[#0A0F1E] text-white pt-32 pb-24">
@@ -79,18 +165,83 @@
                             @csrf
                             @method('PUT')
                             
+                            {{-- Nama Lengkap --}}
                             <div>
                                 <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">Nama Lengkap</label>
                                 <input type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required 
                                        class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-3 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition">
                             </div>
-                            
+    
+                            {{-- Email --}}
                             <div>
-                                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">Nomor HP</label>
-                                <input type="text" name="no_hp" value="{{ old('no_hp', auth()->user()->no_hp) }}" 
+                                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">Alamat Email</label>
+                                <input type="email" name="email" value="{{ old('email', auth()->user()->email) }}" placeholder="nama@email.com"
                                        class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-3 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition">
                             </div>
-
+                            
+                            {{-- Nomor HP --}}
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">Nomor HP</label>
+                                <input type="text" name="no_hp" value="{{ old('no_hp', auth()->user()->no_hp) }}" required
+                                       class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-3 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition">
+                            </div>
+    
+                            {{-- Alamat --}}
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">Alamat Rumah</label>
+                                <input type="text" name="alamat" value="{{ old('alamat', auth()->user()->alamat) }}" required placeholder="Contoh: Jl. Magelang No. 10"
+                                       class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-3 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition">
+                            </div>
+    
+                            {{-- RT & RW --}}
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">RT</label>
+                                    <input type="text" name="rt" value="{{ old('rt', auth()->user()->rt) }}" required placeholder="001"
+                                           class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-3 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">RW</label>
+                                    <input type="text" name="rw" value="{{ old('rw', auth()->user()->rw) }}" required placeholder="005"
+                                           class="w-full rounded-xl border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-3 text-slate-900 dark:text-white focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition">
+                                </div>
+                            </div>
+    
+                            {{-- Wilayah (Kelurahan) --}}
+                            @if(auth()->user()->role === \App\Enums\Role::WARGA)
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">{{ label_kelurahan() }}</label>
+                                    @php
+                                        $currentTenantId = app()->bound('tenant') ? app('tenant')->id : null;
+                                        $kecamatans = $currentTenantId
+                                            ? \App\Models\Wilayah::where('tenant_id', $currentTenantId)
+                                                ->where('level', 'KECAMATAN')
+                                                ->where('aktif', true)
+                                                ->with(['anak' => function ($q) {
+                                                    $q->where('level', 'KELURAHAN')->where('aktif', true)->orderBy('nama');
+                                                }])
+                                                ->orderBy('nama')
+                                                ->get()
+                                            : collect();
+                                    @endphp
+                                    <select name="id_wilayah" id="edit_wilayah" required 
+                                            data-searchable-select 
+                                            data-allow-empty="false" 
+                                            data-placeholder="Cari {{ label_kelurahan_lower() }}..."
+                                            class="w-full">
+                                        @foreach($kecamatans as $kec)
+                                            <optgroup label="{{ $kec->nama }}">
+                                                @foreach($kec->anak as $kel)
+                                                    <option value="{{ $kel->id }}" {{ old('id_wilayah', auth()->user()->id_wilayah) == $kel->id ? 'selected' : '' }}>
+                                                        {{ $kel->nama }}
+                                                    </option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
+    
                             <div class="pt-4 text-right">
                                 <button type="submit" class="inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition">
                                     <i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan
@@ -139,4 +290,53 @@
             </div>
         </div>
     </main>
+
+    {{-- LOAD TOM SELECT SCRIPT & INITIALIZATION --}}
+    @push('scripts')
+        <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof TomSelect === 'undefined') return;
+
+                const elWilayah = document.getElementById('edit_wilayah');
+                
+                if (elWilayah && !elWilayah.tomselect) {
+                    new TomSelect(elWilayah, {
+                        placeholder: elWilayah.dataset.placeholder || 'Cari wilayah...',
+                        allowEmptyOption: elWilayah.dataset.allowEmpty === 'true',
+                        maxOptions: null,
+                        searchField: ['text', 'optgroup'], // Bisa mencari berdasarkan nama kelurahan atau kecamatan
+                        sortField: [
+                            { field: 'optgroup', direction: 'asc' },
+                            { field: '$order' }
+                        ],
+                        
+                        /* 
+                         * Trik UX: Sembunyikan semua opsi sampai pengguna mulai mengetik.
+                         * Ini mencegah dropdown sangat panjang yang berisi puluhan kelurahan.
+                         */
+                        score: function(search) {
+                            var score = this.getScoreFunction(search);
+                            return function(item) {
+                                if (!search || search.trim().length === 0) {
+                                    return 0; // Sembunyikan jika kotak input kosong
+                                }
+                                return score(item);
+                            };
+                        },
+                        
+                        render: {
+                            option: function (data, escape) {
+                                return '<div class="py-0.5">' + escape(data.text) + '</div>';
+                            },
+                            no_results: function (data, escape) {
+                                return '<div class="no-results text-sm p-3 text-center text-slate-500">Ketik nama {{ label_kelurahan_lower() }} atau {{ label_wilayah_lower() }}...</div>';
+                            }
+                        }
+                    });
+                }
+            });
+        </script>
+    @endpush
+
 </x-dynamic-component>

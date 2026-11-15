@@ -6,14 +6,6 @@
         \App\Enums\Role::OP_KELURAHAN => 'operator.kelurahan.user',
         default => 'operator.bappeda.user',
     };
-
-    /*
-    $baseEditUrl = match($authRole) {
-        \App\Enums\Role::OP_KECAMATAN => '/operator/kecamatan',
-        \App\Enums\Role::OP_KELURAHAN => '/operator/kelurahan',
-        default => '/operator/bappeda',
-    };
-    */
 @endphp
 
 <x-layouts.operator title="Manajemen User — AYO" active-menu="role">
@@ -59,7 +51,6 @@
         <div x-show="modalOpen" x-cloak class="relative z-50" style="display: none;">
             <div x-show="modalOpen" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
             <div class="fixed inset-0 flex items-center justify-center p-4">
-                {{-- Diperlebar menjadi max-w-2xl --}}
                 <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.outside="modalOpen = false">
                     <div class="sticky top-0 bg-white dark:bg-[#16171C] px-6 py-4 border-b border-slate-200 dark:border-white/5 flex justify-between items-center z-10">
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tambah User Baru</h3>
@@ -205,7 +196,6 @@
         <div x-show="editModalOpen" x-cloak class="relative z-50" style="display: none;">
             <div x-show="editModalOpen" x-transition.opacity class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
             <div class="fixed inset-0 flex items-center justify-center p-4">
-                {{-- Diperlebar menjadi max-w-2xl --}}
                 <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.outside="editModalOpen = false">
                     <div class="sticky top-0 bg-white dark:bg-[#16171C] px-6 py-4 border-b border-slate-200 dark:border-white/5 flex justify-between items-center z-10">
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit User</h3>
@@ -362,33 +352,28 @@
                         </div>
                         
                         <div class="space-y-4 bg-slate-50 dark:bg-white/5 p-5 rounded-xl border border-slate-100 dark:border-white/5">
-                            <template x-if="detailUser.role === 'WARGA'">
-                                <div class="space-y-4">
-                                    <div class="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <div class="text-[10px] text-slate-500 uppercase font-semibold">NIK</div>
-                                            <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="detailUser.nik || '-'"></div>
-                                        </div>
-                                        <div>
-                                            <div class="text-[10px] text-slate-500 uppercase font-semibold">No. HP</div>
-                                            <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="detailUser.no_hp || '-'"></div>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class="text-[10px] text-slate-500 uppercase font-semibold">Alamat & RT/RW</div>
-                                        <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="(detailUser.alamat || '-') + (detailUser.rt || detailUser.rw ? ' (RT ' + (detailUser.rt || '-') + ' / RW ' + (detailUser.rw || '-') + ')' : '')"></div>
-                                    </div>
-                                </div>
-                            </template>
-
-                            <template x-if="detailUser.role !== 'WARGA' && detailUser.nik">
+                            
+                            {{-- NIK & No HP (Tampil untuk semua role jika ada datanya) --}}
+                            <div class="grid grid-cols-2 gap-4">
                                 <div>
-                                    <div class="text-[10px] text-slate-500 uppercase font-semibold">NIK (Opsional)</div>
-                                    <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="detailUser.nik"></div>
+                                    <div class="text-[10px] text-slate-500 uppercase font-semibold">NIK</div>
+                                    <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="detailUser.nik || '-'"></div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-500 uppercase font-semibold">No. HP</div>
+                                    <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="detailUser.no_hp || '-'"></div>
+                                </div>
+                            </div>
+
+                            {{-- Alamat & RT/RW (Tampil jika ada isinya) --}}
+                            <template x-if="detailUser.alamat || detailUser.rt || detailUser.rw">
+                                <div>
+                                    <div class="text-[10px] text-slate-500 uppercase font-semibold">Alamat & RT/RW</div>
+                                    <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="(detailUser.alamat || '-') + (detailUser.rt || detailUser.rw ? ' (RT ' + (detailUser.rt || '-') + ' / RW ' + (detailUser.rw || '-') + ')' : '')"></div>
                                 </div>
                             </template>
 
-                            {{-- ✅ SEBARIS: Verifikasi, Role, Status --}}
+                            {{-- SEBARIS: Verifikasi, Role, Status --}}
                             <div class="grid grid-cols-3 gap-2 border-y border-slate-200 dark:border-white/10 py-3 my-2">
                                 
                                 {{-- Kolom 1: Verifikasi (Khusus Warga) --}}
@@ -422,15 +407,14 @@
                                 </div>
                             </div>
 
-                            {{-- Baris Bawah: Wilayah --}}
+                            {{-- Baris Bawah: Wilayah / Instansi (Dinamis) --}}
                             <div>
-                                {{-- Label dinamis berdasarkan role --}}
                                 <div class="text-[10px] text-slate-500 uppercase font-semibold" x-text="
                                     detailUser.role === 'WARGA' ? '{{ label_kelurahan() }}' :
                                     detailUser.role === 'OP_KELURAHAN' ? '{{ label_kelurahan() }}' :
                                     detailUser.role === 'OP_KECAMATAN' ? '{{ label_wilayah() }}' :
                                     detailUser.role === 'OP_SKPD' ? 'Instansi (SKPD)' :
-                                    detailUser.role === 'BAPPEDA' ? 'Wilayah Diampu' :
+                                    detailUser.role === 'BAPPEDA' ? (detailUser.is_koordinator ? 'Wilayah Diampu (Koordinator)' : 'Wilayah Diampu (Staf)') :
                                     detailUser.role === 'EKSEKUTIF' || detailUser.role === 'DPR' ? 'Akses Wilayah' :
                                     'Akses Global'
                                 "></div>
@@ -497,20 +481,26 @@
                     this.$nextTick(() => { window.initSearchableSelects(); });
                 },
 
-                openEditModal(user) {
+                openEditModal(event) {
+                    const btn = event.target.closest('button');
+                    const userData = JSON.parse(btn.dataset.user);
+
                     window.destroySearchableSelects();
-                    // Pastikan is_koordinator menjadi boolean (bukan 1/0) dan assigned_wilayah berupa array
                     this.editUser = { 
-                        ...user, 
-                        is_koordinator: Boolean(user.is_koordinator),
-                        assigned_wilayah: user.assigned_wilayah || []
+                        ...userData, 
+                        is_koordinator: Boolean(userData.is_koordinator),
+                        assigned_wilayah: userData.assigned_wilayah || []
                     };
                     this.editModalOpen = true;
                     this.$nextTick(() => { window.initSearchableSelects(); });
                 },
                 
-                openDetailModal(user, namaWilayah) {
-                    this.detailUser = user;
+                openDetailModal(event) {
+                    const btn = event.target.closest('button');
+                    const userData = JSON.parse(btn.dataset.user);
+                    const namaWilayah = btn.dataset.namaWilayah;
+
+                    this.detailUser = userData;
                     this.detailWilayah = namaWilayah;
                     this.detailModalOpen = true;
                 },
@@ -531,7 +521,14 @@
                     .then(html => {
                         document.getElementById('table-container').innerHTML = html;
                         this.isLoading = false;
+                        
+                        // Re-init Lucide icons
                         if(window.lucide) lucide.createIcons();
+                        
+                        // Re-init Alpine on newly added DOM so modal buttons work
+                        if (window.Alpine) {
+                            window.Alpine.initTree(document.getElementById('table-container'));
+                        }
                     })
                     .catch(() => { this.isLoading = false; });
                 }

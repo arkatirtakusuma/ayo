@@ -1,226 +1,220 @@
-<x-layouts.operator title="Ringkasan Eksekutif — AYO" active-menu="eksekutif-ringkasan">
-    <div class="max-w-7xl mx-auto space-y-8 pb-10">
+<x-layouts.operator title="Ringkasan Eksekutif — AYO" active-menu="eksekutif">
+    <div class="max-w-7xl mx-auto space-y-6 pb-12">
         
-        {{-- HEADER --}}
-        <div class="mb-2">
-            <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-primary-600 flex items-center justify-center text-white shadow-lg shadow-primary-600/30">
-                    <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+        {{-- Header (Tanpa Hero) --}}
+        <div class="mb-8">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white shadow-lg shadow-primary-600/30">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
                 </div>
-                Command Center
+                Ringkasan Eksekutif
             </h1>
-            <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mt-2 ml-1">
-                Ringkasan Eksekutif Musrenbang Tahun Anggaran <strong class="text-slate-700 dark:text-slate-300">{{ $tahunAktif }}</strong>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 ml-1">
+                Ikhtisar data perencanaan pembangunan daerah untuk Tahun Anggaran <strong>{{ $tahunAktif }}</strong>.
             </p>
         </div>
 
-        {{-- ✅ HERO SECTION --}}
-        <div class="relative overflow-hidden bg-[#0A0F1E] text-white rounded-3xl shadow-2xl">
-            <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A]"></div>
-            <div class="absolute -top-40 -right-32 w-[700px] h-[700px] bg-blue-500/40 rounded-full blur-[120px]"></div>
-            <div class="absolute -bottom-52 -left-32 w-[600px] h-[600px] bg-indigo-600/30 rounded-full blur-[100px]"></div>
-            <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 60px 60px;"></div>
-            <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-400/50 to-transparent"></div>
-
-            <div class="relative z-10 flex flex-col lg:flex-row items-center gap-8 p-8 lg:p-12">
-                
-                {{-- Kiri: Summary (AI) --}}
-                <div class="lg:w-5/12">
-                    <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full pl-1.5 pr-3 py-1 mb-6">
-                        <span class="bg-indigo-400 text-indigo-900 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full">AI Insight</span>
-                        <span class="text-xs font-medium text-white/90">Ringkasan Data Otomatis</span>
-                    </div>
-                    
-                    {{-- ✅ JUDUL BARU: Trending Aspirasi --}}
-                    <h2 class="text-3xl lg:text-4xl font-extrabold tracking-tight leading-[1.1] mb-4">
-                        Trending Aspirasi <span class="bg-gradient-to-r from-blue-300 via-blue-400 to-indigo-300 bg-clip-text text-transparent">{{ $tahunAktif }}</span>.
-                    </h2>
-                    
-                    {{-- ✅ NARASI DARI AI --}}
-                    <p class="text-base text-white/80 leading-relaxed font-medium">
-                        "{!! nl2br(e($aiSummary)) !!}"
-                    </p>
-                    
-                    <div class="mt-8 flex items-center gap-3">
-                        <div class="flex -space-x-2">
-                            <div class="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-400/30 flex items-center justify-center backdrop-blur-sm">
-                                <i data-lucide="file-text" class="w-4 h-4 text-blue-300"></i>
-                            </div>
-                            <div class="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center backdrop-blur-sm">
-                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-300"></i>
-                            </div>
-                        </div>
-                        <div class="text-xs text-white/60">
-                            Dianalisis dari <strong class="text-white">{{ $totalUsulan }} usulan warga</strong> terkini.
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Kanan: Peta Sederhana --}}
-                <div class="lg:w-7/12 w-full relative">
-                    <div class="absolute -inset-2 bg-gradient-to-tr from-blue-500/40 via-indigo-500/20 to-purple-500/30 rounded-3xl blur-2xl"></div>
-                    
-                    <div class="relative bg-white/[0.07] backdrop-blur-xl rounded-2xl border border-white/10 overflow-hidden shadow-2xl shadow-black/60 group">
-                        <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-black/20 absolute top-0 w-full z-20 pointer-events-none">
-                            <div class="flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                <span class="text-xs font-bold text-white tracking-wide">Kepadatan Usulan per Wilayah</span>
-                            </div>
-                        </div>
-
-                        <div class="h-[300px] w-full relative z-10 pointer-events-none mt-10">
-                            <iframe id="hero-map" 
-                                    src="{{ route('publik.peta-usulan.iframe') }}?geo_kel={{ urlencode($urlGeoKelurahan) }}&geo_kec={{ urlencode($urlGeoKecamatan) }}" 
-                                    style="width: 100%; height: 100%; border: none; display: block;">
-                            </iframe>
-                        </div>
-
-                        <div class="absolute inset-0 z-20 flex flex-col justify-end bg-gradient-to-t from-[#0A0F1E] via-transparent to-transparent pointer-events-none">
-                            <div class="p-6 text-center pointer-events-auto">
-                                <a href="{{ route('eksekutif.peta') }}" class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white font-bold px-6 py-3 rounded-xl transition-all shadow-lg hover:-translate-y-1 w-full sm:w-auto">
-                                    <i data-lucide="maximize" class="w-4 h-4"></i>
-                                    Lihat Peta Spasial Lengkap
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- ✅ KPI CARDS --}}
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-1 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm hover:shadow-md transition group flex flex-col justify-between">
-                <div class="flex items-start justify-between">
-                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Total Usulan</p>
-                    <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
-                        <i data-lucide="file-text" class="w-6 h-6"></i>
-                    </div>
-                </div>
-                <div>
-                    <h3 class="text-5xl font-extrabold text-slate-900 dark:text-white">{{ number_format($totalUsulan, 0, ',', '.') }}</h3>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-3 flex items-center gap-2">
-                        <i data-lucide="map-pin" class="w-4 h-4 text-primary-500"></i> Seluruh wilayah
-                    </p>
-                </div>
-            </div>
+        {{-- KPI CARDS (Grid 3 Kolom: 1 untuk Usulan, 2 untuk Anggaran) --}}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             
-            <div class="lg:col-span-2 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm hover:shadow-md transition group flex flex-col justify-between relative overflow-hidden">
-                <div class="flex items-start justify-between mb-4">
-                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Total Estimasi Anggaran</p>
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform flex-shrink-0">
-                        <i data-lucide="banknote" class="w-6 h-6"></i>
-                    </div>
+            {{-- Total Usulan (Lebar 1/3) --}}
+            <div class="md:col-span-1 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-6">
+                <div class="w-16 h-16 rounded-full bg-indigo-50 dark:bg-indigo-500/20 flex items-center justify-center flex-shrink-0 text-indigo-600 dark:text-indigo-400">
+                    <i data-lucide="message-square" class="w-8 h-8"></i>
                 </div>
-                
-                <div class="min-w-0">
-                    <h3 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
-                        <span class="text-2xl text-slate-400 font-medium">Rp</span> {{ number_format($totalAnggaran, 0, ',', '.') }}
-                    </h3>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-3 flex items-center gap-2">
-                        <i data-lucide="wallet" class="w-4 h-4 text-emerald-500"></i> Akumulasi seluruh usulan warga
-                    </p>
+                <div class="text-center sm:text-left">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Total Usulan Warga</div>
+                    <div class="text-4xl font-black text-slate-900 dark:text-white">{{ number_format($totalUsulan, 0, ',', '.') }}</div>
                 </div>
             </div>
+
+            {{-- Total Anggaran (Lebar 2/3) --}}
+            <div class="md:col-span-2 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-6">
+                <div class="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-500/20 flex items-center justify-center flex-shrink-0 text-emerald-600 dark:text-emerald-400">
+                    <i data-lucide="banknote" class="w-8 h-8"></i>
+                </div>
+                <div class="text-center sm:text-left overflow-hidden">
+                    <div class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Total Estimasi Anggaran</div>
+                    {{-- Menggunakan text-3xl di HP, dan text-4xl di layar besar agar tidak terpotong --}}
+                    <div class="text-3xl lg:text-4xl font-black text-slate-900 dark:text-white truncate" title="Rp {{ number_format($totalAnggaran, 0, ',', '.') }}">
+                        Rp {{ number_format($totalAnggaran, 0, ',', '.') }}
+                    </div>
+                </div>
+            </div>
+
         </div>
 
-        {{-- ✅ TOP 5 ISU --}}
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-8 shadow-sm">
-            <div class="flex items-center justify-between mb-8 pb-4 border-b border-slate-100 dark:border-white/5">
-                <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-500/20 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                        <i data-lucide="flame" class="w-5 h-5"></i>
-                    </div>
-                    Top 5 Isu Prioritas
-                </h2>
-                <a href="{{ route('eksekutif.semua-isu') }}" class="text-sm font-bold text-primary-600 hover:text-primary-700 flex items-center gap-1 transition">
-                    Lihat Semua <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        {{-- CHART: TOP 5 ISU PRIORITAS --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
+            
+            {{-- Header Card dengan Link "Lihat Semua" --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-white/5">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="bar-chart-2" class="w-5 h-5 text-primary-500"></i>
+                        Top 5 Isu Prioritas Warga
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Isu pembangunan yang paling banyak diusulkan oleh masyarakat.</p>
+                </div>
+
+                {{-- TOMBOL LIHAT SEMUA ISU --}}
+                <a href="{{ route('eksekutif.semua-isu') }}" 
+                   class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-primary-700 bg-primary-50 hover:bg-primary-100 dark:text-primary-300 dark:bg-primary-500/20 dark:hover:bg-primary-500/30 border border-primary-200 dark:border-primary-500/30 rounded-xl transition shadow-sm flex-shrink-0">
+                    Lihat Semua Isu <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
             </div>
-            
-            <div class="space-y-8">
-                @php
-                    $barColors = ['bg-rose-500', 'bg-orange-500', 'bg-amber-400', 'bg-emerald-500', 'bg-blue-500'];
-                    if (!function_exists('getIsuIcon')) {
-                        function getIsuIcon($nama) {
-                            $nama = strtolower($nama);
-                            if (str_contains($nama, 'jalan') || str_contains($nama, 'trotoar') || str_contains($nama, 'aspal') || str_contains($nama, 'jembatan')) return 'route';
-                            if (str_contains($nama, 'drainase') || str_contains($nama, 'air') || str_contains($nama, 'banjir') || str_contains($nama, 'saluran')) return 'droplets';
-                            if (str_contains($nama, 'sampah') || str_contains($nama, 'limbah') || str_contains($nama, 'kebersihan')) return 'trash-2';
-                            if (str_contains($nama, 'lampu') || str_contains($nama, 'listrik') || str_contains($nama, 'penerangan')) return 'zap';
-                            if (str_contains($nama, 'taman') || str_contains($nama, 'rth') || str_contains($nama, 'pohon') || str_contains($nama, 'hijau')) return 'trees';
-                            if (str_contains($nama, 'posyandu') || str_contains($nama, 'kesehatan') || str_contains($nama, 'stunting') || str_contains($nama, 'gizi')) return 'heart-pulse';
-                            if (str_contains($nama, 'sekolah') || str_contains($nama, 'paud') || str_contains($nama, 'pendidikan')) return 'graduation-cap';
-                            if (str_contains($nama, 'umkm') || str_contains($nama, 'usaha') || str_contains($nama, 'pasar') || str_contains($nama, 'ekonomi')) return 'store';
-                            if (str_contains($nama, 'rumah') || str_contains($nama, 'perumahan') || str_contains($nama, 'papan')) return 'home';
-                            return 'file-text';
-                        }
-                    }
-                @endphp
 
-                @forelse($topIsu as $index => $isu)
-                    @php 
-                        $persen = $totalUsulan > 0 ? round(($isu->total / $totalUsulan) * 100, 1) : 0; 
-                        $colorClass = $barColors[$index] ?? 'bg-slate-500';
-                        $iconName = getIsuIcon($isu->nama_item_snapshot);
-                        $anggaranIsu = $isu->total_anggaran ?? 0;
-                    @endphp
-                    <div class="relative">
-                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
-                            <div class="flex items-center gap-4 flex-1 min-w-0">
-                                <span class="text-3xl font-black text-slate-200 dark:text-slate-700 w-8 shrink-0">{{ $index + 1 }}</span>
-                                <div class="w-10 h-10 rounded-xl {{ $colorClass }}/10 flex items-center justify-center shrink-0">
-                                    <i data-lucide="{{ $iconName }}" class="w-5 h-5 text-{{ str_replace('bg-', '', $colorClass) }}-600 dark:text-{{ str_replace('bg-', '', $colorClass) }}-400"></i>
-                                </div>
-                                <div class="min-w-0 pr-4">
-                                    <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200 leading-tight truncate">{{ $isu->nama_item_snapshot }}</h3>
-                                    <div class="text-xs font-semibold text-slate-500 mt-1">
-                                        Anggaran: Rp {{ number_format($anggaranIsu, 0, ',', '.') }}
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="text-left md:text-right shrink-0">
-                                <div class="flex items-baseline md:justify-end gap-1">
-                                    <span class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $isu->total }}</span>
-                                    <span class="text-sm font-bold text-slate-500">Usulan</span>
-                                </div>
-                                <div class="text-sm font-bold text-{{ str_replace('bg-', '', $colorClass) }}-600 dark:text-{{ str_replace('bg-', '', $colorClass) }}-400 mt-0.5">
-                                    {{ $persen }}% dari total
-                                </div>
-                            </div>
+            {{-- Area Chart --}}
+            <div class="relative h-72 w-full mb-6">
+                <canvas id="topIsuChart"></canvas>
+            </div>
+
+            {{-- Legend (Pemetaan Angka ke Nama Item) --}}
+            <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    @foreach($topIsu as $index => $isu)
+                        <div class="flex items-start gap-2.5 text-xs p-2.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                            <span class="font-mono font-bold flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-md bg-primary-600 text-white shadow-sm">
+                                {{ $index + 1 }}
+                            </span>
+                            <span class="text-slate-700 dark:text-slate-300 leading-relaxed line-clamp-2" title="{{ $isu->nama_item_snapshot }}">
+                                {{ $isu->nama_item_snapshot }}
+                            </span>
                         </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+
+        {{-- AI INSIGHT (Executive Summary Drop Cap) --}}
+        <div class="relative overflow-hidden bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-3xl p-6 md:p-12 shadow-xl mt-6">
+            
+            <div class="relative z-10 flex flex-col md:flex-row gap-8 items-start">
+                {{-- Ikon AI --}}
+                <div class="flex-shrink-0">
+                    <div class="w-14 h-14 rounded-full bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-600/30">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                {{-- Konten Insight --}}
+                <div class="flex-1 w-full">
+                    <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-8 font-sans flex items-center gap-2">
+                        <span class="w-8 h-px bg-indigo-300 dark:bg-indigo-600"></span>
+                        AI Insight: Executive Summary
+                    </h3>
+                    
+                    {{-- Area Paragraf --}}
+                    <div class="space-y-8 text-black dark:text-black font-serif text-[15px] md:text-[16px] leading-[1.8] text-justify italic">
                         
-                        <div class="w-full bg-slate-100 dark:bg-white/5 h-4 rounded-full overflow-hidden ml-0 md:ml-12">
-                            <div class="h-full rounded-full {{ $colorClass }} relative" style="width: {{ $persen }}%">
-                                <div class="absolute inset-0 bg-white/20 w-full h-full animate-pulse opacity-0 hover:opacity-100 transition-opacity"></div>
+                        @foreach($aiSummaryParagraphs as $paragraph)
+                            @php
+                                $cleanParagraph = trim($paragraph);
+                                $firstChar = mb_substr($cleanParagraph, 0, 1);
+                                $restOfString = mb_substr($cleanParagraph, 1);
+                                $formattedText = preg_replace('/\*\*(.*?)\*\*/', '<strong class="font-bold text-black dark:text-black">$1</strong>', $restOfString);
+                            @endphp
+                            
+                            <div class="relative">
+                                {{-- Tanda Kutip Raksasa --}}
+                                <span class="absolute -left-6 -top-4 text-6xl text-slate-300 font-serif leading-none select-none">“</span>
+                                
+                                <p class="pl-4 dark:text-slate-400">
+                                    {{-- 2. Tambahkan class 'not-italic' pada Drop Cap agar tetap tegak --}}
+                                    <span style="font-style: normal !important;" class="float-left text-[4rem] md:text-[4.5rem] font-bold text-gray-500 dark:text-gray-300 leading-[0.8] mr-3 mt-1 font-sans">{{ $firstChar }}</span>
+                                    
+                                    {{-- Sisa teks paragraf akan otomatis italic dari pembungkusnya --}}
+                                    {!! $formattedText !!}
+                                </p>
                             </div>
-                        </div>
+                        @endforeach
+                        
                     </div>
-                @empty
-                    <div class="text-center py-8">
-                        <p class="text-sm text-slate-500">Belum ada data isu prioritas.</p>
+
+                    {{-- Footer Tanda Tangan AI --}}
+                    <div class="mt-10 flex items-center gap-3 text-[11px] font-bold text-slate-400 font-sans uppercase tracking-widest">
+                        <div class="w-12 h-px bg-slate-200 dark:bg-white/10"></div>
+                        AYO AI System — Laporan Perencanaan {{ date('Y') }}
                     </div>
-                @endforelse
+                </div>
             </div>
         </div>
 
     </div>
 
     @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const heroMap = document.getElementById('hero-map');
-            if (heroMap) {
-                heroMap.onload = function() {
-                    setTimeout(() => {
-                        this.contentWindow.postMessage({ 
-                            type: 'filter', 
-                            params: { viewMode: 'choropleth' } 
-                        }, '*');
-                    }, 800);
-                };
-            }
+            // Data dari Controller
+            const rawTopIsu = @json($topIsu);
+            
+            const labels = rawTopIsu.map((_, index) => index + 1);
+            const dataTotal = rawTopIsu.map(item => item.total);
+            const namaIsu = rawTopIsu.map(item => item.nama_item_snapshot);
+            const dataAnggaran = rawTopIsu.map(item => item.total_anggaran);
+
+            // Format Rupiah untuk Tooltip
+            const formatRupiah = (angka) => {
+                return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+            };
+
+            const ctx = document.getElementById('topIsuChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Jumlah Usulan',
+                        data: dataTotal,
+                        backgroundColor: '#4F46E5', // Indigo
+                        borderColor: '#4338CA',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    return 'Isu Prioritas ' + context[0].label;
+                                },
+                                label: function(context) {
+                                    const index = context.dataIndex;
+                                    return [
+                                        namaIsu[index],
+                                        'Jumlah Usulan: ' + dataTotal[index] + ' usulan',
+                                        'Estimasi Anggaran: ' + formatRupiah(dataAnggaran[index])
+                                    ];
+                                }
+                            },
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleFont: { size: 13, family: 'Plus Jakarta Sans' },
+                            bodyFont: { size: 12, family: 'Plus Jakarta Sans' },
+                            padding: 12,
+                            cornerRadius: 8,
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, color: '#94A3B8' },
+                            grid: { color: 'rgba(226, 232, 240, 0.5)' }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#64748B',
+                                font: { weight: 'bold' }
+                            },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
         });
     </script>
     @endpush

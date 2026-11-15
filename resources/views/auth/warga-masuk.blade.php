@@ -21,17 +21,25 @@
 
         <div class="mb-4">
             <label class="block text-sm font-medium text-white/80 mb-2">Metode</label>
-            <div class="grid grid-cols-2 gap-2">
+            
+            {{-- MENGUBAH GRID MENJADI 3 KOLOM --}}
+            <div class="grid grid-cols-3 gap-2">
                 <label class="cursor-pointer">
                     <input type="radio" name="metode" value="NIK" x-model="metode" checked class="sr-only peer">
-                    <div class="rounded-lg border-2 border-white/10 peer-checked:border-primary-500 peer-checked:bg-primary-500/10 bg-white/5 p-3 text-center text-sm font-medium text-white/80 peer-checked:text-white transition">
+                    <div class="rounded-lg border-2 border-white/10 peer-checked:border-primary-500 peer-checked:bg-primary-500/10 bg-white/5 p-3 text-center text-xs sm:text-sm font-medium text-white/80 peer-checked:text-white transition">
                         NIK
                     </div>
                 </label>
                 <label class="cursor-pointer">
                     <input type="radio" name="metode" value="HP" x-model="metode" class="sr-only peer">
-                    <div class="rounded-lg border-2 border-white/10 peer-checked:border-primary-500 peer-checked:bg-primary-500/10 bg-white/5 p-3 text-center text-sm font-medium text-white/80 peer-checked:text-white transition">
-                        Nomor HP
+                    <div class="rounded-lg border-2 border-white/10 peer-checked:border-primary-500 peer-checked:bg-primary-500/10 bg-white/5 p-3 text-center text-xs sm:text-sm font-medium text-white/80 peer-checked:text-white transition">
+                        No. HP
+                    </div>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="metode" value="EMAIL" x-model="metode" class="sr-only peer">
+                    <div class="rounded-lg border-2 border-white/10 peer-checked:border-primary-500 peer-checked:bg-primary-500/10 bg-white/5 p-3 text-center text-xs sm:text-sm font-medium text-white/80 peer-checked:text-white transition">
+                        Email
                     </div>
                 </label>
             </div>
@@ -40,14 +48,14 @@
         <div class="mb-4">
             <x-input
                 name="identifier"
-                label="NIK atau Nomor HP"
+                label="NIK / No. HP / Email"
                 :required="true"
                 icon="user"
-                x-bind:placeholder="metode === 'NIK' ? '3471xxxxxxxxxxxx' : '08xxxxxxxxxx'"
+                x-bind:placeholder="metode === 'NIK' ? '3471xxxxxxxxxxxx' : (metode === 'HP' ? '08xxxxxxxxxx' : 'nama@email.com')"
             />
         </div>
 
-        {{-- TAMBAHKAN INPUT PASSWORD INI --}}
+        {{-- INPUT PASSWORD --}}
         <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">Password <span class="text-red-400">*</span></label>
             <input type="password" name="password" required placeholder="Masukkan password Anda" 
@@ -59,7 +67,6 @@
         </x-button>
     </form>
 
-    {{-- TAMBAHKAN BLOK INI TEPAT DI BAWAH TAG </form> --}}
     <div class="mt-6 pt-6 border-t border-white/10 text-center">
         <p class="text-sm text-slate-400">
             Belum punya akun? 
@@ -74,15 +81,12 @@
         </div>
     </div>
 
-    {{-- BUNGKUS KEDUA TAUTAN DENGAN KODE INI --}}
     <div class="mt-8 flex justify-between items-center w-full">
-        {{-- Sisi Kiri: Kembali ke Beranda --}}
         <a href="{{ route('beranda') }}" class="text-xs font-medium text-slate-400 hover:text-white transition-colors flex items-center gap-1">
             <i data-lucide="arrow-left" class="w-3 h-3"></i>
             Kembali
         </a>
         
-        {{-- Sisi Kanan: Masuk Operator --}}
         <a href="{{ route('operator.masuk') }}" class="text-xs font-medium text-slate-400 hover:text-white transition-colors flex items-center gap-1">
             Masuk sebagai Operator
             <i data-lucide="arrow-right" class="w-3 h-3"></i>
