@@ -25,15 +25,21 @@
         <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Semua Usulan {{ label_wilayah() }}</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar seluruh usulan warga di wilayah {{ label_wilayah() }} {{ auth()->user()->wilayah?->nama }}.</p>
+                @if (auth()->user()->role === \App\Enums\Role::ADMIN)
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Menampilkan seluruh usulan lintas {{ label_wilayah_lower() }} (Super Admin view only).</p>
+                @else
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar seluruh usulan warga di wilayah {{ label_wilayah() }} {{ auth()->user()->wilayah?->nama }}.</p>
+                @endif
             </div>
             <div class="flex gap-2 flex-wrap">
-                <button type="button" @click="openCreateModal()" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
-                    <i data-lucide="plus" class="w-4 h-4"></i> Tambah Inisiatif / Pokir
-                </button>
-                <a href="{{ route('operator.kecamatan.cetak-form3') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-600 hover:bg-slate-800 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
-                    <i data-lucide="printer" class="w-4 h-4"></i> Cetak Form 3
-                </a>
+                @if (auth()->user()->role !== \App\Enums\Role::ADMIN)
+                    <button type="button" @click="openCreateModal()" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Inisiatif / Pokir
+                    </button>
+                    <a href="{{ route('operator.kecamatan.cetak-form3') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-600 hover:bg-slate-800 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak Form 3
+                    </a>
+                @endif
             </div>
         </div>
 
