@@ -908,9 +908,10 @@ class OperatorKelurahanController extends Controller
             abort(403, 'Form 1 hanya bisa dicetak setelah Konsep disetujui final oleh Bappeda, atau untuk tahun yang sudah lewat.');
         }
 
+        $wilayah = $user->wilayah;
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
             'operator.kelurahan.pdf.form1',
-            compact('user', 'konsep')
+            compact('user', 'konsep', 'wilayah')
         )->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-1-' . $tahun . '-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
@@ -943,7 +944,8 @@ class OperatorKelurahanController extends Controller
             return ($u->pembiayaan_pd ?? 0) > 0 || ($u->pembiayaan_lain ?? 0) > 0;
         });
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form2', compact('usulanWilayah', 'usulanPd', 'user'))
+        $wilayah = $user->wilayah;
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form2', compact('usulanWilayah', 'usulanPd', 'user', 'wilayah'))
             ->setPaper('a4', 'landscape');
             
         return $pdf->stream('Form-2-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');
@@ -966,7 +968,8 @@ class OperatorKelurahanController extends Controller
             ->where('is_luar_pagu', false)
             ->get();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form2-2', compact('usulanLuarPagu', 'usulanLuarKamus', 'user'))
+        $wilayah = $user->wilayah;
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kelurahan.pdf.form2-2', compact('usulanLuarPagu', 'usulanLuarKamus', 'user', 'wilayah'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-2.2-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');

@@ -32,7 +32,7 @@ import {
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
     Trophy, GitMerge,
     // Utility
-    Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
+    Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel, Flame,
 } from 'lucide';
 
@@ -53,7 +53,7 @@ const icons = {
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
     Trophy, GitMerge,
-    Loader2, MapPinned, Camera, Image, Save, Building2, Banknote,
+    Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel, Flame,
 };
 

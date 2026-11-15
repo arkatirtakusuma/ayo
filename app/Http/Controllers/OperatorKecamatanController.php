@@ -1170,7 +1170,8 @@ class OperatorKecamatanController extends Controller
             ->orderBy('id_item_kamus')
             ->get();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kecamatan.pdf.form3', compact('user', 'dataKelurahan', 'usulansKecamatan', 'tahun'))
+        $wilayah = $user->wilayah;
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.kecamatan.pdf.form3', compact('user', 'dataKelurahan', 'usulansKecamatan', 'tahun', 'wilayah'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-3-Musrenbang-' . str_replace(' ', '-', $user->wilayah?->nama) . '.pdf');

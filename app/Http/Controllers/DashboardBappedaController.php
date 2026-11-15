@@ -15,31 +15,46 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardBappedaController extends Controller
 {
+    /**
+     * Resolve tenant aktif — utamakan dari middleware ResolveTenant,
+     * fallback ke user.tenant_id (untuk role BAPPEDA/OP_*).
+     * Super Admin (ADMIN) biasanya punya tenant_id = null dan WAJIB pakai app('tenant').
+     */
+    private function resolveTenantId(): int
+    {
+        if (app()->bound('tenant') && app('tenant')) {
+            return (int) app('tenant')->id;
+        }
+
+        $tenantId = auth()->user()->tenant_id;
+        if ($tenantId) {
+            return (int) $tenantId;
+        }
+
+        abort(403, 'Tenant tidak terdeteksi. Akses melalui subdomain pemda.');
+    }
+
     public function index(Request $request)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
 
-        // 1. Ringkasan Global
         $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
         $totalAnggaran = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
             ->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
 
-        // 2. Pergerakan Status (untuk Bar Chart)
         $statusCounts = Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        // 2b. Total Anggaran per Status (untuk Tooltip Chart)
         $anggaranByStatus = Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
             ->select('status', DB::raw('SUM(COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        // 3. Usulan Per Kecamatan
         $kecamatans = Wilayah::where('tenant_id', $tenantId)
             ->where('level', 'KECAMATAN')
             ->orderBy('nama')
@@ -62,7 +77,6 @@ class DashboardBappedaController extends Controller
             return $kec;
         });
 
-        // 4. Pagination untuk tabel kecamatan
         $perKecamatan = $this->paginateCollection($perKecamatan, $request, 15);
 
         return view('operator.bappeda.dashboard', compact(
@@ -72,7 +86,7 @@ class DashboardBappedaController extends Controller
 
     public function detailKecamatan(Request $request, $id)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
 
         $kecamatan = Wilayah::where('tenant_id', $tenantId)->findOrFail($id);
@@ -93,11 +107,9 @@ class DashboardBappedaController extends Controller
             return $kel;
         });
 
-        // Card KPI untuk kecamatan
         $totalUsulan = (int) $perKelurahan->sum('total_usulan');
         $totalAnggaran = (float) $perKelurahan->sum('total_anggaran');
 
-        // Pagination tabel kelurahan
         $perKelurahan = $this->paginateCollection($perKelurahan, $request, 15);
 
         return view('operator.bappeda.dashboard-kecamatan', compact(
@@ -107,18 +119,16 @@ class DashboardBappedaController extends Controller
 
     public function detailKelurahan($id)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
 
         $kelurahan = Wilayah::where('tenant_id', $tenantId)->findOrFail($id);
         $kecamatan = Wilayah::find($kelurahan->id_induk);
 
-        // Ambil konsep kelurahan tahun aktif (untuk guard tombol print Form 1)
         $konsep = KonsepKelurahan::where('id_wilayah', $kelurahan->id)
             ->where('tahun_siklus', $tahunAktif)
             ->first();
 
-        // Ambil semua usulan di kelurahan ini, kelompokkan berdasarkan kategori
         $usulans = Usulan::with('kategoriItem')
             ->where('tenant_id', $tenantId)
             ->where('id_wilayah', $kelurahan->id)
@@ -151,12 +161,12 @@ class DashboardBappedaController extends Controller
     }
 
     // =========================================================
-    // CETAK PDF (Bappeda versi — untuk semua kelurahan/kecamatan)
+    // CETAK PDF (Bappeda versi)
     // =========================================================
 
     public function cetakForm1(Request $request, int $kelurahanId)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
         $tahun = (int) $request->query('tahun', $tahunAktif);
 
@@ -181,8 +191,9 @@ class DashboardBappedaController extends Controller
         }
 
         $user = $this->buildMockUser($kelurahan, 'Operator ' . $kelurahan->nama);
+        $wilayah = $kelurahan;
 
-        $pdf = Pdf::loadView('operator.kelurahan.pdf.form1', compact('user', 'konsep'))
+        $pdf = Pdf::loadView('operator.kelurahan.pdf.form1', compact('user', 'konsep', 'wilayah'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-1-' . $tahun . '-' . str_replace(' ', '-', $kelurahan->nama) . '.pdf');
@@ -190,7 +201,7 @@ class DashboardBappedaController extends Controller
 
     public function cetakForm2(Request $request, int $kelurahanId)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
         $tahun = (int) $request->query('tahun', $tahunAktif);
 
@@ -220,8 +231,9 @@ class DashboardBappedaController extends Controller
         $usulanPd      = $allUsulans->filter(fn($u) => ($u->pembiayaan_pd ?? 0) > 0 || ($u->pembiayaan_lain ?? 0) > 0);
 
         $user = $this->buildMockUser($kelurahan, 'Operator ' . $kelurahan->nama);
+        $wilayah = $kelurahan;
 
-        $pdf = Pdf::loadView('operator.kelurahan.pdf.form2', compact('usulanWilayah', 'usulanPd', 'user'))
+        $pdf = Pdf::loadView('operator.kelurahan.pdf.form2', compact('usulanWilayah', 'usulanPd', 'user', 'wilayah'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-2-' . $tahun . '-' . str_replace(' ', '-', $kelurahan->nama) . '.pdf');
@@ -229,7 +241,7 @@ class DashboardBappedaController extends Controller
 
     public function cetakForm22(Request $request, int $kelurahanId)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
         $tahun = (int) $request->query('tahun', $tahunAktif);
 
@@ -253,8 +265,9 @@ class DashboardBappedaController extends Controller
             ->get();
 
         $user = $this->buildMockUser($kelurahan, 'Operator ' . $kelurahan->nama);
+        $wilayah = $kelurahan;
 
-        $pdf = Pdf::loadView('operator.kelurahan.pdf.form2-2', compact('usulanLuarPagu', 'usulanLuarKamus', 'user'))
+        $pdf = Pdf::loadView('operator.kelurahan.pdf.form2-2', compact('usulanLuarPagu', 'usulanLuarKamus', 'user', 'wilayah'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-2.2-' . $tahun . '-' . str_replace(' ', '-', $kelurahan->nama) . '.pdf');
@@ -262,7 +275,7 @@ class DashboardBappedaController extends Controller
 
     public function cetakForm3(Request $request, int $kecamatanId)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
         $tahun = (int) $request->query('tahun', $tahunAktif);
 
@@ -304,7 +317,6 @@ class DashboardBappedaController extends Controller
             ];
         }
 
-        // Usulan inisiatif kecamatan (id_wilayah = kecamatan)
         $usulansKecamatan = Usulan::with(['itemKamus', 'penerusanSkpd.skpd'])
             ->where('tenant_id', $tenantId)
             ->where('id_wilayah', $kecamatan->id)
@@ -314,8 +326,9 @@ class DashboardBappedaController extends Controller
             ->get();
 
         $user = $this->buildMockUser($kecamatan, 'Operator ' . $kecamatan->nama);
+        $wilayah = $kecamatan;
 
-        $pdf = Pdf::loadView('operator.kecamatan.pdf.form3', compact('user', 'dataKelurahan', 'usulansKecamatan', 'tahun'))
+        $pdf = Pdf::loadView('operator.kecamatan.pdf.form3', compact('user', 'dataKelurahan', 'usulansKecamatan', 'tahun', 'wilayah'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Form-3-' . $tahun . '-' . str_replace(' ', '-', $kecamatan->nama) . '.pdf');
@@ -337,9 +350,6 @@ class DashboardBappedaController extends Controller
         );
     }
 
-    /**
-     * Bangun objek user tiruan untuk view PDF (view asli memakai $user->wilayah).
-     */
     private function buildMockUser(Wilayah $wilayah, string $name): User
     {
         $user = new User();

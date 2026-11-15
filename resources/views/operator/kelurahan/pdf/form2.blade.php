@@ -18,8 +18,8 @@
 </head>
 <body>
     <div class="header">
-        <h3>FORM 2.1 REKAPITULASI PRIORITAS USULAN KEGIATAN KELURAHAN {{ strtoupper($user->wilayah?->nama) }}</h3>
-        <p>KECAMATAN/KEMANTREN {{ strtoupper($user->wilayah?->induk?->nama) }}<br>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
+        <h3>FORM 2.1 REKAPITULASI PRIORITAS USULAN KEGIATAN KELURAHAN {{ strtoupper($wilayah->nama) }}</h3>
+        <p>KECAMATAN/KEMANTREN {{ strtoupper($wilayah->induk?->nama ?? '-') }}<br>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
     </div>
 
     <table>
@@ -71,7 +71,7 @@
                     // Format Kode Usulan: [Kode] . [Kemantren] [Nama]
                     $kodeUsulan = '-';
                     if ($u->itemKamus?->kode) {
-                        $kecName = $u->wilayah?->induk?->nama ?? $user->wilayah?->induk?->nama;
+                        $kecName = $u->wilayah?->induk?->nama ?? $wilayah->induk?->nama ?? '-';
                         $kodeUsulan = $u->itemKamus->kode . '. ' . label_wilayah() . ' ' . $kecName;
                     }
                 @endphp
@@ -118,7 +118,7 @@
                     
                     $kodeUsulan = '-';
                     if ($u->itemKamus?->kode) {
-                        $kecName = $u->wilayah?->induk?->nama ?? $user->wilayah?->induk?->nama;
+                        $kecName = $u->wilayah?->induk?->nama ?? $wilayah->induk?->nama ?? '-';
                         $kodeUsulan = $u->itemKamus->kode . '. ' . label_wilayah() . ' ' . $kecName;
                     }
                 @endphp

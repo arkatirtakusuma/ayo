@@ -21,7 +21,7 @@
 <body>
 
     <div class="title">
-        Form 3. REKAPITULASI PRIORITAS USULAN KEGIATAN KEMANTREN {{ strtoupper($user->wilayah->nama) }}
+        Form 3. REKAPITULASI PRIORITAS USULAN KEGIATAN KEMANTREN {{ strtoupper($wilayah->nama) }}
     </div>
 
     <table>
@@ -134,7 +134,7 @@
             {{-- BAGIAN KEMANTREN --}}
             @if($usulansKecamatan->isNotEmpty())
                 <tr class="section-header">
-                    <td colspan="17">Kemantren {{ $user->wilayah->nama }}</td>
+                    <td colspan="17">Kemantren {{ $wilayah->nama }}</td>
                 </tr>
                 <tr>
                     <td colspan="17"><i>(Diisikan usulan kelurahan yang akan dilaksanakan pada tingkat kemantren)</i></td>

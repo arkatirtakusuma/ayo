@@ -366,7 +366,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 // ==========================================
 Route::middleware(['auth', 'role:ADMIN'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminTenantController::class, 'index'])->name('tenant.index');
-    Route::get('/tenant', [AdminTenantController::class, 'index'])->name('tenant.index');
+    Route::get('/tenant', [AdminTenantController::class, 'index']);
     Route::post('/tenant', [AdminTenantController::class, 'store'])->name('tenant.store');
     Route::put('/tenant/{tenant}', [AdminTenantController::class, 'update'])->name('tenant.update');
     Route::delete('/tenant/{tenant}', [AdminTenantController::class, 'destroy'])->name('tenant.destroy');

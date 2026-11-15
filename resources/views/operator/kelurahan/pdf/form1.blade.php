@@ -22,7 +22,7 @@
 <body>
     <div class="header">
         <h3>FORM 1. KONSEP PEMBANGUNAN KELURAHAN {{ strtoupper($user->wilayah?->nama) }}</h3>
-        <p>KECAMATAN/KEMANTREN {{ strtoupper($user->wilayah?->induk?->nama) }}, TAHUN {{ $konsep->tahun_siklus ?? tahun_siklus_aktif() }}</p>
+        <p>KECAMATAN/KEMANTREN {{ strtoupper($wilayah->induk?->nama ?? '-') }}, TAHUN {{ $konsep->tahun_siklus ?? tahun_siklus_aktif() }}</p>
     </div>
 
     <table>
@@ -44,7 +44,7 @@
             {{-- Baris 1: Kelurahan --}}
             <tr>
                 <td class="text-center">1</td>
-                <td><strong>{{ label_kelurahan() }} {{ $user->wilayah?->nama }}</strong></td>
+                <td><strong>{{ label_kelurahan() }} {{ $wilayah->nama }}</strong></td>
                 <td>
                     <div class="wysiwyg-content">
                         {!! $konsep->tema_utama ?: '-' !!}
