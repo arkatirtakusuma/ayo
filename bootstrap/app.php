@@ -67,4 +67,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Rate limit (429) — response JSON-friendly untuk endpoint AI rekomendasi
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if ($request->expectsJson() || $request->is('warga/usulan/api-rekomendasi')) {
+                $retryAfter = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+                return response()->json([
+                    'status' => 'rate_limit',
+                    'message' => "Terlalu banyak permintaan. Silakan tunggu {$retryAfter} detik sebelum mencoba lagi.",
+                    'retry_after' => $retryAfter,
+                ], 429);
+            }
+        });
     })->create();

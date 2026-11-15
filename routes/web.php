@@ -136,7 +136,7 @@ Route::middleware(['auth', 'role:WARGA', RequireTenant::class])->prefix('warga')
     Route::post('/usulan/rekomendasi', [WargaUsulanController::class, 'rekomendasi'])->name('warga.usulan.rekomendasi');
     Route::post('/usulan/simpan', [WargaUsulanController::class, 'simpan'])->name('warga.usulan.simpan');
     Route::get('/usulan/sukses/{kode}', [WargaUsulanController::class, 'sukses'])->where('kode', '[A-Za-z0-9\-]+')->name('warga.usulan.sukses');
-    Route::post('/usulan/api-rekomendasi', [WargaUsulanController::class, 'apiRekomendasi'])->name('warga.usulan.api-rekomendasi');
+    Route::post('/usulan/api-rekomendasi', [WargaUsulanController::class, 'apiRekomendasi'])->middleware('throttle:30,1')->name('warga.usulan.api-rekomendasi');
     Route::get('/usulan/{id}/edit', [WargaUsulanController::class, 'edit'])->name('warga.usulan.edit');
     Route::put('/usulan/{id}', [WargaUsulanController::class, 'update'])->name('warga.usulan.update');
     Route::delete('/usulan/{id}', [WargaUsulanController::class, 'destroy'])->name('warga.usulan.destroy');
