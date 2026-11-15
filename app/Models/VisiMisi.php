@@ -96,6 +96,11 @@ class VisiMisi extends Model
 
     public function aiUsulans()
     {
-        return $this->hasMany(\App\Models\Usulan::class, 'ai_misi_id');
+        return $this->hasMany(\App\Models\Usulan::class, 'ai_sasaran_id');
+    }
+
+    public function kelurahans()
+    { 
+        return $this->hasMany(KonsepKelurahan::class, 'ai_sasaran_id');
     }
 }

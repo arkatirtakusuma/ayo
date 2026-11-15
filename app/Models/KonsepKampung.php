@@ -19,6 +19,14 @@ class KonsepKampung extends Model
         'konsep_pembangunan',
         'lokasi_prioritas',
         'urutan',
+        'ai_skor_kualitas',       // <-- Tambahan
+        'ai_skor_keselarasan',    // <-- Tambahan
+        'ai_catatan',             // <-- Tambahan
+        'ai_dianalisis_pada',     // <-- Tambahan
+    ];
+
+    protected $casts = [
+        'ai_dianalisis_pada' => 'datetime',
     ];
 
     public function konsepKelurahan(): BelongsTo

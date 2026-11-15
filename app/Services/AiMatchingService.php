@@ -394,6 +394,153 @@ class AiMatchingService
         }
     }
 
+    /**
+     * Menganalisis kualitas teks konsep kampung dan keselarasannya dengan tema kelurahan.
+     */
+    public function analisisKualitasKonsepKampung(\App\Models\KonsepKampung $kampung, string $temaKelurahan): void
+    {
+        $teksKampung = strip_tags($kampung->konsep_pembangunan ?? '');
+        
+        // Jika kosong, beri skor 0 langsung
+        if (strlen(trim($teksKampung)) < 20) {
+            $kampung->update([
+                'ai_skor_kualitas' => 0,
+                'ai_skor_keselarasan' => 0,
+                'ai_catatan' => 'Teks konsep pembangunan kosong atau terlalu pendek (kurang dari 20 karakter).',
+                'ai_dianalisis_pada' => now(),
+            ]);
+            return;
+        }
+
+        $apiKey = config('services.gemini.api_key');
+        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
+        
+        if (empty($apiKey)) {
+            \Log::warning('Analisis Konsep Kampung: API Key kosong.');
+            return;
+        }
+
+        $prompt = "Kamu adalah ahli perencanaan pembangunan daerah. Tugasmu menilai kualitas dokumen usulan tingkat kampung.\n\n";
+        $prompt .= "Tema Utama Kelurahan: \"" . strip_tags($temaKelurahan) . "\"\n";
+        $prompt .= "Konsep Pembangunan Kampung: \"{$teksKampung}\"\n";
+        $prompt .= "Lokasi Prioritas Kampung: \"" . strip_tags($kampung->lokasi_prioritas ?? '-') . "\"\n\n";
+        
+        $prompt .= "Berikan penilaian dalam format JSON murni:\n";
+        $prompt .= "{\n";
+        $prompt .= "  \"skor_kualitas\": (0-100, nilai seberapa detail, spesifik, dan masuk akal isian kampung. Beri <50 jika asal-asalan atau terlalu singkat),\n";
+        $prompt .= "  \"skor_keselarasan\": (0-100, nilai seberapa nyambung konsep kampung dengan tema kelurahan. Beri <50 jika sama sekali beda arah),\n";
+        $prompt .= "  \"catatan\": \"Alasan singkat (maks 15 kata) kenapa diberi skor tersebut\"\n";
+        $prompt .= "}\n";
+        $prompt .= "JANGAN tambahkan teks lain selain JSON.";
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(30)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => [
+                        'temperature' => 0.1,
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+
+            if (!$response->successful()) return;
+
+            $textResponse = $response->json()['candidates'][0]['content']['parts'][0]['text'] ?? null;
+            if (!$textResponse) return;
+
+            // Bersihkan markdown
+            $textResponse = preg_replace('/```json/i', '', $textResponse);
+            $textResponse = preg_replace('/```/', '', $textResponse);
+            $data = json_decode(trim($textResponse), true);
+
+            if (isset($data['skor_kualitas'])) {
+                $kampung->update([
+                    'ai_skor_kualitas' => (int) $data['skor_kualitas'],
+                    'ai_skor_keselarasan' => (int) ($data['skor_keselarasan'] ?? 0),
+                    'ai_catatan' => $data['catatan'] ?? '-',
+                    'ai_dianalisis_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::error('Gagal analisis konsep kampung ID ' . $kampung->id . ': ' . $e->getMessage());
+        }
+    }
+
+    public function analisisSasaranUsulan(\App\Models\Usulan $usulan, \Illuminate\Support\Collection $sasaranList): void
+    {
+        if ($usulan->ai_sasaran_id) return;
+
+        $daftarSasaran = "";
+        foreach ($sasaranList as $s) {
+            $daftarSasaran .= "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}\n";
+        }
+
+        $prompt = "Cocokkan teks usulan warga ke salah satu Sasaran RPJMD berikut:\n";
+        $prompt .= "Teks Usulan: \"" . strip_tags($usulan->permasalahan) . "\"\n\n";
+        $prompt .= "Daftar Sasaran:\n{$daftarSasaran}\n";
+        $prompt .= "Kembalikan HANYA format JSON: {\"id_sasaran\": 3, \"skor\": 90}";
+
+        try {
+            $response = $this->generateInsight($prompt);
+            $responseClean = preg_replace('/```json/i', '', $response);
+            $responseClean = preg_replace('/```/', '', $responseClean);
+            
+            $idSasaran = null; $skor = 80;
+            if (preg_match('/"id_sasaran"\s*:\s*(\d+)/', $responseClean, $matches)) $idSasaran = (int) $matches[1];
+            if (preg_match('/"skor"\s*:\s*(\d+)/', $responseClean, $matches)) $skor = (int) $matches[1];
+
+            if ($idSasaran) {
+                $usulan->update([
+                    'ai_sasaran_id' => $idSasaran,
+                    'ai_skor_sasaran' => $skor,
+                    'ai_dianalisis_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::error('Gagal analisis sasaran usulan ID ' . $usulan->id . ': ' . $e->getMessage());
+        }
+    }
+
+    public function analisisSasaranKonsepKelurahan(\App\Models\KonsepKelurahan $konsep, \Illuminate\Support\Collection $sasaranList): void
+    {
+        $teksKelurahan = strip_tags($konsep->tema_utama ?? '');
+        if (strlen(trim($teksKelurahan)) < 10) {
+            $konsep->update(['ai_skor_sasaran' => 0, 'ai_dianalisis_pada' => now()]);
+            return;
+        }
+
+        $daftarSasaran = "";
+        foreach ($sasaranList as $s) {
+            $daftarSasaran .= "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}\n";
+        }
+
+        $prompt = "Cocokkan Tema Utama Kelurahan ini ke salah satu Sasaran RPJMD berikut:\n";
+        $prompt .= "Tema Kelurahan: \"{$teksKelurahan}\"\n\n";
+        $prompt .= "Daftar Sasaran:\n{$daftarSasaran}\n";
+        $prompt .= "Kembalikan HANYA format JSON: {\"id_sasaran\": 3, \"skor\": 90}";
+
+        try {
+            $response = $this->generateInsight($prompt);
+            $responseClean = preg_replace('/```json/i', '', $response);
+            $responseClean = preg_replace('/```/', '', $responseClean);
+            
+            $idSasaran = null; $skor = 80;
+            if (preg_match('/"id_sasaran"\s*:\s*(\d+)/', $responseClean, $matches)) $idSasaran = (int) $matches[1];
+            if (preg_match('/"skor"\s*:\s*(\d+)/', $responseClean, $matches)) $skor = (int) $matches[1];
+
+            if ($idSasaran) {
+                $konsep->update([
+                    'ai_sasaran_id' => $idSasaran,
+                    'ai_skor_sasaran' => $skor,
+                    'ai_dianalisis_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::error('Gagal analisis sasaran kelurahan ID ' . $konsep->id . ': ' . $e->getMessage());
+        }
+    }
+
     public function modelName(): string
     {
         return $this->embedding->modelName();

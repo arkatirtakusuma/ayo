@@ -29,6 +29,9 @@ class KonsepKelurahan extends Model
         'diverifikasi_bappeda_pada',
         'catatan_verifikasi',
         'embedding_vector',
+        'ai_sasaran_id',
+        'ai_skor_sasaran',
+        'ai_dianalisis_pada',
     ];
 
     protected $casts = [
@@ -37,6 +40,7 @@ class KonsepKelurahan extends Model
         'disepakati_forum_pada' => 'datetime',
         'diverifikasi_kecamatan_pada' => 'datetime',
         'diverifikasi_bappeda_pada' => 'datetime',
+        'ai_dianalisis_pada' => 'datetime',
     ];
 
     // ============================================================
@@ -75,6 +79,11 @@ class KonsepKelurahan extends Model
         return $this->hasMany(EvaluasiRelevansi::class, 'id_konsep_kelurahan');
     }
 
+    public function aiMisi(): BelongsTo
+    {
+        return $this->belongsTo(VisiMisi::class, 'ai_sasaran_id'); // <-- Tambahan
+    }
+
     // ============================================================
     // HELPER
     // ============================================================
@@ -99,5 +108,11 @@ class KonsepKelurahan extends Model
     public function sudahFinal(): bool
     {
         return $this->status === StatusKonsep::DIVERIFIKASI_BAPPEDA;
+    }
+
+    public function usulans()
+    {
+        return $this->hasMany(Usulan::class, 'id_wilayah', 'id_wilayah')
+                    ->whereColumn('tahun_siklus', 'konsep_kelurahan.tahun_siklus');
     }
 }

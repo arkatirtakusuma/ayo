@@ -196,6 +196,13 @@
                     <span class="sidebar-label">Analisis AI</span>
                 </a>
 
+                {{-- Menu Cascading Alignment (BARU) --}}
+                <a href="{{ route('eksekutif.cascading-alignment') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.cascading-alignment') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                    <i data-lucide="git-merge" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-label">Cascading Alignment</span>
+                </a>
+
                 {{--
                 <a href="{{ route('eksekutif.sla') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-sla' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>

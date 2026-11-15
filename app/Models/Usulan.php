@@ -49,8 +49,8 @@ class Usulan extends Model
         'embedding_vector',
         'embedding_model',
         'embedding_updated_at',
-        'ai_misi_id',
-        'ai_skor_kecocokan',
+        'ai_sasaran_id',
+        'ai_skor_sasaran',
         'ai_dianalisis_pada',
         'nama_item_manual',
         'is_luar_pagu',
@@ -360,6 +360,6 @@ class Usulan extends Model
     // Tambahkan relasi ini di bagian bawah class
     public function aiMisi()
     {
-        return $this->belongsTo(\App\Models\VisiMisi::class, 'ai_misi_id');
+        return $this->belongsTo(\App\Models\VisiMisi::class, 'ai_sasaran_id');
     }
 }

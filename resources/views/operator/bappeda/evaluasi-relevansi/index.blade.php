@@ -62,7 +62,7 @@
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center">Usulan</th>
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center">Dievaluasi</th>
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center">Skor Rata-Rata</th>
-                        <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-right w-32">Aksi</th>
+                        <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-right w-64">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5">
@@ -71,6 +71,20 @@
                             <td class="px-4 py-4 text-sm font-bold text-slate-500">{{ $index + 1 }}</td>
                             <td class="px-4 py-4">
                                 <div class="text-sm font-bold text-slate-900 dark:text-white">{{ $k->wilayah->nama ?? '-' }}</div>
+                                
+                                {{-- TANGGAL TERAKHIR DIPERBARUI --}}
+                                <div class="mt-1 space-y-0.5">
+                                    <div class="text-[10px] text-slate-500">
+                                        Relevansi:<br><span id="last-relevansi-{{ $k->id }}" class="font-semibold text-slate-700 dark:text-slate-300">
+                                            {{ $k->last_relevansi_at ? \Carbon\Carbon::parse($k->last_relevansi_at)->translatedFormat('d M Y, H:i') : 'Belum pernah' }}
+                                        </span>
+                                    </div>
+                                    <div class="text-[10px] text-slate-500">
+                                        Sinkronisasi:<br><span id="last-sinkronisasi-{{ $k->id }}" class="font-semibold text-slate-700 dark:text-slate-300">
+                                            {{ $k->last_sinkronisasi_at ? \Carbon\Carbon::parse($k->last_sinkronisasi_at)->translatedFormat('d M Y, H:i') : 'Belum pernah' }}
+                                        </span>
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-4 py-4 text-xs text-slate-600 dark:text-slate-400">
                                 {{ $k->wilayah->induk->nama ?? '-' }}
@@ -94,14 +108,27 @@
                                 </span>
                             </td>
                             <td class="px-4 py-4 text-right">
-                                <button type="button" 
-                                        id="btn-{{ $k->id }}"
-                                        onclick="analisisKelurahan({{ $k->id }}, this)"
-                                        data-has-eval="{{ $k->sudah_dievaluasi > 0 ? '1' : '0' }}"
-                                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-3 py-1.5 text-xs font-semibold transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed">
-                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                    <span class="btn-text">{{ $k->sudah_dievaluasi > 0 ? 'Analisis Ulang' : 'Analisis' }}</span>
-                                </button>
+                                <div class="flex items-center justify-end gap-2">
+                                    {{-- TOMBOL RELEVANSI (Dinamis) --}}
+                                    <button type="button" 
+                                            id="btn-{{ $k->id }}"
+                                            onclick="analisisKelurahan({{ $k->id }}, this)"
+                                            data-has-eval="{{ $k->sudah_dievaluasi > 0 ? '1' : '0' }}"
+                                            class="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-xs font-semibold transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap">
+                                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                        <span class="btn-text">{{ $k->sudah_dievaluasi > 0 ? 'Analisis Ulang' : 'Analisis Relevansi' }}</span>
+                                    </button>
+
+                                    {{-- TOMBOL SINKRONISASI (Dinamis) --}}
+                                    <button type="button" 
+                                            id="btn-sync-{{ $k->id }}"
+                                            onclick="sinkronisasiAi({{ $k->id }}, this)"
+                                            data-has-sync="{{ $k->last_sinkronisasi_at ? '1' : '0' }}"
+                                            class="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 text-xs font-semibold transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap">
+                                        <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                                        <span class="btn-text">{{ $k->last_sinkronisasi_at ? 'Sinkronisasi Ulang' : 'Sinkronisasi AI' }}</span>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -120,8 +147,6 @@
     <script>
         async function analisisKelurahan(konsepId, btn) {
             const originalHtml = btn.innerHTML;
-            
-            // Set loading state
             btn.disabled = true;
             btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Memproses...</span>';
             if (window.lucide) lucide.createIcons();
@@ -138,47 +163,99 @@
                 const data = await res.json();
 
                 if (data.success) {
-                    // Update badge jumlah evaluasi
-                    document.getElementById(`eval-count-${konsepId}`).innerText = data.berhasil;
-                    document.getElementById(`eval-count-${konsepId}`).classList.add('text-emerald-600', 'dark:text-emerald-400');
-                    document.getElementById(`eval-count-${konsepId}`).classList.remove('text-slate-400');
+                    // 1. Update badge jumlah evaluasi
+                    const evalCountEl = document.getElementById(`eval-count-${konsepId}`);
+                    if (evalCountEl) {
+                        evalCountEl.innerText = data.berhasil;
+                        evalCountEl.classList.add('text-emerald-600', 'dark:text-emerald-400');
+                        evalCountEl.classList.remove('text-slate-400');
+                    }
 
-                    // Update badge skor
+                    // 2. Update badge skor
                     const skorEl = document.getElementById(`avg-skor-${konsepId}`);
-                    skorEl.innerText = data.avg_skor + '%';
-                    // Reset class warna
-                    skorEl.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold';
-                    if (data.avg_skor >= 80) skorEl.classList.add('bg-emerald-100', 'text-emerald-700', 'dark:bg-emerald-500/20', 'dark:text-emerald-400');
-                    else if (data.avg_skor >= 50) skorEl.classList.add('bg-amber-100', 'text-amber-700', 'dark:bg-amber-500/20', 'dark:text-amber-400');
-                    else if (data.avg_skor > 0) skorEl.classList.add('bg-red-100', 'text-red-700', 'dark:bg-red-500/20', 'dark:text-red-400');
-                    else skorEl.classList.add('bg-slate-100', 'text-slate-500', 'dark:bg-white/10', 'dark:text-slate-400');
+                    if (skorEl) {
+                        skorEl.innerText = data.avg_skor + '%';
+                        skorEl.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold';
+                        if (data.avg_skor >= 80) skorEl.classList.add('bg-emerald-100', 'text-emerald-700', 'dark:bg-emerald-500/20', 'dark:text-emerald-400');
+                        else if (data.avg_skor >= 50) skorEl.classList.add('bg-amber-100', 'text-amber-700', 'dark:bg-amber-500/20', 'dark:text-amber-400');
+                        else if (data.avg_skor > 0) skorEl.classList.add('bg-red-100', 'text-red-700', 'dark:bg-red-500/20', 'dark:text-red-400');
+                        else skorEl.classList.add('bg-slate-100', 'text-slate-500', 'dark:bg-white/10', 'dark:text-slate-400');
+                    }
 
-                    // Ubah tombol jadi "Analisis Ulang" untuk klik berikutnya
+                    // 3. Update tanggal Relevansi
+                    const lastRelevansiEl = document.getElementById(`last-relevansi-${konsepId}`);
+                    if (lastRelevansiEl && data.last_relevansi_at) {
+                        lastRelevansiEl.innerText = data.last_relevansi_at;
+                    }
+
+                    // 4. Ubah tombol jadi "Analisis Ulang"
                     btn.setAttribute('data-has-eval', '1');
-
-                    btn.disabled = false;
                     btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span class="btn-text">Analisis Ulang</span>';
-                    if (window.lucide) lucide.createIcons();
 
-                    // ✅ UPDATE GLOBAL AVERAGE CARD
+                    // 5. Update Global Average
                     if (data.global_avg !== undefined) {
                         document.getElementById('global-avg-card').innerText = data.global_avg + '%';
                     }
 
-                    // Optional: Toast sukses
+                    // 6. TAMPILKAN ALERT SUKSES
                     alert(data.message);
+
                 } else {
-                    btn.disabled = false;
-                    btn.innerHTML = originalHtml;
-                    if (window.lucide) lucide.createIcons();
                     alert('Gagal: ' + data.message);
                 }
             } catch (err) {
                 console.error(err);
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
-                if (window.lucide) lucide.createIcons();
                 alert('Terjadi kesalahan koneksi.');
+            } finally {
+                btn.disabled = false;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        async function sinkronisasiAi(konsepId, btn) {
+            if (!confirm('Proses ini akan memetakan Sasaran RPJMD dan menilai kualitas kampung. Lanjutkan?')) return;
+
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Memproses...</span>';
+            if (window.lucide) lucide.createIcons();
+
+            try {
+                const res = await fetch(`/operator/bappeda/evaluasi-relevansi/${konsepId}/sinkronisasi-ai`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(data.message);
+
+                    // Update tanggal Sinkronisasi
+                    if (data.last_sinkronisasi_at) {
+                        document.getElementById(`last-sinkronisasi-${konsepId}`).innerText = data.last_sinkronisasi_at;
+                    }
+
+                    // Ubah tombol jadi "Sinkronisasi Ulang"
+                    btn.setAttribute('data-has-sync', '1');
+                    btn.innerHTML = '<i data-lucide="cpu" class="w-3.5 h-3.5"></i><span class="btn-text">Sinkronisasi Ulang</span>';
+                } else {
+                    alert('Gagal: ' + data.message);
+                }
+            } catch (err) {
+                console.error(err);
+                // Jika timeout, beri tahu user tapi jangan stuck
+                alert('Proses memakan waktu lama atau koneksi terputus. Silakan refresh halaman untuk melihat hasil terbaru.');
+            } finally {
+                // APAPUN YANG TERJADI, KEMBALIKAN TOMBOL KE SEMULA
+                btn.disabled = false;
+                if (btn.innerHTML.includes('Memproses')) {
+                    btn.innerHTML = originalHtml; // Kembalikan ke teks awal jika gagal
+                }
+                if (window.lucide) lucide.createIcons();
             }
         }
     </script>

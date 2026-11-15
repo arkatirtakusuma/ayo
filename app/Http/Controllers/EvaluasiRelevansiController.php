@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KonsepKelurahan;
 use App\Models\EvaluasiRelevansi;
 use App\Models\Usulan;
+use App\Models\KonsepKampung;
 use App\Services\AiMatchingService;
 use App\Enums\Role;
 use Illuminate\Http\Request;
@@ -13,9 +14,6 @@ class EvaluasiRelevansiController extends Controller
 {
     public function __construct(private AiMatchingService $aiService) {}
 
-    /**
-     * Guard: hanya Koordinator Bappeda / Admin.
-     */
     private function authorizeKoordinator(): void
     {
         $user = auth()->user();
@@ -39,9 +37,27 @@ class EvaluasiRelevansiController extends Controller
                     ->where('tahun_siklus', $k->tahun_siklus)
                     ->count();
 
+                // 1. Waktu Relevansi Terakhir
                 $evaluasi = EvaluasiRelevansi::where('id_konsep_kelurahan', $k->id);
                 $k->sudah_dievaluasi = $evaluasi->count();
                 $k->avg_skor = round($evaluasi->avg('skor_relevansi') ?? 0, 2);
+                $k->last_relevansi_at = $evaluasi->max('updated_at');
+
+                // 2. Waktu Sinkronisasi AI Terakhir (Ambil dari Usulan, Konsep Kelurahan, atau Kampung)
+                $lastSyncUsulan = Usulan::where('id_wilayah', $k->id_wilayah)
+                    ->where('tahun_siklus', $k->tahun_siklus)
+                    ->max('ai_dianalisis_pada');
+                
+                $lastSyncKelurahan = $k->ai_dianalisis_pada;
+
+                $lastSyncKampung = KonsepKampung::where('id_konsep_kelurahan', $k->id)
+                    ->max('ai_dianalisis_pada');
+
+                // Ambil waktu paling baru dari ketiganya
+                $k->last_sinkronisasi_at = collect([$lastSyncUsulan, $lastSyncKelurahan, $lastSyncKampung])
+                    ->filter()
+                    ->map(fn($t) => \Carbon\Carbon::parse($t))
+                    ->max();
 
                 $k->punya_embedding = ! empty($k->embedding_vector);
 
@@ -64,23 +80,15 @@ class EvaluasiRelevansiController extends Controller
         ]);
     }
 
-    /**
-     * Trigger analisis per kelurahan (bisa diulang).
-     */
     public function analisis(KonsepKelurahan $konsep)
     {
         $this->authorizeKoordinator();
-        
-        // ✅ Cegah timeout jika usulan warga banyak
         set_time_limit(300); 
 
         try {
-            // 1. Generate embedding Form 1 (Konsep)
             $this->aiService->generateEmbeddingKonsep($konsep);
             $konsep->refresh();
 
-            // 2. Proses Embedding Usulan Warga (jika belum punya vektor)
-            // Ini adalah bagian yang dilakukan Tinker, sekarang kita otomatiskan di tombol.
             $usulansMissing = Usulan::where('id_wilayah', $konsep->id_wilayah)
                 ->where('tahun_siklus', $konsep->tahun_siklus)
                 ->whereNull('embedding_vector')
@@ -89,22 +97,19 @@ class EvaluasiRelevansiController extends Controller
             foreach ($usulansMissing as $u) {
                 try {
                     $this->aiService->embedUsulan($u);
-                    usleep(200000); // ✅ Jeda 0.2 detik agar Google Gemini tidak kena Rate Limit
+                    usleep(200000);
                 } catch (\Throwable $e) {
-                    \Log::warning("Gagal embed usulan ID {$u->id} di Evaluasi Relevansi: " . $e->getMessage());
+                    \Log::warning("Gagal embed usulan ID {$u->id}: " . $e->getMessage());
                 }
             }
 
-            // 3. Hitung relevansi semua Form 2 di kelurahan ini
             $result = $this->aiService->hitungRelevansiPerKelurahan($konsep);
 
-            // 4. Hitung rata-rata skor terbaru
             $avgSkor = round(
                 EvaluasiRelevansi::where('id_konsep_kelurahan', $konsep->id)->avg('skor_relevansi') ?? 0,
                 2
             );
 
-            // ✅ Hitung ulang rata-rata global setelah proses selesai
             $newGlobalAvg = round(
                 EvaluasiRelevansi::whereHas('konsepKelurahan', fn ($q) =>
                     $q->where('tahun_siklus', $konsep->tahun_siklus)
@@ -112,13 +117,17 @@ class EvaluasiRelevansiController extends Controller
                 2
             );
 
+            // Ambil waktu terbaru untuk dikirim ke JS
+            $formattedTime = now()->translatedFormat('d M Y, H:i');
+
             return response()->json([
                 'success' => true,
                 'berhasil' => $result['berhasil'],
                 'gagal' => $result['gagal'],
                 'total' => $result['total'],
                 'avg_skor' => $avgSkor,
-                'global_avg' => $newGlobalAvg, // <-- TAMBAHKAN INI
+                'global_avg' => $newGlobalAvg,
+                'last_relevansi_at' => $formattedTime, // Kirim ke JS
                 'message' => "Analisis selesai: {$result['berhasil']} dari {$result['total']} usulan berhasil dievaluasi.",
             ]);
         } catch (\Throwable $e) {
@@ -127,6 +136,69 @@ class EvaluasiRelevansiController extends Controller
                 'success' => false,
                 'message' => 'Gagal menganalisis: ' . $e->getMessage(),
             ], 500);
+        }
+    }
+
+    public function sinkronisasiAi(KonsepKelurahan $konsep)
+    {
+        $this->authorizeKoordinator();
+        set_time_limit(600); 
+
+        try {
+            $tenantId = $konsep->tenant_id;
+            $tahun = $konsep->tahun_siklus;
+            
+            $sasaranList = \App\Models\VisiMisi::where('tenant_id', $tenantId)
+                ->where('level', 'SASARAN')
+                ->where('tahun_mulai', '<=', $tahun)
+                ->where('tahun_akhir', '>=', $tahun)
+                ->get();
+
+            if ($sasaranList->isEmpty()) {
+                return response()->json(['success' => false, 'message' => 'Data Sasaran RPJMD tidak ditemukan untuk tahun ini.']);
+            }
+
+            $usulans = Usulan::where('id_wilayah', $konsep->id_wilayah)
+                ->where('tahun_siklus', $tahun)
+                ->whereNull('ai_sasaran_id')
+                ->get();
+            
+            foreach ($usulans as $u) {
+                $this->aiService->analisisSasaranUsulan($u, $sasaranList);
+                usleep(300000); 
+            }
+
+            $kampungs = KonsepKampung::where('id_konsep_kelurahan', $konsep->id)->get();
+            foreach ($kampungs as $k) {
+                $this->aiService->analisisKualitasKonsepKampung($k, $konsep->tema_utama);
+                usleep(300000);
+            }
+
+            $this->aiService->analisisSasaranKonsepKelurahan($konsep, $sasaranList);
+
+            // Ambil waktu terbaru untuk sinkronisasi
+            $formattedTime = now()->translatedFormat('d M Y, H:i');
+
+            // Hitung total usulan riil di kelurahan ini
+            $totalUsulanRiil = Usulan::where('id_wilayah', $konsep->id_wilayah)
+                ->where('tahun_siklus', $tahun)
+                ->count();
+
+            $pesanUsulan = $usulans->count() > 0 
+                ? "{$usulans->count()} usulan baru dipetakan" 
+                : "0 usulan baru (semua dari {$totalUsulanRiil} usulan sudah dipetakan sebelumnya)";
+
+            return response()->json([
+                'success' => true,
+                'total_usulan' => $usulans->count(),
+                'total_kampung' => $kampungs->count(),
+                'last_sinkronisasi_at' => $formattedTime,
+                'message' => "Sinkronisasi Selesai: {$pesanUsulan}, dan {$kampungs->count()} kampung dianalisis.",
+            ]);
+
+        } catch (\Throwable $e) {
+            \Log::error('Sinkronisasi AI Error: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Gagal: ' . $e->getMessage()], 500);
         }
     }
 }
