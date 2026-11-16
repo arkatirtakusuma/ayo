@@ -181,17 +181,17 @@
             @if (in_array(auth()->user()->role, [\App\Enums\Role::EKSEKUTIF, \App\Enums\Role::DPR, \App\Enums\Role::BAPPEDA]))
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mb-2 mt-2">Command Center</div>
 
-                <a href="{{ route('eksekutif.ringkasan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-ringkasan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                <a href="{{ route('eksekutif.ringkasan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.ringkasan') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Ringkasan</span>
                 </a>
 
-                <a href="{{ route('eksekutif.peta') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-peta' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                <a href="{{ route('eksekutif.peta') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.peta') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Peta Spasial</span>
                 </a>
 
-                <a href="{{ route('eksekutif.analisis') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'eksekutif-analisis' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                <a href="{{ route('eksekutif.analisis') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.analisis*') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="brain-circuit" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Analisis AI</span>
                 </a>

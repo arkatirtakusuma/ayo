@@ -16,36 +16,58 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         $tahunAktif = tahun_siklus_aktif();
+
+        // Rumus Estimasi: 
+        // 1. Jika warga mengisi estimasi_harga_warga, pakai itu.
+        // 2. Jika tidak, hitung Volume x Harga Rata-rata Kamus.
+        $rumusEstimasi = "CASE 
+            WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN COALESCE(estimasi_harga_warga, 0)
+            ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2))
+        END";
         
+        // Rumus Final Operator
+        $rumusFinal = "(COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0))";
+
+        // Rumus Total Efektif per baris: Jika Final > 0 pakai Final, jika 0 pakai Estimasi
+        $rumusTotalEfektif = "CASE 
+            WHEN {$rumusFinal} > 0 THEN {$rumusFinal}
+            ELSE {$rumusEstimasi}
+        END";
+
         // 1. Statistik Warga (Personal)
         $querySaya = \App\Models\Usulan::where('id_warga', $user->id)->where('tahun_siklus', $tahunAktif);
         $stats = [
-            'total' => $querySaya->count(),
-            'anggaran' => (clone $querySaya)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'total' => (clone $querySaya)->count(),
+            'anggaran' => (clone $querySaya)->sum(\DB::raw($rumusTotalEfektif)),
+            'final' => (clone $querySaya)->sum(\DB::raw($rumusFinal)),
+            'estimasi' => (clone $querySaya)->sum(\DB::raw($rumusEstimasi)),
         ];
 
         // 2. Statistik Kelurahan
         $queryKelurahan = \App\Models\Usulan::where('id_wilayah', $user->id_wilayah)->where('tahun_siklus', $tahunAktif);
         $statsKelurahan = [
-            'total' => $queryKelurahan->count(),
-            'anggaran' => (clone $queryKelurahan)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'total' => (clone $queryKelurahan)->count(),
+            'anggaran' => (clone $queryKelurahan)->sum(\DB::raw($rumusTotalEfektif)),
+            'final' => (clone $queryKelurahan)->sum(\DB::raw($rumusFinal)),
+            'estimasi' => (clone $queryKelurahan)->sum(\DB::raw($rumusEstimasi)),
         ];
 
         // 3. Statistik Kecamatan
-        // Cari ID Kecamatan induk dari Kelurahan user
         $idKecamatan = \App\Models\Wilayah::where('id', $user->id_wilayah)->value('id_induk');
         $kelurahanIds = \App\Models\Wilayah::where('id_induk', $idKecamatan)->pluck('id');
         
         $queryKecamatan = \App\Models\Usulan::whereIn('id_wilayah', $kelurahanIds)->where('tahun_siklus', $tahunAktif);
         $statsKecamatan = [
-            'total' => $queryKecamatan->count(),
-            'anggaran' => (clone $queryKecamatan)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'total' => (clone $queryKecamatan)->count(),
+            'anggaran' => (clone $queryKecamatan)->sum(\DB::raw($rumusTotalEfektif)),
+            'final' => (clone $queryKecamatan)->sum(\DB::raw($rumusFinal)),
+            'estimasi' => (clone $queryKecamatan)->sum(\DB::raw($rumusEstimasi)),
         ];
 
         // 4. Riwayat Usulan Warga
         $usulanList = \App\Models\Usulan::where('id_warga', $user->id)
             ->orderByDesc('created_at')
-            ->take(5) // Ambil 5 terbaru
+            ->take(5)
             ->get();
 
         return view('warga.beranda', compact('stats', 'statsKelurahan', 'statsKecamatan', 'usulanList'));
