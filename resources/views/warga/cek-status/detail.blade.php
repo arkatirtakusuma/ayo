@@ -137,16 +137,6 @@
                         @endif
 
                         {{-- Peta Lokasi --}}
-                        @php
-                            $lokasiWkt = null;
-                            if ($usulan->lokasi_pelapor) {
-                                $wktResult = \Illuminate\Support\Facades\DB::table('usulan')
-                                    ->where('id', $usulan->id)
-                                    ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(lokasi_pelapor) as wkt'))
-                                    ->value('wkt');
-                                $lokasiWkt = $wktResult;
-                            }
-                        @endphp
                         @if (!empty($lokasiWkt))
                             <div class="mb-6">
                                 <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Titik Lokasi Usulan:</div>
@@ -268,7 +258,7 @@
                         <h3 class="text-lg font-bold text-slate-900 mb-8">Progres Usulan</h3>
 
                         <div class="relative border-l-2 border-slate-100 ml-4 space-y-8 pb-4">
-
+                            
                             {{-- Step 1 --}}
                             <div class="relative pl-8">
                                 <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full bg-primary-600 border-4 border-white flex items-center justify-center text-white text-xs font-bold shadow-sm">1</div>
@@ -278,36 +268,58 @@
 
                             {{-- Step 2 --}}
                             <div class="relative pl-8">
-                                @php $step2 = in_array($usulan->status->value ?? $usulan->status, ['DIVERIFIKASI', 'DITERUSKAN_KE_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
+                                @php $step2 = in_array($usulan->status->value ?? $usulan->status, ['DIVERIFIKASI', 'DITERUSKAN_KE_KECAMATAN', 'KEWENANGAN_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
                                 <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step2 ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">2</div>
                                 <h4 class="text-sm font-bold {{ $step2 ? 'text-slate-900' : 'text-slate-400' }}">Diverifikasi {{ label_kelurahan() }}</h4>
+                                <p class="text-xs {{ $step2 ? 'text-slate-500' : 'text-slate-400' }} mt-1">
+                                    {{ $step2 ? 'Usulan telah diperiksa dan disetujui.' : 'Menunggu pemeriksaan kelurahan.' }}
+                                </p>
                             </div>
 
                             {{-- Step 3 --}}
                             <div class="relative pl-8">
-                                @php $step3 = in_array($usulan->status->value ?? $usulan->status, ['DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA']); @endphp
+                                @php 
+                                    $step3 = in_array($usulan->status->value ?? $usulan->status, [
+                                        'DITERUSKAN_KE_KECAMATAN', 'KEWENANGAN_KECAMATAN', 'DITERUSKAN_KE_SKPD', 'DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI', 'MASUK_REKAP_KOTA'
+                                    ]); 
+                                @endphp
                                 <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step3 ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">3</div>
-                                <h4 class="text-sm font-bold {{ $step3 ? 'text-slate-900' : 'text-slate-400' }}">Diteruskan ke {{ label_wilayah() }}/SKPD</h4>
+                                <h4 class="text-sm font-bold {{ $step3 ? 'text-slate-900' : 'text-slate-400' }}">Diteruskan / Diputuskan</h4>
+                                <p class="text-xs {{ $step3 ? 'text-slate-500' : 'text-slate-400' }} mt-1">
+                                    {{ $step3 ? 'Diteruskan ke instansi terkait.' : 'Menunggu keputusan kelurahan.' }}
+                                </p>
                             </div>
 
                             {{-- Step 4 --}}
                             <div class="relative pl-8">
-                                @php $step4 = $usulan->rekapKota !== null || in_array($usulan->status->value ?? $usulan->status, ['DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI']); @endphp
+                                @php 
+                                    $step4 = $usulan->rekapKota !== null || in_array($usulan->status->value ?? $usulan->status, ['DITINDAKLANJUTI', 'DITANGGAPI_BELUM_TINDAK', 'SELESAI']); 
+                                @endphp
                                 <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step4 ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">4</div>
-                                <h4 class="text-sm font-bold {{ $step4 ? 'text-slate-900' : 'text-slate-400' }}">Dibahas Tingkat Pemkot</h4>
-                                @if($usulan->rekapKota && $usulan->rekapKota->status->value === 'DIBAHAS')
-                                    <p class="text-[10px] text-slate-500 mt-1">Sedang dibahas TAPD/Lintas Sektor</p>
-                                @endif
+                                <h4 class="text-sm font-bold {{ $step4 ? 'text-slate-900' : 'text-slate-400' }}">Pembahasan / Tindak Lanjut</h4>
+                                <p class="text-xs {{ $step4 ? 'text-slate-500' : 'text-slate-400' }} mt-1">
+                                    @if($usulan->rekapKota && $usulan->rekapKota->status->value === 'DIBAHAS')
+                                        Sedang dibahas TAPD/Lintas Sektor.
+                                    @else
+                                        {{ $step4 ? 'Proses tindak lanjut instansi.' : 'Menunggu proses tindak lanjut.' }}
+                                    @endif
+                                </p>
                             </div>
 
                             {{-- Step 5 --}}
                             <div class="relative pl-8">
-                                @php $step5 = optional($usulan->rekapKota)->hasil_musrenbang_kota !== null; @endphp
+                                @php 
+                                    $step5 = optional($usulan->rekapKota)->hasil_musrenbang_kota !== null || in_array($usulan->status->value ?? $usulan->status, ['SELESAI', 'KEWENANGAN_KELURAHAN']); 
+                                @endphp
                                 <div class="absolute -left-[17px] top-0 w-8 h-8 rounded-full {{ $step5 ? 'bg-green-500 text-white border-green-500 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-200' }} border-4 border-white flex items-center justify-center text-xs font-bold">5</div>
-                                <h4 class="text-sm font-bold {{ $step5 ? 'text-green-600' : 'text-slate-400' }}">Hasil Akhir</h4>
-                                @if($step5)
-                                    <p class="text-[11px] font-bold text-green-600 mt-1">{{ status_label_warga($usulan) }}</p>
-                                @endif
+                                <h4 class="text-sm font-bold {{ $step5 ? 'text-green-600' : 'text-slate-400' }}">Hasil Akhir / Selesai</h4>
+                                <p class="text-xs {{ $step5 ? 'text-green-600 font-medium' : 'text-slate-400' }} mt-1">
+                                    @if($step5)
+                                        {{ status_label_warga($usulan) }}
+                                    @else
+                                        Menunggu hasil akhir.
+                                    @endif
+                                </p>
                             </div>
 
                         </div>
