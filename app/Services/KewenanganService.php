@@ -260,7 +260,7 @@ class KewenanganService
                     $usulan->fresh(),
                     \App\Enums\AlasanMasukRekap::KEWENANGAN_KOTA,
                     $operator,
-                    $catatan ?? 'Diteruskan dari Kecamatan/Kelurahan'
+                    $catatan ?? 'Diteruskan dari ' . label_wilayah() . '/' . label_kelurahan()
                 );
 
                 $this->notifikasi->kirimKeRole(

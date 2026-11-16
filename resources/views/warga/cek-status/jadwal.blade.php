@@ -130,7 +130,7 @@
                                     Validasi & Verifikasi Berjenjang
                                 </h4>
                                 <p class="text-slate-600 text-lg leading-relaxed max-w-2xl mb-8">
-                                    Usulan diverifikasi oleh Kelurahan, dibahas di Kemantren, dan diteruskan ke SKPD terkait dengan batas waktu (SLA) yang disepakati.
+                                    Usulan diverifikasi oleh {{ label_kelurahan() }}, dibahas di {{ label_wilayah() }}, dan diteruskan ke SKPD terkait dengan batas waktu (SLA) yang disepakati.
                                 </p>
                                 
                                 {{-- SLA Grid Minimalis --}}

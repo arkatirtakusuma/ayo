@@ -60,7 +60,7 @@
                                 @if($role === 'OP_KELURAHAN')
                                     <optgroup label="Belum Diproses">
                                         <option value="USULAN_BARU">Usulan Baru</option>
-                                        <option value="DIVERIFIKASI">Diverifikasi Kelurahan</option>
+                                        <option value="DIVERIFIKASI">Diverifikasi {{ label_kelurahan() }}</option>
                                     </optgroup>
                                     <optgroup label="Diteruskan / Selesai">
                                         <option value="DITERUSKAN_KE_KECAMATAN">Diteruskan ke {{ label_wilayah() }}</option>

@@ -19,8 +19,8 @@
 </head>
 <body>
     <div class="header">
-        <h3>FORM 2.2 REKAPITULASI USULAN KEGIATAN DI LUAR PAGU DAN KAMUS USULAN KELURAHAN {{ strtoupper($wilayah->nama) }}</h3>
-        <p>KECAMATAN/KEMANTREN {{ strtoupper($wilayah->induk?->nama ?? '-') }}<br>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
+        <h3>FORM 2.2 REKAPITULASI USULAN KEGIATAN DI LUAR PAGU DAN KAMUS USULAN {{ label_kelurahan_upper() }} {{ strtoupper($wilayah->nama) }}</h3>
+        <p>{{ label_wilayah_upper() }} {{ strtoupper($wilayah->induk?->nama ?? '-') }}<br>Tahun Perencanaan {{ tahun_siklus_aktif() }}</p>
     </div>
 
     <table>

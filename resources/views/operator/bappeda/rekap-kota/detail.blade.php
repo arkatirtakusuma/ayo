@@ -1,11 +1,11 @@
-<x-layouts.operator title="Detail Rekap Kota — AYO" activeMenu="rekap-kota">
+<x-layouts.operator title="Detail Rekap {{ label_wilayah_induk() }} — AYO" activeMenu="rekap-kota">
     
     <div class="max-w-5xl mx-auto space-y-4">
 
         {{-- Back Link --}}
         <a href="{{ route('operator.bappeda.rekap-kota', ['status' => 'semua']) }}"
            class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-primary-600 transition mb-4">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Rekap Kota
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Rekap {{ label_wilayah_induk() }}
         </a>
 
         {{-- Header --}}
@@ -179,7 +179,7 @@
                                           placeholder="Contoh: Ini kewenangan kelurahan, bukan kota."></textarea>
                             </div>
                             <p class="text-[10px] text-amber-600 dark:text-amber-400">
-                                ⚠ Usulan akan dihapus dari Rekap Kota dan dikembalikan ke antrean wilayah.
+                                ⚠ Usulan akan dihapus dari Rekap {{ label_wilayah_induk() }} dan dikembalikan ke antrean wilayah.
                             </p>
                             <button type="submit"
                                     class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2 transition">

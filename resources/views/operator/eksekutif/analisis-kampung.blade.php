@@ -23,7 +23,7 @@
                 <div>
                     <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <i data-lucide="home" class="w-5 h-5 text-rose-500"></i>
-                        Analisis Kualitas Konsep Kampung
+                        Analisis Kualitas Konsep {{ label_kampung() }}
                     </h2>
                     <p class="text-xs text-slate-500 mt-1">
                         AI menilai seberapa detail isian kampung dan seberapa nyambung dengan tema kelurahan.
@@ -48,7 +48,7 @@
                     <table class="w-full text-left">
                         <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10 sticky top-0">
                             <tr>
-                                <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Kampung / Kelurahan</th>
+                                <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">{{ label_kampung() }} / {{ label_kelurahan() }}</th>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">Kualitas</th>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">Keselarasan</th>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Catatan AI</th>

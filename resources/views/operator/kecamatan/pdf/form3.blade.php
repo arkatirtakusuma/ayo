@@ -45,7 +45,7 @@
                 <th width="2%">A</th>
                 <th width="2%">P</th>
                 <th width="2%">L</th>
-                <th width="5%">Kelurahan</th>
+                <th width="5%">{{ label_kelurahan() }}</th>
                 <th width="5%">Perangkat Daerah</th>
                 <th width="4%">Lain-lain</th>
             </tr>
@@ -80,7 +80,7 @@
             @foreach($dataKelurahan as $data)
                 @if($data['usulans']->isNotEmpty() || $data['konsep'])
                     <tr class="section-header">
-                        <td colspan="17">Kelurahan {{ $data['kelurahan']->nama }}</td>
+                        <td colspan="17">{{ label_kelurahan() }} {{ $data['kelurahan']->nama }}</td>
                     </tr>
                     <tr>
                         <td colspan="17"><b>Konsep Pembangunan Wilayah:</b> {{ strip_tags($data['konsep']?->tema_utama ?? '-') }}</td>
@@ -134,10 +134,10 @@
             {{-- BAGIAN KEMANTREN --}}
             @if($usulansKecamatan->isNotEmpty())
                 <tr class="section-header">
-                    <td colspan="17">Kemantren {{ $wilayah->nama }}</td>
+                    <td colspan="17">{{ label_wilayah() }} {{ $wilayah->nama }}</td>
                 </tr>
                 <tr>
-                    <td colspan="17"><i>(Diisikan usulan kelurahan yang akan dilaksanakan pada tingkat kemantren)</i></td>
+                    <td colspan="17"><i>(Diisikan usulan {{ label_kelurahan_lower() }} yang akan dilaksanakan pada tingkat {{ label_wilayah_lower() }})</i></td>
                 </tr>
                 
                 @php $noKec = 1; $totKelKec = 0; $totPdKec = 0; $totLainKec = 0; @endphp

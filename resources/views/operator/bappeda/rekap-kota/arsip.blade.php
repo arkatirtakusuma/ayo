@@ -1,7 +1,7 @@
-<x-layouts.operator title="Arsip Musrenbang Kota — AYO" activeMenu="rekap-kota">
+<x-layouts.operator title="Arsip Musrenbang {{ label_wilayah_induk() }} — AYO" activeMenu="rekap-kota">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Arsip Musrenbang Kota</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar usulan yang sudah diputuskan pada Forum Musrenbang Kota Tahun {{ $tahunAktif }}.</p>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Arsip Musrenbang {{ label_wilayah_induk() }}</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar usulan yang sudah diputuskan pada Forum Musrenbang {{ label_wilayah_induk() }} Tahun {{ $tahunAktif }}.</p>
     </div>
 
     @if ($rekap->isEmpty())

@@ -212,7 +212,7 @@
                         </div>
                     </div>
                     <p class="text-sm text-slate-500 max-w-md">
-                        Sistem Musrenbang kewilayahan {{ $namaPemda }}. Suarakan usulanmu untuk daerah yang lebih baik.
+                        Sistem Musrenbang kewilayahan {{ $namaPemda }}. Suarakan usulanmu untuk {{ $namaPemda }} yang lebih baik.
                     </p>
                 </div>
                 <div>

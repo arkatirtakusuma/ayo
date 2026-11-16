@@ -291,7 +291,7 @@ class OperatorSkpdController extends Controller
         }
 
         return redirect()->route('operator.skpd.detail', $id)
-            ->with('sukses', 'Tanggapan terkirim. Usulan akan masuk Rekap Kota (belum ditindaklanjuti).');
+            ->with('sukses', 'Tanggapan terkirim. Usulan akan masuk Rekap ' . label_wilayah_induk() . ' (belum ditindaklanjuti).');
     }
 
     /**

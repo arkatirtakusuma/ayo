@@ -1,9 +1,9 @@
-<x-layouts.operator title="Detail Kecamatan {{ $kecamatan->nama }} — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Detail {{ label_wilayah() }} {{ $kecamatan->nama }} — AYO" activeMenu="dashboard-bappeda">
     <div class="mb-6">
         <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-primary-600 transition mb-4 bg-white dark:bg-white/5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Dashboard
         </a>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Kecamatan {{ $kecamatan->nama }}</h1>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{{ label_wilayah() }} {{ $kecamatan->nama }}</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Rincian pergerakan usulan per {{ label_kelurahan() }} pada Tahun
             <strong class="text-slate-700 dark:text-slate-300">{{ $tahunAktif }}</strong>.

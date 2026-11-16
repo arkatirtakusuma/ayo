@@ -248,7 +248,7 @@
                         @elseif($statusVal === 'DIPUTUSKAN')
                             <details class="border border-indigo-200 dark:border-indigo-500/30 rounded-xl bg-indigo-50/50 dark:bg-indigo-500/5 overflow-hidden group">
                                 <summary class="cursor-pointer text-sm font-bold text-indigo-700 dark:text-indigo-400 px-4 py-3 flex items-center justify-between">
-                                    <div class="flex items-center gap-2"><i data-lucide="gavel" class="w-4 h-4"></i> Input Hasil Forum Musrenbang Kota</div>
+                                    <div class="flex items-center gap-2"><i data-lucide="gavel" class="w-4 h-4"></i> Input Hasil Forum Musrenbang {{ label_wilayah_induk() }}</div>
                                     <i data-lucide="chevron-down" class="w-4 h-4 group-open:rotate-180 transition-transform"></i>
                                 </summary>
                                 <div class="p-4 border-t border-indigo-200 dark:border-indigo-500/20">

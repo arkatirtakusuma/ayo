@@ -35,7 +35,7 @@
                 <div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
                     <i data-lucide="book-open" class="w-4 h-4"></i>
                 </div>
-                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Kelurahan</div>
+                <div class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total {{ label_kelurahan() }}</div>
             </div>
             <div class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $konseps->count() }}</div>
         </div>
@@ -57,8 +57,8 @@
                 <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
                     <tr>
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase w-16">No</th>
-                        <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase">Kelurahan</th>
-                        <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase">Kecamatan</th>
+                        <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase">{{ label_kelurahan() }}</th>
+                        <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase">{{ label_wilayah() }}</th>
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center">Usulan</th>
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center">Dievaluasi</th>
                         <th class="px-4 py-3 text-xs font-bold text-slate-500 uppercase text-center">Skor Rata-Rata</th>
@@ -134,7 +134,7 @@
                     @empty
                         <tr>
                             <td colspan="7" class="px-4 py-10 text-center text-slate-500">
-                                Belum ada Konsep Kelurahan untuk tahun {{ $tahunAktif }}. Pastikan Form 1 sudah diisi oleh Operator Kelurahan.
+                                Belum ada Konsep {{ label_kelurahan() }} untuk tahun {{ $tahunAktif }}. Pastikan Form 1 sudah diisi oleh Operator Kelurahan.
                             </td>
                         </tr>
                     @endforelse

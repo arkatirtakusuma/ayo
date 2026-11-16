@@ -21,8 +21,8 @@
 </head>
 <body>
     <div class="header">
-        <h3>FORM 1. KONSEP PEMBANGUNAN KELURAHAN {{ strtoupper($user->wilayah?->nama) }}</h3>
-        <p>KECAMATAN/KEMANTREN {{ strtoupper($wilayah->induk?->nama ?? '-') }}, TAHUN {{ $konsep->tahun_siklus ?? tahun_siklus_aktif() }}</p>
+        <h3>FORM 1. KONSEP PEMBANGUNAN {{ label_kelurahan_upper() }} {{ strtoupper($user->wilayah?->nama) }}</h3>
+        <p>{{ label_wilayah_upper() }} {{ strtoupper($wilayah->induk?->nama ?? '-') }}, TAHUN {{ $konsep->tahun_siklus ?? tahun_siklus_aktif() }}</p>
     </div>
 
     <table>

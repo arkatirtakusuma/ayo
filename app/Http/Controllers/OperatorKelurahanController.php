@@ -308,7 +308,7 @@ class OperatorKelurahanController extends Controller
                     'id_user' => $op->id,
                     'id_usulan' => null,
                     'jenis' => 'KONSEP_DIAJUKAN',
-                    'pesan' => "Kelurahan {$konsep->wilayah->nama} telah menyepakati Konsep Pembangunan di forum. Mohon verifikasi.",
+                    'pesan' => label_kelurahan() . " {$konsep->wilayah->nama} telah menyepakati Konsep Pembangunan di forum. Mohon verifikasi.",
                     'url' => route('operator.kecamatan.konsep.detail', $konsep->id),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
@@ -365,7 +365,7 @@ class OperatorKelurahanController extends Controller
                         'id_user' => $op->id,
                         'id_usulan' => null,
                         'jenis' => 'KONSEP_PERBAIKAN_DIKIRIM',
-                        'pesan' => "Kelurahan {$permintaan->konsepKelurahan?->wilayah?->nama} telah mengirim perbaikan konsep. Mohon di-review.",
+                        'pesan' => label_kelurahan() . " {$permintaan->konsepKelurahan?->wilayah?->nama} telah mengirim perbaikan konsep. Mohon di-review.",
                         'url' => route('operator.bappeda.konsep.detail', $permintaan->id_konsep_kelurahan),
                         'kanal' => 'IN_APP',
                         'terkirim_pada' => now(),
@@ -532,7 +532,7 @@ class OperatorKelurahanController extends Controller
 
         $totalPembiayaan = ($validated['pembiayaan_kelurahan'] ?? 0) + ($validated['pembiayaan_pd'] ?? 0) + ($validated['pembiayaan_lain'] ?? 0);
         if ($totalPembiayaan <= 0) {
-            return back()->withErrors(['pembiayaan_kelurahan' => 'Minimal salah satu dari Pembiayaan Kelurahan/PD/Lain-lain harus diisi lebih dari 0.'])->withInput();
+            return back()->withErrors(['pembiayaan_kelurahan' => 'Minimal salah satu dari Pembiayaan ' . label_kelurahan() . '/PD/Lain-lain harus diisi lebih dari 0.'])->withInput();
         }
 
         if ($mode === 'kriteria') {
@@ -677,7 +677,7 @@ class OperatorKelurahanController extends Controller
                     $usulan->id,
                     ['status' => $statusLama],
                     ['status' => StatusUsulan::DIVERIFIKASI->value],
-                    "Ubah keputusan oleh Kelurahan (Human Error)",
+                    "Ubah keputusan oleh " . label_kelurahan() . " (Human Error)",
                 );
             });
 
@@ -777,7 +777,7 @@ class OperatorKelurahanController extends Controller
         $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($id);
 
         if (!in_array($usulan->status->value, ['DITOLAK_KELURAHAN'])) {
-            return back()->withErrors(['error' => 'Hanya usulan yang ditolak Kelurahan yang bisa dibatalkan.']);
+            return back()->withErrors(['error' => 'Hanya usulan yang ditolak ' . label_kelurahan() . ' yang bisa dibatalkan.']);
         }
 
         try {
@@ -1053,7 +1053,7 @@ class OperatorKelurahanController extends Controller
                 'id_user' => $usulan->id_warga,
                 'id_usulan' => $usulan->id,
                 'jenis' => 'USULAN_DIKEMBALIKAN',
-                'pesan' => "Usulan {$usulan->kode_ayo} dikembalikan oleh Kelurahan. Alasan: " . $request->catatan,
+                'pesan' => "Usulan {$usulan->kode_ayo} dikembalikan oleh " . label_kelurahan() . ". Alasan: " . $request->catatan,
                 'url' => route('warga.beranda'),
                 'kanal' => 'IN_APP',
                 'terkirim_pada' => now(),

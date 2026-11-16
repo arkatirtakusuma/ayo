@@ -46,22 +46,22 @@
             // FASE 1 — MAJU (biru muda → ungu)
             'USULAN_BARU'               => ['label' => 'Usulan Baru',               'color' => '#dbeafe', 'text' => 'dark'],
             'DIVERIFIKASI'              => ['label' => 'Diverifikasi',              'color' => '#93c5fd', 'text' => 'dark'],
-            'DITERUSKAN_KE_KECAMATAN'   => ['label' => 'Diteruskan ke Kecamatan',   'color' => '#60a5fa', 'text' => 'white'],
-            'KEWENANGAN_KELURAHAN'      => ['label' => 'Kewenangan Kelurahan',      'color' => '#3b82f6', 'text' => 'white'],
-            'KEWENANGAN_KECAMATAN'      => ['label' => 'Kewenangan Kecamatan',      'color' => '#2563eb', 'text' => 'white'],
+            'DITERUSKAN_KE_KECAMATAN'   => ['label' => 'Diteruskan ke ' . label_wilayah(), 'color' => '#60a5fa', 'text' => 'white'],
+            'KEWENANGAN_KELURAHAN'      => ['label' => 'Kewenangan ' . label_kelurahan(),      'color' => '#3b82f6', 'text' => 'white'],
+            'KEWENANGAN_KECAMATAN'      => ['label' => 'Kewenangan ' . label_wilayah(),      'color' => '#2563eb', 'text' => 'white'],
             'DITERUSKAN_KE_SKPD'        => ['label' => 'Diteruskan ke SKPD',        'color' => '#4f46e5', 'text' => 'white'],
             'DITINDAKLANJUTI'           => ['label' => 'Ditindaklanjuti',           'color' => '#7c3aed', 'text' => 'white'],
             'DITANGGAPI_BELUM_TINDAK'   => ['label' => 'Ditanggapi Belum Tindak',   'color' => '#8b5cf6', 'text' => 'white'],
-            'MASUK_REKAP_KOTA'          => ['label' => 'Masuk Rekap Kota',          'color' => '#a78bfa', 'text' => 'white'],
+            'MASUK_REKAP_KOTA'          => ['label' => 'Masuk Rekap ' . label_wilayah_induk(),          'color' => '#a78bfa', 'text' => 'white'],
             // FASE 2 — HASIL POSITIF (hijau)
             'SELESAI'                   => ['label' => 'Selesai',                   'color' => '#16a34a', 'text' => 'white'],
             // FASE 3 — DIKEMBALIKAN (amber → oranye)
-            'DIKEMBALIKAN_KE_KELURAHAN' => ['label' => 'Dikembalikan ke Kelurahan', 'color' => '#fde68a', 'text' => 'dark'],
-            'DIKEMBALIKAN_KE_KECAMATAN' => ['label' => 'Dikembalikan ke Kecamatan', 'color' => '#fbbf24', 'text' => 'dark'],
+            'DIKEMBALIKAN_KE_KELURAHAN' => ['label' => 'Dikembalikan ke ' . label_kelurahan(), 'color' => '#fde68a', 'text' => 'dark'],
+            'DIKEMBALIKAN_KE_KECAMATAN' => ['label' => 'Dikembalikan ke ' . label_wilayah(), 'color' => '#fbbf24', 'text' => 'dark'],
             'DIKEMBALIKAN_KE_WARGA'     => ['label' => 'Dikembalikan ke Warga',     'color' => '#f59e0b', 'text' => 'dark'],
             // FASE 4 — DITOLAK (merah muda → merah tua)
-            'DITOLAK_KELURAHAN'         => ['label' => 'Ditolak Kelurahan',         'color' => '#fca5a5', 'text' => 'dark'],
-            'DITOLAK_KECAMATAN'         => ['label' => 'Ditolak Kecamatan',         'color' => '#ef4444', 'text' => 'white'],
+            'DITOLAK_KELURAHAN'         => ['label' => 'Ditolak ' . label_kelurahan(),         'color' => '#fca5a5', 'text' => 'dark'],
+            'DITOLAK_KECAMATAN'         => ['label' => 'Ditolak ' . label_wilayah(),         'color' => '#ef4444', 'text' => 'white'],
             'DITOLAK_SKPD'              => ['label' => 'Ditolak SKPD',              'color' => '#dc2626', 'text' => 'white'],
             'LEWAT_SLA'                 => ['label' => 'Lewat SLA',                 'color' => '#991b1b', 'text' => 'white'],
             // FASE 5 — LAIN-LAIN
@@ -125,21 +125,21 @@
         </div>
     </div>
 
-    {{-- ========== TABEL PERGERAKAN PER KECAMATAN ========== --}}
+    {{-- ========== TABEL Pergerakan per Kecamatan/Kemantren/Kapanewon ========== --}}
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
         <div class="px-6 md:px-8 py-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
             <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <i data-lucide="map" class="w-5 h-5 text-orange-500"></i>
-                Pergerakan per Kecamatan
+                Pergerakan per {{ label_wilayah() }}
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $perKecamatan->total() }} kecamatan</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $perKecamatan->total() }} {{ label_wilayah_lower() }}</p>
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
                     <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <th class="text-left px-6 md:px-8 py-3 font-semibold">Kecamatan</th>
+                        <th class="text-left px-6 md:px-8 py-3 font-semibold">{{ label_wilayah() }}</th>
                         <th class="text-right px-6 py-3 font-semibold">Usulan</th>
                         <th class="text-right px-6 py-3 font-semibold">Total Anggaran</th>
                         <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>

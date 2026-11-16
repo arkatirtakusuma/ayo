@@ -117,7 +117,7 @@ class DashboardBappedaController extends Controller
         ));
     }
 
-    public function detailKelurahan($id)
+    public function detailKelurahan(Request $request, $id)
     {
         $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
@@ -154,6 +154,9 @@ class DashboardBappedaController extends Controller
 
         $totalUsulan = $usulans->count();
         $totalAnggaran = $perKategori->sum('total_anggaran');
+
+        // ✅ Tambahkan Paginasi untuk Kategori
+        $perKategori = $this->paginateCollection($perKategori, $request, 15);
 
         return view('operator.bappeda.dashboard-kelurahan', compact(
             'kelurahan', 'kecamatan', 'perKategori', 'tahunAktif', 'totalUsulan', 'totalAnggaran', 'konsep'

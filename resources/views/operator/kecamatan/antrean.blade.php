@@ -38,7 +38,7 @@
                 ['label' => 'Hampir SLA', 'value' => $stats['hampir_sla'], 'icon' => 'clock', 'color' => 'amber', 'trend' => '≤ 1 hari', 'alert' => $stats['hampir_sla'] > 0],
                 ['label' => 'Lewat SLA', 'value' => $stats['lewat_sla'], 'icon' => 'alert-triangle', 'color' => 'red', 'trend' => 'Perlu tindakan', 'alert' => $stats['lewat_sla'] > 0],
                 ['label' => 'Diteruskan ke SKPD', 'value' => $stats['diteruskan_skpd'], 'icon' => 'send', 'color' => 'indigo', 'trend' => 'Total'],
-                ['label' => 'Rekap Kecamatan', 'value' => $stats['rekap_kecamatan'], 'icon' => 'check-circle', 'color' => 'emerald', 'trend' => 'Disetujui'],
+                ['label' => 'Rekap ' . label_wilayah(), 'value' => $stats['rekap_kecamatan'], 'icon' => 'check-circle', 'color' => 'emerald', 'trend' => 'Disetujui'],
             ];
         @endphp
         @foreach ($cards as $card)
@@ -75,7 +75,7 @@
             Perlu Pencocokan ({{ $stats['perlu_pencocokan'] }})
         </a>
         <a href="{{ route('operator.kecamatan.antrean', ['tab' => 'rekap_kecamatan']) }}" class="text-xs font-medium px-3 py-1.5 rounded-lg transition {{ $tab === 'rekap_kecamatan' ? 'bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5' }}">
-            Rekap Kecamatan ({{ $stats['rekap_kecamatan'] }})
+            Rekap {{ label_wilayah() }} ({{ $stats['rekap_kecamatan'] }})
         </a>
     </div>
 

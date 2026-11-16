@@ -78,7 +78,7 @@
 
                         <optgroup label="Ditolak / Dikembalikan">
                             <option value="DITOLAK" {{ $status == 'DITOLAK' ? 'selected' : '' }}>Ditolak</option>
-                            <option value="DIKEMBALIKAN" {{ $status == 'DIKEMBALIKAN' ? 'selected' : '' }}>Dikembalikan ke Kecamatan</option>
+                            <option value="DIKEMBALIKAN" {{ $status == 'DIKEMBALIKAN' ? 'selected' : '' }}>Dikembalikan ke {{ label_wilayah() }}</option>
                         </optgroup>
                     </select>
                 </div>

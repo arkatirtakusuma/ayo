@@ -2,7 +2,7 @@
 
     @if (request()->query('sukses') === 'tambah_inisiatif')
         <x-alert type="success" class="mb-4" title="Berhasil!">
-            Usulan Inisiatif / Pokir Kecamatan berhasil disimpan.
+            Usulan Inisiatif / Pokir {{ label_wilayah() }} berhasil disimpan.
         </x-alert>
     @endif
 
@@ -82,7 +82,7 @@
                         <select name="status" onchange="this.form.submit()" data-searchable-select data-allow-empty="true" data-placeholder="Filter Status..." class="w-full">
                             <option value="">Semua Status</option>
                             <optgroup label="Belum Diproses">
-                                <option value="DITERUSKAN_KE_KECAMATAN" {{ ($status ?? '') === 'DITERUSKAN_KE_KECAMATAN' ? 'selected' : '' }}>Diteruskan dari Kelurahan</option>
+                                <option value="DITERUSKAN_KE_KECAMATAN" {{ ($status ?? '') === 'DITERUSKAN_KE_KECAMATAN' ? 'selected' : '' }}>Diteruskan dari {{ label_kelurahan() }}</option>
                                 <option value="DIKEMBALIKAN_KE_KECAMATAN" {{ ($status ?? '') === 'DIKEMBALIKAN_KE_KECAMATAN' ? 'selected' : '' }}>Dikembalikan SKPD</option>
                             </optgroup>
                             <optgroup label="Diteruskan / Selesai">
@@ -99,7 +99,7 @@
 
                     {{-- 3. Filter Kelurahan (Lebar Tetap) --}}
                     <div class="w-full lg:w-48 shrink-0">
-                        <select name="kelurahan" onchange="this.form.submit()" data-searchable-select data-allow-empty="true" data-placeholder="Semua Kelurahan" class="w-full">
+                        <select name="kelurahan" onchange="this.form.submit()" data-searchable-select data-allow-empty="true" data-placeholder="Semua {{ label_kelurahan() }}" class="w-full">
                             <option value="">Semua {{ label_kelurahan() }}</option>
                             @foreach($availableKelurahans ?? [] as $kel)
                                 <option value="{{ $kel->id }}" {{ ($kelurahanFilter ?? '') == $kel->id ? 'selected' : '' }}>{{ $kel->nama }}</option>
@@ -243,7 +243,7 @@
                                 <label class="block text-sm font-medium mb-1">Sumber Usulan <span class="text-red-500">*</span></label>
                                 <select id="selectSumberInisiatif" class="w-full">
                                     <option value=""></option>
-                                    <option value="KECAMATAN">Inisiatif Kecamatan</option>
+                                    <option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option>
                                     <option value="POKIR">Pokir DPRD</option>
                                 </select>
                             </div>
@@ -353,7 +353,7 @@
 
                             <div class="grid grid-cols-1 gap-4">
                                 <div>
-                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan Kelurahan (Rp)</label>
+                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
                                 <div>

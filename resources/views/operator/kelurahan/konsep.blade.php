@@ -532,13 +532,13 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="block text-xs font-medium mb-1">Tema Utama Kampung</label>
+                        <label class="block text-xs font-medium mb-1">Tema Utama {{ label_kampung() }}</label>
                         <input type="hidden" name="konsep_pembangunan" id="input_tema_kampung">
                         <div id="editor_tema_kampung" class="bg-white dark:bg-white/5 min-h-[100px]"></div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="block text-xs font-medium mb-1">Lokasi Prioritas Kampung</label>
+                        <label class="block text-xs font-medium mb-1">Lokasi Prioritas {{ label_kampung() }}</label>
                         <input type="hidden" name="lokasi_prioritas" id="input_lokasi_kampung">
                         <div id="editor_lokasi_kampung" class="bg-white dark:bg-white/5 min-h-[100px]"></div>
                     </div>

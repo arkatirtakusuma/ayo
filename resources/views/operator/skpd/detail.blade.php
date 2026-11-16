@@ -359,7 +359,7 @@
                                           placeholder="Jelaskan alasan belum bisa ditindaklanjuti...">{{ old('uraian_tanggapan') }}</textarea>
                             </div>
                             <p class="text-[10px] text-amber-600 dark:text-amber-400">
-                                ⚠ Usulan akan masuk Rekap Kota karena belum ditindaklanjuti.
+                                ⚠ Usulan akan masuk Rekap {{ label_wilayah_induk() }} karena belum ditindaklanjuti.
                             </p>
                             <button type="submit"
                                     class="w-full rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold py-2.5 transition">
@@ -431,7 +431,7 @@
                     <details>
                         <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
                             <i data-lucide="undo-2" class="w-4 h-4"></i>
-                            Kembalikan ke Kecamatan
+                            Kembalikan ke {{ label_wilayah_lower() }}
                         </summary>
                         <form method="POST" action="{{ route('operator.skpd.kembalikan', $penerusan->id) }}" class="mt-3 space-y-3">
                             @csrf
@@ -457,7 +457,7 @@
                                           placeholder="Jelaskan alasan pengembalian...">{{ old('catatan_pengembalian') }}</textarea>
                             </div>
                             <p class="text-[10px] text-amber-600 dark:text-amber-400">
-                                ⚠ Usulan akan kembali ke kecamatan. SLA SKPD berhenti.
+                                ⚠ Usulan akan kembali ke {{ label_wilayah_lower() }}. SLA SKPD berhenti.
                             </p>
                             <button type="submit"
                                     class="w-full rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold py-2.5 transition">

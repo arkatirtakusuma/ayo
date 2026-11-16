@@ -262,7 +262,7 @@ class WargaUsulanController extends Controller
                 if ($usulan->status->value !== \App\Enums\StatusUsulan::USULAN_BARU->value) {
                     session()->forget(['usulan_baru', 'edit_usulan_id']);
                     return redirect()->route('warga.beranda')
-                        ->withErrors(['error' => 'Usulan ini sudah diproses oleh Kelurahan dan tidak dapat diedit.']);
+                        ->withErrors(['error' => 'Usulan ini sudah diproses oleh ' . label_kelurahan() . ' dan tidak dapat diedit.']);
                 }
 
                 $usulan->update($dataToSave);

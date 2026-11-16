@@ -186,7 +186,7 @@
                                     @if ($permintaanAktif)
                                         @php
                                             [$pLabel, $pClass, $pIcon] = match ($permintaanAktif->status) {
-                                                \App\Enums\StatusPermintaanKonsep::MENUNGGU => ['Menunggu Kelurahan', 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400', 'clock'],
+                                                \App\Enums\StatusPermintaanKonsep::MENUNGGU => ['Menunggu ' . label_kelurahan(), 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400', 'clock'],
                                                 \App\Enums\StatusPermintaanKonsep::SEDANG_DIPERBAIKI => ['Sedang Diperbaiki', 'bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-400', 'edit'],
                                                 \App\Enums\StatusPermintaanKonsep::DIPERBAIKI => ['Perbaikan Perlu Review', 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400', 'check-circle-2'],
                                                 default => [null, '', ''],

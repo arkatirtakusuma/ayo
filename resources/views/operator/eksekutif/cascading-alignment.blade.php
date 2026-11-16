@@ -10,14 +10,14 @@
                 Cascading Alignment
             </h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 ml-1">
-                Penelusuran hierarki perencanaan: Aspirasi Warga &rarr; Kelurahan &rarr; Sasaran RPJMD.
+                Penelusuran hierarki perencanaan: Aspirasi Warga &rarr; {{ label_kelurahan() }} &rarr; Sasaran RPJMD.
             </p>
         </div>
 
         {{-- BAR CHART SECTION --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-widest">Distribusi Kelurahan per Sasaran</h2>
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-widest">Distribusi {{ label_kelurahan() }} per Sasaran</h2>
                 <div class="flex items-center gap-4 text-xs">
                     <div class="flex items-center gap-1.5">
                         <span class="w-3 h-3 rounded bg-indigo-600"></span>
@@ -43,15 +43,15 @@
             <div>
                 <h3 class="text-sm font-bold text-indigo-900 dark:text-indigo-200 mb-1">Apa yang Diukur di Halaman Ini?</h3>
                 <p class="text-xs text-indigo-800/80 dark:text-indigo-300/80 leading-relaxed mb-3">
-                    Halaman ini memastikan bahwa <strong>Aspirasi Warga</strong> dan <strong>Konsep Kelurahan</strong> sudah sejalan dengan <strong>Sasaran Pembangunan Daerah (RPJMD)</strong>. Sistem AI mencocokkan teks dari dua sumber tersebut ke dalam daftar Sasaran yang tersedia.
+                    Halaman ini memastikan bahwa <strong>Aspirasi Warga</strong> dan <strong>Konsep {{ label_kelurahan() }}</strong> sudah sejalan dengan <strong>Sasaran Pembangunan Daerah (RPJMD)</strong>. Sistem AI mencocokkan teks dari dua sumber tersebut ke dalam daftar Sasaran yang tersedia.
                 </p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="bg-white/60 dark:bg-black/20 rounded-lg p-3 border border-indigo-100 dark:border-indigo-500/20">
                         <div class="flex items-center gap-2 mb-1">
                             <i data-lucide="building-2" class="w-4 h-4 text-indigo-600"></i>
-                            <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Kolom Kelurahan (Form 1)</span>
+                            <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200">Kolom {{ label_kelurahan() }} (Form 1)</span>
                         </div>
-                        <p class="text-[11px] text-indigo-700 dark:text-indigo-300">Menghitung berapa banyak <strong>Konsep Kelurahan</strong> yang temanya nyambung dengan Sasaran tersebut.</p>
+                        <p class="text-[11px] text-indigo-700 dark:text-indigo-300">Menghitung berapa banyak <strong>Konsep {{ label_kelurahan() }}</strong> yang temanya nyambung dengan Sasaran tersebut.</p>
                     </div>
                     <div class="bg-white/60 dark:bg-black/20 rounded-lg p-3 border border-indigo-100 dark:border-indigo-500/20">
                         <div class="flex items-center gap-2 mb-1">
@@ -64,8 +64,8 @@
                 <div class="mt-3 flex items-start gap-2 bg-amber-100/50 dark:bg-amber-500/10 p-2.5 rounded-lg border border-amber-200/50 dark:border-amber-500/20">
                     <i data-lucide="info" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
                     <p class="text-[11px] text-amber-800 dark:text-amber-400 leading-relaxed">
-                        <strong>Kenapa ada angka 0 di Kelurahan tapi ada Usulannya?</strong><br>
-                        Artinya, warga sudah menyuarakan aspirasinya, namun Pemerintah Kelurahan belum menuangkan tema tersebut ke dalam Form 1 (Konsep Kelurahan). Hal ini bisa menjadi bahan evaluasi sinkronisasi perencanaan.
+                        <strong>Kenapa ada angka 0 di {{ label_kelurahan() }} tapi ada Usulannya?</strong><br>
+                        Artinya, warga sudah menyuarakan aspirasinya, namun Pemerintah {{ label_kelurahan() }} belum menuangkan tema tersebut ke dalam Form 1 (Konsep {{ label_kelurahan() }}). Hal ini bisa menjadi bahan evaluasi sinkronisasi perencanaan.
                     </p>
                 </div>
             </div>
@@ -82,7 +82,7 @@
                         <tr>
                             <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-16">No</th>
                             <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase">Nama Sasaran</th>
-                            <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-28">Kelurahan</th>
+                            <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-28">{{ label_kelurahan() }}</th>
                             <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-28">Usulan</th>
                             <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-32">Aksi</th>
                         </tr>
@@ -132,8 +132,8 @@
                             <i data-lucide="alert-triangle" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h2 class="text-base font-bold text-amber-900 dark:text-amber-200">Kelurahan Belum Terpetakan</h2>
-                            <p class="text-xs text-amber-700 dark:text-amber-400">Tema Kelurahan tidak memiliki kemiripan dengan Sasaran RPJMD.</p>
+                            <h2 class="text-base font-bold text-amber-900 dark:text-amber-200">{{ label_kelurahan() }} Belum Terpetakan</h2>
+                            <p class="text-xs text-amber-700 dark:text-amber-400">Tema {{ label_kelurahan() }} tidak memiliki kemiripan dengan Sasaran RPJMD.</p>
                         </div>
                     </div>
                 </div>

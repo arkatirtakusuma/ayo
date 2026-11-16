@@ -313,7 +313,7 @@ class OperatorKecamatanController extends Controller
                     'id_skpd_tujuan' => $idSkpd,
                     'diputuskan_oleh' => $user->id,
                     'diputuskan_pada' => now(),
-                    'catatan' => $request->is_luar_kamus ? 'Usulan Luar Kamus Kecamatan (Auto-routing)' : 'Usulan Inisiatif / Pokir Kecamatan (Auto-routing)',
+                    'catatan' => $request->is_luar_kamus ? 'Usulan Luar Kamus ' . label_wilayah() . ' (Auto-routing)' : 'Usulan Inisiatif / Pokir Kecamatan (Auto-routing)',
                 ]);
 
                 if ($kewenangan === \App\Enums\Kewenangan::SKPD && $idSkpd) {
@@ -321,7 +321,7 @@ class OperatorKecamatanController extends Controller
                     if ($skpd) {
                         app(\App\Services\PenerusanService::class)->teruskan(
                             $usulan->fresh(), $skpd, $user, 
-                            'Diteruskan otomatis dari Usulan Inisiatif/Pokir Kecamatan'
+                            'Diteruskan otomatis dari Usulan Inisiatif/Pokir ' . label_wilayah()
                         );
                     }
                 }
@@ -331,7 +331,7 @@ class OperatorKecamatanController extends Controller
                         $usulan->fresh(),
                         \App\Enums\AlasanMasukRekap::KEWENANGAN_KOTA,
                         $user,
-                        'Diteruskan langsung dari Usulan Inisiatif/Pokir Kecamatan'
+                        'Diteruskan langsung dari Usulan Inisiatif/Pokir ' . label_wilayah()
                     );
                 }
             });
@@ -681,7 +681,7 @@ class OperatorKecamatanController extends Controller
                     $usulan->id,
                     ['status' => $statusLama],
                     ['status' => StatusUsulan::DITERUSKAN_KE_KECAMATAN->value],
-                    "Ubah keputusan oleh Kecamatan (Human Error)",
+                    "Ubah keputusan oleh " . label_wilayah() . " (Human Error)",
                 );
             });
 
@@ -899,7 +899,7 @@ class OperatorKecamatanController extends Controller
                     'id_user' => $op->id,
                     'id_usulan' => null,
                     'jenis' => 'KONSEP_PERMINTAAN_PERBAIKAN',
-                    'pesan' => "Kecamatan minta perbaikan konsep: {$validated['alasan']}",
+                    'pesan' => label_wilayah() . " minta perbaikan konsep: {$validated['alasan']}",
                     'url' => route('operator.kelurahan.konsep'),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
@@ -1098,7 +1098,7 @@ class OperatorKecamatanController extends Controller
             'status_baru' => \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
             'aktor' => $user->id,
             'waktu' => now(),
-            'catatan' => "Dikembalikan oleh Kecamatan: " . $request->catatan_pengembalian,
+            'catatan' => "Dikembalikan oleh " . label_wilayah() . ": " . $request->catatan_pengembalian,
         ]);
 
         try {
@@ -1112,7 +1112,7 @@ class OperatorKecamatanController extends Controller
                     'id_user' => $op->id,
                     'id_usulan' => $usulan->id,
                     'jenis' => 'USULAN_DIKEMBALIKAN_KE_KELURAHAN',
-                    'pesan' => "Usulan dikembalikan ke Kelurahan\n\nUsulan {$usulan->kode_ayo} dikembalikan oleh Kecamatan. Catatan: {$request->catatan_pengembalian}",
+                    'pesan' => "Usulan dikembalikan ke " . label_kelurahan() . "\n\nUsulan {$usulan->kode_ayo} dikembalikan oleh " . label_wilayah() . ". Catatan: {$request->catatan_pengembalian}",
                     'url' => route('operator.kelurahan.detail', $usulan->id),
                     'kanal' => 'IN_APP',
                     'terkirim_pada' => now(),
@@ -1122,7 +1122,7 @@ class OperatorKecamatanController extends Controller
             \Log::warning('Gagal kirim notifikasi pengembalian: ' . $e->getMessage());
         }
 
-        return back()->with('sukses', 'Usulan telah dikembalikan ke Kelurahan untuk diperbaiki.');
+        return back()->with('sukses', 'Usulan telah dikembalikan ke ' . label_kelurahan() . ' untuk diperbaiki.');
     }
 
     public function cetakForm3()

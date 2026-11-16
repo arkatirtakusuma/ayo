@@ -95,19 +95,19 @@
                             <option value="">Semua Status</option>
                             <optgroup label="Belum Diproses">
                                 <option value="USULAN_BARU" {{ $status === 'USULAN_BARU' ? 'selected' : '' }}>Usulan Baru</option>
-                                <option value="DIVERIFIKASI" {{ $status === 'DIVERIFIKASI' ? 'selected' : '' }}>Diverifikasi Kelurahan</option>
+                                <option value="DIVERIFIKASI" {{ $status === 'DIVERIFIKASI' ? 'selected' : '' }}>Diverifikasi {{ label_kelurahan() }}</option>
                             </optgroup>
                             <optgroup label="Diteruskan / Selesai">
-                                <option value="DITERUSKAN_KE_KECAMATAN" {{ $status === 'DITERUSKAN_KE_KECAMATAN' ? 'selected' : '' }}>Diteruskan ke Kecamatan</option>
-                                <option value="KEWENANGAN_KELURAHAN" {{ $status === 'KEWENANGAN_KELURAHAN' ? 'selected' : '' }}>Kewenangan Kelurahan</option>
+                                <option value="DITERUSKAN_KE_KECAMATAN" {{ $status === 'DITERUSKAN_KE_KECAMATAN' ? 'selected' : '' }}>Diteruskan ke {{ label_wilayah() }}</option>
+                                <option value="KEWENANGAN_KELURAHAN" {{ $status === 'KEWENANGAN_KELURAHAN' ? 'selected' : '' }}>Kewenangan {{ label_kelurahan() }}</option>
                                 <option value="DITERUSKAN_KE_SKPD" {{ $status === 'DITERUSKAN_KE_SKPD' ? 'selected' : '' }}>Diteruskan ke SKPD</option>
                                 <option value="SELESAI" {{ $status === 'SELESAI' ? 'selected' : '' }}>Selesai</option>
                             </optgroup>
                             <optgroup label="Ditolak / Dikembalikan">
-                                <option value="DIKEMBALIKAN_KE_KELURAHAN" {{ $status === 'DIKEMBALIKAN_KE_KELURAHAN' ? 'selected' : '' }}>Dikembalikan ke Kelurahan</option>
+                                <option value="DIKEMBALIKAN_KE_KELURAHAN" {{ $status === 'DIKEMBALIKAN_KE_KELURAHAN' ? 'selected' : '' }}>Dikembalikan ke {{ label_kelurahan() }}</option>
                                 <option value="DIKEMBALIKAN_KE_WARGA" {{ $status === 'DIKEMBALIKAN_KE_WARGA' ? 'selected' : '' }}>Dikembalikan ke Warga</option>
-                                <option value="DITOLAK_KELURAHAN" {{ $status === 'DITOLAK_KELURAHAN' ? 'selected' : '' }}>Ditolak Kelurahan</option>
-                                <option value="DITOLAK_KECAMATAN" {{ $status === 'DITOLAK_KECAMATAN' ? 'selected' : '' }}>Ditolak Kecamatan</option>
+                                <option value="DITOLAK_KELURAHAN" {{ $status === 'DITOLAK_KELURAHAN' ? 'selected' : '' }}>Ditolak {{ label_kelurahan() }}</option>
+                                <option value="DITOLAK_KECAMATAN" {{ $status === 'DITOLAK_KECAMATAN' ? 'selected' : '' }}>Ditolak {{ label_wilayah() }}</option>
                             </optgroup>
                         </select>
                     </div>
@@ -242,8 +242,8 @@
                                 <select id="selectSumberInisiatif" class="w-full">
                                     <option value=""></option>
                                     <option value="WARGA">Usulan Warga</option>
-                                    <option value="KELURAHAN">Inisiatif Kelurahan</option>
-                                    <option value="KECAMATAN">Inisiatif Kecamatan</option>
+                                    <option value="KELURAHAN">Inisiatif {{ label_kelurahan() }}</option>
+                                    <option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option>
                                     <option value="POKIR">Pokir DPRD</option>
                                 </select>
                             </div>
@@ -352,7 +352,7 @@
 
                             <div class="grid grid-cols-1 gap-4">
                                 <div>
-                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan Kelurahan (Rp)</label>
+                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
                                 <div>

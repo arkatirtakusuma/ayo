@@ -24,7 +24,7 @@
                     <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <i data-lucide="trophy" class="w-5 h-5 text-amber-500"></i> Peringkat Kualitas Perencanaan (Form 1)
                     </h2>
-                    <p class="text-xs text-slate-500 mt-1">Mengukur relevansi teks usulan warga terhadap Konsep/Tema Kelurahan menggunakan AI Semantic Search.</p>
+                    <p class="text-xs text-slate-500 mt-1">Mengukur relevansi teks usulan warga terhadap Konsep/Tema {{ label_kelurahan() }} menggunakan AI Semantic Search.</p>
                 </div>
             </div>
 
@@ -53,11 +53,11 @@
                         <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
                             <tr>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase w-16 text-center">Rank</th>
-                                <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Kelurahan</th>
+                                <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">{{ label_kelurahan() }}</th>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">Skor Akhir</th>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">AI (50%)</th>
                                 <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">Teks (25%)</th>
-                                <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">Kampung (25%)</th>
+                                <th class="px-4 py-3 text-[11px] font-bold text-slate-500 uppercase text-center w-24">{{ label_kampung() }} (25%)</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-white/5">

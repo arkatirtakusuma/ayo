@@ -127,8 +127,8 @@
                         {{-- Wilayah Kelurahan --}}
                         <template x-if="['WARGA', 'OP_KELURAHAN'].includes(role)">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah (Kelurahan) <span class="text-red-500">*</span></label>
-                                <select name="id_wilayah_kelurahan" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Kelurahan" class="w-full">
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_kelurahan() }}) <span class="text-red-500">*</span></label>
+                                <select name="id_wilayah_kelurahan" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
                                     <option value=""></option>
                                     @foreach($availableWilayah as $w)
                                         <option value="{{ $w->id }}">{{ $w->nama }}</option>
@@ -140,8 +140,8 @@
                         {{-- Wilayah Kecamatan --}}
                         <template x-if="role === 'OP_KECAMATAN'">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah (Kecamatan/Kemantren) <span class="text-red-500">*</span></label>
-                                <select name="id_wilayah_kecamatan" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Kecamatan" class="w-full">
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_wilayah() }}) <span class="text-red-500">*</span></label>
+                                <select name="id_wilayah_kecamatan" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_wilayah() }}" class="w-full">
                                     <option value=""></option>
                                     @foreach($availableKecamatans ?? [] as $kec)
                                         <option value="{{ $kec->id }}">{{ $kec->nama }}</option>
@@ -174,7 +174,7 @@
                                 </div>
                                 <div x-show="!isKoordinator" x-transition>
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah yang Diampu (Bisa lebih dari 1)</label>
-                                    <select name="assigned_wilayah[]" multiple data-searchable-select data-allow-empty="true" data-placeholder="Pilih Kelurahan" class="w-full">
+                                    <select name="assigned_wilayah[]" multiple data-searchable-select data-allow-empty="true" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
                                         @foreach($availableWilayah as $w)
                                             <option value="{{ $w->id }}">{{ $w->nama }}</option>
                                         @endforeach
@@ -267,8 +267,8 @@
                         {{-- Wilayah Kelurahan --}}
                         <template x-if="['WARGA', 'OP_KELURAHAN'].includes(editUser.role)">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah (Kelurahan)</label>
-                                <select name="id_wilayah_kelurahan" x-model="editUser.id_wilayah" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Kelurahan" class="w-full">
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_kelurahan() }})</label>
+                                <select name="id_wilayah_kelurahan" x-model="editUser.id_wilayah" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
                                     <option value=""></option>
                                     @foreach($availableWilayah as $w)
                                         <option value="{{ $w->id }}">{{ $w->nama }}</option>
@@ -280,8 +280,8 @@
                         {{-- Wilayah Kecamatan --}}
                         <template x-if="editUser.role === 'OP_KECAMATAN'">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah (Kecamatan/Kemantren)</label>
-                                <select name="id_wilayah_kecamatan" x-model="editUser.id_wilayah" data-searchable-select data-allow-empty="false" data-placeholder="Pilih Kecamatan" class="w-full">
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_wilayah() }})</label>
+                                <select name="id_wilayah_kecamatan" x-model="editUser.id_wilayah" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_wilayah() }}" class="w-full">
                                     <option value=""></option>
                                     @foreach($availableKecamatans ?? [] as $kec)
                                         <option value="{{ $kec->id }}">{{ $kec->nama }}</option>
@@ -314,7 +314,7 @@
                                 </div>
                                 <div x-show="!editUser.is_koordinator" x-transition>
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah yang Diampu (Bisa lebih dari 1)</label>
-                                    <select name="assigned_wilayah[]" multiple x-model="editUser.assigned_wilayah" data-searchable-select data-allow-empty="true" data-placeholder="Pilih Kelurahan" class="w-full">
+                                    <select name="assigned_wilayah[]" multiple x-model="editUser.assigned_wilayah" data-searchable-select data-allow-empty="true" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
                                         @foreach($availableWilayah as $w)
                                             <option value="{{ $w->id }}">{{ $w->nama }}</option>
                                         @endforeach

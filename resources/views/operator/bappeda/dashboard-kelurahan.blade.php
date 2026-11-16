@@ -83,53 +83,64 @@
         </a>
     </div>
 
-    {{-- Bar Chart Kategori --}}
-    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl p-6 md:p-8 shadow-sm">
-        <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-8 flex items-center gap-2">
-            <i data-lucide="tags" class="w-5 h-5 text-primary-500"></i>
-            Sebaran Usulan per Kategori
-        </h3>
-
-        <div class="space-y-8">
-            @forelse($perKategori as $index => $kat)
-                @php
-                    $persen = $totalUsulan > 0 ? round(($kat->total_usulan / $totalUsulan) * 100, 1) : 0;
-                    $colors = ['bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-indigo-500', 'bg-rose-500', 'bg-teal-500'];
-                    $barColor = $colors[$index % count($colors)];
-                @endphp
-
-                <div class="group">
-                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-2 mb-3">
-                        <div class="flex items-center gap-3">
-                            <span class="text-2xl font-black text-slate-300 dark:text-slate-700 w-8">{{ $index + 1 }}</span>
-                            <h4 class="text-lg font-bold text-slate-800 dark:text-slate-200 group-hover:text-primary-600 transition">{{ $kat->nama_kategori }}</h4>
-                        </div>
-                        <div class="flex items-center gap-6 ml-11 md:ml-0">
-                            <div class="text-right">
-                                <span class="text-xl font-extrabold text-slate-900 dark:text-white">{{ number_format($kat->total_usulan) }}</span>
-                                <span class="text-sm font-semibold text-slate-500">Usulan ({{ $persen }}%)</span>
-                            </div>
-                            <div class="text-right min-w-[140px]">
-                                <span class="text-base font-bold text-emerald-600 dark:text-emerald-400">Rp {{ number_format($kat->total_anggaran, 0, ',', '.') }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="w-full bg-slate-100 dark:bg-white/5 h-5 sm:h-6 rounded-full overflow-hidden ml-11 md:ml-11 md:w-[calc(100%-2.75rem)] shadow-inner">
-                        <div class="h-full rounded-full {{ $barColor }} relative group-hover:opacity-90 transition-opacity" style="width: {{ $persen }}%">
-                            <div class="absolute inset-0 bg-white/20 w-1/3 h-full transform -skew-x-12 translate-x-[-100%] group-hover:animate-[shimmer_1s_infinite]"></div>
-                        </div>
-                    </div>
-                </div>
-            @empty
-                <div class="text-center py-12">
-                    <div class="w-16 h-16 bg-slate-100 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
-                    </div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Belum Ada Usulan</h3>
-                    <p class="text-sm text-slate-500 mt-1">{{ label_kelurahan() }} ini belum menerima usulan pada tahun ini.</p>
-                </div>
-            @endforelse
+    {{-- ========== TABEL SEBARAN KATEGORI ========== --}}
+    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
+        <div class="px-6 md:px-8 py-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="tags" class="w-5 h-5 text-primary-500"></i>
+                Sebaran Usulan per Kategori
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $perKategori->total() }} Kategori</p>
         </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
+                    <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <th class="text-left px-6 md:px-8 py-3 font-semibold">Nama Kategori</th>
+                        <th class="text-right px-6 py-3 font-semibold">Jumlah Usulan</th>
+                        <th class="text-right px-6 py-3 font-semibold">Persentase</th>
+                        <th class="text-right px-6 md:px-8 py-3 font-semibold">Total Anggaran</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                    @forelse($perKategori as $kat)
+                        @php
+                            $persen = $totalUsulan > 0 ? round(($kat->total_usulan / $totalUsulan) * 100, 1) : 0;
+                        @endphp
+                        <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+                            <td class="px-6 md:px-8 py-4">
+                                <span class="font-bold text-slate-900 dark:text-white">{{ $kat->nama_kategori }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-right font-mono text-slate-700 dark:text-slate-300">
+                                {{ number_format($kat->total_usulan) }}
+                            </td>
+                            <td class="px-6 py-4 text-right font-mono text-slate-500">
+                                {{ $persen }}%
+                            </td>
+                            <td class="px-6 md:px-8 py-4 text-right font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                Rp {{ number_format($kat->total_anggaran, 0, ',', '.') }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-12 text-center">
+                                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 dark:bg-white/5 mb-3">
+                                    <i data-lucide="inbox" class="w-6 h-6 text-slate-400"></i>
+                                </div>
+                                <p class="text-sm font-bold text-slate-900 dark:text-white">Belum Ada Usulan</p>
+                                <p class="text-xs text-slate-500 mt-1">{{ label_kelurahan() }} ini belum menerima usulan pada tahun ini.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($perKategori->hasPages())
+            <div class="px-6 md:px-8 py-4 border-t border-slate-200 dark:border-white/10">
+                {{ $perKategori->links() }}
+            </div>
+        @endif
     </div>
 </x-layouts.operator>

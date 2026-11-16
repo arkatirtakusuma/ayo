@@ -119,7 +119,7 @@
                                     
                                     @if($u->status->value === 'DIKEMBALIKAN_KE_KELURAHAN')
                                         <span class="inline-flex items-center gap-1 text-[9px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 border border-rose-200 dark:border-rose-500/30 px-1.5 py-0.5 rounded mt-1">
-                                            <i data-lucide="undo-2" class="w-3 h-3"></i> Dari Kecamatan
+                                            <i data-lucide="undo-2" class="w-3 h-3"></i> Dari {{ label_wilayah() }}
                                         </span>
                                     @endif
                                 </td>

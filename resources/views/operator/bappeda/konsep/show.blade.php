@@ -189,7 +189,7 @@
                             </h3>
                             <p class="text-xs text-emerald-700 dark:text-emerald-300">
                                 {{ $isRevisi 
-                                    ? 'Kelurahan telah mengirim perbaikan. Klik tombol di bawah untuk menyetujui revisi dan menutup permintaan perbaikan.' 
+                                    ? label_kelurahan() . ' telah mengirim perbaikan. Klik tombol di bawah untuk menyetujui revisi dan menutup permintaan perbaikan.' 
                                     : 'Setujui konsep ini sebagai final. Setelah diverifikasi, konsep tidak bisa diubah.' }}
                             </p>
                         </div>
@@ -274,7 +274,7 @@
                             {{-- ✅ Tambahan Info Revisi --}}
                             <div class="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-200">
                                 <i data-lucide="info" class="w-3.5 h-3.5 inline-block mr-1 align-text-bottom"></i>
-                                Jika ada revisi, Anda tetap dapat menggunakan menu <strong>Minta Perbaikan</strong> di atas. Form Kelurahan akan otomatis terbuka kembali.
+                                Jika ada revisi, Anda tetap dapat menggunakan menu <strong>Minta Perbaikan</strong> di atas. Form ' . label_kelurahan() . ' akan otomatis terbuka kembali.
                             </div>
                         </div>
                     </div>

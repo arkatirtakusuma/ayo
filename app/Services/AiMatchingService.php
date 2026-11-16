@@ -422,9 +422,9 @@ class AiMatchingService
         }
 
         $prompt = "Kamu adalah ahli perencanaan pembangunan daerah. Tugasmu menilai kualitas dokumen usulan tingkat kampung.\n\n";
-        $prompt .= "Tema Utama Kelurahan: \"" . strip_tags($temaKelurahan) . "\"\n";
-        $prompt .= "Konsep Pembangunan Kampung: \"{$teksKampung}\"\n";
-        $prompt .= "Lokasi Prioritas Kampung: \"" . strip_tags($kampung->lokasi_prioritas ?? '-') . "\"\n\n";
+        $prompt .= "Tema Utama ' . label_kelurahan() . ': \"" . strip_tags($temaKelurahan) . "\"\n";
+        $prompt .= "Konsep Pembangunan ' . label_kampung() . ': \"{$teksKampung}\"\n";
+        $prompt .= "Lokasi Prioritas ' . label_kampung() . ': \"" . strip_tags($kampung->lokasi_prioritas ?? '-') . "\"\n\n";
         
         $prompt .= "Berikan penilaian dalam format JSON murni:\n";
         $prompt .= "{\n";
@@ -516,7 +516,7 @@ class AiMatchingService
             $daftarSasaran .= "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}\n";
         }
 
-        $prompt = "Cocokkan Tema Utama Kelurahan ini ke salah satu Sasaran RPJMD berikut:\n";
+        $prompt = "Cocokkan Tema Utama ' . label_kelurahan() . ' ini ke salah satu Sasaran RPJMD berikut:\n";
         $prompt .= "Tema Kelurahan: \"{$teksKelurahan}\"\n\n";
         $prompt .= "Daftar Sasaran:\n{$daftarSasaran}\n";
         $prompt .= "Kembalikan HANYA format JSON: {\"id_sasaran\": 3, \"skor\": 90}";

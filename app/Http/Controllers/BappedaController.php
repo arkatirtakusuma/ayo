@@ -487,7 +487,7 @@ class BappedaController extends Controller
         $pesan = match ($validated['hasil']) {
             'VALID' => 'Bukti dukung divalidasi. Usulan siap ditandai final.',
             'PERLU_PERBAIKAN' => 'SKPD diminta perbaikan bukti (5 hari kalender).',
-            'TIDAK_VALID' => 'Bukti tidak valid. Usulan masuk Rekap Kota (LEWAT_SLA).',
+            'TIDAK_VALID' => 'Bukti tidak valid. Usulan masuk Rekap ' . label_wilayah_induk() .'. (LEWAT_SLA).',
         };
 
         return redirect()->route('operator.bappeda.verifikasi-bukti')
@@ -611,7 +611,7 @@ class BappedaController extends Controller
 
         $pesan = match ($validated['keputusan']) {
             'VALID_RE_ROUTING' => 'Penolakan valid. Usulan diteruskan ke SKPD pengganti.',
-            'VALID_REKAP_KOTA' => 'Penolakan valid. Usulan masuk Rekap Kota.',
+            'VALID_REKAP_KOTA' => 'Penolakan valid. Usulan masuk Rekap ' .label_wilayaH_induk() .'.',
             'TIDAK_VALID' => 'Penolakan tidak valid. Usulan dikembalikan ke SKPD asal.',
         };
 
@@ -653,7 +653,7 @@ class BappedaController extends Controller
     }
 
     /**
-     * Handle masuk Rekap Kota.
+     * Handle masuk Rekap Kota/Kabupaten.
      */
     private function handleRekapKota($usulan, $user, $catatan): array
     {
@@ -1166,7 +1166,7 @@ class BappedaController extends Controller
             );
 
             return redirect()->route('operator.bappeda.rekap-kota')
-                ->with('sukses', 'Keputusan Musrenbang Kota berhasil disimpan. Usulan telah dipindahkan ke Arsip.');
+                ->with('sukses', 'Keputusan Musrenbang '. label_wilayah_induk() .' berhasil disimpan. Usulan telah dipindahkan ke Arsip.');
         } catch (\Throwable $e) {
             return back()->with('error', 'Gagal menyimpan hasil: ' . $e->getMessage());
         }

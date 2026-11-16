@@ -66,7 +66,7 @@
             
             {{-- HEADER TABEL --}}
             <div class="p-4 border-b border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">Sebaran Dukungan Kelurahan</h2>
+                <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">Sebaran Dukungan {{ label_kelurahan() }}</h2>
                 
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-200">
@@ -86,7 +86,7 @@
                         <i data-lucide="alert-circle" class="w-8 h-8 text-amber-500"></i>
                     </div>
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Belum Ada Konsep Kelurahan</h3>
-                    <p class="text-xs text-slate-500 max-w-md mx-auto">Tema Utama Kelurahan belum dipetakan ke Sasaran ini. Silakan minta Operator Bappeda menjalankan fitur <strong>Sinkronisasi AI</strong> di menu Kualitas Perencanaan.</p>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">Tema Utama {{ label_kelurahan() }} belum dipetakan ke Sasaran ini. Silakan minta Operator Bappeda menjalankan fitur <strong>Sinkronisasi AI</strong> di menu Kualitas Perencanaan.</p>
                 </div>
             @else
                 <div class="overflow-x-auto">
@@ -94,9 +94,9 @@
                         <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
                             <tr>
                                 <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-16">Rank</th>
-                                <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase">Kelurahan</th>
+                                <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase">{{ label_kelurahan() }}</th>
                                 <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center">Skor AI</th>
-                                <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center">Kampung</th>
+                                <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center">{{ label_kampung() }}</th>
                                 <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center">Usulan Warga</th>
                                 <th class="px-5 py-3 text-xs font-bold text-slate-500 uppercase text-center w-32">Aksi</th>
                             </tr>
@@ -129,7 +129,7 @@
                                     </td>
                                     <td class="px-5 py-4 text-center">
                                         <a href="{{ route('eksekutif.cascading-kelurahan', $kel->id) }}" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
-                                            Lihat Kampung
+                                            Lihat {{ label_kampung() }}
                                         </a>
                                     </td>
                                 </tr>

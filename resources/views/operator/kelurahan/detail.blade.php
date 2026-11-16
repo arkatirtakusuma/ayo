@@ -618,8 +618,8 @@
                                 <select id="selectSumberInisiatif" class="w-full">
                                     <option value=""></option>
                                     <option value="WARGA">Usulan Warga</option>
-                                    <option value="KELURAHAN">Inisiatif Kelurahan</option>
-                                    <option value="KECAMATAN">Inisiatif Kecamatan</option>
+                                    <option value="KELURAHAN">Inisiatif {{ label_kelurahan() }}</option>
+                                    <option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option>
                                     <option value="POKIR">Pokir DPRD</option>
                                 </select>
                             </div>
@@ -733,7 +733,7 @@
 
                             <div class="grid grid-cols-1 gap-4">
                                 <div>
-                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan Kelurahan (Rp)</label>
+                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
                                 <div>
