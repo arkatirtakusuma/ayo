@@ -71,7 +71,7 @@
 
                 <form method="POST" action="{{ route('warga.usulan.rekomendasi') }}">
                     @csrf
-                    <input type="hidden" name="id_kamus" id="id_kamus" value="{{ old('id_kamus') }}">
+                    <input type="hidden" name="id_kamus" id="id_kamus" value="{{ old('id_kamus', session('usulan_baru.id_kamus') ?? '') }}">
 
                     {{-- ================= STEP 1: PERMASALAHAN & AI ================= --}}
                     <div x-show="step === 1" x-transition.opacity.duration.300ms>
@@ -80,9 +80,9 @@
                             <label class="block text-sm font-bold text-slate-900 mb-2">
                                 Ceritakan Permasalahan / Usulan Anda <span class="text-red-500">*</span>
                             </label>
-                            <textarea name="permasalahan" id="permasalahan" rows="4" required minlength="10"
-                                      class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-3 text-slate-900 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition resize-none placeholder:text-slate-400"
-                                      placeholder="Contoh: Jalan di RT 05 rusak parah dan berlubang, sering terjadi kecelakaan...">{{ old('permasalahan') }}</textarea>
+                                <textarea name="permasalahan" id="permasalahan" rows="4" required minlength="10"
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-3 text-slate-900 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition resize-none placeholder:text-slate-400"
+                                    placeholder="Contoh: Jalan di RT 05 rusak parah dan berlubang, sering terjadi kecelakaan...">{{ old('permasalahan', session('usulan_baru.permasalahan') ?? '') }}</textarea>
                             <p class="text-[11px] font-medium text-slate-500 mt-2">Ketik minimal 15 karakter agar AI dapat mencari rekomendasi.</p>
                         </div>
 
@@ -140,6 +140,19 @@
     @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const idKamusInput = document.getElementById('id_kamus');
+            
+            // ✅ PERBAIKAN: Jika ini adalah mode Edit Usulan, tampilkan kotak manual secara otomatis
+            // agar warga bisa melihat/mengubah pilihan program yang sudah dipilih sebelumnya.
+            if (idKamusInput && idKamusInput.value !== '') {
+                const btnShowManual = document.getElementById('btnShowManual');
+                if (btnShowManual) {
+                    btnShowManual.click(); // Simulasi klik untuk membuka dropdown manual
+                }
+            }
+        });
+        
         document.addEventListener('DOMContentLoaded', function() {
             const inputPermasalahan = document.getElementById('permasalahan');
             const aiBox = document.getElementById('aiRecommendation');
@@ -242,6 +255,31 @@
                         .catch(err => { resultsBox.innerHTML = `<div class="text-xs text-red-500 p-4 bg-red-50 rounded-xl">Gagal memuat rekomendasi: ${err.message}</div>`; });
                     }, 800);
                 });
+            }
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const hasSession = {{ session()->has('edit_usulan_id') ? 'true' : 'false' }};
+            const sessionKamus = "{{ session('usulan_baru.id_kamus') ?? '' }}";
+
+            if (hasSession) {
+                // 1. Paksa buka kotak pilihan manual
+                const btnShowManual = document.getElementById('btnShowManual');
+                if (btnShowManual) {
+                    btnShowManual.click(); 
+                }
+
+                // 2. Tunggu TomSelect selesai inisialisasi, lalu pilih nilainya
+                setTimeout(() => {
+                    const manualSelect = document.getElementById('manual_kamus');
+                    if (manualSelect && manualSelect.tomselect) {
+                        if (sessionKamus && sessionKamus !== 'null' && sessionKamus !== '') {
+                            manualSelect.tomselect.setValue(sessionKamus, true);
+                            document.getElementById('id_kamus').value = sessionKamus;
+                        }
+                    }
+                }, 600); // Waktu tunggu agar library TomSelect siap
             }
         });
     </script>

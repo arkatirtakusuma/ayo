@@ -93,7 +93,6 @@ class CekStatusController extends Controller
     {
         $kode = strtoupper(trim($kode));
 
-        // Eager load relasi rekapKota agar status helper bekerja
         $usulan = Usulan::with('rekapKota')
             ->where('kode_ayo', $kode)
             ->orWhere('kode_unik_warga', $kode)
@@ -103,6 +102,12 @@ class CekStatusController extends Controller
             return redirect()->route('cek-status.form')
                 ->withErrors(['kode' => 'Kode tidak ditemukan.']);
         }
+
+        // ✅ Ambil WKT Koordinat
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
+            ->value('wkt');
 
         $sisaWaktu = $this->sla->sisaWaktu($usulan->sla_deadline);
         $riwayat = $usulan->riwayatStatus()->orderBy('waktu')->get();
@@ -128,6 +133,7 @@ class CekStatusController extends Controller
             'bolehTanya' => $bolehTanya,
             'periodeBuka' => $periodeBuka,
             'sudahLogin' => (bool) $user,
+            'lokasiWkt' => $lokasiWkt, // <-- Kirim ke view
         ]);
     }
 
@@ -229,7 +235,8 @@ class CekStatusController extends Controller
                             'nama_warga'    => auth()->user()->name,
                             'judul_usulan'  => \Illuminate\Support\Str::limit(strip_tags($usulan->permasalahan), 60),
                             'isi_pertanyaan'=> \Illuminate\Support\Str::limit(strip_tags($pertanyaanBersih), 100),
-                        ]
+                        ],
+                        url: route('operator.kelurahan.detail', $usulan->id) // ✅ TAMBAHKAN INI
                     );
                 }
             } catch (\Throwable $e) {

@@ -87,12 +87,22 @@
         function buildPopup(item) {
             const namaKategori = item.kategori_item ? item.kategori_item.nama_kategori : 'Tanpa Kategori';
             const wilayah = item.wilayah ? item.wilayah.nama : '-';
+            
+            // Label Sasaran Khusus
+            let tags = '';
+            if (item.sasaran_miskin) tags += '<span style="background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Miskin</span>';
+            if (item.sasaran_difabel) tags += '<span style="background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Difabel</span>';
+            if (item.sasaran_anak) tags += '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Anak</span>';
+            if (item.sasaran_perempuan) tags += '<span style="background:#fce7f3;color:#9d174d;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Perempuan</span>';
+            if (item.sasaran_lansia) tags += '<span style="background:#fef08a;color:#854d0e;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Lansia</span>';
+
             return `
                 <div style="font-family:sans-serif; font-size:12px; min-width:200px;">
                     <div style="font-weight:700; color:#2563EB;">${item.kode_ayo}</div>
-                    <div style="font-weight:700; margin:4px 0;">${item.nama_item_snapshot || '-'}</div>
-                    <div style="color:#6b7280; font-size:10px;">Kategori: ${namaKategori}</div>
-                    <div style="color:#6b7280; font-size:10px;">Wilayah: ${wilayah}</div>
+                    <div style="font-weight:700; margin:4px 0;">${item.nama_item_snapshot || item.nama_item_manual || '-'}</div>
+                    <div style="color:#6b7280; font-size:10px; margin-bottom:4px;">Kategori: ${namaKategori}</div>
+                    <div style="color:#6b7280; font-size:10px; margin-bottom:8px;">Wilayah: ${wilayah}</div>
+                    ${tags ? `<div>${tags}</div>` : ''}
                 </div>
             `;
         }
@@ -211,8 +221,14 @@
                 if (currentViewMode === 'marker') {
                     // Render Marker Biasa
                     map.addLayer(markers);
+                    
+                    // Cek apakah ini Peta Tematik (filter sasaran aktif)
+                    const isTematik = params.sasaran && params.sasaran !== '';
+
                     data.forEach(item => {
-                        const color = getCategoryColor(item.kategori_item ? item.kategori_item.nama_kategori : null);
+                        // Jika tematik, gunakan warna ungu (#8B5CF6). Jika tidak, gunakan warna kategori.
+                        const color = isTematik ? '#8B5CF6' : getCategoryColor(item.kategori_item ? item.kategori_item.nama_kategori : null);
+                        
                         const icon = L.divIcon({
                             className: 'custom-icon',
                             html: `<div style='background-color:${color}; width:18px; height:18px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.4);'></div>`,

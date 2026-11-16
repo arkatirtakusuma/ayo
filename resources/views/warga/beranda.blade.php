@@ -135,12 +135,23 @@
                             <tr class="border-b border-slate-200 bg-slate-50">
                                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider rounded-tl-lg">Kode</th>
                                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Usulan / Permasalahan</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Anggaran Usulan</th>
+                                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Anggaran Disetujui</th>
                                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Tanggal</th>
                                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider rounded-tr-lg">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($usulanList as $u)
+                                @php
+                                    // Hitung Estimasi Warga (Prioritas dari input langsung, lalu Volume x Harga)
+                                    $estimasi = $u->estimasi_harga_warga > 0 
+                                        ? $u->estimasi_harga_warga 
+                                        : ($u->volume_nilai * (($u->harga_satuan_min_snapshot + $u->harga_satuan_max_snapshot) / 2));
+                                    
+                                    // Hitung Total Disetujui Operator
+                                    $disetujui = ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+                                @endphp
                                 <tr class="hover:bg-slate-50/80 transition group">
                                     <td class="py-4 px-4 align-top whitespace-nowrap">
                                         <a href="{{ route('cek-status.detail', $u->kode_ayo) }}" class="text-[11px] font-mono font-bold text-primary-600 bg-primary-50 border border-primary-100 px-2 py-1 rounded hover:bg-primary-100 transition">
@@ -150,6 +161,16 @@
                                     <td class="py-4 px-4 align-top">
                                         <div class="text-sm font-bold text-slate-800 line-clamp-1 group-hover:text-primary-600 transition">{{ $u->namaItemTampil() }}</div>
                                         <div class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">{{ $u->permasalahan }}</div>
+                                    </td>
+                                    <td class="py-4 px-4 align-top text-right whitespace-nowrap">
+                                        <div class="text-sm font-bold text-slate-700">
+                                            {{ $estimasi > 0 ? 'Rp ' . number_format($estimasi, 0, ',', '.') : '-' }}
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-4 align-top text-right whitespace-nowrap">
+                                        <div class="text-sm font-bold text-emerald-600">
+                                            {{ $disetujui > 0 ? 'Rp ' . number_format($disetujui, 0, ',', '.') : '-' }}
+                                        </div>
                                     </td>
                                     <td class="py-4 px-4 align-top whitespace-nowrap">
                                         <div class="text-xs font-medium text-slate-600">{{ $u->created_at->translatedFormat('d M Y') }}</div>
@@ -162,7 +183,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="py-12 text-center">
+                                    <td colspan="6" class="py-12 text-center">
                                         <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                             <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
                                         </div>

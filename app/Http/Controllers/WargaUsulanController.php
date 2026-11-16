@@ -24,13 +24,33 @@ class WargaUsulanController extends Controller
             return back()->withErrors(['error' => 'Usulan ini sudah diproses oleh ' . label_kelurahan() . ' dan tidak dapat diedit.']);
         }
 
+        // Ambil koordinat lama (WKT)
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(COALESCE(lokasi_pekerjaan, lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+
         session(['edit_usulan_id' => $usulan->id]);
+        
         session(['usulan_baru' => [
             'permasalahan' => $usulan->permasalahan,
             'id_kamus' => $usulan->id_item_kamus,
+            'volume_nilai' => $usulan->volume_nilai,
+            'volume_satuan' => $usulan->volume_satuan,
+            'estimasi_harga_warga' => $usulan->estimasi_harga_warga,
+            'lokasi_pekerjaan_teks' => $usulan->lokasi_pekerjaan_teks,
+            'lokasi_pelapor' => $lokasiWkt, // Masukkan WKT ke session
+            'contact_person' => $usulan->contact_person,
+            'contact_hp' => $usulan->contact_hp,
+            'uraian_kelompok_sasaran' => $usulan->uraian_kelompok_sasaran,
+            'sasaran_miskin' => $usulan->sasaran_miskin,
+            'sasaran_difabel' => $usulan->sasaran_difabel,
+            'sasaran_anak' => $usulan->sasaran_anak,
+            'sasaran_perempuan' => $usulan->sasaran_perempuan,
+            'sasaran_lansia' => $usulan->sasaran_lansia,
         ]]);
 
-        return redirect()->route('warga.usulan.konfirmasi');
+        return redirect()->route('warga.usulan.input');
     }
 
     public function destroy($id)
@@ -120,12 +140,15 @@ class WargaUsulanController extends Controller
             'id_kamus' => 'nullable|exists:item_kamus_usulan,id',
         ]);
 
-        session()->forget('usulan_baru');
+        // Ambil data lama dari session (jika sedang edit)
+        $dataLama = session('usulan_baru', []);
+
+        // Gabungkan data lama dengan data baru dari Step 1
         session([
-            'usulan_baru' => [
+            'usulan_baru' => array_merge($dataLama, [
                 'permasalahan' => $request->permasalahan,
                 'id_kamus' => $request->id_kamus,
-            ]
+            ])
         ]);
 
         return redirect()->route('warga.usulan.konfirmasi');
@@ -261,6 +284,18 @@ class WargaUsulanController extends Controller
                 $pesanSukses = 'Usulan berhasil dibuat.';
             }
 
+            // ✅ TAMBAHKAN INI: Simpan koordinat peta (PostGIS) via raw query agar pasti tersimpan
+            if ($request->filled('lokasi_pelapor') && str_contains($request->lokasi_pelapor, 'POINT')) {
+                \Illuminate\Support\Facades\DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [
+                    $request->lokasi_pelapor,
+                    $usulan->id
+                ]);
+            }
+
+            if ($usulan->id_item_kamus && $itemKamus) {
+                $usulan->applySnapshotFromKamus($itemKamus);
+            }
+
             if ($usulan->id_item_kamus && $itemKamus) {
                 $usulan->applySnapshotFromKamus($itemKamus);
             }
@@ -282,7 +317,8 @@ class WargaUsulanController extends Controller
                                 'nik'          => $user->nik ?? '-',
                                 'no_hp'        => $user->no_hp ?? '-',
                                 'judul_usulan' => \Illuminate\Support\Str::limit($data['permasalahan'], 60),
-                            ]
+                            ],
+                            url: route('operator.kelurahan.detail', $usulan->id) // ✅ TAMBAHKAN INI
                         );
                     } catch (\Throwable $e) {
                         \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi USULAN_BARU', [

@@ -48,7 +48,7 @@
                     @csrf
                     
                     <input type="hidden" name="id_item_kamus" value="{{ session('usulan_baru.id_kamus') }}">
-                    <input type="hidden" name="lokasi_pelapor" id="lokasi_pelapor" value="{{ old('lokasi_pelapor') }}" required>
+                    <input type="hidden" name="lokasi_pelapor" id="lokasi_pelapor" value="{{ old('lokasi_pelapor', session('usulan_baru.lokasi_pelapor') ?? '') }}" required>
                     <input type="hidden" name="contact_person" value="{{ auth()->user()->name }}">
                     <input type="hidden" name="contact_hp" value="{{ auth()->user()->no_hp }}">
 
@@ -68,8 +68,8 @@
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">Volume / Kuantitas <span class="text-red-500">*</span></label>
                             <div class="flex gap-2">
-                                <input type="number" name="volume_nilai" value="{{ old('volume_nilai') }}" required placeholder="Contoh: 100" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
-                                <input type="text" name="volume_satuan" value="{{ old('volume_satuan') }}" required placeholder="Satuan (m2, meter)" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
+                                <input type="number" name="volume_nilai" value="{{ old('volume_nilai', session('usulan_baru.volume_nilai') ?? '') }}" required placeholder="Contoh: 100" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
+                                <input type="text" name="volume_satuan" value="{{ old('volume_satuan', session('usulan_baru.volume_satuan') ?? '') }}" required placeholder="Satuan (m2, meter)" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
                             </div>
                         </div>
 
@@ -79,13 +79,13 @@
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <span class="text-slate-500 text-sm font-bold">Rp</span>
                                 </div>
-                                <input type="number" name="estimasi_harga_warga" value="{{ old('estimasi_harga_warga') }}" placeholder="Contoh: 5000000" class="w-full pl-10 rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
+                                <input type="number" name="estimasi_harga_warga" value="{{ old('estimasi_harga_warga', session('usulan_baru.estimasi_harga_warga') ?? '') }}" placeholder="Contoh: 5000000" class="w-full pl-10 rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-sm font-bold text-slate-700 mb-2">Lokasi Detail (Teks)</label>
-                            <input type="text" name="lokasi_pekerjaan_teks" value="{{ old('lokasi_pekerjaan_teks') }}" placeholder="Contoh: Depan Masjid RT 05" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
+                            <input type="text" name="lokasi_pekerjaan_teks" value="{{ old('lokasi_pekerjaan_teks', session('usulan_baru.lokasi_pekerjaan_teks') ?? '') }}" placeholder="Contoh: Depan Masjid RT 05" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
                         </div>
 
                         <div>
@@ -133,9 +133,19 @@
             let marker = L.marker([defaultLat, defaultLng], { icon: customIcon, draggable: true });
             const inputLokasi = document.getElementById('lokasi_pelapor');
             
-            if(inputLokasi.value === '') {
+            if(inputLokasi.value === '' || inputLokasi.value === 'null') {
                 inputLokasi.value = `POINT(${defaultLng} ${defaultLat})`;
                 document.getElementById('coord-display').innerText = `Koordinat: ${defaultLat.toFixed(6)}, ${defaultLng.toFixed(6)}`;
+            } else {
+                // Jika ada nilai WKT dari edit usulan, pindahkan marker ke titik itu
+                const coords = inputLokasi.value.match(/POINT\(([^ ]+) ([^)]+)\)/);
+                if (coords && coords.length === 3) {
+                    const lng = parseFloat(coords[1]);
+                    const lat = parseFloat(coords[2]);
+                    marker.setLatLng([lat, lng]);
+                    document.getElementById('coord-display').innerText = `Koordinat: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                    map.setView([lat, lng], 16); // Zoom in ke titik lama
+                }
             }
             marker.addTo(map);
 

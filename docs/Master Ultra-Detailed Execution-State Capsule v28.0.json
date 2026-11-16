@@ -1,0 +1,144 @@
+{
+  "execution_state_capsule": {
+    "version": "28.0 (Warga Dashboard Polish, PostGIS Save Fix, Peta Tematik, Edit Usulan Fix, Notifikasi URL)",
+    "generated_at": "2026-11-16",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Penyempurnaan Warga Dashboard, Fix Edit Usulan, Peta Tematik, dan Perbaikan Notifikasi SELESAI.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v27_0": [
+      "ADD Warga Dashboard Estimasi: DashboardController kini menghitung dan menampilkan dua angka anggaran (Usulan Warga vs Disetujui Operator). Card didesain sejajar (mt-auto) dan tabel riwayat mendapat kolom 'Anggaran Usulan' & 'Anggaran Disetujui'.",
+      "ADD Peta Tematik (Sasaran Khusus): Peta Publik kini memiliki dropdown 'Sasaran Khusus' (Anak, Lansia, Perempuan, Difabel, Miskin). Marker berubah warna menjadi Ungu saat filter ini aktif, dan Popup menampilkan label sasaran.",
+      "FIX Edit Usulan (Data Kosong): WargaUsulanController::edit() diarahkan kembali ke form input (Step 1). Session 'usulan_baru' menyimpan semua data lama. View input & konfirmasi membaca session sebagai fallback sehingga form tidak kosong saat diedit.",
+      "FIX Simpan Peta (PostGIS): WargaUsulanController::simpan() kini mengeksekusi DB::statement('ST_GeomFromText...') untuk menyimpan koordinat peta (lokasi_pelapor) yang digeser warga. Sebelumnya koordinat diabaikan.",
+      "FIX Notifikasi Operator: Notifikasi USULAN_BARU dan PERTANYAAN_PROGRES di Controller kini menyertakan parameter 'url: route(...)' agar saat lonceng diklik langsung masuk ke halaman detail.",
+      "FIX Timeline Progres Warga: Desain timeline (Step 1-5) diseragamkan tingginya dengan menambahkan sub-deskripsi dinamis di semua step. Teks status disesuaikan (Diteruskan / Diputuskan) agar tidak kaku.",
+      "FIX KewenanganService Type Error: Memperbaiki parameter putuskanManual() di OperatorKelurahanController (mengirim Enum, User, dan Skpd, bukan string/ID).",
+      "FIX Quill Placeholder Dark Mode: Menambahkan CSS .dark .ql-editor.ql-blank::before agar teks placeholder terlihat. Placeholder diganti menjadi 'Ketik tanggapan...'.",
+      "ADD Rate Limit AI: Endpoint warga.usulan.api-rekomendasi dibatasi 30 req/menit (throttle:30,1). Response 429 berformat JSON.",
+      "ADD Backup Otomatis: spatie/laravel-backup dijadwalkan harian (backup:run 02:30, backup:clean 01:30).",
+      "FIX Role Hierarchy & Cross-Tenant: ADMIN bisa melihat data lintas wilayah (Kelurahan/Kecamatan/SKPD) tapi tidak bisa mencetak dari halaman tersebut (tombol print disembunyikan)."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "backup_package": "spatie/laravel-backup",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)",
+    "timezone": "Asia/Jakarta (wajib)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "warga_dashboard_logic": "Gunakan 'Total Efektif per Baris' (CASE WHEN pembiayaan > 0 THEN pembiayaan ELSE estimasi END) untuk kalkulasi total. Card didesain menggunakan Flexbox (mt-auto) agar 'Total Anggaran' sejajar antar card. Tabel riwayat memakai logika estimasi (fallback ke Volume x Harga Kamus).",
+    "peta_tematik": "Filter Sasaran (Anak, Lansia, Perempuan, Difabel, Miskin) ditambahkan di Peta Publik. Marker berubah menjadi warna ungu (#8B5CF6) saat mode ini aktif.",
+    "postgis_silent_fail": "Eloquent save() sering gagal menyimpan geography. Wajib pakai DB::statement('UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?') di Controller.",
+    "edit_usulan_flow": "Method edit() mengisi session dengan data lama, lalu redirect ke form input Step 1. Jangan redirect ke halaman konfirmasi. View konfirmasi dan input wajib membaca session('usulan_baru') sebagai nilai default (old()).",
+    "notifikasi_redirect": "Setiap pemanggilan NotifikasiService::kirim() WAJIB menyertakan parameter url: route(...) yang mengarah ke halaman detail terkait, jika tidak lonceng notifikasi tidak bisa diklik.",
+    "kewenangan_type": "KewenanganService::putuskanManual() membutuhkan parameter: (Usulan, Kewenangan Enum, User, Skpd, String Alasan). Jangan mengirim String atau ID untuk parameter User/Skpd.",
+    "rate_limit_ai": "Route API AI dibungkus throttle:30,1. Bootstrap/app.php menangani exception ThrottleRequestsException dengan response JSON 429.",
+    "admin_cross_tenant": "ADMIN bisa melihat data semua wilayah (query bypass id_wilayah), tetapi flag $canProcess / tombol print diset false untuk ADMIN (view only)."
+  },
+
+  "codebase_map_delta_v28": {
+    "controllers": {
+      "DashboardController": "warga() menghitung $rumusTotalEfektif (prioritas final, fallback ke estimasi_harga_warga).",
+      "WargaUsulanController": "edit() menyimpan semua data + WKT peta ke session. simpan() menjalankan DB::statement PostGIS untuk lokasi_pelapor. rekomendasi() menggunakan array_merge untuk mempertahankan session lama.",
+      "CekStatusController": "detail() mengirim $lokasiWkt ke view. tanya() menambahkan url redirect ke notifikasi.",
+      "OperatorKelurahanController": "putuskan() dan updateInisiatif() mengirim notifikasi ke warga dengan url. Memperbaiki type parameter putuskanManual().",
+      "PetaUsulanPublikController": "api() menerima parameter 'sasaran' dan memfilter where('sasaran_xxx', true)."
+    },
+    "views": {
+      "warga/beranda.blade.php": "Card KPI pakai flex mt-auto. Angka Usulan dan Disetujui berdampingan (dengan border). Tabel riwayat punya 2 kolom anggaran.",
+      "warga/usulan/input.blade.php": "Textarea dan hidden input membaca session fallback. Script otomatis membuka TomSelect jika session edit ada.",
+      "warga/usulan/konfirmasi.blade.php": "Semua input membaca session fallback. Script peta otomatis zoom ke koordinat WKT jika ada.",
+      "warga/cek-status/detail.blade.php": "Timeline 5 step memiliki sub-deskripsi dinamis. Query PostGIS dipindah ke Controller. Script peta menyesuaikan tinggi.",
+      "publik/peta-usulan.blade.php": "Tambah dropdown 'f-sasaran'. Parameter 'sasaran' dikirim via postMessage.",
+      "publik/peta-iframe.blade.php": "Warna marker menjadi ungu (#8B5CF6) jika 'sasaran' aktif. Popup menampilkan label sasaran.",
+      "components/layouts/operator.blade.php": "Tambah CSS .dark .ql-editor.ql-blank::before.",
+      "operator/kelurahan/detail.blade.php": "Teks placeholder Quill diganti."
+    },
+    "routes_web": {
+      "warga.usulan.api-rekomendasi": "middleware('throttle:30,1')"
+    },
+    "bootstrap_app": "withExceptions() menangani ThrottleRequestsException return JSON 429."
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Simpan/edit usulan, tapi koordinat peta hilang/tidak berubah",
+      "cause": "Eloquent update() mengabaikan kolom geography.",
+      "fix": "Gunakan DB::statement raw query ST_GeomFromText."
+    },
+    {
+      "trap": "Form Edit usulan kosong (wizard)",
+      "cause": "Redirect ke konfirmasi tanpa data session, atau view tidak membaca session.",
+      "fix": "Redirect ke form input. Isi session edit di Controller. View pakai session('usulan_baru...') di setiap input."
+    },
+    {
+      "trap": "Notifikasi diklik tidak pindah halaman",
+      "cause": "Kolom url di tabel notifikasi kosong.",
+      "fix": "Tambahkan parameter url: route(...) di NotifikasiService::kirim()."
+    },
+    {
+      "trap": "TypeError: Argument #2 must be of type App\\Enums\\Kewenangan, string given",
+      "cause": "Mengirim string dari request langsung ke service.",
+      "fix": "Bungkus dengan Kewenangan::from($request->kewenangan)."
+    },
+    {
+      "trap": "Quill placeholder tidak terlihat di dark mode",
+      "cause": "Warna teks default hitam.",
+      "fix": ".dark .ql-editor.ql-blank::before { color: rgba(255,255,255,0.4) !important; }"
+    },
+    {
+      "trap": "Timeline progres warga jarak antar step tidak rata",
+      "cause": "Hanya step 1 yang punya teks deskripsi.",
+      "fix": "Tambahkan sub-deskripsi dinamis di semua step."
+    },
+    {
+      "trap": "Angka estimasi warga tidak muncul di beranda",
+      "cause": "Logic SUM salah karena mencampur estimasi dan final.",
+      "fix": "Gunakan rumus CASE WHEN per baris."
+    }
+  ],
+
+  "testing_status": {
+    "warga_beranda_card": "OK — Layout sejajar, angka Usulan & Disetujui berdampingan.",
+    "warga_beranda_tabel": "OK — Kolom Anggaran Usulan & Disetujui muncul.",
+    "edit_usulan": "OK — Form Step 1 & 2 terisi data lama, peta menunjuk koordinat lama, data tersimpan.",
+    "peta_tematik": "OK — Filter Sasaran Khusus berfungsi, marker ungu, label di popup.",
+    "notifikasi_operator": "OK — Notifikasi USULAN_BARU dan PERTANYAAN_PROGRES mengarah ke detail usulan.",
+    "timeline_warga": "OK — 5 step seimbang dan dinamis.",
+    "rate_limit_ai": "OK — 30 req/menit, response JSON 429.",
+    "backup_otomatis": "OK — schedule:list menampilkan backup:run & backup:clean."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Warga Dashboard & Bugfixes SELESAI. Lanjut Production Prep.",
+    "opsi_a_otp_bypass_false": "1 menit. Set OTP_BYPASS=false di .env production.",
+    "opsi_b_cron_job": "15 menit. Setup cron schedule:run & queue:work di server.",
+    "opsi_c_cloud_storage": "45 menit. Migrasi bukti dukung ke S3/R2.",
+    "opsi_d_kop_surat": "30-45 menit. Kop surat resmi pemda di PDF.",
+    "opsi_e_seed_riil": "30 menit. Seed data 14 kecamatan + 45 kelurahan DIY."
+  }
+}

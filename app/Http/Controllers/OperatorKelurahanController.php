@@ -602,6 +602,31 @@ class OperatorKelurahanController extends Controller
             return back()->withErrors(['putuskan' => 'Gagal memproses: ' . $e->getMessage()])->withInput();
         }
 
+        // ✅ TAMBAHKAN INI: Kirim Notifikasi ke Warga setelah diputuskan
+        try {
+            $warga = \App\Models\User::find($usulan->id_warga);
+            if ($warga) {
+                // Tentukan jenis notifikasi berdasarkan status baru
+                $jenisNotif = match($usulan->fresh()->status->value) {
+                    \App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value => \App\Enums\JenisNotifikasi::USULAN_DIVERIFIKASI,
+                    \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value => \App\Enums\JenisNotifikasi::USULAN_DITERUSKAN_KE_KECAMATAN,
+                    \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value => \App\Enums\JenisNotifikasi::USULAN_DITERUSKAN_KE_KECAMATAN,
+                    \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value => \App\Enums\JenisNotifikasi::USULAN_DITERUSKAN_KE_SKPD,
+                    default => \App\Enums\JenisNotifikasi::USULAN_DIVERIFIKASI,
+                };
+
+                app(\App\Services\NotifikasiService::class)->kirim(
+                    jenis: $jenisNotif,
+                    user: $warga,
+                    usulan: $usulan->fresh(),
+                    data: ['kode_ayo' => $usulan->kode_ayo],
+                    url: route('cek-status.detail', $usulan->kode_ayo)
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gagal kirim notif putuskan: ' . $e->getMessage());
+        }
+
         return redirect()->route('operator.kelurahan.detail', $id)
             ->with('sukses', 'Usulan berhasil diputuskan.');
     }
@@ -1345,13 +1370,45 @@ class OperatorKelurahanController extends Controller
         ]);
 
         if ($request->filled('kewenangan_override')) {
-            $kewenangan = $request->kewenangan_override;
+            // 1. Ubah string menjadi Enum
+            $kewenanganEnum = \App\Enums\Kewenangan::from($request->kewenangan_override);
+            
+            // 2. Cari objek SKPD (jika ada)
+            $skpdObj = $request->id_skpd_override ? \App\Models\Skpd::find($request->id_skpd_override) : null;
+            
+            // 3. Panggil fungsi dengan parameter yang benar
             app(\App\Services\KewenanganService::class)->putuskanManual(
                 $usulan,
-                $kewenangan,
-                $request->id_skpd_override,
-                'Diubah via form Edit Wizard oleh Operator.'
+                $kewenanganEnum,  // Parameter ke-2 (Enum)
+                auth()->user(),   // Parameter ke-3 (User)
+                $skpdObj,         // Parameter ke-4 (Skpd)
+                'Diubah via form Edit Wizard oleh Operator.' // Parameter ke-5 (Alasan)
             );
+        }
+
+        // ✅ TAMBAHKAN INI: Kirim Notifikasi ke Warga setelah diputuskan
+        try {
+            $warga = \App\Models\User::find($usulan->id_warga);
+            if ($warga) {
+                // Tentukan jenis notifikasi berdasarkan status baru
+                $jenisNotif = match($usulan->fresh()->status->value) {
+                    \App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value => \App\Enums\JenisNotifikasi::USULAN_DIVERIFIKASI,
+                    \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value => \App\Enums\JenisNotifikasi::USULAN_DITERUSKAN_KE_KECAMATAN,
+                    \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value => \App\Enums\JenisNotifikasi::USULAN_DITERUSKAN_KE_KECAMATAN,
+                    \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value => \App\Enums\JenisNotifikasi::USULAN_DITERUSKAN_KE_SKPD,
+                    default => \App\Enums\JenisNotifikasi::USULAN_DIVERIFIKASI,
+                };
+
+                app(\App\Services\NotifikasiService::class)->kirim(
+                    jenis: $jenisNotif,
+                    user: $warga,
+                    usulan: $usulan->fresh(),
+                    data: ['kode_ayo' => $usulan->kode_ayo],
+                    url: route('cek-status.detail', $usulan->kode_ayo)
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gagal kirim notif putuskan: ' . $e->getMessage());
         }
 
         return response()->json([

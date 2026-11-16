@@ -59,21 +59,18 @@ class PetaUsulanPublikController extends Controller
     public function api(Request $request)
     {
         $query = Usulan::query()
-            ->where('usulan.tenant_id', app()->bound('tenant') ? app('tenant')->id : 0)  // ✅ BARU: filter tenant eksplisit    
-            // Tambahkan 'nama_item_manual' untuk Luar Kamus
-            ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.nama_item_manual', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kategori_item')
-            
-            // ✅ FIX: Gunakan COALESCE (Prioritas lokasi_pekerjaan, fallback ke lokasi_pelapor)
+            ->where('usulan.tenant_id', app()->bound('tenant') ? app('tenant')->id : 0)
+            // Tambahkan kolom sasaran ke select
+            ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.nama_item_manual', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kategori_item', 
+                     'usulan.sasaran_miskin', 'usulan.sasaran_difabel', 'usulan.sasaran_anak', 'usulan.sasaran_perempuan', 'usulan.sasaran_lansia')
             ->selectRaw('ST_X(COALESCE(usulan.lokasi_pekerjaan, usulan.lokasi_pelapor)::geometry) as lng, ST_Y(COALESCE(usulan.lokasi_pekerjaan, usulan.lokasi_pelapor)::geometry) as lat')
-            
-            // ✅ FIX: Cek jika salah satu (pekerjaan atau pelapor) tidak null
             ->where(function($q) {
                 $q->whereNotNull('usulan.lokasi_pekerjaan')
                   ->orWhereNotNull('usulan.lokasi_pelapor');
             })
             ->with(['kategoriItem:id,nama_kategori', 'wilayah:id,nama,id_induk', 'wilayah.induk:id,nama']);
 
-        // Filter Kecamatan (melalui relasi wilayah.induk)
+        // Filter Kecamatan
         if ($request->filled('kecamatan')) {
             $query->whereHas('wilayah', function($q) use ($request) {
                 $q->where('id_induk', $request->kecamatan);
@@ -86,11 +83,19 @@ class PetaUsulanPublikController extends Controller
         }
 
         if ($request->filled('tahun')) $query->where('usulan.tahun_siklus', $request->tahun);
+        
         if ($request->filled('kategori') && is_array($request->kategori)) {
             $query->whereIn('usulan.id_kategori_item', $request->kategori);
         }
 
-        // Ambil data (naikkan limit jika usulan banyak)
+        // ✅ FILTER SASARAN KHUSUS (BARU)
+        if ($request->filled('sasaran')) {
+            $validSasaran = ['miskin', 'difabel', 'anak', 'perempuan', 'lansia'];
+            if (in_array($request->sasaran, $validSasaran)) {
+                $query->where('usulan.sasaran_' . $request->sasaran, true);
+            }
+        }
+
         $usulan = $query->limit(2000)->get();
         
         return response()->json($usulan);

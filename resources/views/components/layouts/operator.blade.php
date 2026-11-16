@@ -77,6 +77,11 @@
         }
         .ql-editor ul { list-style-type: disc !important; padding-left: 1.5rem !important; }
         .ql-editor ol { list-style-type: decimal !important; padding-left: 1.5rem !important; }
+        /* Perbaikan warna teks placeholder Quill di Dark Mode */
+        .dark .ql-editor.ql-blank::before {
+            color: rgba(255, 255, 255, 0.4) !important;
+            font-style: normal;
+        }
     </style>
 
     <script>

@@ -86,6 +86,19 @@
                             <select id="f-kategori"></select>
                         </div>
 
+                        {{-- Filter Sasaran Khusus --}}
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Sasaran Khusus</label>
+                            <select id="f-sasaran" class="w-full">
+                                <option value="">Semua Sasaran</option>
+                                <option value="anak">Anak</option>
+                                <option value="perempuan">Perempuan</option>
+                                <option value="lansia">Lansia</option>
+                                <option value="difabel">Difabel</option>
+                                <option value="miskin">Miskin</option>
+                            </select>
+                        </div>
+
                         {{-- Filter Mode Tampilan --}}
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Mode Tampilan</label>
@@ -116,7 +129,7 @@
         const kelurahanData = @json($kelurahans);
         const kategoriData = @json($kategoris);
 
-        let tsTahun, tsKecamatan, tsKelurahan, tsKategori, tsViewMode;
+        tsSasaran = new TomSelect("#f-sasaran", { create: false, onChange: applyFilters });
 
         document.addEventListener('DOMContentLoaded', function() {
             tsTahun = new TomSelect("#f-tahun", { create: false, onChange: applyFilters });
@@ -159,6 +172,7 @@
             if (tsKecamatan && tsKecamatan.getValue()) params.kecamatan = tsKecamatan.getValue();
             if (tsKelurahan && tsKelurahan.getValue()) params.kelurahan = tsKelurahan.getValue();
             if (tsKategori && tsKategori.getValue()) params.kategori = [tsKategori.getValue()];
+            if (tsSasaran && tsSasaran.getValue()) params.sasaran = tsSasaran.getValue(); // <-- BARU
             if (tsViewMode) params.viewMode = tsViewMode.getValue();
 
             const iframe = document.getElementById('map-iframe');
