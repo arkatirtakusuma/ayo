@@ -13,10 +13,10 @@ class User extends Authenticatable
 {
     use Notifiable, BelongsToTenant;
 
-    protected $fillable = [
+        protected $fillable = [
         'name', 'email', 'password',
         'nik', 'no_hp', 'alamat', 'rt', 'rw', 'verifikasi_identitas',
-        'role', 'is_koordinator', 'id_wilayah', 'id_skpd', 'aktif', 'tenant_id',
+        'role', 'is_koordinator', 'id_wilayah', 'id_kampung', 'id_skpd', 'aktif', 'tenant_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -37,6 +37,11 @@ class User extends Authenticatable
     public function wilayah(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'id_wilayah');
+    }
+
+    public function kampung(): BelongsTo
+    {
+        return $this->belongsTo(Wilayah::class, 'id_kampung');
     }
 
     public function skpd(): BelongsTo

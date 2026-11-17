@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -14,8 +15,15 @@ class ProfileController extends Controller
             ->where('tenant_id', $user->tenant_id)
             ->where('aktif', true)
             ->get();
-            
-        return view('profil.index', compact('user', 'wilayahs'));
+
+        $kampungs = \App\Models\Wilayah::where('level', 'KAMPUNG')
+            ->where('tenant_id', $user->tenant_id)
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get()
+            ->groupBy('id_induk');
+
+        return view('profil.index', compact('user', 'wilayahs', 'kampungs'));
     }
 
     public function updateProfile(Request $request)
@@ -43,6 +51,13 @@ class ProfileController extends Controller
                                  ->where('level', 'KELURAHAN');
                 }),
             ],
+            'id_kampung' => [
+                'nullable',
+                Rule::exists('wilayah', 'id')->where(function ($query) use ($user) {
+                    return $query->where('tenant_id', $user->tenant_id)
+                                 ->where('level', 'KAMPUNG');
+                }),
+            ],
         ]);
 
         try {
@@ -55,6 +70,7 @@ class ProfileController extends Controller
                 'rt' => $validated['rt'],
                 'rw' => $validated['rw'],
                 'id_wilayah' => $validated['id_wilayah'],
+                'id_kampung' => $validated['id_kampung'] ?? null,
             ]);
 
             return back()->with('sukses', 'Informasi profil berhasil diperbarui.');

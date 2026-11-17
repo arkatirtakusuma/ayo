@@ -207,7 +207,7 @@
                                 </div>
                             </div>
     
-                            {{-- Wilayah (Kelurahan) --}}
+                            {{-- Wilayah (Kelurahan) + Kampung --}}
                             @if(auth()->user()->role === \App\Enums\Role::WARGA)
                                 <div>
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">{{ label_kelurahan() }}</label>
@@ -229,6 +229,7 @@
                                             data-allow-empty="false" 
                                             data-placeholder="Cari {{ label_kelurahan_lower() }}..."
                                             class="w-full">
+                                        <option value=""></option>
                                         @foreach($kecamatans as $kec)
                                             <optgroup label="{{ $kec->nama }}">
                                                 @foreach($kec->anak as $kel)
@@ -240,6 +241,17 @@
                                         @endforeach
                                     </select>
                                 </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">{{ label_kampung() }} <span class="font-normal text-slate-400">(opsional)</span></label>
+                                    <select name="id_kampung" id="edit_kampung" data-initial-kampung="{{ old('id_kampung', auth()->user()->id_kampung) }}" class="w-full">
+                                        <option value=""></option>
+                                    </select>
+                                </div>
+
+                                <script>
+                                    window.kampungData = {!! json_encode(($kampungs ?? collect())->map(fn($g) => $g->map(fn($k) => ['id' => $k->id, 'nama' => $k->nama])->values())->toArray()) !!};
+                                </script>
                             @endif
     
                             <div class="pt-4 text-right">
@@ -298,33 +310,27 @@
             document.addEventListener('DOMContentLoaded', function () {
                 if (typeof TomSelect === 'undefined') return;
 
+                // ==== 1. Kelurahan (existing) ====
                 const elWilayah = document.getElementById('edit_wilayah');
-                
                 if (elWilayah && !elWilayah.tomselect) {
                     new TomSelect(elWilayah, {
                         placeholder: elWilayah.dataset.placeholder || 'Cari wilayah...',
                         allowEmptyOption: elWilayah.dataset.allowEmpty === 'true',
                         maxOptions: null,
-                        searchField: ['text', 'optgroup'], // Bisa mencari berdasarkan nama kelurahan atau kecamatan
+                        searchField: ['text', 'optgroup'],
                         sortField: [
                             { field: 'optgroup', direction: 'asc' },
                             { field: '$order' }
                         ],
-                        
-                        /* 
-                         * Trik UX: Sembunyikan semua opsi sampai pengguna mulai mengetik.
-                         * Ini mencegah dropdown sangat panjang yang berisi puluhan kelurahan.
-                         */
-                        score: function(search) {
+                        score: function (search) {
                             var score = this.getScoreFunction(search);
-                            return function(item) {
+                            return function (item) {
                                 if (!search || search.trim().length === 0) {
-                                    return 0; // Sembunyikan jika kotak input kosong
+                                    return 0;
                                 }
                                 return score(item);
                             };
                         },
-                        
                         render: {
                             option: function (data, escape) {
                                 return '<div class="py-0.5">' + escape(data.text) + '</div>';
@@ -334,6 +340,49 @@
                             }
                         }
                     });
+                }
+
+                // ==== 2. Kampung (baru — cascading) ====
+                const elKampung = document.getElementById('edit_kampung');
+                if (!elKampung || !elWilayah) return;
+
+                const tsKampung = new TomSelect(elKampung, {
+                    placeholder: 'Pilih {{ label_kampung_lower() }} (opsional)...',
+                    allowEmptyOption: true,
+                    maxOptions: null,
+                });
+
+                const fillKampung = function (kelId, selectedId) {
+                    tsKampung.clear(true);
+                    tsKampung.clearOptions();
+                    tsKampung.addOption({ value: '', text: '' });
+
+                    const list = (window.kampungData && window.kampungData[kelId]) || [];
+                    if (!kelId || list.length === 0) {
+                        tsKampung.disable();
+                        tsKampung.refreshOptions(false);
+                        return;
+                    }
+
+                    tsKampung.enable();
+                    list.forEach(function (k) {
+                        tsKampung.addOption({ value: String(k.id), text: k.nama });
+                    });
+                    if (selectedId) {
+                        tsKampung.setValue(String(selectedId), true);
+                    }
+                    tsKampung.refreshOptions(false);
+                };
+
+                elWilayah.addEventListener('change', function () {
+                    fillKampung(this.value, null);
+                });
+
+                const initialKampung = elKampung.dataset.initialKampung || '';
+                if (elWilayah.value) {
+                    fillKampung(elWilayah.value, initialKampung);
+                } else {
+                    tsKampung.disable();
                 }
             });
         </script>

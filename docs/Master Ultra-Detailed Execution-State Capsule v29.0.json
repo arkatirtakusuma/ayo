@@ -1,0 +1,68 @@
+{
+  "execution_state_capsule": {
+    "version": "26.0 (Kampung Level Integration Phase 2 Edition)",
+    "generated_at": "2026-11-17",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Fase 1 & Fase 2 (Master Data Kampung & Profil Warga) SELESAI. Siap masuk Fase 3 (Usulan Warga).",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v25_2": [
+      "ADD Fase 1 (Master Data): AdminWilayahController & View mendukung hierarki 3 level (Kecamatan > Kelurahan > Kampung). Dropdown induk dinamis.",
+      "ADD Fase 2 (Database): Migrasi `2026_11_17_120000_add_id_kampung_to_users_table.php` menambahkan kolom `id_kampung` (nullable) di tabel `users`.",
+      "ADD Fase 2 (Model): `User` model ditambahkan `id_kampung` ke `$fillable` dan relasi `kampung()`.",
+      "ADD Fase 2 (Pendaftaran): `WargaAuthController@prosesDaftar` memvalidasi dan menyimpan `id_kampung`.",
+      "ADD Fase 2 (View Daftar): `warga-daftar.blade.php` kini memiliki dropdown Kampung (opsional) yang muncul secara cascading berdasarkan Kelurahan yang dipilih, menggunakan embedded JSON `window.kampungData` (tanpa AJAX).",
+      "ADD Fase 2 (Profil): `ProfileController@index` mengirim data `$kampungs`. `updateProfile` memvalidasi dan menyimpan `id_kampung`.",
+      "ADD Fase 2 (View Profil): `profil/index.blade.php` memiliki dropdown Kampung cascading. Berhasil diuji simpan.",
+      "FIX ProfileController: Menambahkan `use Illuminate\\Validation\\Rule;` untuk mencegah 'Class Rule not found'.",
+      "FIX Anti-Gagal UI: Pendekatan copy-paste file utuh (bukan blok paragraf) terbukti lebih aman untuk user non-programmer."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "database_schema_update": {
+    "users": {
+      "kolom_baru": ["id_kampung (unsignedBigInteger, nullable)"],
+      "relasi_baru": ["kampung(): BelongsTo Wilayah"]
+    }
+  },
+  "architectural_decisions_and_rules": {
+    "kampung_cascading_pattern": "Dropdown Kampung di form Warga (Daftar & Profil) menggunakan data JSON yang di-embed ke dalam halaman (`window.kampungData`). Tidak menggunakan request AJAX terpisah untuk menjaga performa dan kesederhanaan (tidak over-engineering).",
+    "kampung_validation": "`id_kampung` bersifat OPSIONAL. Validasi backend cukup mengecek `Rule::exists('wilayah', 'id')->where('level', 'KAMPUNG')`. Tidak perlu mengecek apakah kampung tersebut anak dari kelurahan yang dipilih (frontend sudah menjamin).",
+    "model_relationships": "Trait `BelongsToTenant` tetap digunakan. Relasi `User` ke `Wilayah` sekarang ada dua: `wilayah()` (Kelurahan) dan `kampung()` (Kampung)."
+  },
+  "codebase_map_terkini": {
+    "controllers": {
+      "WargaAuthController": "prosesDaftar() memvalidasi id_kampung dan menyimpannya ke DB.",
+      "ProfileController": "index() mengirim $kampungs grouping. updateProfile() memvalidasi id_kampung."
+    },
+    "views": {
+      "auth/warga-daftar.blade.php": "Dropdown Kelurahan dan dropdown Kampung (cascading via window.kampungData).",
+      "profil/index.blade.php": "Dropdown Kelurahan dan dropdown Kampung (cascading via window.kampungData)."
+    },
+    "migrations": [
+      "2026_11_17_120000_add_id_kampung_to_users_table.php"
+    ]
+  },
+  "immediate_next_steps": {
+    "status": "Fase 1 & 2 Selesai.",
+    "next_phase_3": [
+      "1. Migrasi tambah kolom `id_kampung` (nullable) di tabel `usulan`.",
+      "2. Update `WargaUsulanController` agar saat warga simpan usulan, `id_kampung` otomatis diambil dari `auth()->user()->id_kampung`.",
+      "3. Update Tampilan Operator Kelurahan (halaman antrean/semua): tambahkan badge 'Asal Kampung' di tabel usulan agar operator tahu usulan ini dari kampung mana.",
+      "4. (Opsional) Tambahkan filter dropdown Kampung di halaman Operator Kelurahan."
+    ]
+  }
+}

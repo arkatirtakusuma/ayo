@@ -86,6 +86,12 @@ class WargaAuthController extends Controller
             ],
             'rt' => 'required|string|max:5',
             'rw' => 'required|string|max:5',
+            'id_kampung' => [
+                'nullable',
+                Rule::exists('wilayah', 'id')->where(function ($query) use ($tenantId) {
+                    return $query->where('tenant_id', $tenantId)->where('level', 'KAMPUNG');
+                }),
+            ],
         ]);
 
         try {
@@ -102,6 +108,7 @@ class WargaAuthController extends Controller
                 // Kalau tidak ada cast, pakai Hash::make():
                 'password' => Hash::make($validated['password']),
                 'id_wilayah' => $validated['id_wilayah'],
+                'id_kampung' => $validated['id_kampung'] ?? null,
                 'rt' => $validated['rt'],
                 'rw' => $validated['rw'],
                 'aktif' => false,

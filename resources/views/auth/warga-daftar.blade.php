@@ -68,7 +68,7 @@
                     <input type="password" name="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:border-primary-500">
                 </div>
 
-                {{-- 7. Kelurahan --}}
+                {{-- 7. Kelurahan + Kampung (Cascading) --}}
                 @php
                     $currentTenantId = app()->bound('tenant') ? app('tenant')->id : null;
                     $kecamatans = $currentTenantId
@@ -80,6 +80,15 @@
                             }])
                             ->orderBy('nama')
                             ->get()
+                        : collect();
+
+                    $kampungs = $currentTenantId
+                        ? \App\Models\Wilayah::where('tenant_id', $currentTenantId)
+                            ->where('level', 'KAMPUNG')
+                            ->where('aktif', true)
+                            ->orderBy('nama')
+                            ->get()
+                            ->groupBy('id_induk')
                         : collect();
                 @endphp
 
@@ -105,6 +114,20 @@
                     </div>
                 </div>
 
+                {{-- 7.5. Kampung (Opsional, muncul setelah Kelurahan dipilih) --}}
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">{{ label_kampung() }} <span class="text-slate-500 font-normal">(opsional)</span></label>
+                    <select name="id_kampung" id="kampung" data-initial-kampung="{{ old('id_kampung') }}" class="w-full">
+                        <option value=""></option>
+                    </select>
+                    <p class="text-[11px] text-slate-500 mt-1">Pilih {{ label_kelurahan_lower() }} dulu untuk menampilkan daftar {{ label_kampung_lower() }}.</p>
+                </div>
+
+                {{-- Embed data kampung untuk JS --}}
+                <script>
+                    window.kampungData = {!! json_encode($kampungs->map(fn($g) => $g->map(fn($k) => ['id' => $k->id, 'nama' => $k->nama])->values())->toArray()) !!};
+                </script>
+
                 {{-- Submit --}}
                 <button type="submit" class="w-full bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg px-4 py-3 mt-4 transition shadow-lg shadow-primary-600/30">
                     Daftar & Kirim OTP
@@ -119,7 +142,6 @@
 
     {{-- STYLE TOM SELECT (Dark Mode) --}}
     <style>
-        /* 1. Kotak Input */
         .ts-wrapper.single .ts-control {
             background-color: rgba(255, 255, 255, 0.05) !important;
             border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -133,27 +155,17 @@
             border-color: #3b82f6 !important;
             box-shadow: 0 0 0 1px #3b82f6 !important;
         }
-        .ts-wrapper.single .ts-control > input {
-            color: #ffffff !important;
-        }
-        .ts-wrapper.single .ts-control .item {
-            color: #ffffff !important;
-        }
-        .ts-wrapper .ts-control::after {
-            border-color: #cbd5e1 transparent transparent !important;
-        }
-    
-        /* 2. Container Dropdown */
+        .ts-wrapper.single .ts-control > input { color: #ffffff !important; }
+        .ts-wrapper.single .ts-control .item { color: #ffffff !important; }
+        .ts-wrapper .ts-control::after { border-color: #cbd5e1 transparent transparent !important; }
         .ts-dropdown {
-            background-color: #1e293b !important; /* slate-800 */
+            background-color: #1e293b !important;
             border: 1px solid rgba(255, 255, 255, 0.1) !important;
             border-radius: 0.5rem !important;
             margin-top: 4px !important;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.8) !important;
             z-index: 9999 !important;
         }
-    
-        /* 3. Opsi Biasa */
         .ts-dropdown .option {
             color: #cbd5e1 !important;
             background-color: transparent !important;
@@ -161,17 +173,12 @@
             border-radius: 0.25rem;
             margin: 0 4px;
         }
-    
-        /* 4. Opsi Hover / Active */
-        .ts-dropdown .option:hover, 
-        .ts-dropdown .option.active {
+        .ts-dropdown .option:hover, .ts-dropdown .option.active {
             background-color: rgba(59, 130, 246, 0.2) !important;
             color: #ffffff !important;
         }
-    
-        /* 5. Header Kecamatan */
         .ts-dropdown .optgroup-header {
-            background-color: #0f172a !important; /* slate-900 */
+            background-color: #0f172a !important;
             color: #94a3b8 !important;
             font-size: 11px !important;
             font-weight: 700 !important;
@@ -186,8 +193,6 @@
             border-top: none !important;
             margin-top: 0;
         }
-    
-        /* 6. Teks No Results */
         .ts-dropdown .no-results {
             color: #94a3b8 !important;
             background-color: transparent !important;
@@ -201,6 +206,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof TomSelect === 'undefined') return;
 
+            // ==== 1. Init Kelurahan ====
             document.querySelectorAll('select[data-searchable-select]').forEach(function (el) {
                 if (el.tomselect) return;
 
@@ -213,32 +219,69 @@
                         { field: 'optgroup', direction: 'asc' },
                         { field: '$order' }
                     ],
-                    
-                    /* 
-                     * KUNCI UTAMA: 
-                     * Sembunyikan semua opsi sampai pengguna mengetik sesuatu.
-                     */
                     score: function(search) {
                         var score = this.getScoreFunction(search);
                         return function(item) {
                             if (!search || search.trim().length === 0) {
-                                return 0; // Sembunyikan jika kosong
+                                return 0;
                             }
                             return score(item);
                         };
                     },
-                    
                     render: {
                         option: function (data, escape) {
                             return '<div class="py-0.5">' + escape(data.text) + '</div>';
                         },
                         no_results: function (data, escape) {
-                            // PERBAIKAN: Sintaks Blade dipisahkan dengan benar
                             return '<div class="no-results text-sm">Ketik nama {{ label_kelurahan_lower() }} / {{ label_wilayah_lower() }}...</div>';
                         }
                     }
                 });
             });
+
+            // ==== 2. Init Kampung (Cascading) ====
+            const elKel = document.getElementById('kelurahan');
+            const elKampung = document.getElementById('kampung');
+            if (!elKel || !elKampung) return;
+
+            const tsKampung = new TomSelect(elKampung, {
+                placeholder: 'Pilih {{ label_kampung_lower() }} (opsional)...',
+                allowEmptyOption: true,
+                maxOptions: null,
+            });
+
+            const fillKampung = function (kelId, selectedId) {
+                tsKampung.clear(true);
+                tsKampung.clearOptions();
+                tsKampung.addOption({ value: '', text: '' });
+
+                const list = (window.kampungData && window.kampungData[kelId]) || [];
+                if (!kelId || list.length === 0) {
+                    tsKampung.disable();
+                    tsKampung.refreshOptions(false);
+                    return;
+                }
+
+                tsKampung.enable();
+                list.forEach(function (k) {
+                    tsKampung.addOption({ value: String(k.id), text: k.nama });
+                });
+                if (selectedId) {
+                    tsKampung.setValue(String(selectedId), true);
+                }
+                tsKampung.refreshOptions(false);
+            };
+
+            elKel.addEventListener('change', function () {
+                fillKampung(this.value, null);
+            });
+
+            const initialKampung = elKampung.dataset.initialKampung || '';
+            if (elKel.value) {
+                fillKampung(elKel.value, initialKampung);
+            } else {
+                tsKampung.disable();
+            }
         });
     </script>
 </x-layouts.auth>

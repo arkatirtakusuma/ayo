@@ -5,7 +5,7 @@
                 <th class="px-4 py-3">Kode</th>
                 <th class="px-4 py-3">Nama Wilayah</th>
                 <th class="px-4 py-3">Level</th>
-                <th class="px-4 py-3">Induk ({{ label_wilayah() }})</th>
+                <th class="px-4 py-3">Induk Wilayah</th>
                 <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3 text-center">Aksi</th>
             </tr>
@@ -16,9 +16,19 @@
                     <td class="px-4 py-3 font-mono text-xs">{{ $w->kode }}</td>
                     <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">{{ $w->nama }}</td>
                     <td class="px-4 py-3">
-                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full {{ $w->level === 'KECAMATAN' ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400' }}">
-                            {{ $w->level === 'KECAMATAN' ? label_wilayah() : label_kelurahan() }}
-                        </span>
+                        @if($w->level === 'KECAMATAN')
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400">
+                                {{ label_wilayah() }}
+                            </span>
+                        @elseif($w->level === 'KELURAHAN')
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                {{ label_kelurahan() }}
+                            </span>
+                        @else
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/10 dark:text-amber-400">
+                                {{ label_kampung() }}
+                            </span>
+                        @endif
                     </td>
                     <td class="px-4 py-3">{{ $w->induk?->nama ?? '-' }}</td>
                     <td class="px-4 py-3">
@@ -36,15 +46,16 @@
                                 </button>
                             </form>
 
-                            {{-- ✅ TOMBOL EDIT (MEMBUKA MODAL) --}}
+                            {{-- ✅ TOMBOL EDIT (Anti Bug Kutip dengan data-wilayah) --}}
                             <button type="button" 
-                                    @click='openEditModal({{ json_encode($w) }})' 
+                                    data-wilayah="{{ json_encode($w) }}"
+                                    @click="openEditModal(JSON.parse($el.dataset.wilayah))" 
                                     class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded transition" 
                                     title="Edit">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
                             </button>
                             
-                            {{-- Tombol Hapus (SVG Inline) --}}
+                            {{-- Tombol Hapus --}}
                             <form method="POST" action="{{ route('operator.bappeda.wilayah.destroy', $w->id) }}" onsubmit="return confirm('Yakin ingin menghapus data ini?');" class="inline-block m-0 p-0">
                                 @csrf
                                 @method('DELETE')
