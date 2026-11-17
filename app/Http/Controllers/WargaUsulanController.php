@@ -24,7 +24,6 @@ class WargaUsulanController extends Controller
             return back()->withErrors(['error' => 'Usulan ini sudah diproses oleh ' . label_kelurahan() . ' dan tidak dapat diedit.']);
         }
 
-        // Ambil koordinat lama (WKT)
         $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
             ->where('id', $usulan->id)
             ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(COALESCE(lokasi_pekerjaan, lokasi_pelapor)) as wkt'))
@@ -39,7 +38,7 @@ class WargaUsulanController extends Controller
             'volume_satuan' => $usulan->volume_satuan,
             'estimasi_harga_warga' => $usulan->estimasi_harga_warga,
             'lokasi_pekerjaan_teks' => $usulan->lokasi_pekerjaan_teks,
-            'lokasi_pelapor' => $lokasiWkt, // Masukkan WKT ke session
+            'lokasi_pelapor' => $lokasiWkt,
             'contact_person' => $usulan->contact_person,
             'contact_hp' => $usulan->contact_hp,
             'uraian_kelompok_sasaran' => $usulan->uraian_kelompok_sasaran,
@@ -113,13 +112,11 @@ class WargaUsulanController extends Controller
                 ]);
         }
 
-        // ✅ TAMBAHKAN INI: Ambil semua item kamus untuk pilihan manual
         $allKamus = \App\Models\ItemKamusUsulan::where('tahun_kamus', $tahun)
             ->where('aktif', true)
             ->with('kategori')
             ->get()
             ->sortBy(function ($item) {
-                // Urutkan berdasarkan kode kategori (01, 02) lalu kode item (01.01, 01.02)
                 $katCode = $item->kategori?->kode_kategori ?? '99';
                 $itemCode = $item->kode ?? '99.99';
                 return $katCode . '-' . $itemCode;
@@ -129,7 +126,7 @@ class WargaUsulanController extends Controller
             'konfigurasi' => $konfigurasi,
             'kelurahan' => $this->usulan->getDaftarKelurahan(),
             'warga' => auth()->user(),
-            'allKamus' => $allKamus, // <-- Kirim ke view
+            'allKamus' => $allKamus,
         ]);
     }
 
@@ -140,10 +137,8 @@ class WargaUsulanController extends Controller
             'id_kamus' => 'nullable|exists:item_kamus_usulan,id',
         ]);
 
-        // Ambil data lama dari session (jika sedang edit)
         $dataLama = session('usulan_baru', []);
 
-        // Gabungkan data lama dengan data baru dari Step 1
         session([
             'usulan_baru' => array_merge($dataLama, [
                 'permasalahan' => $request->permasalahan,
@@ -160,9 +155,7 @@ class WargaUsulanController extends Controller
             return $guard;
         }
         
-        // ✅ PERBAIKAN: Jika session hilang, coba selamatkan data dari request sebelumnya (jika ada)
         if (!session()->has('usulan_baru')) {
-            // Cek jika user mencoba me-refresh, mungkin datanya hilang. Beri pesan humanis.
             return redirect()->route('warga.usulan.input')
                 ->withErrors(['sesi' => 'Waktu pengisian form Anda habis atau halaman ter-refresh. Silakan isi kembali permasalahan dan pilihan item kamus Anda.'])
                 ->withInput();
@@ -179,10 +172,6 @@ class WargaUsulanController extends Controller
         $editUsulanId = session('edit_usulan_id');
         $editUsulan = $editUsulanId ? \App\Models\Usulan::find($editUsulanId) : null;
 
-        $editUsulanId = session('edit_usulan_id');
-        $editUsulan = $editUsulanId ? \App\Models\Usulan::find($editUsulanId) : null;
-
-        // ✅ TAMBAHKAN INI: URL GeoJSON Dinamis
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
@@ -192,7 +181,6 @@ class WargaUsulanController extends Controller
 
     public function simpan(Request $request)
     {
-        // GUARD: Cek sesi DULU sebelum validasi apapun
         $data = session('usulan_baru');
         if (!$data) {
             return redirect()->route('warga.usulan.input')
@@ -203,9 +191,8 @@ class WargaUsulanController extends Controller
             return $guard;
         }
 
-        // VALIDASI: Sesuaikan dengan nama field di View (volume_nilai & volume_satuan)
         $request->validate([
-            'lokasi_pekerjaan_teks' => 'nullable|string|max:255', // Di view tidak required
+            'lokasi_pekerjaan_teks' => 'nullable|string|max:255',
             'contact_person' => 'required|string|max:100',
             'contact_hp' => 'required|string|max:20',
             'volume_nilai' => 'required|numeric|min:1',
@@ -239,7 +226,6 @@ class WargaUsulanController extends Controller
             $idKategori = $itemKamus->id_kategori_item;
         }
 
-        // Susun data (Sesuaikan dengan field View)
         $dataToSave = [
             'id_item_kamus' => $itemKamus?->id,
             'id_kategori_item' => $idKategori,
@@ -271,12 +257,14 @@ class WargaUsulanController extends Controller
             } else {
                 $kodeAyo = 'AYO-' . strtoupper(substr(app('tenant')->kode_tenant ?? 'YOG', 0, 3)) . '-' . $tahun . '-' . strtoupper(substr(uniqid(), -5));
 
+                // ✅ TAMBAHKAN 'id_kampung' DISINI
                 $usulan = \App\Models\Usulan::create(array_merge($dataToSave, [
                     'tenant_id' => $tenantId,
                     'kode_ayo' => $kodeAyo,
                     'tahun_siklus' => $tahun,
                     'id_warga' => $user->id,
                     'id_wilayah' => $user->id_wilayah,
+                    'id_kampung' => $user->id_kampung, 
                     'sumber_usulan' => \App\Enums\SumberUsulan::WARGA,
                     'status' => \App\Enums\StatusUsulan::USULAN_BARU,
                 ]));
@@ -284,16 +272,11 @@ class WargaUsulanController extends Controller
                 $pesanSukses = 'Usulan berhasil dibuat.';
             }
 
-            // ✅ TAMBAHKAN INI: Simpan koordinat peta (PostGIS) via raw query agar pasti tersimpan
             if ($request->filled('lokasi_pelapor') && str_contains($request->lokasi_pelapor, 'POINT')) {
                 \Illuminate\Support\Facades\DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [
                     $request->lokasi_pelapor,
                     $usulan->id
                 ]);
-            }
-
-            if ($usulan->id_item_kamus && $itemKamus) {
-                $usulan->applySnapshotFromKamus($itemKamus);
             }
 
             if ($usulan->id_item_kamus && $itemKamus) {
@@ -318,7 +301,7 @@ class WargaUsulanController extends Controller
                                 'no_hp'        => $user->no_hp ?? '-',
                                 'judul_usulan' => \Illuminate\Support\Str::limit($data['permasalahan'], 60),
                             ],
-                            url: route('operator.kelurahan.detail', $usulan->id) // ✅ TAMBAHKAN INI
+                            url: route('operator.kelurahan.detail', $usulan->id)
                         );
                     } catch (\Throwable $e) {
                         \Illuminate\Support\Facades\Log::warning('Gagal kirim notifikasi USULAN_BARU', [
@@ -387,22 +370,18 @@ class WargaUsulanController extends Controller
             }
 
             $aiSvc = app(\App\Services\AiMatchingService::class);
-            
-            // Ambil Top 10 kandidat dari Vector Search (dikurangi dari 15 agar AI tidak timeout)
             $rawRekomendasi = $aiSvc->cariTopN($request->text, $tahunKamus, 10);
 
             if ($rawRekomendasi->isEmpty()) {
                 return response()->json([]);
             }
 
-            // Ambil model lengkapnya untuk membaca keywords & definisi
             $ids = $rawRekomendasi->pluck('id')->toArray();
             $models = \App\Models\ItemKamusUsulan::whereIn('id', $ids)
                 ->with(['kategori', 'kriteria'])
                 ->get()
                 ->keyBy('id');
 
-            // Gabungkan model ke dalam collection hasil vector
             $kandidat = $rawRekomendasi->map(function ($row) use ($models) {
                 $item = $models->get($row->id);
                 $row->nama_item = $item->nama_item;
@@ -413,12 +392,10 @@ class WargaUsulanController extends Controller
                 return $row;
             });
 
-            // 2. Reranking menggunakan LLM
             $rekomendasiFinal = $aiSvc->rerankDenganLLM($request->text, $kandidat);
 
-            // 3. Filter (LLM biasanya memberikan skor tinggi untuk yang relevan)
             $filtered = $rekomendasiFinal->filter(function ($row) {
-                return $row->similarity >= 0.70; // Threshold 60% setelah LLM
+                return $row->similarity >= 0.70;
             });
 
             if ($filtered->isEmpty()) {
@@ -428,12 +405,11 @@ class WargaUsulanController extends Controller
                 ]);
             }
 
-            // Ambil maksimal 5 rekomendasi terbaik
             $rekomendasi = $filtered->take(5);
 
             $results = [];
             foreach ($rekomendasi as $row) {
-                $item = $row->kategori_data; // Ini objek KategoriItem
+                $item = $row->kategori_data;
                 $kriteria = $row->kriteria_data->first();
 
                 $kewenanganLabel = '—';

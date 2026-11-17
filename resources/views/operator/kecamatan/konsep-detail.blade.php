@@ -79,11 +79,11 @@
             @endif
 
             @if ($konsep->permintaanPerbaikan->isNotEmpty())
-                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 mb-6">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">
                         Riwayat Permintaan Perbaikan
                     </h2>
-                    <div class="space-y-3">
+                    <div class="relative border-l border-slate-200 dark:border-slate-700 ml-3 space-y-6">
                         @foreach ($konsep->permintaanPerbaikan->sortByDesc('diminta_pada') as $p)
                             @php
                                 $color = match ($p->status->value) {
@@ -94,46 +94,45 @@
                                     'DIBATALKAN' => 'slate',
                                     default => 'slate',
                                 };
+                                $icon = match ($p->status->value) {
+                                    'MENUNGGU' => 'clock',
+                                    'SEDANG_DIPERBAIKI' => 'edit',
+                                    'DIPERBAIKI' => 'send',
+                                    'SELESAI' => 'check-circle',
+                                    default => 'circle',
+                                };
                             @endphp
-                            <div class="p-3 rounded-lg border border-slate-200 dark:border-white/10 border-l-4 border-l-{{ $color }}-500 bg-white dark:bg-white/[0.02] shadow-sm">
-                                <div class="flex items-center justify-between gap-2 mb-1">
-                                    <div class="text-xs font-semibold text-slate-900 dark:text-white">
-                                        {{ $p->jenis->label() }}
+                            <div class="relative pl-6">
+                                {{-- Dot / Ikon Timeline --}}
+                                <span class="absolute -left-3 top-1 flex items-center justify-center w-6 h-6 rounded-full bg-{{ $color }}-100 dark:bg-{{ $color }}-500/20 text-{{ $color }}-600 ring-4 ring-white dark:ring-[#16171C]">
+                                    <i data-lucide="{{ $icon }}" class="w-3.5 h-3.5"></i>
+                                </span>
+                                
+                                <div class="bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 rounded-lg p-4 shadow-sm">
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <div class="font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
+                                            {{ $p->jenis->label() }}
+                                        </div>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-{{ $color }}-100 text-{{ $color }}-700">
+                                            {{ $p->status->label() }}
+                                        </span>
                                     </div>
-                                    <div class="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                                        {{ $p->status->label() }}
+                                    
+                                    <p class="text-xs text-slate-700 dark:text-slate-300">{{ $p->alasan }}</p>
+                                    @if ($p->saran)
+                                        <p class="text-[11px] text-slate-600 dark:text-slate-400 italic mt-1 bg-slate-50 dark:bg-white/5 p-1.5 rounded">Saran: {{ $p->saran }}</p>
+                                    @endif
+                                    
+                                    <div class="mt-3 pt-3 border-t border-slate-100 dark:border-white/5 text-[10px] text-slate-500 space-y-1">
+                                        <p><i data-lucide="user" class="w-3 h-3 inline mr-1"></i> Diminta: {{ $p->peminta?->name ?? 'Operator' }} ({{ $p->diminta_pada->format('d M Y, H:i') }})</p>
+                                        @if ($p->catatan_kelurahan)
+                                            <p class="text-blue-600 dark:text-blue-400"><i data-lucide="message-square" class="w-3 h-3 inline mr-1"></i> Respon {{ label_kelurahan() }}: {{ $p->catatan_kelurahan }}</p>
+                                        @endif
+                                        @if ($p->catatan_verifikasi)
+                                            <p class="text-emerald-600 dark:text-emerald-400"><i data-lucide="check-circle" class="w-3 h-3 inline mr-1"></i> Verifikasi: {{ $p->catatan_verifikasi }} ({{ $p->diverifikasi_pada?->format('d M Y, H:i') ?? '-' }})</p>
+                                        @endif
                                     </div>
                                 </div>
-                                <p class="text-xs text-slate-700 dark:text-slate-300 mb-1">{{ $p->alasan }}</p>
-                                @if ($p->saran)
-                                    <p class="text-[11px] text-slate-600 dark:text-slate-400 italic mb-1">
-                                        Saran: {{ $p->saran }}
-                                    </p>
-                                @endif
-                                <p class="text-[10px] text-slate-500 dark:text-slate-500 mt-1">
-                                    Diminta {{ $p->peminta?->name ?? label_wilayah() }} ·
-                                    {{ $p->diminta_pada->format('d M Y, H:i') }}
-                                </p>
-
-                                @if ($p->catatan_kelurahan)
-                                    <div class="mt-2 pt-2 border-t border-{{ $color }}-200 dark:border-{{ $color }}-500/20">
-                                        <p class="text-[11px] text-slate-700 dark:text-slate-300">
-                                            <strong>Respon {{ label_kelurahan_lower() }}:</strong> {{ $p->catatan_kelurahan }}
-                                        </p>
-                                    </div>
-                                @endif
-
-                                @if ($p->catatan_verifikasi)
-                                    <div class="mt-2 pt-2 border-t border-{{ $color }}-200 dark:border-{{ $color }}-500/20">
-                                        <p class="text-[11px] text-slate-700 dark:text-slate-300">
-                                            <strong>Catatan verifikasi:</strong> {{ $p->catatan_verifikasi }}
-                                        </p>
-                                        <p class="text-[10px] text-slate-500 dark:text-slate-500 mt-1">
-                                            Diverifikasi {{ $p->verifikator?->name ?? label_wilayah() }} ·
-                                            {{ $p->diverifikasi_pada?->format('d M Y, H:i') }}
-                                        </p>
-                                    </div>
-                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -166,18 +165,42 @@
                 </dl>
             </div>
 
+            {{-- KOTAK AKSI SIDEBAR KANAN --}}
             @if ($permintaanAktif)
-                <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4">
-                    <div class="flex items-start gap-2">
-                        <i data-lucide="clock" class="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
-                        <div>
-                            <h3 class="text-sm font-semibold text-blue-900 dark:text-blue-200 mb-1">
-                                Permintaan sedang berjalan
-                            </h3>
-                            <p class="text-xs text-blue-700 dark:text-blue-300">
-                                Status: <strong>{{ $permintaanAktif->status->label() }}</strong>.
-                                Tunggu {{ label_kelurahan_lower() }} menyelesaikan perbaikan.
-                            </p>
+                <div class="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-4">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="alert-circle" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
+                        <div class="w-full">
+                            <h3 class="text-sm font-bold text-blue-900 dark:text-blue-200">Permintaan Perbaikan Aktif</h3>
+                            
+                            <div class="mt-2 space-y-2 bg-white/50 dark:bg-black/20 p-3 rounded-lg border border-blue-100 dark:border-blue-500/20">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">Jenis Revisi</span>
+                                    <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">{{ $permintaanAktif->jenis->label() }}</p>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">Alasan / Catatan</span>
+                                    <p class="text-xs text-slate-700 dark:text-slate-300">{{ $permintaanAktif->alasan }}</p>
+                                </div>
+                                @if($permintaanAktif->saran)
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">Saran</span>
+                                        <p class="text-xs text-slate-700 dark:text-slate-300 italic">{{ $permintaanAktif->saran }}</p>
+                                    </div>
+                                @endif
+                                <div class="pt-2 border-t border-blue-100 dark:border-blue-500/20">
+                                    <p class="text-[10px] text-slate-500">Diminta oleh: {{ $permintaanAktif->peminta?->name ?? 'Bappeda' }} · {{ $permintaanAktif->diminta_pada->format('d M Y, H:i') }}</p>
+                                </div>
+                            </div>
+
+                            @if ($permintaanAktif->asal_permintaan === 'BAPPEDA' && $permintaanAktif->status === \App\Enums\StatusPermintaanKonsep::MENUNGGU)
+                                <form action="{{ route('operator.kecamatan.konsep.teruskan', $permintaanAktif->id) }}" method="POST" class="mt-3">
+                                    @csrf
+                                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg text-sm transition shadow-sm">
+                                        Teruskan ke {{ label_kelurahan() }}
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -247,26 +270,18 @@
                 </div>
             @endif
 
-            {{-- Info: Sudah diverifikasi kecamatan --}}
-            @if ($konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN)
-                <div class="bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30 rounded-xl p-4">
-                    <div class="flex items-start gap-2">
-                        <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5"></i>
+           {{-- Tambahkan pengecekan !$permintaanMenungguVerifikasi juga --}}
+                @if(!$permintaanAktif && !$permintaanMenungguVerifikasi)
+                <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                         <div>
-                            <h3 class="text-sm font-semibold text-teal-900 dark:text-teal-200 mb-1">
-                                Sudah Diverifikasi {{ label_wilayah() }}
-                            </h3>
-                            <p class="text-xs text-teal-700 dark:text-teal-300">
-                                Diverifikasi {{ $konsep->verifikatorKecamatan?->name ?? 'petugas' }}
-                                pada {{ $konsep->diverifikasi_kecamatan_pada?->format('d M Y, H:i') ?? '—' }}.
-                                Menunggu verifikasi Bappeda.
+                            <h3 class="text-sm font-bold text-emerald-900 dark:text-emerald-200">Sudah Diverifikasi {{ label_wilayah() }}</h3>
+                            <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-1">
+                                Diverifikasi {{ $konsep->verifikatorKecamatan?->name ?? 'Operator' }} pada {{ $konsep->diverifikasi_kecamatan_pada?->format('d M Y, H:i') }}. Menunggu verifikasi Bappeda.
                             </p>
-                            @if ($konsep->catatan_verifikasi_kecamatan)
-                                <div class="mt-2 pt-2 border-t border-teal-200 dark:border-teal-500/20">
-                                    <p class="text-[11px] text-teal-800 dark:text-teal-200">
-                                        <strong>Catatan:</strong> {{ $konsep->catatan_verifikasi_kecamatan }}
-                                    </p>
-                                </div>
+                            @if($konsep->catatan_verifikasi_kecamatan)
+                                <p class="text-[10px] text-emerald-700 dark:text-emerald-400 mt-2 italic">Catatan: {{ $konsep->catatan_verifikasi_kecamatan }}</p>
                             @endif
                         </div>
                     </div>

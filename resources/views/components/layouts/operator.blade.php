@@ -231,7 +231,14 @@
                     @php
                         $cntPermintaanDariKec = \App\Models\KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', function ($q) {
                             $q->where('id_wilayah', auth()->user()->id_wilayah);
-                        })->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI'])->count();
+                        })
+                        ->whereIn('status', ['MENUNGGU', 'SEDANG_DIPERBAIKI'])
+                        // ✅ TAMBAHKAN INI: Abaikan jika masih di meja Kecamatan (BAPPEDA & MENUNGGU)
+                        ->whereNot(function ($query) {
+                            $query->where('asal_permintaan', 'BAPPEDA')
+                                  ->where('status', 'MENUNGGU');
+                        })
+                        ->count();
                     @endphp
                     @if ($cntPermintaanDariKec > 0)
                         <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntPermintaanDariKec }}</span>

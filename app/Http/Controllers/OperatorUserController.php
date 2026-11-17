@@ -16,7 +16,17 @@ class OperatorUserController extends Controller
         $authUser = auth()->user();
         $tenantId = $authUser->tenant_id;
         
-        // 1. Query Dasar
+        // ✅ 1. TENTUKAN PREFIX ROUTE BERDASARKAN ROLE
+        $prefix = 'operator.bappeda.user'; // Default
+        if ($authUser->role === Role::OP_KECAMATAN) {
+            $prefix = 'operator.kecamatan.user';
+        } elseif ($authUser->role === Role::OP_KELURAHAN) {
+            $prefix = 'operator.kelurahan.user';
+        } elseif ($authUser->role === Role::ADMIN) {
+            $prefix = 'admin.user';
+        }
+
+        // 2. Query Dasar
         $query = User::where('tenant_id', $tenantId)->with(['wilayah', 'wilayah.induk', 'skpd', 'kelurahanDiampu']);
 
         if ($authUser->role === Role::OP_KECAMATAN) {
@@ -30,7 +40,7 @@ class OperatorUserController extends Controller
             $query->where('role', '!=', Role::ADMIN);
         }
 
-        // 2. Pencarian
+        // 3. Pencarian
         if ($request->has('q') && $request->q != '') {
             $q = $request->q;
             $query->where(function($sub) use ($q) {
@@ -42,7 +52,7 @@ class OperatorUserController extends Controller
 
         $users = $query->orderBy('name')->paginate(20)->withQueryString();
 
-        // 3. Opsi Dropdown Role
+        // 4. Opsi Dropdown Role
         $availableRoles = [];
         if ($authUser->role === Role::BAPPEDA) {
             $availableRoles = [
@@ -60,7 +70,7 @@ class OperatorUserController extends Controller
             $availableRoles = [Role::WARGA];
         }
 
-        // 4. Opsi Dropdown Wilayah/SKPD
+        // 5. Opsi Dropdown Wilayah/SKPD
         $availableWilayah = [];
         $availableKecamatans = [];
         $availableSkpds = [];
@@ -75,11 +85,12 @@ class OperatorUserController extends Controller
             $availableWilayah = Wilayah::where('id', $authUser->id_wilayah)->get();
         }
 
+        // ✅ 2. KIRIM $prefix KE VIEW (Baik via AJAX maupun render normal)
         if ($request->ajax()) {
-            return view('operator.user._table', compact('users'))->render();
+            return view('operator.user._table', compact('users', 'prefix'))->render();
         }
 
-        return view('operator.user.index', compact('users', 'availableRoles', 'availableWilayah', 'availableKecamatans', 'availableSkpds'));
+        return view('operator.user.index', compact('users', 'availableRoles', 'availableWilayah', 'availableKecamatans', 'availableSkpds', 'prefix'));
     }
 
     public function store(Request $request)

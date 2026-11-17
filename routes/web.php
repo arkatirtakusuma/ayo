@@ -212,6 +212,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/konsep', [OperatorKecamatanController::class, 'konsep'])->name('operator.kecamatan.konsep');
         Route::get('/konsep/{id}', [OperatorKecamatanController::class, 'konsepDetail'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.detail');
         Route::post('/konsep/{id}/minta-perbaikan', [OperatorKecamatanController::class, 'mintaPerbaikan'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.minta');
+        Route::post('/konsep/permintaan/{id}/teruskan', [\App\Http\Controllers\OperatorKecamatanController::class, 'teruskanKeKelurahan'])->name('operator.kecamatan.konsep.teruskan');
         Route::post('/konsep/{id}/verifikasi', [OperatorKecamatanController::class, 'verifikasiKonsep'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.verifikasi-konsep');
         Route::post('/konsep/permintaan/{id}/verifikasi', [OperatorKecamatanController::class, 'verifikasiPermintaan'])->where('id', '[0-9]+')->name('operator.kecamatan.konsep.verifikasi');
         Route::get('/user', [OperatorUserController::class, 'index'])->name('operator.kecamatan.user.index');

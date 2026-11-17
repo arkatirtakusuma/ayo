@@ -1,0 +1,34 @@
+{
+  "execution_state_capsule": {
+    "version": "28.0 (Hierarchy Workflow & UX Synchronization Edition)",
+    "generated_at": "2026-11-17",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Fase 4.6 (Sinkronisasi Hierarki Konsep) SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v27_0": [
+      "FIX Hierarchy Flow: Bappeda tidak bisa finalisasi jika belum diverifikasi ulang oleh Kecamatan.",
+      "FIX Notifikasi Ganda: Bappeda hanya kirim notif ke Kecamatan. Kecamatan meneruskan ke Kelurahan. Kelurahan kirim balik ke Kecamatan. Kecamatan verifikasi dan kirim notif ke Bappeda.",
+      "FIX UI Kecamatan: Menambahkan tombol 'Teruskan ke Kelurahan' di Sidebar Kanan. Menghapus tombol ganda di riwayat bawah.",
+      "FIX UI Kelurahan: Banner dinamis (Biru -> Kuning -> Oranye) berdasarkan status revisi. Kotak perbaikan menampilkan alasan, saran, dan siapa yang meminta (Bappeda via Kecamatan, atau Kecamatan langsung).",
+      "FIX UI Bappeda: Kotak status 'Sudah Final' disembunyikan jika ada revisi aktif. Timeline riwayat perbaikan diseragamkan dengan Kecamatan & Kelurahan.",
+      "FIX Sidebar Badge: Angka notif 'hantu' di menu Konsep Kelurahan dihilangkan jika permintaan masih tertahan di meja Kecamatan.",
+      "FIX Carbon::gt() Error: Menambahkan guard (!null || ...) pada perbandingan tanggal diverifikasi_bappeda_pada di seluruh View (Bappeda, Kecamatan, Kelurahan).",
+      "FIX Notif Hantu: Menghapus notifikasi verifikasi yang tidak sengaja terkirim ke Kelurahan setelah Kecamatan melakukan verifikasi."
+    ]
+  },
+  "architectural_decisions_and_rules": {
+    "konsep_hierarchy_rule": "Kelurahan (Draft) -> Kecamatan (Verifikasi) -> Bappeda (Verifikasi Final). Jika Bappeda minta revisi, status kembali ke Kecamatan, lalu Kecamatan meneruskan ke Kelurahan. Siklus berulang hingga Bappeda finalisasi.",
+    "konsep_notification_rule": "Notif HANYA dikirim ke atasan langsung. Bappeda -> Kecamatan. Kecamatan -> Kelurahan (meneruskan) & Bappeda (setelah verifikasi).",
+    "carbon_null_safety": "Saat membandingkan tanggal verifikasi (misal: $revisi->tanggal->gt($konsep->tanggal)), SELALU gunakan guard: (!$konsep->tanggal || $revisi->tanggal->gt($konsep->tanggal))."
+  },
+  "immediate_next_steps": {
+    "status": "Fase 4.6 Selesai. Kembali ke Roadmap Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (jika diperlukan)."
+    ]
+  }
+}

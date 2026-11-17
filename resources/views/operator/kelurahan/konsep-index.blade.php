@@ -84,7 +84,8 @@
                             $latestReq = $k->permintaanPerbaikan->sortByDesc('diminta_pada')->first();
                             $needsBappedaFinalization = false;
                             if ($latestReq && $latestReq->status === \App\Enums\StatusPermintaanKonsep::SELESAI && $latestReq->diverifikasi_pada) {
-                                $needsBappedaFinalization = $latestReq->diverifikasi_pada->gt($k->diverifikasi_bappeda_pada);
+                                // TAMBAHKAN !$k->diverifikasi_bappeda_pada || DI SINI
+                                $needsBappedaFinalization = !$k->diverifikasi_bappeda_pada || $latestReq->diverifikasi_pada->gt($k->diverifikasi_bappeda_pada);
                             }
 
                             // Tombol cetak aktif JIKA (Tahun lampau ATAU Final) DAN tidak ada revisi aktif / yang belum difinalisasi

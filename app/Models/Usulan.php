@@ -21,7 +21,7 @@ class Usulan extends Model
 
     protected $fillable = [
         'kode_ayo', 'tahun_siklus',
-        'id_warga', 'id_wilayah', 'sumber_usulan',
+        'id_warga', 'id_wilayah', 'id_kampung', 'sumber_usulan',
         'id_item_kamus', 'id_kategori_item',
         'permasalahan', 'manfaat', 'uraian_kelompok_sasaran',
         'sasaran_miskin', 'sasaran_difabel', 'sasaran_anak',
@@ -97,6 +97,11 @@ class Usulan extends Model
     public function wilayah(): BelongsTo
     {
         return $this->belongsTo(Wilayah::class, 'id_wilayah');
+    }
+
+    public function kampung(): BelongsTo
+    {
+        return $this->belongsTo(Wilayah::class, 'id_kampung');
     }
 
     public function itemKamus(): BelongsTo
@@ -229,32 +234,14 @@ class Usulan extends Model
 
     // ================================================================
     // SNAPSHOT KAMUS (v17.0)
-    // ----------------------------------------------------------------
-    // Usulan menyimpan snapshot data kamus saat usulan dibuat, supaya
-    // perubahan kamus di masa depan TIDAK mengubah tampilan usulan lama.
-    // Backfill sudah dijalankan; untuk data baru, applySnapshotFromKamus()
-    // wajib dipanggil setelah id_item_kamus di-set.
     // ================================================================
 
-    /**
-     * Apakah usulan ini sudah punya snapshot?
-     * Data lama yang belum di-backfill → false.
-     */
     public function hasSnapshot(): bool
     {
         return $this->nama_item_snapshot !== null
             && $this->nama_item_snapshot !== '';
     }
 
-    /**
-     * Salin field material dari ItemKamusUsulan ke kolom snapshot di usulan ini.
-     * Dipanggil saat:
-     *   - Warga submit usulan (setelah id_item_kamus di-set)
-     *   - Operator Kelurahan mengganti item kamus usulan
-     *
-     * @param  bool  $save  Apakah langsung ->save(). Set false kalau caller
-     *                      mau mengontrol kapan save terjadi.
-     */
     public function applySnapshotFromKamus(?ItemKamusUsulan $item, bool $save = true): void
     {
         if (! $item) {
@@ -274,10 +261,6 @@ class Usulan extends Model
         }
     }
 
-    /**
-     * Nama item untuk tampilan.
-     * Prioritas: snapshot → relasi → fallback.
-     */
     public function namaItemTampil(): string
     {
         return $this->nama_item_snapshot
@@ -285,27 +268,18 @@ class Usulan extends Model
             ?? '—';
     }
 
-    /**
-     * Harga minimum untuk tampilan.
-     */
     public function hargaMinTampil(): ?float
     {
         $val = $this->harga_satuan_min_snapshot ?? $this->itemKamus?->harga_satuan_min;
         return $val !== null ? (float) $val : null;
     }
 
-    /**
-     * Harga maksimum untuk tampilan.
-     */
     public function hargaMaxTampil(): ?float
     {
         $val = $this->harga_satuan_max_snapshot ?? $this->itemKamus?->harga_satuan_max;
         return $val !== null ? (float) $val : null;
     }
 
-    /**
-     * Satuan untuk tampilan.
-     */
     public function satuanTampil(): string
     {
         return $this->satuan_snapshot
@@ -313,9 +287,6 @@ class Usulan extends Model
             ?? '—';
     }
 
-    /**
-     * Kode item (mis. 01.02) untuk tampilan.
-     */
     public function kodeItemTampil(): string
     {
         return $this->kode_item_snapshot
@@ -323,10 +294,6 @@ class Usulan extends Model
             ?? '—';
     }
 
-    /**
-     * Ringkasan harga + satuan untuk PDF / list.
-     * Contoh: "Rp 500.000 – Rp 750.000 / meter"
-     */
     public function hargaSatuanTampil(bool $formatRupiah = true): string
     {
         $min = $this->hargaMinTampil();
@@ -348,16 +315,11 @@ class Usulan extends Model
         return $fmt($min ?? $max) . ($satuan !== '—' ? ' / ' . $satuan : '');
     }
 
-    // ================================================================
-    // ACCESSOR LEGACY
-    // ================================================================
-
     public function getKodeUnikWargaTampilAttribute(): ?string
     {
         return $this->kode_unik_warga;
     }
 
-    // Tambahkan relasi ini di bagian bawah class
     public function aiMisi()
     {
         return $this->belongsTo(\App\Models\VisiMisi::class, 'ai_sasaran_id');

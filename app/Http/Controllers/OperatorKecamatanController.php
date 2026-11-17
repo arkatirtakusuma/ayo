@@ -913,6 +913,43 @@ class OperatorKecamatanController extends Controller
             ->with('sukses', 'Permintaan perbaikan terkirim ke ' . label_kelurahan_lower() . '.');
     }
 
+    public function teruskanKeKelurahan(Request $request, int $id)
+    {
+        $user = $request->user();
+        $idKelurahan = $this->idKelurahanDiKecamatan($user);
+        
+        $permintaan = KonsepPermintaanPerbaikan::whereHas('konsepKelurahan', function ($q) use ($idKelurahan) {
+            $q->whereIn('id_wilayah', $idKelurahan);
+        })->findOrFail($id);
+
+        if ($permintaan->asal_permintaan !== 'BAPPEDA') {
+            return back()->withErrors(['error' => 'Hanya permintaan dari Bappeda yang bisa diteruskan.']);
+        }
+
+        // Ubah asal_permintaan menjadi KECAMATAN (agar diproses oleh Kelurahan)
+        $permintaan->update(['asal_permintaan' => 'KECAMATAN']);
+
+        // Kirim Notif ke Kelurahan
+        $operatorKelurahan = \App\Models\User::where('role', 'OP_KELURAHAN')
+            ->where('id_wilayah', $permintaan->konsepKelurahan?->id_wilayah)
+            ->where('aktif', true)
+            ->get();
+
+        foreach ($operatorKelurahan as $op) {
+            \App\Models\Notifikasi::create([
+                'id_user' => $op->id,
+                'id_usulan' => null,
+                'jenis' => 'KONSEP_PERMINTAAN_PERBAIKAN',
+                'pesan' => label_wilayah() . " meneruskan permintaan perbaikan dari Bappeda. Mohon segera ditindaklanjuti.",
+                'url' => route('operator.kelurahan.konsep'),
+                'kanal' => 'IN_APP',
+                'terkirim_pada' => now(),
+            ]);
+        }
+
+        return back()->with('sukses', 'Permintaan perbaikan berhasil diteruskan ke ' . label_kelurahan() . '.');
+    }
+
     public function verifikasiPermintaan(Request $request, int $id)
     {
         $user = $request->user();
@@ -939,28 +976,38 @@ class OperatorKecamatanController extends Controller
             'catatan_verifikasi' => $validated['catatan_verifikasi'] ?? null,
         ])->save();
 
-        if ($permintaan->asal_permintaan === 'BAPPEDA') {
-            try {
-                $operatorBappeda = \App\Models\User::where('role', 'BAPPEDA')
-                    ->where('aktif', true)
-                    ->get();
-
-                foreach ($operatorBappeda as $op) {
-                    \App\Models\Notifikasi::create([
-                        'id_user' => $op->id,
-                        'id_usulan' => null,
-                        'jenis' => 'KONSEP_PERBAIKAN_BAPPEDA_SELESAI',
-                        'pesan' => "Perbaikan konsep " . label_kelurahan_lower() . " {$permintaan->konsepKelurahan?->wilayah?->nama} sudah diverifikasi " . label_wilayah_lower() . ". Siap diverifikasi final.",
-                        'url' => route('operator.bappeda.konsep.detail', $permintaan->id_konsep_kelurahan),
-                        'kanal' => 'IN_APP',
-                        'terkirim_pada' => now(),
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                \Log::warning('Gagal kirim notifikasi ke Bappeda', ['error' => $e->getMessage()]);
-            }
+        // ✅ TAMBAHKAN INI: Otomatis verifikasi konsep induknya juga
+        $konsepInduk = $permintaan->konsepKelurahan;
+        if ($konsepInduk && $konsepInduk->status === \App\Enums\StatusKonsep::DISEPAKATI_FORUM) {
+            $konsepInduk->update([
+                'status' => \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN,
+                'diverifikasi_kecamatan_oleh' => $user->id,
+                'diverifikasi_kecamatan_pada' => now(),
+            ]);
         }
 
+        // ✅ SELALU kirim notifikasi ke Bappeda setelah Kecamatan verifikasi
+        try {
+            $operatorBappeda = \App\Models\User::where('role', \App\Enums\Role::BAPPEDA)
+                ->where('aktif', true)
+                ->get();
+
+            foreach ($operatorBappeda as $op) {
+                \App\Models\Notifikasi::create([
+                    'id_user' => $op->id,
+                    'id_usulan' => null,
+                    'jenis' => 'KONSEP_PERBAIKAN_BAPPEDA_SELESAI',
+                    'pesan' => "Perbaikan konsep " . label_kelurahan_lower() . " {$permintaan->konsepKelurahan?->wilayah?->nama} sudah diverifikasi " . label_wilayah_lower() . ". Siap diverifikasi final.",
+                    'url' => route('operator.bappeda.konsep.detail', $permintaan->id_konsep_kelurahan),
+                    'kanal' => 'IN_APP',
+                    'terkirim_pada' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal kirim notifikasi ke Bappeda', ['error' => $e->getMessage()]);
+        }
+
+        /*
         try {
             $operatorKelurahan = \App\Models\User::where('role', 'OP_KELURAHAN')
                 ->where('id_wilayah', $permintaan->konsepKelurahan?->id_wilayah)
@@ -981,6 +1028,7 @@ class OperatorKecamatanController extends Controller
         } catch (\Throwable $e) {
             \Log::warning('Gagal kirim notifikasi verifikasi', ['error' => $e->getMessage()]);
         }
+        */
 
         return redirect()->route('operator.kecamatan.konsep.detail', $permintaan->id_konsep_kelurahan)
             ->with('sukses', 'Perbaikan konsep telah diverifikasi dan ditutup.');

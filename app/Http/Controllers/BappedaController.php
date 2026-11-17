@@ -166,26 +166,21 @@ class BappedaController extends Controller
             ->first();
 
         $bolehVerifikasiFinal = false;
-        $isRevisi = false; // <-- Tambahkan inisialisasi variabel
+        $isRevisi = false;
         
         $latestRequest = $konsep->permintaanPerbaikan->sortByDesc('diminta_pada')->first();
 
-        if ($permintaanAktif) {
-            $bolehVerifikasiFinal = $permintaanAktif->status === StatusPermintaanKonsep::DIPERBAIKI;
-            $isRevisi = $bolehVerifikasiFinal; // <-- Set true jika ini murni revisi aktif
-        } else {
-            if ($konsep->status === StatusKonsep::DIVERIFIKASI_KECAMATAN) {
-                $bolehVerifikasiFinal = true;
-            } elseif ($konsep->status === StatusKonsep::DIVERIFIKASI_BAPPEDA) {
-                if ($latestRequest && $latestRequest->status === StatusPermintaanKonsep::SELESAI) {
-                    $waktuVerifKecamatan = $latestRequest->diverifikasi_pada ?? $latestRequest->selesai_pada;
-                    $waktuVerifBappeda = $konsep->diverifikasi_bappeda_pada;
-                    
-                    if ($waktuVerifKecamatan && (!$waktuVerifBappeda || $waktuVerifKecamatan->gt($waktuVerifBappeda))) {
-                        $bolehVerifikasiFinal = true;
-                        $isRevisi = true; // <-- Set true jika ini adalah revisi yang sudah selesai di Kecamatan
-                    }
+        // ✅ HANYA BOLEH FINALISASI JIKA STATUS SUDAH DIVERIFIKASI KECAMATAN
+        if ($konsep->status === StatusKonsep::DIVERIFIKASI_KECAMATAN) {
+            if ($permintaanAktif) {
+                // Jika ada permintaan perbaikan, pastikan Kelurahan sudah kirim balik (DIPERBAIKI)
+                if ($permintaanAktif->status === StatusPermintaanKonsep::DIPERBAIKI) {
+                    $bolehVerifikasiFinal = true;
+                    $isRevisi = true;
                 }
+            } else {
+                // Verifikasi awal (tanpa perbaikan)
+                $bolehVerifikasiFinal = true;
             }
         }
 
@@ -211,7 +206,7 @@ class BappedaController extends Controller
         $user = $request->user();
         $konsep = KonsepKelurahan::findOrFail($id);
 
-        $validStatuses = [StatusKonsep::DIVERIFIKASI_KECAMATAN, StatusKonsep::DIVERIFIKASI_BAPPEDA];
+        $validStatuses = [StatusKonsep::DIVERIFIKASI_KECAMATAN];
         if (!in_array($konsep->status, $validStatuses)) {
             return back()->withErrors(['verifikasi_final' => 'Status konsep tidak valid.']);
         }
@@ -325,16 +320,26 @@ class BappedaController extends Controller
                 'status' => StatusPermintaanKonsep::MENUNGGU->value,
             ]);
 
-            $this->kirimNotifikasiKonsep(
-                $konsep,
-                'KONSEP_PERMINTAAN_PERBAIKAN_BAPPEDA',
-                // Pesan untuk KELURAHAN — action oriented
-                 "BAPPEDA: Konsep usulan perlu diperbaiki. Mohon ditindaklanjuti.",
-                // Pesan untuk KECAMATAN — mengetahui & koordinasi, BUKAN verifikasi
-                "Mohon dikoordinasikan perbaikan konsep usulan " . label_kelurahan() . " {$konsep->wilayah?->nama}.",
-                route('operator.kelurahan.konsep'),
-                route('operator.kecamatan.konsep.detail', $konsep->id),
-            );
+            // ✅ HANYA kirim notifikasi ke Kecamatan
+            $idKecamatan = $konsep->wilayah?->id_induk;
+            if ($idKecamatan) {
+                $operatorKecamatan = \App\Models\User::where('role', 'OP_KECAMATAN')
+                    ->where('id_wilayah', $idKecamatan)
+                    ->where('aktif', true)
+                    ->get();
+
+                foreach ($operatorKecamatan as $op) {
+                    \App\Models\Notifikasi::create([
+                        'id_user' => $op->id,
+                        'id_usulan' => null,
+                        'jenis' => 'KONSEP_PERMINTAAN_PERBAIKAN_BAPPEDA',
+                        'pesan' => "BAPPEDA meminta perbaikan konsep " . label_kelurahan() . " {$konsep->wilayah?->nama}. Mohon diteruskan ke Kelurahan.",
+                        'url' => route('operator.kecamatan.konsep.detail', $konsep->id),
+                        'kanal' => 'IN_APP',
+                        'terkirim_pada' => now(),
+                    ]);
+                }
+            }
         });
 
         return redirect()->route('operator.bappeda.konsep.detail', $id)

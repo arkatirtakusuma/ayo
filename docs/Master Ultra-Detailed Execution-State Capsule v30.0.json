@@ -1,0 +1,53 @@
+{
+  "execution_state_capsule": {
+    "version": "27.0 (Kampung Integration: Usulan & Form 1 Edition)",
+    "generated_at": "2026-11-17",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Fase 1-4 (Integrasi Penuh Level Kampung) SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v26_0": [
+      "ADD Fase 3 (Usulan Warga): Migrasi `add_id_kampung_to_usulan_table`. Model `Usulan` ditambah `id_kampung` dan relasi `kampung()`.",
+      "ADD Fase 3 (Warga): `WargaUsulanController@simpan` otomatis menyimpan `id_kampung` dari profil warga ke data usulan.",
+      "ADD Fase 3 (Operator): `OperatorKelurahanController@semua` mendukung filter `kampung_id` dan eager load `kampung`. View `semua.blade.php` menampilkan badge kampung dan dropdown filter.",
+      "ADD Fase 4 (Konsep Kelurahan): Migrasi `add_id_wilayah_kampung_to_konsep_kampung_table`. Model `KonsepKampung` ditambah `id_wilayah_kampung` dan relasi `wilayahKampung()`.",
+      "ADD Fase 4 (Controller): `OperatorKelurahanController@konsepForm` mengirim `$kampungs`. `simpanKampung` memvalidasi `id_wilayah_kampung` dan menyalin nama dari master data.",
+      "ADD Fase 4 (View Konsep): Modal Tambah/Edit Kampung di `konsep.blade.php` diubah dari input teks menjadi Dropdown (Tom Select).",
+      "FIX Quill Border: Menggunakan inline style langsung pada tag `<div class=\"quill-wrapper\" style=\"...\">` untuk mengatasi masalah border yang tidak muncul akibat reset CSS Tailwind/Quill."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "database_schema_update": {
+    "users": ["id_kampung (nullable, FK ke wilayah.id)"],
+    "usulan": ["id_kampung (nullable, FK ke wilayah.id)"],
+    "konsep_kampung": ["id_wilayah_kampung (nullable, FK ke wilayah.id)"]
+  },
+  "architectural_decisions_and_rules": {
+    "kampung_cascading_pattern": "Dropdown Kampung di form Warga (Daftar & Profil) menggunakan data JSON (`window.kampungData`) karena datanya statis per halaman. Di Konsep Kelurahan, menggunakan Tom Select yang diinisialisasi via Alpine.js.",
+    "kampung_validation": "`id_kampung` di tabel `usulan` dan `users` bersifat opsional (nullable). `id_wilayah_kampung` di `konsep_kampung` juga opsional untuk backward compatibility data lama.",
+    "tom_select_in_alpine": "Saat menggunakan Tom Select di dalam modal Alpine, inisialisasi (initTomSelect) harus di dalam setTimeout setelah modal terbuka, dan gunakan onChange untuk sinkronisasi nilai ke x-model.",
+    "quill_inline_style": "Tailwind mereset border Quill. Solusi paling ampuh adalah menyuntikkan `style=\"border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden;\"` langsung pada pembungkus Quill."
+  },
+  "immediate_next_steps": {
+    "status": "Integrasi Level Kampung Selesai. Kembali ke Roadmap Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (jika diperlukan)."
+    ]
+  }
+}

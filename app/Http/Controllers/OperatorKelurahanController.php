@@ -85,7 +85,7 @@ class OperatorKelurahanController extends Controller
             'selesai_bulan_ini' => (clone $baseQuery)->where('status', StatusUsulan::SELESAI->value)->whereMonth('updated_at', now()->month)->whereYear('updated_at', now()->year)->count(),
         ];
 
-        $query = Usulan::with(['warga', 'itemKamus', 'wilayah']);
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah', 'kampung']);
         if (! $isAdmin) {
             $query->where('id_wilayah', $user->id_wilayah);
         }
@@ -114,9 +114,10 @@ class OperatorKelurahanController extends Controller
         $user = $request->user();
         $search = $request->query('q');
         $status = $request->query('status');
+        $kampung_id = $request->query('kampung_id'); // ✅ TAMBAHAN: Filter Kampung
         $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
-        $query = Usulan::with(['warga', 'itemKamus', 'wilayah'])
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah', 'kampung']) // ✅ TAMBAHAN: Eager Load 'kampung'
             ->orderByDesc('created_at');
 
         if (! $isAdmin) {
@@ -132,6 +133,11 @@ class OperatorKelurahanController extends Controller
 
         if ($status) {
             $query->where('status', $status);
+        }
+        
+        // ✅ TAMBAHAN: Logika Filter Kampung
+        if ($kampung_id) {
+            $query->where('id_kampung', $kampung_id);
         }
 
         $usulan = $query->paginate(20)->withQueryString();
@@ -155,11 +161,18 @@ class OperatorKelurahanController extends Controller
 
         $allSkpd = Skpd::orderBy('nama')->get();
 
+        // ✅ TAMBAHAN: Ambil daftar kampung untuk dropdown filter
+        $kampungs = \App\Models\Wilayah::where('tenant_id', $user->tenant_id)
+            ->where('level', 'KAMPUNG')
+            ->where('id_induk', $user->id_wilayah)
+            ->orderBy('nama')
+            ->get();
+
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
-        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan'));
+        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'kampung_id', 'kampungs', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
     private function isPeriodeAktif(int $tahun): bool
@@ -208,16 +221,28 @@ class OperatorKelurahanController extends Controller
             ->where('tahun_siklus', $tahun)
             ->first();
 
-        $permintaanAktif = $konsep
-            ? $konsep->permintaanPerbaikan->whereIn('status', [
-                StatusPermintaanKonsep::MENUNGGU,
-                StatusPermintaanKonsep::SEDANG_DIPERBAIKI,
-            ])
+        // ✅ TAMBAHKAN FILTER asal_permintaan agar Kelurahan tidak melihat permintaan yang masih di Kecamatan
+                $permintaanAktif = $konsep
+            ? $konsep->permintaanPerbaikan
+                ->where('asal_permintaan', '!=', 'BAPPEDA')
+                ->whereIn('status', [
+                    StatusPermintaanKonsep::MENUNGGU,
+                    StatusPermintaanKonsep::SEDANG_DIPERBAIKI,
+                ])
             : collect();
 
+        // ✅ Variabel yang sempat terhapus, kita kembalikan di sini
         $latestRequest = $konsep
-        ? $konsep->permintaanPerbaikan->sortByDesc('diminta_pada')->first()
-        : null;
+            ? $konsep->permintaanPerbaikan->sortByDesc('diminta_pada')->first()
+            : null;
+
+        $permintaanMenungguVerifikasi = $konsep
+            ? $konsep->permintaanPerbaikan
+                ->where('asal_permintaan', '!=', 'BAPPEDA')
+                ->where('status', \App\Enums\StatusPermintaanKonsep::DIPERBAIKI)
+                ->sortByDesc('selesai_pada')
+                ->first()
+            : null;
 
         $isLocked = $konsep
             && $konsep->status !== \App\Enums\StatusKonsep::DRAFT
@@ -225,9 +250,17 @@ class OperatorKelurahanController extends Controller
 
         $isReadonly = ! $isTahunAktif || ! $periodeAktif || $isLocked;
 
+        // ✅ TAMBAHAN: Ambil daftar Kampung untuk dropdown
+        $kampungs = \App\Models\Wilayah::where('tenant_id', $user->tenant_id)
+            ->where('level', 'KAMPUNG')
+            ->where('id_induk', $user->id_wilayah)
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get();
+
         return view('operator.kelurahan.konsep', compact(
             'konsep', 'permintaanAktif', 'tahun', 'tahunAktif',
-            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly', 'latestRequest'
+            'isTahunAktif', 'periodeAktif', 'isLocked', 'isReadonly', 'latestRequest', 'kampungs' // <-- Tambah $kampungs
         ));
     }
 
@@ -329,6 +362,11 @@ class OperatorKelurahanController extends Controller
             $q->where('id_wilayah', $user->id_wilayah);
         })->findOrFail($id);
 
+        // ✅ TAMBAHKAN INI: Cegah Kelurahan memproses jika asalnya masih dari BAPPEDA
+        if ($permintaan->asal_permintaan === 'BAPPEDA') {
+            return back()->withErrors(['error' => 'Permintaan ini masih di periksa oleh ' . label_wilayah() . '. Harap tunggu diteruskan.']);
+        }
+
         $validated = $request->validate([
             'aksi' => 'required|in:proses,selesai',
             'catatan_kelurahan' => 'nullable|string|max:1000',
@@ -341,6 +379,15 @@ class OperatorKelurahanController extends Controller
                 'ditanggapi_pada' => now(),
                 'catatan_kelurahan' => $validated['catatan_kelurahan'] ?? null,
             ])->save();
+
+            // ✅ TAMBAHKAN INI: Kembalikan status konsep ke meja Kecamatan
+            $konsepInduk = $permintaan->konsepKelurahan;
+            if ($konsepInduk) {
+                $konsepInduk->update([
+                    'status' => \App\Enums\StatusKonsep::DISEPAKATI_FORUM,
+                    'disepakati_forum_pada' => now(), // Reset waktu kesepakatan
+                ]);
+            }
 
             return back()->with('sukses', 'Perbaikan dimulai. Update konsep, lalu kirim ke ' . label_wilayah_lower() . '.');
         }
@@ -835,10 +882,19 @@ class OperatorKelurahanController extends Controller
 
         $validated = $request->validate([
             'id_kampung' => 'nullable|integer|exists:konsep_kampung,id',
-            'nama_kampung' => 'required|string|max:150',
+            'id_wilayah_kampung' => 'nullable|integer|exists:wilayah,id', // ✅ Validasi baru
+            'nama_kampung' => 'required|string|max:150', // Tetap required untuk backup
             'konsep_pembangunan' => 'nullable|string',
             'lokasi_prioritas' => 'nullable|string',
         ]);
+
+        // ✅ Jika id_wilayah_kampung dipilih, pastikan nama_kampung sesuai master data
+        if (!empty($validated['id_wilayah_kampung'])) {
+            $wilayah = \App\Models\Wilayah::find($validated['id_wilayah_kampung']);
+            if ($wilayah) {
+                $validated['nama_kampung'] = $wilayah->nama;
+            }
+        }
 
         $konsep = KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
             ->where('tahun_siklus', $tahun)
@@ -864,6 +920,7 @@ class OperatorKelurahanController extends Controller
                 ->firstOrFail();
 
             $kampung->forceFill([
+                'id_wilayah_kampung' => $validated['id_wilayah_kampung'] ?? null, // ✅ Simpan ID
                 'nama_kampung' => $validated['nama_kampung'],
                 'konsep_pembangunan' => $validated['konsep_pembangunan'] ?? null,
                 'lokasi_prioritas' => $validated['lokasi_prioritas'] ?? null,
@@ -877,6 +934,7 @@ class OperatorKelurahanController extends Controller
         $kampung = KonsepKampung::create([
             'tenant_id' => $user->tenant_id,
             'id_konsep_kelurahan' => $konsep->id,
+            'id_wilayah_kampung' => $validated['id_wilayah_kampung'] ?? null, // ✅ Simpan ID
             'nama_kampung' => $validated['nama_kampung'],
             'konsep_pembangunan' => $validated['konsep_pembangunan'] ?? null,
             'lokasi_prioritas' => $validated['lokasi_prioritas'] ?? null,

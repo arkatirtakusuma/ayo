@@ -15,14 +15,15 @@ class KonsepKampung extends Model
     protected $fillable = [
         'tenant_id',
         'id_konsep_kelurahan',
+        'id_wilayah_kampung', // <-- Tambahan
         'nama_kampung',
         'konsep_pembangunan',
         'lokasi_prioritas',
         'urutan',
-        'ai_skor_kualitas',       // <-- Tambahan
-        'ai_skor_keselarasan',    // <-- Tambahan
-        'ai_catatan',             // <-- Tambahan
-        'ai_dianalisis_pada',     // <-- Tambahan
+        'ai_skor_kualitas',
+        'ai_skor_keselarasan',
+        'ai_catatan',
+        'ai_dianalisis_pada',
     ];
 
     protected $casts = [
@@ -32,5 +33,10 @@ class KonsepKampung extends Model
     public function konsepKelurahan(): BelongsTo
     {
         return $this->belongsTo(KonsepKelurahan::class, 'id_konsep_kelurahan');
+    }
+
+    public function wilayahKampung(): BelongsTo
+    {
+        return $this->belongsTo(Wilayah::class, 'id_wilayah_kampung');
     }
 }

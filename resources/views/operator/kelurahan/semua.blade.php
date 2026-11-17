@@ -111,6 +111,15 @@
                             </optgroup>
                         </select>
                     </div>
+
+                    <div class="w-full md:w-48">
+                        <select name="kampung_id" onchange="this.form.submit()" data-searchable-select data-allow-empty="true" data-placeholder="Filter Asal Kampung..." class="w-full">
+                            <option value="">Semua Kampung</option>
+                            @foreach($kampungs as $kmp)
+                                <option value="{{ $kmp->id }}" {{ $kampung_id == $kmp->id ? 'selected' : '' }}>{{ $kmp->nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                     
                     <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">Filter</button>
                     @if($search || $status)
@@ -152,6 +161,16 @@
                                 <td class="px-4 py-3 align-top">
                                     <div class="font-mono text-xs font-bold text-slate-900 dark:text-white">{{ $u->kode_ayo }}</div>
                                     <div class="text-[10px] text-slate-500 mt-1">{{ $u->created_at->translatedFormat('d M Y') }}</div>
+                                    
+                                    {{-- ✅ BADGE ASAL KAMPUNG --}}
+                                    @if($u->kampung)
+                                        <div class="mt-1">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold bg-teal-100 text-teal-700 border border-teal-200 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30">
+                                                <i data-lucide="map-pin" class="w-2.5 h-2.5"></i>
+                                                {{ $u->kampung->nama }}
+                                            </span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 align-top">
                                     <div class="line-clamp-2 max-w-lg font-medium text-slate-900 dark:text-white">"{{ $u->permasalahan }}"</div>

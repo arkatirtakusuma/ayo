@@ -1,14 +1,56 @@
 <x-layouts.operator title="Konsep {{ label_kelurahan() }} TA {{ $tahun }} — AYO" active-menu="konsep">
 
-    {{-- ============================================================
-         v17.0 (Simplified Index + Form):
-         - Controller sudah mengirim: $konsep, $permintaanAktif, $tahun,
-           $tahunAktif, $isTahunAktif, $periodeAktif, $isLocked, $isReadonly
-         - $isReadonly = (!$isTahunAktif) || (!$periodeAktif) || $isLocked
-         - Form kontrol (Quill, tombol) disable saat $isReadonly
-         - Tombol aksi (Ajukan, Mulai Perbaikan, Tandai Selesai) hanya
-           muncul saat tahun aktif + periode aktif
-         ============================================================ --}}
+    {{-- Load Tom Select via CDN --}}
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+
+    @push('styles')
+    <style>
+        /* Styling Tom Select (Menyesuaikan Light/Dark Mode) */
+        .ts-wrapper.single .ts-control {
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #0f172a !important;
+            border-radius: 0.5rem !important;
+            padding: 0.5rem 0.75rem !important;
+            min-height: 38px;
+            font-size: 0.875rem !important;
+            box-shadow: none !important;
+        }
+        html.dark .ts-wrapper.single .ts-control {
+            background-color: #0F1014 !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+            color: #ffffff !important;
+        }
+        .ts-wrapper.focus .ts-control {
+            border-color: #3b82f6 !important;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
+        }
+        .ts-wrapper.single .ts-control .item { color: #0f172a !important; }
+        html.dark .ts-wrapper.single .ts-control .item { color: #ffffff !important; }
+        
+        /* Dropdown Container */
+        .ts-dropdown {
+            background-color: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 0.5rem !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+            z-index: 9999 !important;
+            margin-top: 4px !important;
+        }
+        html.dark .ts-dropdown {
+            background-color: #16171C !important;
+            border-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        .ts-dropdown .option { color: #334155 !important; padding: 8px 12px !important; }
+        html.dark .ts-dropdown .option { color: #cbd5e1 !important; }
+        .ts-dropdown .option:hover, .ts-dropdown .option.active {
+            background-color: #eff6ff !important; color: #1d4ed8 !important;
+        }
+        html.dark .ts-dropdown .option:hover, html.dark .ts-dropdown .option.active {
+            background-color: rgba(59, 130, 246, 0.2) !important; color: #ffffff !important;
+        }
+    </style>
+    @endpush
 
     @php
         $permintaanMenungguVerifikasi = $konsep
@@ -18,7 +60,6 @@
                 ->first()
             : null;
 
-        // Tentukan tipe badge: locked / archive / closed / null
         $badgeType = null;
         $badgeText = '';
         $badgeIcon = '';
@@ -28,8 +69,8 @@
             $badgeType = 'locked';
             $lockReason = match ($konsep->status->value) {
                 'DISEPAKATI_FORUM' => $permintaanMenungguVerifikasi
-                    ? 'Verifikasi Perbaikan {{ label_wilayah() }}'
-                    : 'Menunggu Verifikasi {{ label_wilayah() }}',
+                    ? 'Verifikasi Perbaikan ' . label_wilayah()
+                    : 'Menunggu Verifikasi ' . label_wilayah(),
                 'DIVERIFIKASI_KECAMATAN' => $permintaanMenungguVerifikasi
                     ? 'Verifikasi Perbaikan Bappeda'
                     : 'Menunggu Verifikasi Bappeda',
@@ -59,7 +100,6 @@
         Kembali ke Daftar Konsep
     </a>
 
-    {{-- ============ BANNER PERIODE (jika tidak aktif) ============ --}}
     @if ($isTahunAktif && ! $periodeAktif)
         <div class="mb-4 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 flex items-start gap-2">
             <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
@@ -79,17 +119,14 @@
         </div>
     @endif
 
-    {{-- ============ FLASH SUCCESS ============ --}}
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
     @endif
 
-    {{-- ============ FLASH ERROR ============ --}}
     @if (session('error'))
         <x-alert type="error" class="mb-4">{{ session('error') }}</x-alert>
     @endif
 
-    {{-- ============ VALIDASI ============ --}}
     @if ($errors->any())
         <x-alert type="error" class="mb-4">
             @foreach ($errors->all() as $e)
@@ -129,9 +166,8 @@
         @endif
     </div>
 
-    {{-- ============ BANNER STATUS (selalu tampil sebagai info) ============ --}}
+    {{-- ============ BANNER STATUS ============ --}}
     @if ($konsep && $konsep->status === \App\Enums\StatusKonsep::DRAFT)
-        {{-- Status DRAFT --}}
         <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6">
             <div class="flex items-start gap-3">
                 <i data-lucide="info" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
@@ -168,7 +204,6 @@
         @endphp
 
         @if ($perbaikanKec)
-            {{-- Kuning: Kemantren minta perbaikan --}}
             <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
                 <div class="flex items-start gap-3">
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
@@ -187,7 +222,6 @@
                 </div>
             </div>
         @elseif ($verifikasiKec)
-            {{-- Hijau: Perbaikan dikirim ke Kemantren --}}
             <div class="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
@@ -197,7 +231,6 @@
                 </p>
             </div>
         @else
-            {{-- Hijau: Ajuan awal --}}
             <div class="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
@@ -210,43 +243,40 @@
 
     @elseif ($konsep && $konsep->status->value === 'DIVERIFIKASI_KECAMATAN')
         @php
-            $perbaikanBappeda = $permintaanAktif->firstWhere('asal_permintaan', 'BAPPEDA');
-            $verifikasiBappeda = $permintaanMenungguVerifikasi && $permintaanMenungguVerifikasi->asal_permintaan === 'BAPPEDA'
-                ? $permintaanMenungguVerifikasi
-                : null;
+            // Cek apakah ada permintaan dari Bappeda yang belum diteruskan Kecamatan
+            $bappedaReq = $latestRequest && $latestRequest->asal_permintaan === 'BAPPEDA' && $latestRequest->status === \App\Enums\StatusPermintaanKonsep::MENUNGGU;
         @endphp
 
-        @if ($perbaikanBappeda)
-            {{-- Kuning: Bappeda minta perbaikan --}}
-            <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
-                <div class="flex items-start gap-3">
-                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
-                    <div>
-                        <p class="text-sm font-medium text-amber-800 dark:text-amber-300">
-                            Bappeda meminta perbaikan konsep:
-                            <strong>{{ $perbaikanBappeda->alasan }}</strong>
-                        </p>
-                        @if ($perbaikanBappeda->saran)
-                            <p class="text-xs text-amber-700 dark:text-amber-400 italic mt-1">Saran: {{ $perbaikanBappeda->saran }}</p>
-                        @endif
-                        <p class="text-[11px] text-amber-600 dark:text-amber-500 mt-1">
-                            Diminta {{ $perbaikanBappeda->diminta_pada->format('d M Y, H:i') }} WIB · status: {{ $perbaikanBappeda->status->label() }}
-                        </p>
-                    </div>
+        @if ($bappedaReq)
+            {{-- Banner Orange: Permintaan Bappeda masih di meja Kecamatan --}}
+            <div class="bg-orange-100 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+                <i data-lucide="clock" class="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5"></i>
+                <div>
+                    <p class="text-sm font-medium text-orange-800 dark:text-orange-300">
+                        Bappeda telah meminta perbaikan konsep.
+                    </p>
+                    <p class="text-xs text-orange-700 dark:text-orange-400 mt-1">
+                        Saat ini permintaan sedang berada di {{ label_wilayah() }}. Mohon tunggu hingga {{ label_wilayah_lower() }} meneruskan permintaan tersebut ke {{ label_kelurahan_lower() }}.
+                    </p>
                 </div>
             </div>
-        @elseif ($verifikasiBappeda)
-            {{-- Biru: Perbaikan dikirim ke Bappeda --}}
-            <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
-                <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
-                <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
-                    Perbaikan konsep telah dikirim ke Bappeda pada
-                    {{ $verifikasiBappeda->selesai_pada?->format('d M Y, H:i') ?? $verifikasiBappeda->updated_at->format('d M Y, H:i') }} WIB.
-                    Menunggu verifikasi final.
-                </p>
+
+        @elseif ($permintaanAktif->isNotEmpty())
+            {{-- Banner Kuning: Kecamatan sudah meneruskan ke Kelurahan --}}
+            <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
+                <div>
+                    <p class="text-sm font-medium text-amber-800 dark:text-amber-300">
+                        Terdapat permintaan perbaikan konsep dari {{ label_wilayah() }}.
+                    </p>
+                    <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                        Silakan periksa kotak peringatan di bawah untuk melihat detail perbaikan, lalu klik "Mulai Perbaikan".
+                    </p>
+                </div>
             </div>
+
         @else
-            {{-- Biru: Default menunggu Bappeda --}}
+            {{-- Banner Biru: Default menunggu Bappeda (Jika tidak ada revisi apapun) --}}
             <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="shield-check" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
@@ -259,19 +289,17 @@
             </div>
         @endif
 
-    @elseif ($konsep && $konsep->status->value === 'DIVERIFIKASI_BAPPEDA')
+        @elseif ($konsep && $konsep->status->value === 'DIVERIFIKASI_BAPPEDA')
         @php
-            // Ambil request Bappeda terakhir
             $bappedaReq = $latestRequest && $latestRequest->asal_permintaan === 'BAPPEDA' ? $latestRequest : null;
             
-            // Cek apakah Kecamatan sudah verifikasi revisi ini tapi Bappeda belum
+            // ✅ PERBAIKAN: Tambahan pengecekan !$konsep->diverifikasi_bappeda_pada di sini
             $butuhFinalisasiBappeda = $bappedaReq && $bappedaReq->status === \App\Enums\StatusPermintaanKonsep::SELESAI 
                 && $bappedaReq->diverifikasi_pada 
-                && $bappedaReq->diverifikasi_pada->gt($konsep->diverifikasi_bappeda_pada);
+                && (!$konsep->diverifikasi_bappeda_pada || $bappedaReq->diverifikasi_pada->gt($konsep->diverifikasi_bappeda_pada));
         @endphp
 
         @if ($bappedaReq && in_array($bappedaReq->status, [\App\Enums\StatusPermintaanKonsep::MENUNGGU, \App\Enums\StatusPermintaanKonsep::SEDANG_DIPERBAIKI]))
-            {{-- Kuning: Bappeda minta revisi (meskipun status konsep sudah final sebelumnya) --}}
             <div class="bg-amber-100 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4 mb-6">
                 <div class="flex items-start gap-3">
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5"></i>
@@ -286,7 +314,6 @@
                 </div>
             </div>
         @elseif ($bappedaReq && $bappedaReq->status === \App\Enums\StatusPermintaanKonsep::DIPERBAIKI)
-            {{-- Biru: Revisi sudah dikirim, menunggu Bappeda --}}
             <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="send" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
@@ -294,7 +321,6 @@
                 </p>
             </div>
         @elseif ($butuhFinalisasiBappeda)
-            {{-- Oranye: Sudah diverifikasi Kecamatan, menunggu Bappeda klik final --}}
             <div class="bg-orange-100 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="clock" class="w-5 h-5 text-orange-600 dark:text-orange-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-orange-800 dark:text-orange-300">
@@ -302,7 +328,6 @@
                 </p>
             </div>
         @else
-            {{-- Hijau: Final disetujui --}}
             <div class="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
                 <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                 <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">
@@ -315,7 +340,6 @@
         @endif
 
     @elseif (! $konsep)
-        {{-- Konsep belum ada (form kosong) --}}
         <div class="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
             <i data-lucide="sparkles" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"></i>
             <p class="text-sm font-medium text-blue-800 dark:text-blue-300">
@@ -339,49 +363,67 @@
             </div>
             <div class="space-y-2">
                 @foreach ($permintaanAktif as $p)
-                    <div class="bg-white dark:bg-[#16171C] rounded-lg p-3 border border-amber-200 dark:border-amber-500/20">
-                        <div class="flex items-start justify-between gap-2 mb-2">
-                            <div class="text-xs font-semibold text-slate-900 dark:text-white">
+                    @php
+                        // Cek asal permintaan sebenarnya berdasarkan user yang membuat
+                        $isFromBappeda = $p->peminta && $p->peminta->role === \App\Enums\Role::BAPPEDA;
+                        $asalTeks = $isFromBappeda ? 'Bappeda (via ' . label_wilayah() . ')' : label_wilayah();
+                    @endphp
+                    <div class="bg-white dark:bg-[#16171C] rounded-lg p-4 border border-amber-200 dark:border-amber-500/30 shadow-sm relative overflow-hidden">
+                        {{-- Garis kuning di kiri sebagai penanda --}}
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-amber-400"></div>
+                        
+                        <div class="flex items-start justify-between gap-2 mb-2 pl-2">
+                            <div class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
                                 {{ $p->jenis->label() }}
-                                <span class="text-[10px] opacity-75">· dari {{ $p->asal_permintaan === 'BAPPEDA' ? 'Bappeda' : label_wilayah() }}</span>
+                                <span class="text-[10px] font-normal text-slate-500 dark:text-slate-400 normal-case ml-1">
+                                    · dari {{ $asalTeks }}
+                                </span>
                             </div>
-                            <span class="text-[10px] font-medium text-amber-700 dark:text-amber-400">{{ $p->status->label() }}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">
+                                {{ $p->status->label() }}
+                            </span>
                         </div>
-                        <p class="text-xs text-slate-700 dark:text-slate-300 mb-1">{{ $p->alasan }}</p>
-                        @if ($p->saran)
-                            <p class="text-[11px] text-slate-600 dark:text-slate-400 italic mb-2">Saran: {{ $p->saran }}</p>
-                        @endif
-                        <p class="text-[10px] text-slate-500 dark:text-slate-500 mb-2">
-                            {{ $p->peminta?->name }} · {{ $p->diminta_pada->format('d M Y, H:i') }} WIB
-                        </p>
-
-                        {{-- Tombol aksi hanya muncul jika tahun aktif + periode aktif --}}
-                        @if ($isTahunAktif && $periodeAktif)
-                            @if ($p->status->value === 'MENUNGGU')
-                                <form method="POST" action="{{ route('operator.kelurahan.konsep.tanggapi', $p->id) }}">
-                                    @csrf
-                                    <input type="hidden" name="aksi" value="proses">
-                                    <button type="submit" class="text-[11px] font-semibold bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition">
-                                        Mulai Perbaikan
-                                    </button>
-                                </form>
-                            @else
-                                <form method="POST" action="{{ route('operator.kelurahan.konsep.tanggapi', $p->id) }}" class="flex flex-col gap-2">
-                                    @csrf
-                                    <input type="hidden" name="aksi" value="selesai">
-                                    <input type="text" name="catatan_kelurahan" required maxlength="1000"
-                                           placeholder="Catatan: apa yang sudah diperbaiki..."
-                                           class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-xs px-2 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500">
-                                    <button type="submit" class="self-end text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition">
-                                        Tandai Selesai & Kirim
-                                    </button>
-                                </form>
+                        
+                        <div class="pl-2">
+                            <p class="text-sm text-slate-800 dark:text-slate-200 mb-1 font-medium">{{ $p->alasan }}</p>
+                            @if ($p->saran)
+                                <p class="text-xs text-slate-600 dark:text-slate-400 italic mb-2 bg-slate-50 dark:bg-white/5 p-2 rounded">
+                                    <strong>Saran:</strong> {{ $p->saran }}
+                                </p>
                             @endif
-                        @else
-                            <p class="text-[11px] italic text-slate-500">
-                                (Tindakan tidak tersedia karena bukan tahun aktif atau periode sudah tidak berjalan.)
+                            
+                            <p class="text-[10px] text-slate-500 dark:text-slate-500 mb-3 border-b border-slate-100 dark:border-white/5 pb-2">
+                                <i data-lucide="user" class="w-3 h-3 inline mr-1"></i>
+                                Diminta oleh: <strong>{{ $p->peminta?->name ?? 'Operator' }}</strong> · {{ $p->diminta_pada->format('d M Y, H:i') }} WIB
                             </p>
-                        @endif
+
+                            @if ($isTahunAktif && $periodeAktif)
+                                @if ($p->status->value === 'MENUNGGU')
+                                    <form method="POST" action="{{ route('operator.kelurahan.konsep.tanggapi', $p->id) }}">
+                                        @csrf
+                                        <input type="hidden" name="aksi" value="proses">
+                                        <button type="submit" class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition shadow-sm">
+                                            Mulai Perbaikan
+                                        </button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('operator.kelurahan.konsep.tanggapi', $p->id) }}" class="flex flex-col gap-2">
+                                        @csrf
+                                        <input type="hidden" name="aksi" value="selesai">
+                                        <input type="text" name="catatan_kelurahan" required maxlength="1000"
+                                               placeholder="Catatan: jelaskan apa yang sudah Anda perbaiki..."
+                                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-[#0F1014] text-xs px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                                        <button type="submit" class="self-end text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition shadow-sm">
+                                            Tandai Selesai & Kirim ke {{ label_wilayah() }}
+                                        </button>
+                                    </form>
+                                @endif
+                            @else
+                                <p class="text-[11px] italic text-slate-500 bg-slate-100 dark:bg-white/5 p-2 rounded">
+                                    (Tindakan tidak tersedia karena bukan tahun aktif atau periode sudah tidak berjalan.)
+                                </p>
+                            @endif
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -396,13 +438,17 @@
             <div class="mb-6">
                 <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Tema Utama {{ label_kelurahan() }}</label>
                 <input type="hidden" name="tema_utama" id="input_tema_utama" value="{{ old('tema_utama', $konsep->tema_utama ?? '') }}">
-                <div id="editor_tema_utama" class="bg-white dark:bg-white/5 min-h-[150px]"></div>
+                <div class="quill-wrapper" style="border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; background-color: #ffffff;">
+                    <div id="editor_tema_utama" class="bg-white dark:bg-[#0F1014] min-h-[150px]"></div>
+                </div>
             </div>
 
             <div class="mb-6">
                 <label class="block text-sm font-medium text-slate-900 dark:text-white mb-2">Lokasi Prioritas Pembangunan</label>
                 <input type="hidden" name="lokasi_prioritas_utama" id="input_lokasi_prioritas" value="{{ old('lokasi_prioritas_utama', $konsep->lokasi_prioritas_utama ?? '') }}">
-                <div id="editor_lokasi_prioritas" class="bg-white dark:bg-white/5 min-h-[150px]"></div>
+                <div class="quill-wrapper" style="border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; background-color: #ffffff;">
+                    <div id="editor_lokasi_prioritas" class="bg-white dark:bg-[#0F1014] min-h-[150px]"></div>
+                </div>
             </div>
 
             <button type="submit" id="btnSimpanKonsep"
@@ -447,6 +493,7 @@
                     $editJson = json_encode(
                         [
                             'id' => $k->id,
+                            'id_wilayah_kampung' => $k->id_wilayah_kampung ?? '',
                             'nama_kampung' => $k->nama_kampung,
                             'konsep_pembangunan' => $k->konsep_pembangunan,
                             'lokasi_prioritas' => $k->lokasi_prioritas,
@@ -524,23 +571,33 @@
                 <div class="p-6 space-y-4 overflow-y-auto">
                     <div>
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                            Nama {{ label_kampung() }} <span class="text-red-500">*</span>
+                            Pilih {{ label_kampung() }} <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" name="nama_kampung" x-model="formData.nama_kampung" required maxlength="150"
-                               placeholder="Contoh: Petinggen"
-                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
+                        {{-- Dropdown Tom Select --}}
+                        <select id="select-kampung" name="id_wilayah_kampung" required>
+                            <option value=""></option>
+                            @foreach($kampungs as $kmp)
+                                <option value="{{ $kmp->id }}">{{ $kmp->nama }}</option>
+                            @endforeach
+                        </select>
+                        <!-- Hidden input untuk menjaga kompatibilitas backend -->
+                        <input type="hidden" name="nama_kampung" x-model="formData.nama_kampung">
                     </div>
 
                     <div class="mb-3">
                         <label class="block text-xs font-medium mb-1">Tema Utama {{ label_kampung() }}</label>
                         <input type="hidden" name="konsep_pembangunan" id="input_tema_kampung">
-                        <div id="editor_tema_kampung" class="bg-white dark:bg-white/5 min-h-[100px]"></div>
+                        <div class="quill-wrapper" style="border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; background-color: #ffffff;">
+                            <div id="editor_tema_kampung" class="bg-white dark:bg-[#0F1014] min-h-[100px]"></div>
+                        </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="block text-xs font-medium mb-1">Lokasi Prioritas {{ label_kampung() }}</label>
                         <input type="hidden" name="lokasi_prioritas" id="input_lokasi_kampung">
-                        <div id="editor_lokasi_kampung" class="bg-white dark:bg-white/5 min-h-[100px]"></div>
+                        <div class="quill-wrapper" style="border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; background-color: #ffffff;">
+                            <div id="editor_lokasi_kampung" class="bg-white dark:bg-[#0F1014] min-h-[100px]"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -599,17 +656,14 @@
         @push('styles')
         <style>
             .ql-toolbar.ql-snow { display: none !important; }
-            .ql-container.ql-snow {
-                border-top-left-radius: 0.5rem;
-                border-top-right-radius: 0.5rem;
-                border-top: 1px solid rgba(255,255,255,0.1) !important;
-            }
             .ql-editor { cursor: default !important; }
         </style>
         @endpush
     @endif
 
     @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    
     @php
         $hapusUrlTemplate = route('operator.kelurahan.konsep.kampung.hapus', ['id' => '__ID__']);
     @endphp
@@ -655,8 +709,10 @@
             Alpine.data('konsepKampung', () => ({
                 showModal: false,
                 showHapusModal: false,
+                tsKampung: null,
                 formData: {
                     id_kampung: '',
+                    id_wilayah_kampung: '',
                     nama_kampung: '',
                     konsep_pembangunan: '',
                     lokasi_prioritas: '',
@@ -665,6 +721,26 @@
                 },
                 hapusUrlTemplate: {!! json_encode($hapusUrlTemplate) !!},
                 isReadonly: KONSEP_READONLY,
+
+                initTomSelect() {
+                    if (this.tsKampung) return;
+                    const el = document.getElementById('select-kampung');
+                    if (!el) return;
+
+                    this.tsKampung = new TomSelect(el, {
+                        placeholder: 'Cari {{ label_kampung_lower() }}...',
+                        allowEmptyOption: true,
+                        onChange: (value) => {
+                            this.formData.id_wilayah_kampung = value;
+                            if (value) {
+                                const opt = el.querySelector(`option[value="${value}"]`);
+                                this.formData.nama_kampung = opt ? opt.text : '';
+                            } else {
+                                this.formData.nama_kampung = '';
+                            }
+                        }
+                    });
+                },
 
                 initQuill() {
                     if (!quillTemaKampung) {
@@ -683,11 +759,14 @@
 
                 openTambah() {
                     if (this.isReadonly) return;
-                    this.formData = { id_kampung: '', nama_kampung: '', konsep_pembangunan: '', lokasi_prioritas: '', hapusUrl: '', hapusNama: '' };
+                    this.formData = { id_kampung: '', id_wilayah_kampung: '', nama_kampung: '', konsep_pembangunan: '', lokasi_prioritas: '', hapusUrl: '', hapusNama: '' };
                     this.showModal = true;
 
                     setTimeout(() => {
+                        this.initTomSelect();
                         this.initQuill();
+                        
+                        if (this.tsKampung) this.tsKampung.clear();
                         quillTemaKampung.root.innerHTML = '';
                         quillLokasiKampung.root.innerHTML = '';
                         window.lucide && lucide.createIcons();
@@ -698,6 +777,7 @@
                     if (this.isReadonly) return;
                     this.formData = {
                         id_kampung: k.id,
+                        id_wilayah_kampung: k.id_wilayah_kampung || '',
                         nama_kampung: k.nama_kampung || '',
                         konsep_pembangunan: k.konsep_pembangunan || '',
                         lokasi_prioritas: k.lokasi_prioritas || '',
@@ -707,7 +787,12 @@
                     this.showModal = true;
 
                     setTimeout(() => {
+                        this.initTomSelect();
                         this.initQuill();
+                        
+                        // Set Tom Select value without triggering onChange to prevent overwriting nama_kampung unnecessarily (though it's the same)
+                        if (this.tsKampung) this.tsKampung.setValue(this.formData.id_wilayah_kampung, true);
+
                         quillTemaKampung.clipboard.dangerouslyPasteHTML(k.konsep_pembangunan || '');
                         quillLokasiKampung.clipboard.dangerouslyPasteHTML(k.lokasi_prioritas || '');
                         window.lucide && lucide.createIcons();
