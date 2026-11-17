@@ -1,0 +1,46 @@
+{
+  "execution_state_capsule": {
+    "version": "29.0 (Kampung GeoJSON & UI Polish Edition)",
+    "generated_at": "2026-11-18",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Integrasi Batas Kampung di Semua Peta & Penyempurnaan UI Dashboard Warga SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v28_0": [
+      "ADD: Integrasi GeoJSON batas_kampung.geojson ke Peta Publik, Peta Operator, dan Peta Eksekutif.",
+      "ADD: Penambahan parameter 'geo_kam' pada URL iframe peta untuk memuat layer Kampung.",
+      "ADD: Logic filter batas Kampung di Peta Operator & Publik (mengikuti Kecamatan/Kelurahan user).",
+      "FIX: Parameter 'geo_kam' pada DashboardEksekutifController dan eksekutif/peta.blade.php.",
+      "FIX: Penyelarasan layout 3 Card di Dashboard Warga (beranda.blade.php) agar kolom Anggaran Usulan & Disetujui sejajar sempurna di semua card.",
+      "FIX: UI Timeline & kotak info di halaman Kecamatan dan Bappeda (menghilangkan box ganda, menyesuaikan teks status final/revisi)."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "geojson_kampung": "Layer Kampung dimuat menggunakan parameter `geo_kam` di URL iframe. Warna garis menggunakan hijau (#10B981) dengan tipe garis putus-putus (dashArray: '3,3') agar membedakan dengan batas Kelurahan (Biru) dan Kecamatan (Oranye).",
+    "map_layer_control": "Layer control di peta (kanan atas) menampilkan urutan: Batas Kampung, Batas Kelurahan, Batas Kecamatan. Layer Kampung diletakkan di bawah layer lainnya agar tidak menutupi.",
+    "dashboard_warga_grid": "Ketiga kartu statistik di dashboard warga (beranda.blade.php) menggunakan struktur grid 2 kolom di bagian bawah (Estimasi vs Disetujui) agar tinggi card seragam dan sejajar rapi."
+  },
+  "immediate_next_steps": {
+    "status": "Integrasi Kampung Selesai. Kembali ke Roadmap Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (jika diperlukan)."
+    ]
+  }
+}

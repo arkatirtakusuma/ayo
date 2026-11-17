@@ -15,7 +15,6 @@
         #map { height: 100%; width: 100%; z-index: 1; }
         .leaflet-container img { max-width: none !important; max-height: none !important; }
         
-        /* Styling Cluster Marker */
         .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background-color: rgba(37, 99, 235, 0.25) !important; }
         .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
             background-color: #2563EB !important; color: #ffffff !important;
@@ -32,7 +31,6 @@
         }
         .boundary-tooltip::before { border-top-color: rgba(37, 99, 235, 0.95) !important; }
 
-        /* ✅ Legend untuk Choropleth */
         .legend-box {
             background: white; padding: 10px; border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.2); line-height: 18px; color: #333;
@@ -49,13 +47,13 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
     <script src="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js"></script>
-    <!-- ✅ Library Heatmap -->
     <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 
     <script>
         const qs = new URLSearchParams(window.location.search);
         const geoKel = qs.get('geo_kel');
         const geoKec = qs.get('geo_kec');
+        const geoKam = qs.get('geo_kam'); // ✅ AMBIL URL KAMPUNG
 
         var map = L.map('map', { zoomControl: false }).setView([-7.7956, 110.3695], 13);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -67,14 +65,14 @@
             defaultMarkGeocode: false, position: 'topleft', placeholder: 'Cari alamat...',
         }).on('markgeocode', function (e) { map.fitBounds(e.geocode.bbox); }).addTo(map);
 
-        // Layer Groups
         var markers = L.markerClusterGroup();
         var heatLayer = null;
         var layerKel = L.featureGroup();
         var layerKec = L.featureGroup();
-        var geojsonKelData = null; // Simpan data mentah untuk pewarnaan ulang
+        var layerKam = L.featureGroup(); // ✅ LAYER BARU UNTUK KAMPUNG
+        var geojsonKelData = null;
 
-        var currentViewMode = 'marker'; // Default
+        var currentViewMode = 'marker';
 
         function getCategoryColor(categoryName) {
             if (!categoryName || categoryName.trim() === '') return '#9CA3AF';
@@ -88,7 +86,6 @@
             const namaKategori = item.kategori_item ? item.kategori_item.nama_kategori : 'Tanpa Kategori';
             const wilayah = item.wilayah ? item.wilayah.nama : '-';
             
-            // Label Sasaran Khusus
             let tags = '';
             if (item.sasaran_miskin) tags += '<span style="background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Miskin</span>';
             if (item.sasaran_difabel) tags += '<span style="background:#e0e7ff;color:#3730a3;padding:2px 6px;border-radius:4px;font-size:9px;margin-right:2px;display:inline-block;">Difabel</span>';
@@ -107,19 +104,17 @@
             `;
         }
 
-        // ============ LOGIKA CHOROPLETH ============
         function getChoroplethColor(count, max) {
-            if (count === 0) return '#e2e8f0'; // Abu-abu terang untuk 0
+            if (count === 0) return '#e2e8f0';
             const ratio = count / max;
-            if (ratio > 0.8) return '#7f1d1d'; // Merah Tua
-            if (ratio > 0.6) return '#b91c1c'; // Merah
-            if (ratio > 0.4) return '#ea580c'; // Oranye
-            if (ratio > 0.2) return '#f59e0b'; // Kuning
-            return '#fef08a'; // Kuning Muda
+            if (ratio > 0.8) return '#7f1d1d';
+            if (ratio > 0.6) return '#b91c1c';
+            if (ratio > 0.4) return '#ea580c';
+            if (ratio > 0.2) return '#f59e0b';
+            return '#fef08a';
         }
 
         function updateChoropleth(data) {
-            // 1. Hitung jumlah usulan per wilayah (berdasarkan nama kelurahan)
             let counts = {};
             let maxCount = 1;
             
@@ -131,7 +126,6 @@
                 }
             });
 
-            // 2. Warnai layer GeoJSON
             if (geojsonKelData) {
                 geojsonKelData.eachLayer(function(layer) {
                     if (layer.feature && layer.feature.properties) {
@@ -145,7 +139,6 @@
                             dashArray: ''
                         });
                         
-                        // Update Tooltip dengan jumlah
                         if (count > 0) {
                             layer.bindTooltip(`${nama} (${count} usulan)`, { sticky: true, className: 'boundary-tooltip' });
                         } else {
@@ -154,23 +147,17 @@
                     }
                 });
             }
-
-            // 3. Tampilkan Legenda
             showLegend(maxCount);
         }
 
         function showLegend(maxCount) {
-            // Hapus legenda lama jika ada
             if (window.legendControl) map.removeControl(window.legendControl);
-
             const legend = L.control({position: 'bottomright'});
             legend.onAdd = function (map) {
                 var div = L.DomUtil.create('div', 'legend-box');
                 div.style.display = 'block';
                 div.innerHTML = '<span class="legend-title">Jumlah Usulan</span>';
                 const steps = [maxCount, Math.ceil(maxCount*0.8), Math.ceil(maxCount*0.6), Math.ceil(maxCount*0.4), Math.ceil(maxCount*0.2), 0];
-                
-                // Filter duplikat jika maxCount kecil
                 const uniqueSteps = [...new Set(steps)];
                 
                 for (let i = 0; i < uniqueSteps.length - 1; i++) {
@@ -190,14 +177,11 @@
             }
         }
 
-        // ============ FUNGSI FETCH DATA ============
         function fetchData(params = {}) {
-            // Bersihkan layer sebelumnya
             markers.clearLayers();
             if (heatLayer) map.removeLayer(heatLayer);
             hideLegend();
             
-            // Kembalikan style asli batas wilayah jika sebelumnya choropleth
             if (geojsonKelData) {
                 geojsonKelData.eachLayer(function(layer) {
                     layer.setStyle({ fillColor: '#2563EB', fillOpacity: 0.05, weight: 1.5, dashArray: '' });
@@ -208,7 +192,7 @@
 
             const p = new URLSearchParams();
             Object.keys(params).forEach(k => {
-                if (k === 'viewMode') return; // Jangan kirim ke API
+                if (k === 'viewMode') return;
                 if (Array.isArray(params[k])) params[k].forEach(v => p.append(k + '[]', v));
                 else if (params[k] !== '' && params[k] !== null) p.append(k, params[k]);
             });
@@ -219,16 +203,11 @@
             .then(res => res.json())
             .then(data => {
                 if (currentViewMode === 'marker') {
-                    // Render Marker Biasa
                     map.addLayer(markers);
-                    
-                    // Cek apakah ini Peta Tematik (filter sasaran aktif)
                     const isTematik = params.sasaran && params.sasaran !== '';
 
                     data.forEach(item => {
-                        // Jika tematik, gunakan warna ungu (#8B5CF6). Jika tidak, gunakan warna kategori.
                         const color = isTematik ? '#8B5CF6' : getCategoryColor(item.kategori_item ? item.kategori_item.nama_kategori : null);
-                        
                         const icon = L.divIcon({
                             className: 'custom-icon',
                             html: `<div style='background-color:${color}; width:18px; height:18px; border-radius:50%; border:3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.4);'></div>`,
@@ -240,70 +219,85 @@
                     });
                 } 
                 else if (currentViewMode === 'heatmap') {
-                    // Render Heatmap
-                    map.removeLayer(markers); // Sembunyikan marker
-                    const heatPoints = data.map(item => [item.lat, item.lng, 1]); // 1 adalah intensitas
-                    
+                    map.removeLayer(markers);
+                    const heatPoints = data.map(item => [item.lat, item.lng, 1]);
                     heatLayer = L.heatLayer(heatPoints, {
                         radius: 25, blur: 15, maxZoom: 17,
                         gradient: {0.4: 'blue', 0.6: 'lime', 0.8: 'yellow', 1: 'red'}
                     }).addTo(map);
                 } 
                 else if (currentViewMode === 'choropleth') {
-                    // Render Choropleth
-                    map.removeLayer(markers); // Sembunyikan marker
+                    map.removeLayer(markers);
                     updateChoropleth(data);
                 }
             })
             .catch(err => console.error('Gagal load peta:', err));
         }
 
-        // ============ LOAD GEOJSON (BATAS WILAYAH) ============
         function getBoundaryName(props, tipe) {
             const keys = tipe === 'kelurahan'
                 ? ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'NAMA', 'nama', 'name']
-                : ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'NAMA', 'nama', 'name'];
+                : tipe === 'kecamatan' 
+                ? ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'NAMA', 'nama', 'name']
+                : ['KAMPUNG', 'kampung', 'NAMA_KAMPUNG', 'NAMA', 'nama', 'name']; // ✅ Tambahan untuk Kampung
             for (const k of keys) { if (props[k]) return props[k]; }
             return null;
         }
 
+        // ✅ UPDATE FUNGSI UNTUK MENDUKUNG KAMPUNG
         function loadBoundary(url, featureGroup, tipe) {
             if (!url) return Promise.resolve();
             return fetch(url, { headers: { 'Accept': 'application/json' } })
                 .then(res => res.json())
                 .then(geojson => {
                     if (!geojson || !geojson.features) return;
+                    
+                    let color = '#2563EB'; // Kelurahan
+                    let weight = 1.5;
+                    let dash = null;
+
+                    if (tipe === 'kecamatan') {
+                        color = '#EA580C'; weight = 3; dash = '6,4';
+                    } else if (tipe === 'kampung') {
+                        color = '#8F00FF'; weight = 2; dash = '6,4'; // Hijau putus-putus untuk kampung
+                    }
+
                     var layer = L.geoJSON(geojson, {
-                        style: {
-                            color: tipe === 'kecamatan' ? '#EA580C' : '#2563EB',
-                            weight: tipe === 'kecamatan' ? 3 : 1.5,
-                            fillOpacity: 0.05,
-                            dashArray: tipe === 'kecamatan' ? '6,4' : null,
-                        },
+                        style: { color: color, weight: weight, fillOpacity: 0.05, dashArray: dash },
                         onEachFeature: function (feature, layer) {
                             const nama = getBoundaryName(feature.properties, tipe);
                             if (nama) layer.bindTooltip(nama, { sticky: true, className: 'boundary-tooltip' });
                         },
                     }).addTo(featureGroup);
 
-                    // Simpan referensi data GeoJSON untuk Choropleth
                     if (tipe === 'kelurahan') {
                         geojsonKelData = layer;
                     }
                 });
         }
 
-        Promise.all([ loadBoundary(geoKel, layerKel, 'kelurahan'), loadBoundary(geoKec, layerKec, 'kecamatan') ])
+        // ✅ LOAD SEMUA BOUNDARY (KEL, KEC, KAMPUNG)
+        Promise.all([ 
+            loadBoundary(geoKel, layerKel, 'kelurahan'), 
+            loadBoundary(geoKec, layerKec, 'kecamatan'),
+            loadBoundary(geoKam, layerKam, 'kampung') // <-- Panggil Kampung
+        ])
             .then(() => {
                 layerKel.addTo(map);
                 layerKec.addTo(map);
+                layerKam.addTo(map); // <-- Tampilkan Kampung
                 layerKec.eachLayer(l => l.bringToFront());
 
-                L.control.layers(null, { 'Batas Kelurahan': layerKel, 'Batas Kecamatan': layerKec }, { position: 'topright', collapsed: false }).addTo(map);
+                // ✅ Tambahkan Kampung ke Layer Control
+                L.control.layers(null, { 
+                    'Batas Kampung': layerKam,
+                    'Batas Kelurahan': layerKel, 
+                    'Batas Kecamatan': layerKec 
+                }, { position: 'topright', collapsed: true }).addTo(map);
 
                 if (layerKec.getLayers().length > 0) map.fitBounds(layerKec.getBounds(), { padding: [20, 20] });
                 
-                fetchData({ viewMode: 'marker' }); // Load pertama kali (marker)
+                fetchData({ viewMode: 'marker' });
             });
 
         window.addEventListener('message', function (event) {

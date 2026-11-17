@@ -173,10 +173,11 @@ class WargaUsulanController extends Controller
         $editUsulan = $editUsulanId ? \App\Models\Usulan::find($editUsulanId) : null;
 
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
-        return view('warga.usulan.konfirmasi', compact('data', 'kamus', 'editUsulan', 'urlGeoKelurahan', 'urlGeoKecamatan'));
+        return view('warga.usulan.konfirmasi', compact('data', 'kamus', 'editUsulan', 'urlGeoKampung', 'urlGeoKelurahan', 'urlGeoKecamatan'));
     }
 
     public function simpan(Request $request)

@@ -53,6 +53,7 @@
         const qs = new URLSearchParams(window.location.search);
         const geoKel = qs.get('geo_kel');
         const geoKec = qs.get('geo_kec');
+        const geoKam = qs.get('geo_kam'); // ✅ Ambil parameter geo_kam
         const fKel = qs.get('f_kel') || '';
         const fKec = qs.get('f_kec') || '';
         const allowedKel = (qs.get('kel') || '').split('|').map(s => s.trim()).filter(Boolean);
@@ -72,12 +73,13 @@
         var heatLayer = null;
         var layerKel = L.featureGroup();
         var layerKec = L.featureGroup();
+        var layerKam = L.featureGroup(); // ✅ Tambahan layer Kampung
         var geojsonKelData = null;
         var fetchAbortController = null;
 
         var currentViewMode = 'marker';
 
-        // ✅ FUNGSI YANG SEMPAT HILANG
+        // ✅ FUNGSI NORMALISASI
         function normaliseName(s) {
             if (!s) return '';
             return String(s).toLowerCase().replace(/^kec\.\s*/i, '').replace(/^kel\.\s*/i, '').trim();
@@ -244,9 +246,14 @@
 
         // ============ LOAD BOUNDARY ============
         function getBoundaryName(props, tipe) {
-            const keys = tipe === 'kelurahan'
-                ? ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'NAMA', 'nama', 'name']
-                : ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'NAMA', 'nama', 'name'];
+            let keys = [];
+            if (tipe === 'kelurahan') {
+                keys = ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'NAMA', 'nama', 'name'];
+            } else if (tipe === 'kecamatan') {
+                keys = ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'NAMA', 'nama', 'name'];
+            } else if (tipe === 'kampung') {
+                keys = ['KAMPUNG', 'kampung', 'NAMA_KAMPUNG', 'NAMA', 'nama', 'name'];
+            }
             for (const k of keys) { if (props[k]) return props[k]; }
             return null;
         }
@@ -257,22 +264,44 @@
                 .then(res => res.json())
                 .then(geojson => {
                     if (!geojson || !geojson.features) return;
+                    
+                    let color = '#2563EB'; // default kelurahan
+                    let weight = 1.5;
+                    let dashArray = null;
+
+                    if (tipe === 'kecamatan') {
+                        color = '#EA580C'; weight = 3; dashArray = '6,4';
+                    } else if (tipe === 'kampung') {
+                        color = '#8F00FF'; weight = 1; dashArray = '5,4'; // Hijau, garis putus-putus rapat
+                    }
+
                     var layer = L.geoJSON(geojson, {
-                        style: {
-                            color: tipe === 'kecamatan' ? '#EA580C' : '#2563EB',
-                            weight: tipe === 'kecamatan' ? 3 : 1.5,
-                            fillOpacity: 0.05,
-                            dashArray: tipe === 'kecamatan' ? '6,4' : null,
-                        },
+                        style: { color: color, weight: weight, fillOpacity: 0.05, dashArray: dashArray },
                         filter: function (feature) {
                             const n = getBoundaryName(feature.properties, tipe);
+                            
                             if (tipe === 'kelurahan') {
                                 if (fKel) return normaliseName(n) === normaliseName(fKel);
                                 if (allowedKel.length > 0) return allowedKel.some(k => normaliseName(k) === normaliseName(n));
                                 if (fKec) return normaliseName(getBoundaryName(feature.properties, 'kecamatan')) === normaliseName(fKec);
                                 return true;
                             }
-                            if (fKec) return normaliseName(n) === normaliseName(fKec);
+                            
+                            if (tipe === 'kampung') {
+                                // Filter Kampung berdasarkan Kelurahan/Kecamatan user
+                                const kelName = getBoundaryName(feature.properties, 'kelurahan');
+                                const kecName = getBoundaryName(feature.properties, 'kecamatan');
+
+                                if (fKel) return normaliseName(kelName) === normaliseName(fKel);
+                                if (allowedKel.length > 0) return allowedKel.some(k => normaliseName(k) === normaliseName(kelName));
+                                if (fKec) return normaliseName(kecName) === normaliseName(fKec);
+                                return true;
+                            }
+
+                            if (tipe === 'kecamatan') {
+                                if (fKec) return normaliseName(n) === normaliseName(fKec);
+                                return true;
+                            }
                             return true;
                         },
                         onEachFeature: function (feature, layer) {
@@ -285,12 +314,26 @@
                 });
         }
 
-        Promise.all([ loadBoundary(geoKel, layerKel, 'kelurahan'), loadBoundary(geoKec, layerKec, 'kecamatan') ])
+        // ✅ PANGGIL SEMUA LAYER: KAMPUNG, KELURAHAN, KECAMATAN
+        Promise.all([ 
+            loadBoundary(geoKam, layerKam, 'kampung'), // Load Kampung pertama agar ada di lapisan bawah
+            loadBoundary(geoKel, layerKel, 'kelurahan'), 
+            loadBoundary(geoKec, layerKec, 'kecamatan') 
+        ])
             .then(() => {
+                layerKam.addTo(map);
                 layerKel.addTo(map);
                 layerKec.addTo(map);
+                
+                // Pastikan Kecamatan berada di urutan paling atas
                 layerKec.eachLayer(l => l.bringToFront());
-                L.control.layers(null, { 'Batas Kelurahan': layerKel, 'Batas Kecamatan': layerKec }, { position: 'topright', collapsed: false }).addTo(map);
+                
+                // ✅ Masukkan Kampung ke Layer Control
+                L.control.layers(null, { 
+                    'Batas Kampung': layerKam,
+                    'Batas Kelurahan': layerKel, 
+                    'Batas Kecamatan': layerKec 
+                }, { position: 'topright', collapsed: true }).addTo(map);
                 
                 if (layerKec.getLayers().length > 0) map.fitBounds(layerKec.getBounds(), { padding: [20, 20] });
                 

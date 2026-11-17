@@ -132,8 +132,10 @@
         <div class="flex-1 bg-white dark:bg-[#16171C] rounded-xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden relative" style="min-height: 500px;">
             @php
                 $iframeParams = http_build_query([
+                    'geo_kam' => $urlGeoKampung,
                     'geo_kel' => $urlGeoKelurahan,
                     'geo_kec' => $urlGeoKecamatan,
+                    'f_kam'   => $filterKampung ?? '',
                     'f_kel'   => $filterKelurahan ?? '',
                     'f_kec'   => $filterKecamatan ?? '',
                     'kel'     => implode('|', $allowedKelurahanNames ?? []),

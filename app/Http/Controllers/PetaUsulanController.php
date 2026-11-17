@@ -39,6 +39,7 @@ class PetaUsulanController extends Controller
 
         // === GeoJSON URLs (route serving, bukan asset langsung) ===
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
@@ -74,6 +75,7 @@ class PetaUsulanController extends Controller
             'role'              => $user->role->value,
             'tahunAktif'        => $tahunAktif,
             'tahunTersedia'     => $tahunTersedia,
+            'urlGeoKampung'     => $urlGeoKampung,
             'urlGeoKelurahan'   => $urlGeoKelurahan,
             'urlGeoKecamatan'   => $urlGeoKecamatan,
             'filterKelurahan'   => $filterKelurahan,

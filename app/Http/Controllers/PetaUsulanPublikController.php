@@ -24,6 +24,7 @@ class PetaUsulanPublikController extends Controller
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         
         // Sesuaikan nama file persis dengan yang ada di folder Anda
+        $urlGeoKampung = asset("storage/geojson/{$kodeTenant}/batas_kampung.geojson");
         $urlGeoKelurahan = asset("storage/geojson/{$kodeTenant}/batas_kelurahan.geojson");
         $urlGeoKecamatan = asset("storage/geojson/{$kodeTenant}/batas_kecamatan.geojson");
 
@@ -46,8 +47,7 @@ class PetaUsulanPublikController extends Controller
 
         return view('publik.peta-usulan', compact(
             'tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris', 
-            'tahunAktif', 'urlGeoKelurahan', 'urlGeoKecamatan',
-            'filterKelurahan', 'filterKecamatan' // <-- Kirim ke view
+            'tahunAktif', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung',
         ));
     }
 

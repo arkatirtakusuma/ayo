@@ -115,7 +115,7 @@
             {{-- KOLOM KANAN: Peta --}}
             <div class="flex-1 bg-white dark:bg-[#16171C] rounded-xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden relative">
                 <iframe id="map-iframe" 
-                        src="{{ route('publik.peta-usulan.iframe') }}?geo_kel={{ urlencode($urlGeoKelurahan) }}&geo_kec={{ urlencode($urlGeoKecamatan) }}" 
+                        src="{{ route('publik.peta-usulan.iframe') }}?geo_kel={{ urlencode($urlGeoKelurahan) }}&geo_kec={{ urlencode($urlGeoKecamatan) }}&geo_kam={{ $urlGeoKampung }}" 
                         style="width: 100%; height: 100%; border: none; display: block;">
                 </iframe>
             </div>

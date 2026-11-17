@@ -25,8 +25,8 @@
     <main class="relative -mt-10 z-10 pb-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
-            {{-- Grid Statistik (3 Kolom Sejajar) --}}
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+             {{-- Grid Statistik (3 Kolom Sejajar) --}}
+             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 
                 {{-- Kartu 1: Usulan Anda --}}
                 <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 flex flex-col h-full">
@@ -48,14 +48,14 @@
                     <div class="mt-auto">
                         <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Total Anggaran</div>
                         <div class="flex items-center justify-between gap-2">
-                            <div>
+                            <div class="flex-1">
                                 <div class="text-xl font-black text-slate-900">{{ number_format($stats['estimasi'], 0, ',', '.') }}</div>
                                 <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Usulan</div>
                             </div>
                             
                             <div class="h-10 border-l-2 border-slate-200"></div>
                             
-                            <div>
+                            <div class="flex-1 text-right">
                                 <div class="text-xl font-black text-emerald-600">{{ number_format($stats['final'], 0, ',', '.') }}</div>
                                 <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Disetujui</div>
                             </div>
@@ -82,8 +82,18 @@
 
                     <div class="mt-auto">
                         <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Total Anggaran</div>
-                        <div class="text-xl font-black text-amber-600">
-                            <span class="text-sm font-medium">Rp</span> {{ number_format($statsKelurahan['final'] > 0 ? $statsKelurahan['final'] : $statsKelurahan['estimasi'], 0, ',', '.') }}
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex-1">
+                                <div class="text-xl font-black text-slate-900">{{ number_format($statsKelurahan['estimasi'], 0, ',', '.') }}</div>
+                                <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Usulan</div>
+                            </div>
+                            
+                            <div class="h-10 border-l-2 border-slate-200"></div>
+                            
+                            <div class="flex-1 text-right">
+                                <div class="text-xl font-black text-amber-600">{{ number_format($statsKelurahan['final'] ?? 0, 0, ',', '.') }}</div>
+                                <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Disetujui</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -107,8 +117,18 @@
 
                     <div class="mt-auto">
                         <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Total Anggaran</div>
-                        <div class="text-xl font-black text-indigo-600">
-                            <span class="text-sm font-medium">Rp</span> {{ number_format($statsKecamatan['final'] > 0 ? $statsKecamatan['final'] : $statsKecamatan['estimasi'], 0, ',', '.') }}
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex-1">
+                                <div class="text-xl font-black text-slate-900">{{ number_format($statsKecamatan['estimasi'], 0, ',', '.') }}</div>
+                                <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Usulan</div>
+                            </div>
+                            
+                            <div class="h-10 border-l-2 border-slate-200"></div>
+                            
+                            <div class="flex-1 text-right">
+                                <div class="text-xl font-black text-indigo-600">{{ number_format($statsKecamatan['final'] ?? 0, 0, ',', '.') }}</div>
+                                <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1">Disetujui</div>
+                            </div>
                         </div>
                     </div>
                 </div>
