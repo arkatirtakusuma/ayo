@@ -270,13 +270,34 @@
                 </div>
             @endif
 
-           {{-- Tambahkan pengecekan !$permintaanMenungguVerifikasi juga --}}
-                @if(!$permintaanAktif && !$permintaanMenungguVerifikasi)
-                <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4">
+            {{-- KONDISI 1: Konsep sudah final di Bappeda --}}
+            @if ($konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA)
+            <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-4">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
+                    <div>
+                        <h3 class="text-sm font-bold text-emerald-900 dark:text-emerald-200">Konsep Telah Final</h3>
+                        <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-1">
+                            Konsep ini telah disetujui final oleh Bappeda pada 
+                            {{ $konsep->diverifikasi_bappeda_pada?->format('d M Y, H:i') ?? '-' }} WIB.
+                        </p>
+                        
+                        {{-- Info Jalur Darurat digabung ke sini --}}
+                        <div class="mt-3 pt-3 border-t border-emerald-200 dark:border-emerald-500/20 text-[11px] text-emerald-800 dark:text-emerald-300">
+                            <i data-lucide="info" class="w-3.5 h-3.5 inline-block mr-1 align-text-bottom"></i>
+                            Jika ada perubahan mendesak, perbaikan hanya bisa dilakukan melalui <strong>jalur darurat Bappeda</strong>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- KONDISI 2: Konsep masih di meja Kecamatan (menunggu Bappeda) --}}
+            @elseif ($konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN && !$permintaanAktif && !$permintaanMenungguVerifikasi)
+                <div class="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-4 mb-4">
                     <div class="flex items-start gap-3">
                         <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0 mt-0.5"></i>
                         <div>
-                            <h3 class="text-sm font-bold text-emerald-900 dark:text-emerald-200">Sudah Diverifikasi {{ label_wilayah() }}</h3>
+                            <h3 class="text-sm font-bold text-emerald-900 dark:text-emerald-200">Sudah Diverifikasi {{ label_wilayah_lower() }}</h3>
                             <p class="text-xs text-emerald-800 dark:text-emerald-300 mt-1">
                                 Diverifikasi {{ $konsep->verifikatorKecamatan?->name ?? 'Operator' }} pada {{ $konsep->diverifikasi_kecamatan_pada?->format('d M Y, H:i') }}. Menunggu verifikasi Bappeda.
                             </p>
@@ -334,7 +355,7 @@
                         </form>
                     </details>
                 </div>
-            @elseif (! $permintaanAktif && ! $permintaanMenungguVerifikasi)
+            @elseif (! $permintaanAktif && ! $permintaanMenungguVerifikasi && $konsep->status !== \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA)
                 <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-xl p-4">
                     <div class="flex items-start gap-2">
                         <i data-lucide="info" class="w-4 h-4 text-slate-500 dark:text-slate-400 flex-shrink-0 mt-0.5"></i>
