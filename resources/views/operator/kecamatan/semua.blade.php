@@ -34,7 +34,7 @@
             <div class="flex gap-2 flex-wrap">
                 @if (auth()->user()->role !== \App\Enums\Role::ADMIN)
                     <button type="button" @click="openCreateModal()" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
-                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Inisiatif / Pokir
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Usulan
                     </button>
                     <a href="{{ route('operator.kecamatan.cetak-form3') }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-slate-600 hover:bg-slate-800 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
                         <i data-lucide="printer" class="w-4 h-4"></i> Cetak Form 3
@@ -228,7 +228,7 @@
                 
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex justify-between items-center shrink-0">
                     <div>
-                        <h3 class="text-lg font-bold text-slate-900 dark:text-white" x-text="form.usulan_id ? 'Edit Usulan Inisiatif / Pokir' : 'Tambah Usulan Inisiatif / Pokir'"></h3>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white" x-text="form.usulan_id ? 'Edit Usulan' : 'Tambah Usulan'"></h3>
                         <p class="text-xs text-slate-500">Langkah <span x-text="step"></span> dari 4</p>
                     </div>
                     <button type="button" @click="isOpen = false" class="text-slate-500 hover:text-slate-800 dark:hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
@@ -244,15 +244,26 @@
                                 <select id="selectSumberInisiatif" class="w-full">
                                     <option value=""></option>
                                     <option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option>
-                                    <option value="POKIR">Pokir DPRD</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center gap-2 mb-3 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg">
+                                <input type="checkbox" id="checkPokir" x-model="form.is_pokir" class="rounded border-purple-300 text-purple-600 focus:ring-purple-500">
+                                <label for="checkPokir" class="text-sm font-medium text-purple-800 dark:text-purple-300 cursor-pointer">
+                                    Tandai sebagai Usulan Pokir DPRD
+                                </label>
+                            </div>
+
+                            <div x-show="form.is_pokir" x-transition>
+                                <label class="block text-sm font-medium mb-1">Pilih Anggota DPRD <span class="text-red-500">*</span></label>
+                                <select id="selectDpr" class="w-full">
+                                    <option value=""></option>
+                                    @foreach($dprList ?? [] as $dpr)
+                                        <option value="{{ $dpr->id }}">{{ $dpr->name }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             
-                            <div x-show="form.sumber === 'POKIR'">
-                                <label class="block text-sm font-medium mb-1">Nama Anggota DPRD (Opsional)</label>
-                                <input type="text" x-model="form.nama_dprd" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500" placeholder="Nama Anggota DPRD...">
-                            </div>
-
                             <div class="flex items-center gap-2 mb-3 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg">
                                 <input type="checkbox" id="checkLuarKamus" x-model="form.is_luar_kamus" class="rounded border-amber-300 text-amber-600 focus:ring-amber-500">
                                 <label for="checkLuarKamus" class="text-sm font-medium text-amber-800 dark:text-amber-300 cursor-pointer">
@@ -474,6 +485,7 @@
                             this.$nextTick(() => {
                                 this.initTomSelect();
                             });
+
                         }
                     });
 
@@ -505,6 +517,8 @@
                         kewenangan_override: '',
                         id_skpd_override: '',
                         showOverride: false,
+                        is_pokir: false,
+                        id_dpr: '',
                     };
                 },
 
@@ -516,6 +530,7 @@
                     // Reset Tom Select
                     this.$nextTick(() => {
                         this.initTomSelect();
+                        document.getElementById('selectDpr')?.tomselect?.clear(); // <-- Tambahan ini
                         if(document.getElementById('selectSumberInisiatif')?.tomselect) {
                             document.getElementById('selectSumberInisiatif').tomselect.setValue('KECAMATAN', true);
                         }
@@ -549,12 +564,21 @@
                     this.form.pembiayaan_lain = data.pembiayaan_lain || 0;
                     this.form.is_luar_pagu = data.is_luar_pagu == 1;
                     this.form.nama_dprd = data.contact_person || '';
+                    this.form.is_pokir = data.is_pokir == 1;
+                    this.form.id_dpr = data.id_dpr ? String(data.id_dpr) : '';
 
                     this.isOpen = true;
                     
                     // Set Tom Select value after open
                     this.$nextTick(() => {
                         this.initTomSelect();
+
+                        const tsDpr = document.getElementById('selectDpr')?.tomselect;
+                        if(tsDpr) {
+                            if (this.form.id_dpr) tsDpr.setValue(this.form.id_dpr, true);
+                            else tsDpr.clear();
+                        }
+
                         if(document.getElementById('selectSumberInisiatif')?.tomselect) {
                             document.getElementById('selectSumberInisiatif').tomselect.setValue(this.form.sumber, true);
                         }
@@ -582,7 +606,8 @@
                         'selectSumberInisiatif': { placeholder: 'Pilih sumber usulan...', allowEmptyOption: false, onChange: (val) => { this.form.sumber = val; } },
                         'selectKamusInisiatif': { placeholder: 'Cari item kamus...', allowEmptyOption: false, maxOptions: null, onChange: (val) => { this.form.id_item_kamus = val; } },
                         'selectKewenanganOverride': { placeholder: 'Pilih kewenangan...', allowEmptyOption: true, onChange: (val) => { this.form.kewenangan_override = val; } },
-                        'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } }
+                        'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } }, // ✅ Koma ditambahkan di sini
+                        'selectDpr': { placeholder: 'Cari Anggota DPRD...', allowEmptyOption: false, onChange: (val) => { this.form.id_dpr = val; } },
                     };
 
                     Object.keys(configs).forEach(id => {
@@ -600,6 +625,7 @@
                         } else {
                             if (!this.form.id_item_kamus || !this.form.permasalahan) return alert('Lengkapi Item Kamus dan Permasalahan.');
                         }
+                        if (this.form.is_pokir && !this.form.id_dpr) return alert('Pilih Anggota DPRD untuk usulan Pokir.');
                     }
                     if (this.step === 2) {
                         if (!this.form.lokasi_pelapor || !this.form.lokasi_teks) return alert('Tentukan titik di peta dan isi lokasi detail.');
@@ -652,6 +678,8 @@
                             is_luar_pagu: this.form.is_luar_pagu ? 1 : 0,
                             kewenangan_override: this.form.kewenangan_override,
                             id_skpd_override: this.form.id_skpd_override,
+                            is_pokir: this.form.is_pokir ? 1 : 0,
+                            id_dpr: this.form.is_pokir ? this.form.id_dpr : null,
                         };
 
                         const res = await fetch(url, {

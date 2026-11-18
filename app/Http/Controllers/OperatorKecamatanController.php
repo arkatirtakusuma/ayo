@@ -194,7 +194,9 @@ class OperatorKecamatanController extends Controller
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
-        return view('operator.kecamatan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan', 'availableKelurahans', 'kelurahanFilter'));
+        $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
+
+        return view('operator.kecamatan.semua', compact('usulan', 'stats', 'search', 'status', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan', 'availableKelurahans', 'kelurahanFilter', 'dprList'));
     }
 
     public function petaFormIframe()
@@ -208,7 +210,9 @@ class OperatorKecamatanController extends Controller
         $tahun = tahun_siklus_aktif();
 
         $validated = $request->validate([
-            'sumber_usulan' => 'required|in:KECAMATAN,POKIR',
+            'sumber_usulan' => 'required|in:KELURAHAN,KECAMATAN',
+            'is_pokir' => 'nullable|boolean',
+            'id_dpr' => 'nullable|required_if:is_pokir,true|exists:users,id',
             'nama_dprd' => 'nullable|string|max:150',
             'is_luar_kamus' => 'nullable|boolean',
             'nama_item_manual' => 'required_if:is_luar_kamus,true|nullable|string|max:255',
@@ -280,7 +284,9 @@ class OperatorKecamatanController extends Controller
                     'nama_item_manual' => $request->is_luar_kamus ? $validated['nama_item_manual'] : null,
                     'id_kategori_item' => $item?->id_kategori_item,
                     'permasalahan' => $validated['permasalahan'],
-                    'contact_person' => $validated['nama_dprd'] ?? $user->name,
+                    'is_pokir' => $request->boolean('is_pokir'),
+                    'id_dpr' => $request->boolean('is_pokir') ? $validated['id_dpr'] : null,
+                    'contact_person' => $request->boolean('is_pokir') ? (\App\Models\User::find($validated['id_dpr'])?->name ?? $user->name) : $user->name,
                     'contact_hp' => $user->no_hp,
                     'lokasi_pekerjaan_teks' => $validated['lokasi_pekerjaan_teks'],
                     'volume_nilai' => $validated['volume_nilai'],
@@ -363,7 +369,9 @@ class OperatorKecamatanController extends Controller
         $user = $request->user();
         $validated = $request->validate([
             'usulan_id' => 'required|exists:usulan,id',
-            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN,POKIR',
+            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN',
+            'is_pokir' => 'nullable|boolean',
+            'id_dpr' => 'nullable|required_if:is_pokir,true|exists:users,id',
             'nama_dprd' => 'nullable|string|max:150',
             'is_luar_kamus' => 'nullable|boolean',
             'nama_item_manual' => 'required_if:is_luar_kamus,true|nullable|string|max:255',
@@ -413,7 +421,9 @@ class OperatorKecamatanController extends Controller
                     'nama_item_manual' => $request->is_luar_kamus ? $validated['nama_item_manual'] : null,
                     'id_kategori_item' => $item?->id_kategori_item,
                     'permasalahan' => $validated['permasalahan'],
-                    'contact_person' => $validated['nama_dprd'] ?? $user->name,
+                    'is_pokir' => $request->boolean('is_pokir'),
+                    'id_dpr' => $request->boolean('is_pokir') ? $validated['id_dpr'] : null,
+                    'contact_person' => $request->boolean('is_pokir') ? (\App\Models\User::find($validated['id_dpr'])?->name ?? $user->name) : $user->name,
                     'lokasi_pekerjaan_teks' => $validated['lokasi_pekerjaan_teks'],
                     'volume_nilai' => $validated['volume_nilai'],
                     'volume_satuan' => $validated['volume_satuan'],
@@ -532,10 +542,12 @@ class OperatorKecamatanController extends Controller
         
         $namaKampung = $usulan->kampung?->nama ?? '';
 
+        $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
+
         return view('operator.kecamatan.detail', compact(
             'usulan', 'usulanWkt', 'allItems', 'kriteriaByItem', 'allSkpd',
             'canProcess', 'canTarik', 'bisaUbahKeputusan', 'canKembalikanKeKelurahan',
-            'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung', 'namaKampung'
+            'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung', 'namaKampung', 'dprList'
         ));
     }
 

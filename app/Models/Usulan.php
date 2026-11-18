@@ -54,6 +54,7 @@ class Usulan extends Model
         'ai_dianalisis_pada',
         'nama_item_manual',
         'is_luar_pagu',
+        'is_pokir', 'id_dpr',
     ];
 
     protected $casts = [
@@ -83,6 +84,7 @@ class Usulan extends Model
         'harga_satuan_min_snapshot' => 'decimal:2',
         'harga_satuan_max_snapshot' => 'decimal:2',
         'is_luar_pagu' => 'boolean',
+        'is_pokir' => 'boolean',
     ];
 
     // ================================================================
@@ -196,6 +198,11 @@ class Usulan extends Model
     public function terkaitSebagaiB(): HasMany
     {
         return $this->hasMany(UsulanTerkait::class, 'id_usulan_b');
+    }
+
+    public function dpr()
+    {
+        return $this->belongsTo(User::class, 'id_dpr');
     }
 
     // ================================================================

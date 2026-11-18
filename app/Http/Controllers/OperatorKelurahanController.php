@@ -172,7 +172,9 @@ class OperatorKelurahanController extends Controller
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
-        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'kampung_id', 'kampungs', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan'));
+        $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
+
+        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'kampung_id', 'kampungs', 'allItems', 'allSkpd', 'urlGeoKelurahan', 'urlGeoKecamatan', 'dprList'));
     }
 
     private function isPeriodeAktif(int $tahun): bool
@@ -531,10 +533,12 @@ class OperatorKelurahanController extends Controller
 
         $namaKampung = $usulan->kampung?->nama ?? '';
 
+        $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
+
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
             'pertanyaanProgres', 'bisaUbahKeputusan', 'editUsulanData', 'urlGeoKelurahan', 'urlGeoKecamatan',
-            'urlGeoKampung', 'namaKampung'
+            'urlGeoKampung', 'namaKampung', 'dprList'
         ));
     }
 
@@ -1218,7 +1222,9 @@ class OperatorKelurahanController extends Controller
         $tahun = tahun_siklus_aktif();
 
         $validated = $request->validate([
-            'sumber_usulan' => 'required|in:KELURAHAN,KECAMATAN,POKIR',
+            'sumber_usulan' => 'required|in:KELURAHAN,KECAMATAN',
+            'is_pokir' => 'nullable|boolean',
+            'id_dpr' => 'nullable|required_if:is_pokir,true|exists:users,id',
             'nama_dprd' => 'nullable|string|max:150',
             'is_luar_kamus' => 'nullable|boolean',
             'nama_item_manual' => 'required_if:is_luar_kamus,true|nullable|string|max:255',
@@ -1290,7 +1296,9 @@ class OperatorKelurahanController extends Controller
                     'nama_item_manual' => $request->is_luar_kamus ? $validated['nama_item_manual'] : null,
                     'id_kategori_item' => $item?->id_kategori_item,
                     'permasalahan' => $validated['permasalahan'],
-                    'contact_person' => $validated['nama_dprd'] ?? $user->name,
+                    'is_pokir' => $request->boolean('is_pokir'),
+                    'id_dpr' => $request->boolean('is_pokir') ? $validated['id_dpr'] : null,
+                    'contact_person' => $request->boolean('is_pokir') ? (\App\Models\User::find($validated['id_dpr'])?->name ?? $user->name) : $user->name,
                     'contact_hp' => $user->no_hp,
                     'lokasi_pekerjaan_teks' => $validated['lokasi_pekerjaan_teks'],
                     'volume_nilai' => $validated['volume_nilai'],
@@ -1372,7 +1380,9 @@ class OperatorKelurahanController extends Controller
     {
         $validated = $request->validate([
             'usulan_id' => 'required|exists:usulan,id',
-            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN,POKIR,SKPD_INISIATIF',
+            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN',
+            'is_pokir' => 'nullable|boolean',
+            'id_dpr' => 'nullable|required_if:is_pokir,true|exists:users,id',
             'permasalahan' => 'required|string',
             'lokasi_pekerjaan_teks' => 'required|string',
             'lokasi_pelapor' => 'required|string', 
@@ -1422,7 +1432,9 @@ class OperatorKelurahanController extends Controller
             'is_luar_pagu' => $request->is_luar_pagu ? 1 : 0,
             'id_item_kamus' => $request->is_luar_kamus ? null : $request->id_item_kamus,
             'nama_item_manual' => $request->is_luar_kamus ? $request->nama_item_manual : null,
-            'contact_person' => $request->sumber_usulan === 'POKIR' ? $request->nama_dprd : $usulan->contact_person,
+            'is_pokir' => $request->boolean('is_pokir'),
+            'id_dpr' => $request->boolean('is_pokir') ? $validated['id_dpr'] : null,
+            'contact_person' => $request->boolean('is_pokir') ? (\App\Models\User::find($validated['id_dpr'])?->name ?? $user->name) : $user->name,
         ];
 
         // 5. Eksekusi Update Data Teks

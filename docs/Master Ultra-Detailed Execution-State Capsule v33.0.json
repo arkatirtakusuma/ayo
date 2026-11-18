@@ -1,0 +1,49 @@
+{
+  "execution_state_capsule": {
+    "version": "33.0 (Pokir Tagging & Unified Usulan Entry)",
+    "generated_at": "2026-11-19",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Pemisahan Sumber Usulan & Tagging Pokir SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v32_0": [
+      "ADD Migrasi Database: Menambahkan kolom `is_pokir` (boolean) dan `id_dpr` (foreign key ke tabel users) pada tabel `usulan`.",
+      "ADD Model Usulan: Menambahkan fillable, casts, dan relasi `dpr()` ke tabel users.",
+      "FIX Sumber Usulan: Menghapus 'POKIR' dari opsi dropdown sumber usulan. Opsi sekarang hanya WARGA, KELURAHAN, KECAMATAN.",
+      "ADD Fitur Tagging Pokir: Menambahkan checkbox 'Tandai sebagai Usulan Pokir DPRD' di form Tambah/Edit Usulan. Jika dicentang, muncul dropdown Anggota DPRD (mengambil dari tabel users dengan role DPR).",
+      "FIX Controller (Kelurahan & Kecamatan): Menyesuaikan validasi `simpanInisiatif` dan `updateInisiatif` untuk menangani `is_pokir` dan `id_dpr`. Mengambil `$dprList` untuk dikirim ke view.",
+      "FIX UI: Tombol 'Tambah Inisiatif / Pokir' diubah menjadi 'Tambah Usulan'. Judul modal juga disesuaikan.",
+      "FIX JS Alpine: Menambahkan state `is_pokir` dan `id_dpr` di `resetForm()`, sinkronisasi saat edit, validasi di `nextStep()`, dan payload di `submitForm()`. Memperbaiki syntax error (koma) di `initTomSelect()`.",
+      "DATA MIGRATION: Data lama dengan `sumber_usulan = 'POKIR'` di-update menjadi `sumber_usulan = 'KELURAHAN'` dan `is_pokir = true`."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "pokir_as_tagging": "Pokir BUKAN sumber usulan. Pokir adalah atribut/tagging (`is_pokir` boolean) yang menempel pada usulan. Jika `is_pokir` true, wajib mengisi `id_dpr` (relasi ke user role DPR).",
+    "dpr_master_data": "Dropdown Anggota DPRD mengambil data dari tabel `users` dengan filter role `DPR`. Tidak ada tabel master DPR terpisah untuk saat ini, memudahkan integrasi modul Masa Reses ke depan.",
+    "alpine_syntax": "Selalu cek console browser jika modal tidak muncul. Kesalahan koma (,) di object JS bisa mematikan seluruh inisialisasi Alpine."
+  },
+  "immediate_next_steps": {
+    "status": "Integrasi Tagging Pokir Selesai. Siap Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (jika diperlukan).",
+      "5. (Masa Depan) Pembuatan modul Input Usulan Masa Reses."
+    ]
+  }
+}

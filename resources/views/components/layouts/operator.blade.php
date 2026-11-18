@@ -361,6 +361,21 @@
                     <span class="sidebar-label">Dashboard Monitoring</span>
                 </a>
 
+                <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu === 'rekap-kota' && !request()->routeIs('rekap-kota.arsip')) ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
+                    <span class="sidebar-label">Rekap Kota</span>
+                    
+                    {{-- ✅ TAMBAHKAN BADGE INI --}}
+                    @php
+                        $__rekapBaru = \App\Models\RekapKota::whereHas('usulan', function($q) {
+                            $q->where('tahun_siklus', tahun_siklus_aktif());
+                        })->where('status', \App\Enums\StatusRekapKota::BARU->value)->count();
+                    @endphp
+                    @if ($__rekapBaru > 0)
+                        <span class="sidebar-label ml-auto bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__rekapBaru }}</span>
+                    @endif
+                </a>
+
                 @if (auth()->user()->role === \App\Enums\Role::ADMIN)
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-amber-400/80 font-semibold px-3 mt-4 mb-2 flex items-center gap-1.5">
                         <i data-lucide="shield" class="w-3 h-3"></i>
@@ -446,21 +461,6 @@
                     @endphp
                     @if ($badgePerpanjangan > 0)
                         <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $badgePerpanjangan }}</span>
-                    @endif
-                </a>
-
-                <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu === 'rekap-kota' && !request()->routeIs('rekap-kota.arsip')) ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Rekap Kota</span>
-                    
-                    {{-- ✅ TAMBAHKAN BADGE INI --}}
-                    @php
-                        $__rekapBaru = \App\Models\RekapKota::whereHas('usulan', function($q) {
-                            $q->where('tahun_siklus', tahun_siklus_aktif());
-                        })->where('status', \App\Enums\StatusRekapKota::BARU->value)->count();
-                    @endphp
-                    @if ($__rekapBaru > 0)
-                        <span class="sidebar-label ml-auto bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__rekapBaru }}</span>
                     @endif
                 </a>
 
