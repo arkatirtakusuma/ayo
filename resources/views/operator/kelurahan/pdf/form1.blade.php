@@ -4,19 +4,28 @@
     <meta charset="UTF-8">
     <title>Form 1 - Konsep Pembangunan</title>
     <style>
-        body { font-family: Arial, sans-serif; font-size: 11px; }
+        body { font-family: Arial, sans-serif; font-size: 10px; line-height: 1.3; }
         .header { text-align: center; margin-bottom: 20px; }
         .header h3 { margin: 0; font-size: 14px; text-transform: uppercase; }
         .header h2 { margin: 5px 0; font-size: 16px; text-transform: uppercase; }
         .header p { margin: 0; font-size: 12px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { border: 1px solid #000; padding: 8px; vertical-align: top; }
+        
+        /* ✅ Table Layout */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; table-layout: fixed; }
+        
+        /* ✅ Padding lebih tipis & word-wrap */
+        th, td { border: 1px solid #000; padding: 5px; vertical-align: top; word-wrap: break-word; word-break: break-word; }
+        
         th { background-color: #e5e5e5; text-align: center; font-weight: bold; }
         .text-center { text-align: center; }
-        /* CSS Tambahan untuk WYSIWYG */
-        .wysiwyg-content ul { list-style-type: disc !important; padding-left: 15px !important; margin: 0; }
-        .wysiwyg-content ol { list-style-type: decimal !important; padding-left: 15px !important; margin: 0; }
-        .wysiwyg-content p { margin: 0; }
+        
+        /* ✅ Perbaikan Khusus DomPDF: Memaksa <div> di dalam tabel untuk bisa dipotong antar halaman */
+        .wysiwyg-content { page-break-inside: auto; display: block; }
+        
+        /* ✅ Reset style Quill agar lebih padat (margin bawaan Quill sangat besar) */
+        .wysiwyg-content p { margin: 0 0 4px 0 !important; padding: 0; }
+        .wysiwyg-content ul, .wysiwyg-content ol { margin: 0 0 4px 0 !important; padding-left: 15px !important; }
+        .wysiwyg-content li { margin: 0; padding: 0; }
     </style>
 </head>
 <body>
@@ -26,23 +35,23 @@
     </div>
 
     <table>
-        <thead>
+        <thead style="display: table-header-group;">
             <tr>
                 <th width="5%">No</th>
                 <th width="20%">{{ label_kelurahan() }} / {{ label_kampung() }}</th>
-                <th width="40%">Konsep Pembangunan</th>
-                <th width="35%">Lokasi Prioritas Pembangunan</th>
+                <th width="45%">Konsep Pembangunan</th>
+                <th width="30%">Lokasi Prioritas Pembangunan</th>
             </tr>
-            <tr class="text-center" style="background-color: #f0f0f0; font-size: 10px;">
-                <td>(1)</td>
-                <td>(2)</td>
-                <td>(3)</td>
-                <td>(4)</td>
+            <tr class="text-center" style="background-color: #f0f0f0; font-size: 9px;">
+                <td width="5%">(1)</td>
+                <td width="20%">(2)</td>
+                <td width="45%">(3)</td>
+                <td width="30%">(4)</td>
             </tr>
         </thead>
         <tbody>
             {{-- Baris 1: Kelurahan --}}
-            <tr>
+            <tr style="page-break-inside: auto;">
                 <td class="text-center">1</td>
                 <td><strong>{{ label_kelurahan() }} {{ $wilayah->nama }}</strong></td>
                 <td>
@@ -60,7 +69,7 @@
             {{-- Baris 2 dst: Kampung --}}
             @if($konsep && $konsep->kampung->isNotEmpty())
                 @foreach($konsep->kampung as $index => $k)
-                    <tr>
+                    <tr style="page-break-inside: auto;">
                         <td class="text-center">{{ $index + 2 }}</td>
                         <td>{{ $k->nama_kampung }}</td>
                         <td>

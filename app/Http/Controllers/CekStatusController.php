@@ -109,6 +109,12 @@ class CekStatusController extends Controller
             ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
             ->value('wkt');
 
+        // ✅ TAMBAHAN BARU: URL GeoJSON (Tanpa Hardcode)
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+
         $sisaWaktu = $this->sla->sisaWaktu($usulan->sla_deadline);
         $riwayat = $usulan->riwayatStatus()->orderBy('waktu')->get();
         $pertanyaan = $usulan->pertanyaanProgres()->orderByDesc('diajukan_pada')->get();
@@ -133,7 +139,10 @@ class CekStatusController extends Controller
             'bolehTanya' => $bolehTanya,
             'periodeBuka' => $periodeBuka,
             'sudahLogin' => (bool) $user,
-            'lokasiWkt' => $lokasiWkt, // <-- Kirim ke view
+            'lokasiWkt' => $lokasiWkt, 
+            'urlGeoKampung' => $urlGeoKampung,     // ✅ Tambahan
+            'urlGeoKelurahan' => $urlGeoKelurahan, // ✅ Tambahan
+            'urlGeoKecamatan' => $urlGeoKecamatan, // ✅ Tambahan
         ]);
     }
 

@@ -31,17 +31,43 @@
 
         {{-- TABEL --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden">
-            <div class="p-4 border-b border-slate-200 dark:border-white/5 flex items-center justify-between">
-                <div class="w-full md:w-64">
-                    <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama / NIK..." class="w-full">
-                        <option value=""></option>
-                        @foreach($users as $u)
-                            <option value="{{ $u->name }}">{{ $u->name }} ({{ $u->nik ?? 'No NIK' }})</option>
-                        @endforeach
-                    </select>
+            
+            {{-- ✅ HEADER TABEL: Pencarian, Filter, & Reset --}}
+            <div class="p-4 border-b border-slate-200 dark:border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
+                
+                {{-- Grup Kiri: Pencarian & Filter --}}
+                <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+                    {{-- Kotak Cari --}}
+                    <div class="w-full md:w-80">
+                        <select x-model="search" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Cari nama / NIK..." class="w-full">
+                            <option value=""></option>
+                            @foreach($users as $u)
+                                <option value="{{ $u->name }}">{{ $u->name }} ({{ $u->nik ?? 'No NIK' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    {{-- Kotak Filter Role --}}
+                    <div class="w-full md:w-80">
+                        <select x-model="filterRole" x-on:change="fetchData" data-searchable-select data-allow-empty="true" data-placeholder="Filter Role" class="w-full">
+                            <option value="">Semua Role</option>
+                            @foreach($availableRoles as $r)
+                                <option value="{{ $r->value }}">{{ $r->label() }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
-                <div x-show="isLoading" class="text-xs text-primary-500 animate-pulse">Memuat...</div>
+
+                {{-- Grup Kanan: Loading & Tombol Reset --}}
+                <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                    <div x-show="isLoading" class="text-xs text-primary-500 animate-pulse whitespace-nowrap">Memuat...</div>
+                    
+                    <button type="button" @click="resetFilters()" class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 rounded-lg text-sm font-medium transition whitespace-nowrap">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+                    </button>
+                </div>
             </div>
+            
             <div id="table-container">
                 @include('operator.user._table', ['users' => $users, 'prefix' => $prefix])
             </div>
@@ -471,6 +497,7 @@
                 detailUser: {},
                 detailWilayah: '',
                 search: '',
+                filterRole: '',
                 isLoading: false,
 
                 openCreateModal() {
@@ -514,9 +541,30 @@
                     });
                 },
 
+                // ✅ FUNGSI BARU: Reset Pencarian & Filter
+                resetFilters() {
+                    this.search = '';
+                    this.filterRole = '';
+                    
+                    // Kosongkan juga nilai di dalam komponen Tom Select UI
+                    document.querySelectorAll('select[data-searchable-select]').forEach(el => {
+                        if (el.tomselect) {
+                            el.tomselect.clear();
+                        }
+                    });
+                    
+                    this.fetchData();
+                },
+
                 fetchData() {
                     this.isLoading = true;
-                    fetch(`{{ url()->current() }}?q=${this.search}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    
+                    // Menggabungkan search & filterRole
+                    let params = new URLSearchParams();
+                    if (this.search) params.append('q', this.search);
+                    if (this.filterRole) params.append('role', this.filterRole);
+
+                    fetch(`{{ url()->current() }}?` + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(res => res.text())
                     .then(html => {
                         document.getElementById('table-container').innerHTML = html;

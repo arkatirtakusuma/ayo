@@ -57,6 +57,14 @@
                         </select>
                     </div>
 
+                    {{-- ✅ Filter Kampung (BARU) --}}
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">{{ label_kampung() }}</label>
+                        <select id="f-kampung" class="w-full" disabled>
+                            <option value="">Pilih {{ label_kelurahan() }} Dulu</option>
+                        </select>
+                    </div>
+
                     {{-- Filter Kategori --}}
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Kategori</label>
@@ -67,7 +75,8 @@
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Mode Tampilan</label>
                         <select id="f-view-mode" class="w-full">
-                            <option value="marker">Titik Usulan (Marker)</option>
+                            <option value="marker">Titik Usulan (Klaster)</option>
+                            <option value="marker_individual">Titik Individu (Tanpa Klaster)</option>
                             <option value="heatmap">Titik Panas (Heatmap)</option>
                             <option value="choropleth">Pewarnaan Wilayah</option>
                         </select>
@@ -90,14 +99,20 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
         const kelurahanData = @json($kelurahans);
+        const kampungData = @json($kampungs); // ✅ TAMBAHAN BARU
         const kategoriData = @json($kategoris);
 
-        let tsTahun, tsKecamatan, tsKelurahan, tsKategori, tsViewMode;
+        let tsTahun, tsKecamatan, tsKelurahan, tsKampung, tsKategori, tsViewMode;
 
         document.addEventListener('DOMContentLoaded', function() {
             tsTahun = new TomSelect("#f-tahun", { create: false, onChange: applyFilters });
             tsKecamatan = new TomSelect("#f-kecamatan", { create: false, onChange: handleKecamatanChange });
-            tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: applyFilters });
+            
+            // ✅ onChange Kelurahan diubah ke handleKelurahanChange
+            tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: handleKelurahanChange });
+            
+            // ✅ Inisialisasi TomSelect Kampung
+            tsKampung = new TomSelect("#f-kampung", { create: false, onChange: applyFilters });
             
             tsKategori = new TomSelect("#f-kategori", { 
                 create: false, dropdownParent: 'body', placeholder: 'Semua Kategori', onChange: applyFilters,
@@ -114,18 +129,41 @@
         function handleKecamatanChange(kecamatanId) {
             tsKelurahan.clearOptions();
             tsKelurahan.clear();
+            tsKampung.clearOptions();
+            tsKampung.clear();
             
             if (!kecamatanId) {
                 tsKelurahan.disable();
+                tsKampung.disable();
                 applyFilters();
                 return;
             }
 
             tsKelurahan.enable();
+            tsKampung.disable();
             const filteredKelurahan = kelurahanData.filter(k => k.id_induk == kecamatanId);
             filteredKelurahan.forEach(k => tsKelurahan.addOption({value: k.id, text: k.nama}));
             tsKelurahan.refreshOptions();
             
+            applyFilters();
+        }
+
+        // ✅ FUNGSI BARU: Handle Cascading Kelurahan ke Kampung
+        function handleKelurahanChange(kelurahanId) {
+            tsKampung.clearOptions();
+            tsKampung.clear();
+
+            if (!kelurahanId) {
+                tsKampung.disable();
+                applyFilters();
+                return;
+            }
+
+            tsKampung.enable();
+            const filteredKampung = kampungData.filter(k => k.id_induk == kelurahanId);
+            filteredKampung.forEach(k => tsKampung.addOption({value: k.id, text: k.nama}));
+            tsKampung.refreshOptions();
+
             applyFilters();
         }
 
@@ -134,6 +172,7 @@
             if (tsTahun && tsTahun.getValue()) params.tahun = tsTahun.getValue();
             if (tsKecamatan && tsKecamatan.getValue()) params.kecamatan = tsKecamatan.getValue();
             if (tsKelurahan && tsKelurahan.getValue()) params.kelurahan = tsKelurahan.getValue();
+            if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue(); // ✅ TAMBAHAN BARU
             if (tsKategori && tsKategori.getValue()) params.kategori = [tsKategori.getValue()];
             if (tsViewMode) params.viewMode = tsViewMode.getValue();
 

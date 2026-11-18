@@ -4,12 +4,43 @@
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
         <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css" />
         <style>
-            #map-detail-warga { height: 240px; width: 100%; z-index: 1; border-radius: 1rem; }
+            #map-detail-warga { height: 300px; width: 100%; z-index: 1; border-radius: 1rem; }
             .leaflet-container img { max-width: none !important; max-height: none !important; }
             .ql-toolbar.ql-snow { border-color: #e2e8f0; border-top-left-radius: 0.75rem; border-top-right-radius: 0.75rem; background-color: #f8fafc; border-bottom: none; }
             .ql-container.ql-snow { border-color: #e2e8f0; border-bottom-left-radius: 0.75rem; border-bottom-right-radius: 0.75rem; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px; }
+            
+            /* ✅ Style Tooltip Peta */
+            .leaflet-tooltip-custom {
+                background: rgba(255, 255, 255, 0.85) !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                border-radius: 6px !important;
+                padding: 2px 6px !important;
+                font-size: 10px !important;
+                font-weight: 800 !important;
+                text-transform: uppercase !important;
+                color: #1e293b !important;
+            }
+            .leaflet-tooltip-kampung {
+                background: rgba(16, 185, 129, 0.95) !important;
+                color: #ffffff !important;
+                border: none !important;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.2) !important;
+                border-radius: 6px !important;
+                padding: 4px 10px !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+            }
+            .leaflet-tooltip-kampung::before { border-top-color: rgba(16, 185, 129, 0.95) !important; }
         </style>
     @endpush
+
+    @php
+        // ✅ Menyiapkan label dinamis sesuai tenant
+        $lblKec = function_exists('label_wilayah') ? label_wilayah() : 'Kecamatan';
+        $lblKel = function_exists('label_kelurahan') ? label_kelurahan() : 'Kelurahan';
+        $lblKam = function_exists('label_kampung') ? label_kampung() : 'Kampung';
+    @endphp
 
     {{-- ========== HERO SECTION ========== --}}
     <section class="relative overflow-hidden bg-[#0A0F1E] text-white pt-32 pb-24">
@@ -19,18 +50,11 @@
         <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 40px 40px;"></div>
 
         <div class="relative max-w-7xl mx-auto px-6 text-center">
-            {{-- Teks Kecil di Atas --}}
             <p class="text-sm font-semibold text-blue-300 uppercase tracking-widest mb-2">Hasil pelacakan usulan:</p>
-            
-            {{-- Kode Usulan (Besar) --}}
             <h1 class="text-4xl md:text-6xl font-black font-mono tracking-tight mb-4 text-white">
                 {{ $usulan->kode_ayo }}
             </h1>
-            
-            {{-- Subteks --}}
             <p class="text-base text-slate-400 font-medium mb-6">Pantau perkembangan aspirasi Anda secara berkala.</p>
-
-            {{-- Link Kembali --}}
             <div>
                 <a href="{{ route('cek-status.form') }}" class="inline-flex items-center gap-2 text-sm font-bold text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/20 px-5 py-2.5 rounded-xl transition backdrop-blur-md">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Lacak Status
@@ -43,7 +67,6 @@
     <div class="relative -mt-10 z-10 pb-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
-            {{-- Flash Alerts --}}
             @if (session('sukses'))
                 <x-alert type="success" class="mb-4 shadow-lg">{{ session('sukses') }}</x-alert>
             @endif
@@ -64,7 +87,6 @@
                     {{-- KARTU UTAMA (Detail Usulan) --}}
                     <div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-xl">
                         
-                        {{-- Header Card --}}
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6 pb-6 border-b border-slate-100">
                             <div>
                                 <h2 class="text-2xl font-black text-slate-900">Detail Usulan</h2>
@@ -77,7 +99,6 @@
                             </div>
                         </div>
 
-                        {{-- Usulan / Permasalahan --}}
                         <div class="bg-slate-50 border border-slate-100 rounded-2xl p-6 mb-6">
                             <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Usulan / Permasalahan:</div>
                             <p class="text-lg text-slate-800 font-serif font-bold leading-relaxed">
@@ -91,7 +112,6 @@
                             @endif
                         </div>
 
-                        {{-- Grid Info Usulan --}}
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                             <div class="bg-slate-50 border border-slate-100 rounded-xl p-4">
                                 <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 flex items-center gap-1.5">
@@ -115,7 +135,6 @@
                             </div>
                         </div>
 
-                        {{-- Kotak Alasan Penolakan --}}
                         @if(in_array($usulan->status->value, ['DITOLAK_KELURAHAN', 'DITOLAK_KECAMATAN', 'DITOLAK_SKPD']) && $usulan->penolakan->isNotEmpty())
                             @php $penolakan = $usulan->penolakan->last(); @endphp
                             <div class="bg-red-50 border border-red-200 rounded-2xl p-5 mb-6">
@@ -166,8 +185,6 @@
 
                     {{-- Kartu Tanya Progres --}}
                     <div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-xl">
-                        
-                        {{-- JIKA WARGA SUDAH LOGIN --}}
                         @auth
                             <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 mb-6">
                                 <i data-lucide="message-circle" class="w-5 h-5 text-primary-600"></i> Tanya Progres
@@ -176,7 +193,6 @@
                             @if($periodeBuka ?? true)
                                 <form id="form-tanya" action="{{ route('cek-status.tanya', $usulan->kode_ayo) }}" method="POST" class="mb-8">
                                     @csrf
-                                    {{-- Hapus input nama & hp karena sudah login --}}
                                     <label class="block text-xs font-bold text-slate-700 mb-2">
                                         Pertanyaan Anda <span class="text-red-500">*</span>
                                     </label>
@@ -197,7 +213,6 @@
                                 </div>
                             @endif
 
-                            {{-- Riwayat Tanya Jawab (Hanya tampil untuk yang login) --}}
                             <div class="space-y-6">
                                 @forelse($usulan->pertanyaanProgres ?? [] as $tanya)
                                     @php
@@ -235,7 +250,6 @@
                                 @endforelse
                             </div>
 
-                        {{-- JIKA GUEST (BELUM LOGIN) --}}
                         @else
                             <div class="text-center py-6">
                                 <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -248,7 +262,6 @@
                                 </a>
                             </div>
                         @endauth
-
                     </div>
                 </div>
 
@@ -349,12 +362,19 @@
         document.addEventListener('DOMContentLoaded', function() {
             const wkt = "{{ $lokasiWkt }}";
             const coords = wkt.match(/POINT\(([^ ]+) ([^)]+)\)/);
+            
             if (coords && coords.length === 3) {
                 const lng = parseFloat(coords[1]);
                 const lat = parseFloat(coords[2]);
-                const map = L.map('map-detail-warga').setView([lat, lng], 16);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
                 
+                // Inisialisasi peta (zoom awal 16 ke titik usulan)
+                const map = L.map('map-detail-warga').setView([lat, lng], 16);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { 
+                    attribution: '&copy; OpenStreetMap' 
+                }).addTo(map);
+                
+                // Pin Lokasi Usulan
                 const pinIcon = L.divIcon({
                     className: 'custom-pin',
                     html: `
@@ -368,6 +388,80 @@
                 });
                 
                 L.marker([lat, lng], { icon: pinIcon }).addTo(map);
+
+                // ✅ LOGIKA BATAS WILAYAH (Opsi B: Berdasarkan Data Usulan)
+                const usulanKel = "{{ $usulan->wilayah->nama ?? '' }}".toLowerCase().trim();
+                const usulanKec = "{{ $usulan->wilayah->induk->nama ?? '' }}".toLowerCase().trim();
+                const usulanKam = "{{ $usulan->kampung?->nama ?? '' }}".toLowerCase().trim();
+                
+                const urlGeoKel = "{{ $urlGeoKelurahan }}";
+                const urlGeoKec = "{{ $urlGeoKecamatan }}";
+                const urlGeoKam = "{{ $urlGeoKampung }}";
+
+                function normaliseName(s) {
+                    return String(s || '').toLowerCase().trim()
+                        .replace(/^(kec\.?|kecamatan|kel\.?|kelurahan|kampung|kam\.?|padukuhan)\s+/i, '');
+                }
+
+                function getBoundaryName(props, tipe) {
+                    if (tipe === 'kelurahan') return props.KELURAHAN || props.kelurahan || props.NAMA_KEL || props.NAMA || props.nama || props.name || '';
+                    if (tipe === 'kecamatan') return props.KECAMATAN || props.kecamatan || props.kemantren || props.kapanewon || props.NAMA_KEC || props.NAMA || props.nama || props.name || '';
+                    if (tipe === 'kampung') return props.KAMPUNG || props.kampung || props.padukuhan || props.NAMA_KAMPUNG || props.NAMA || props.nama || props.name || '';
+                    return '';
+                }
+
+                function loadBoundary(url, tipe) {
+                    let lg = L.featureGroup();
+                    if (!url) return lg;
+                    fetch(url).then(res => res.json()).then(data => {
+                        L.geoJSON(data, {
+                            filter: function(f) {
+                                const n = normaliseName(getBoundaryName(f.properties, tipe));
+                                if (tipe === 'kelurahan') return !usulanKel || n === normaliseName(usulanKel);
+                                if (tipe === 'kecamatan') return !usulanKec || n === normaliseName(usulanKec);
+                                if (tipe === 'kampung') {
+                                    if (!usulanKam) return false; 
+                                    return n === normaliseName(usulanKam);
+                                }
+                                return true;
+                            },
+                            style: function() {
+                                if (tipe === 'kampung') return { color: '#10B981', weight: 2.5, fillOpacity: 0.12, fillColor: '#10B981', dashArray: '6,4' };
+                                if (tipe === 'kelurahan') return { color: '#3B82F6', weight: 2, fillOpacity: 0.05, fillColor: '#3B82F6' };
+                                return { color: '#F59E0B', weight: 3, fillOpacity: 0.05, fillColor: '#F59E0B' };
+                            },
+                            onEachFeature: function(feature, layer) {
+                                const nama = getBoundaryName(feature.properties, tipe);
+                                if (!nama) return;
+                                if (tipe === 'kampung') {
+                                    layer.bindTooltip('Kampung: ' + nama, { permanent: false, direction: 'center', className: 'leaflet-tooltip-kampung' });
+                                } else {
+                                    layer.bindTooltip(nama, { permanent: true, direction: 'center', className: 'leaflet-tooltip-custom' });
+                                }
+                            }
+                        }).addTo(lg);
+                    }).catch(() => {});
+                    return lg;
+                }
+
+                const layerKam = loadBoundary(urlGeoKam, 'kampung');
+                const layerKel = loadBoundary(urlGeoKel, 'kelurahan');
+                const layerKec = loadBoundary(urlGeoKec, 'kecamatan');
+                
+                // Render layer di peta
+                if (usulanKam) layerKam.addTo(map);
+                layerKel.addTo(map);
+                layerKec.addTo(map);
+
+                // Kontrol Layer
+                const layersControl = {};
+                layersControl["Batas {{ ucfirst(strtolower($lblKec)) }}"] = layerKec;
+                layersControl["Batas {{ ucfirst(strtolower($lblKel)) }}"] = layerKel;
+                if (usulanKam) {
+                    layersControl["Batas {{ ucfirst(strtolower($lblKam)) }}"] = layerKam;
+                }
+                L.control.layers(null, layersControl, { position: 'topright' }).addTo(map);
+
                 setTimeout(() => { map.invalidateSize(); }, 200);
             }
         });

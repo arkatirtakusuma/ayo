@@ -40,7 +40,7 @@ class OperatorUserController extends Controller
             $query->where('role', '!=', Role::ADMIN);
         }
 
-        // 3. Pencarian
+                // 3. Pencarian
         if ($request->has('q') && $request->q != '') {
             $q = $request->q;
             $query->where(function($sub) use ($q) {
@@ -48,6 +48,11 @@ class OperatorUserController extends Controller
                     ->orWhere('nik', 'ilike', "%{$q}%")
                     ->orWhere('email', 'ilike', "%{$q}%");
             });
+        }
+
+        // ✅ 4. Filter Role (BARU)
+        if ($request->has('role') && $request->role != '') {
+            $query->where('role', $request->role);
         }
 
         $users = $query->orderBy('name')->paginate(20)->withQueryString();

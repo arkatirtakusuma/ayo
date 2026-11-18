@@ -12,8 +12,6 @@
             html.dark .ts-dropdown .option { color: #cbd5e1; }
             html.dark .ts-dropdown .option:hover, html.dark .ts-dropdown .active { background-color: rgba(59,130,246,0.15); color: white; }
             .ts-dropdown { z-index: 99999; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-            
-            /* Custom Scrollbar untuk panel filter */
             .filter-panel::-webkit-scrollbar { width: 6px; }
             .filter-panel::-webkit-scrollbar-track { background: transparent; }
             .filter-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
@@ -22,16 +20,10 @@
     @endpush
 
     {{-- ========== SPACER GELAP PENGGANTI HERO ========== --}}
-    {{-- Div ini berfungsi sebagai latar belakang Navbar transparan dengan gaya yang sama seperti Hero --}}
     <div class="relative w-full h-[80px] overflow-hidden bg-[#0A0F1E]">
-        {{-- Gradient Background --}}
         <div class="absolute inset-0 bg-gradient-to-br from-[#0A0F1E] via-[#0F1E3D] to-[#1E3A8A] opacity-80"></div>
-        
-        {{-- Efek Cahaya (Glow) --}}
         <div class="absolute -top-40 -right-32 w-[500px] h-[500px] bg-blue-500/30 rounded-full blur-[120px]"></div>
         <div class="absolute -bottom-10 left-0 w-[400px] h-[400px] bg-indigo-600/20 rounded-full blur-[100px]"></div>
-        
-        {{-- Pola Grid Halus --}}
         <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 40px 40px;"></div>
     </div>
 
@@ -80,6 +72,14 @@
                             </select>
                         </div>
 
+                        {{-- ✅ Filter Kampung (BARU) --}}
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">{{ label_kampung() }}</label>
+                            <select id="f-kampung" class="w-full" disabled>
+                                <option value="">Pilih {{ label_kelurahan() }} Dulu</option>
+                            </select>
+                        </div>
+
                         {{-- Filter Kategori --}}
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Kategori</label>
@@ -103,7 +103,8 @@
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Mode Tampilan</label>
                             <select id="f-view-mode" class="w-full">
-                                <option value="marker">Titik Usulan (Marker)</option>
+                                <option value="marker">Titik Usulan (Klaster)</option>
+                                <option value="marker_individual">Titik Individu (Tanpa Klaster)</option> {{-- ✅ OPSI BARU --}}
                                 <option value="heatmap">Titik Panas (Heatmap)</option>
                                 <option value="choropleth">Pewarnaan Wilayah</option>
                             </select>
@@ -115,7 +116,7 @@
             {{-- KOLOM KANAN: Peta --}}
             <div class="flex-1 bg-white dark:bg-[#16171C] rounded-xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden relative">
                 <iframe id="map-iframe" 
-                        src="{{ route('publik.peta-usulan.iframe') }}?geo_kel={{ urlencode($urlGeoKelurahan) }}&geo_kec={{ urlencode($urlGeoKecamatan) }}&geo_kam={{ $urlGeoKampung }}" 
+                        src="{{ route('publik.peta-usulan.iframe') }}?geo_kel={{ urlencode($urlGeoKelurahan) }}&geo_kec={{ urlencode($urlGeoKecamatan) }}&geo_kam={{ urlencode($urlGeoKampung) }}" 
                         style="width: 100%; height: 100%; border: none; display: block;">
                 </iframe>
             </div>
@@ -127,20 +128,23 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
         const kelurahanData = @json($kelurahans);
+        const kampungData = @json($kampungs); // ✅ BARU
         const kategoriData = @json($kategoris);
 
-        tsSasaran = new TomSelect("#f-sasaran", { create: false, onChange: applyFilters });
+        let tsTahun, tsKecamatan, tsKelurahan, tsKampung, tsKategori, tsSasaran, tsViewMode;
 
         document.addEventListener('DOMContentLoaded', function() {
             tsTahun = new TomSelect("#f-tahun", { create: false, onChange: applyFilters });
             tsKecamatan = new TomSelect("#f-kecamatan", { create: false, onChange: handleKecamatanChange });
-            tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: applyFilters });
+            tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: handleKelurahanChange }); // ✅ onChange diubah
+            tsKampung = new TomSelect("#f-kampung", { create: false, onChange: applyFilters }); // ✅ BARU
             
             tsKategori = new TomSelect("#f-kategori", { 
                 create: false, dropdownParent: 'body', placeholder: 'Semua Kategori', onChange: applyFilters,
                 render: { item: function(data, escape) { let text = data.text; if (text && text.length > 25) { text = text.substring(0, 25) + '...'; } return '<div title="' + escape(data.text) + '">' + escape(text) + '</div>'; } }
             });
             
+            tsSasaran = new TomSelect("#f-sasaran", { create: false, onChange: applyFilters });
             tsViewMode = new TomSelect("#f-view-mode", { create: false, onChange: applyFilters });
 
             if (kategoriData && Array.isArray(kategoriData)) {
@@ -151,18 +155,41 @@
         function handleKecamatanChange(kecamatanId) {
             tsKelurahan.clearOptions();
             tsKelurahan.clear();
+            tsKampung.clearOptions();
+            tsKampung.clear();
             
             if (!kecamatanId) {
                 tsKelurahan.disable();
+                tsKampung.disable();
                 applyFilters();
                 return;
             }
 
             tsKelurahan.enable();
+            tsKampung.disable();
             const filteredKelurahan = kelurahanData.filter(k => k.id_induk == kecamatanId);
             filteredKelurahan.forEach(k => tsKelurahan.addOption({value: k.id, text: k.nama}));
             tsKelurahan.refreshOptions();
             
+            applyFilters();
+        }
+
+        // ✅ FUNGSI BARU: Handle Cascading Kelurahan ke Kampung
+        function handleKelurahanChange(kelurahanId) {
+            tsKampung.clearOptions();
+            tsKampung.clear();
+
+            if (!kelurahanId) {
+                tsKampung.disable();
+                applyFilters();
+                return;
+            }
+
+            tsKampung.enable();
+            const filteredKampung = kampungData.filter(k => k.id_induk == kelurahanId);
+            filteredKampung.forEach(k => tsKampung.addOption({value: k.id, text: k.nama}));
+            tsKampung.refreshOptions();
+
             applyFilters();
         }
 
@@ -171,8 +198,9 @@
             if (tsTahun && tsTahun.getValue()) params.tahun = tsTahun.getValue();
             if (tsKecamatan && tsKecamatan.getValue()) params.kecamatan = tsKecamatan.getValue();
             if (tsKelurahan && tsKelurahan.getValue()) params.kelurahan = tsKelurahan.getValue();
+            if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue(); // ✅ BARU
             if (tsKategori && tsKategori.getValue()) params.kategori = [tsKategori.getValue()];
-            if (tsSasaran && tsSasaran.getValue()) params.sasaran = tsSasaran.getValue(); // <-- BARU
+            if (tsSasaran && tsSasaran.getValue()) params.sasaran = tsSasaran.getValue();
             if (tsViewMode) params.viewMode = tsViewMode.getValue();
 
             const iframe = document.getElementById('map-iframe');

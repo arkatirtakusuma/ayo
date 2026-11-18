@@ -118,6 +118,10 @@ class DashboardEksekutifController extends Controller
         
         $kecamatans = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
         $kelurahans = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->orderBy('nama')->get();
+        
+        // ✅ TAMBAHAN BARU: Ambil data Kampung
+        $kampungs = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KAMPUNG')->orderBy('nama')->get();
+        
         $kategoris = \App\Models\KategoriItem::where('tenant_id', $tenantId)->where('aktif', true)->orderBy('nama_kategori')->get();
 
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
@@ -125,7 +129,8 @@ class DashboardEksekutifController extends Controller
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
 
-        return view('operator.eksekutif.peta', compact('tahunAktif', 'tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung'));
+        // ✅ Tambahkan 'kampungs' ke dalam compact
+        return view('operator.eksekutif.peta', compact('tahunAktif', 'tahunTersedia', 'kecamatans', 'kelurahans', 'kampungs', 'kategoris', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung'));
     }
 
     public function sla()

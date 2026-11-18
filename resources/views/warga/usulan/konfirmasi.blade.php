@@ -16,6 +16,17 @@
                 text-transform: uppercase !important;
                 color: #1e293b !important;
             }
+            .leaflet-tooltip-kampung {
+                background: rgba(16, 185, 129, 0.95) !important;
+                color: #ffffff !important;
+                border: none !important;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.2) !important;
+                border-radius: 6px !important;
+                padding: 4px 10px !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+            }
+            .leaflet-tooltip-kampung::before { border-top-color: rgba(16, 185, 129, 0.95) !important; }
         </style>
     @endpush
 
@@ -107,6 +118,13 @@
         </div>
     </main>
 
+    @php
+        // ✅ Menyiapkan label dinamis sesuai tenant
+        $lblKec = function_exists('label_wilayah') ? label_wilayah() : 'Kecamatan';
+        $lblKel = function_exists('label_kelurahan') ? label_kelurahan() : 'Kelurahan';
+        $lblKam = function_exists('label_kampung') ? label_kampung() : 'Kampung';
+    @endphp
+
     @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet-control-geocoder@2.4.0/dist/Control.Geocoder.js"></script>
@@ -118,7 +136,6 @@
             
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 
-            // Gunakan Jarum Map (Red Pin) yang konsisten dengan halaman detail
             const customIcon = L.divIcon({
                 className: 'custom-pin',
                 html: `
@@ -132,19 +149,23 @@
 
             let marker = L.marker([defaultLat, defaultLng], { icon: customIcon, draggable: true });
             const inputLokasi = document.getElementById('lokasi_pelapor');
+
+            // ✅ VARIABEL BARU: Mencegah pin meloncat jika warga sudah interaksi duluan
+            let userInteracted = false;
+
+            const isEditMode = inputLokasi.value !== '' && inputLokasi.value !== 'null';
             
-            if(inputLokasi.value === '' || inputLokasi.value === 'null') {
+            if (!isEditMode) {
                 inputLokasi.value = `POINT(${defaultLng} ${defaultLat})`;
                 document.getElementById('coord-display').innerText = `Koordinat: ${defaultLat.toFixed(6)}, ${defaultLng.toFixed(6)}`;
             } else {
-                // Jika ada nilai WKT dari edit usulan, pindahkan marker ke titik itu
                 const coords = inputLokasi.value.match(/POINT\(([^ ]+) ([^)]+)\)/);
                 if (coords && coords.length === 3) {
                     const lng = parseFloat(coords[1]);
                     const lat = parseFloat(coords[2]);
                     marker.setLatLng([lat, lng]);
                     document.getElementById('coord-display').innerText = `Koordinat: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-                    map.setView([lat, lng], 16); // Zoom in ke titik lama
+                    map.setView([lat, lng], 16);
                 }
             }
             marker.addTo(map);
@@ -154,10 +175,20 @@
                 document.getElementById('coord-display').innerText = `Koordinat: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
             }
 
-            map.on('click', function(e) { marker.setLatLng(e.latlng); updateCoordinate(e.latlng.lat, e.latlng.lng); });
-            marker.on('dragend', function() { const pos = marker.getLatLng(); updateCoordinate(pos.lat, pos.lng); });
+            // ✅ Set userInteracted = true saat peta diklik atau pin digeser
+            map.on('click', function(e) { 
+                userInteracted = true;
+                marker.setLatLng(e.latlng); 
+                updateCoordinate(e.latlng.lat, e.latlng.lng); 
+            });
+            marker.on('dragend', function() { 
+                userInteracted = true;
+                const pos = marker.getLatLng(); 
+                updateCoordinate(pos.lat, pos.lng); 
+            });
 
             L.Control.geocoder({ defaultMarkGeocode: false, placeholder: 'Cari alamat...', errorMessage: 'Lokasi tidak ditemukan.', position: 'topleft', geocoder: L.Control.Geocoder.nominatim() }).on('markgeocode', function(e) {
+                userInteracted = true;
                 const bbox = e.geocode.bbox;
                 const poly = L.polygon([bbox.getSouthEast(), bbox.getNorthEast(), bbox.getNorthWest(), bbox.getSouthWest()]);
                 map.fitBounds(poly.getBounds());
@@ -168,42 +199,95 @@
 
             const userKel = "{{ auth()->user()->wilayah->nama ?? '' }}".toLowerCase().trim();
             const userKec = "{{ auth()->user()->wilayah->induk->nama ?? '' }}".toLowerCase().trim();
+            const userKam = "{{ auth()->user()->kampung?->nama ?? '' }}".toLowerCase().trim();
             const urlGeoKel = "{{ $urlGeoKelurahan }}";
             const urlGeoKec = "{{ $urlGeoKecamatan }}";
+            const urlGeoKam = "{{ $urlGeoKampung }}";
 
-            function loadBoundary(url, color, weight, tipe) {
-                if (!url) return L.featureGroup();
+            function normaliseName(s) {
+                return String(s || '').toLowerCase().trim()
+                    .replace(/^(kec\.?|kecamatan|kel\.?|kelurahan|kampung|kam\.?|padukuhan)\s+/i, '');
+            }
+
+            function getBoundaryName(props, tipe) {
+                if (tipe === 'kelurahan') return props.KELURAHAN || props.kelurahan || props.NAMA_KEL || props.NAMA || props.nama || props.name || '';
+                if (tipe === 'kecamatan') return props.KECAMATAN || props.kecamatan || props.kemantren || props.kapanewon || props.NAMA_KEC || props.NAMA || props.nama || props.name || '';
+                if (tipe === 'kampung') return props.KAMPUNG || props.kampung || props.padukuhan || props.NAMA_KAMPUNG || props.NAMA || props.nama || props.name || '';
+                return '';
+            }
+
+            function loadBoundary(url, tipe) {
                 let lg = L.featureGroup();
+                if (!url) return lg;
                 fetch(url).then(res => res.json()).then(data => {
                     L.geoJSON(data, {
                         filter: function(f) {
-                            if (tipe === 'kelurahan' && userKel) return (f.properties.KELURAHAN || '').toLowerCase().trim() === userKel;
-                            if (tipe === 'kecamatan' && userKec) {
-                                let fKec = (f.properties.KECAMATAN || '').toLowerCase().trim().replace(/^(kec\.?|kecamatan)\s+/i, '');
-                                return fKec === userKec;
+                            const n = normaliseName(getBoundaryName(f.properties, tipe));
+                            if (tipe === 'kelurahan') return !userKel || n === normaliseName(userKel);
+                            if (tipe === 'kecamatan') return !userKec || n === normaliseName(userKec);
+                            if (tipe === 'kampung') {
+                                if (!userKam) return false; 
+                                return n === normaliseName(userKam);
                             }
                             return true;
                         },
-                        style: { color: color, weight: weight, fillOpacity: 0.05, fillColor: color },
+                        style: function() {
+                            if (tipe === 'kampung') return { color: '#10B981', weight: 2.5, fillOpacity: 0.12, fillColor: '#10B981', dashArray: '6,4' };
+                            if (tipe === 'kelurahan') return { color: '#3B82F6', weight: 2, fillOpacity: 0.05, fillColor: '#3B82F6' };
+                            return { color: '#F59E0B', weight: 3, fillOpacity: 0.05, fillColor: '#F59E0B' };
+                        },
                         onEachFeature: function(feature, layer) {
-                            let nama = feature.properties.KELURAHAN || feature.properties.KECAMATAN;
-                            if (nama) layer.bindTooltip(nama, { permanent: true, direction: 'center', className: 'leaflet-tooltip-custom' });
+                            const nama = getBoundaryName(feature.properties, tipe);
+                            if (!nama) return;
+                            if (tipe === 'kampung') {
+                                layer.bindTooltip('Kampung Anda: ' + nama, { permanent: false, direction: 'center', className: 'leaflet-tooltip-kampung' });
+                            } else {
+                                layer.bindTooltip(nama, { permanent: true, direction: 'center', className: 'leaflet-tooltip-custom' });
+                            }
                         }
                     }).addTo(lg);
                 }).catch(() => {});
                 return lg;
             }
 
-            const layerKel = loadBoundary(urlGeoKel, '#3B82F6', 2, 'kelurahan');
-            const layerKec = loadBoundary(urlGeoKec, '#F59E0B', 3, 'kecamatan');
-            layerKec.addTo(map); layerKel.addTo(map);
+            const layerKam = loadBoundary(urlGeoKam, 'kampung');
+            const layerKel = loadBoundary(urlGeoKel, 'kelurahan');
+            const layerKec = loadBoundary(urlGeoKec, 'kecamatan');
+            
+            if (userKam) layerKam.addTo(map);
+            layerKel.addTo(map);
+            layerKec.addTo(map);
 
-            L.control.layers(null, { "Batas Kelurahan": layerKel, "Batas Kecamatan": layerKec }, { position: 'topright' }).addTo(map);
+            const layersControl = {};
+            layersControl["Batas {{ ucfirst(strtolower($lblKec)) }}"] = layerKec;
+            layersControl["Batas {{ ucfirst(strtolower($lblKel)) }}"] = layerKel;
+            if (userKam) {
+                layersControl["Batas {{ ucfirst(strtolower($lblKam)) }} Anda"] = layerKam;
+            }
+            
+            L.control.layers(null, layersControl, { position: 'topright' }).addTo(map);
+
             setTimeout(() => { map.invalidateSize(); }, 300);
+            
+            // ✅ LOGIKA BARU: Auto-zoom dan Pindahkan Pin ke Tengah Wilayah
             setTimeout(() => {
-                if (layerKel.getLayers().length > 0) map.fitBounds(layerKel.getBounds());
-                else if (layerKec.getLayers().length > 0) map.fitBounds(layerKec.getBounds());
-            }, 500);
+                // Jangan lakukan apapun jika sedang edit, atau warga sudah klik/geser peta
+                if (isEditMode || userInteracted) return; 
+                
+                let targetBounds = null;
+                if (layerKam.getLayers().length > 0) targetBounds = layerKam.getBounds();
+                else if (layerKel.getLayers().length > 0) targetBounds = layerKel.getBounds();
+                else if (layerKec.getLayers().length > 0) targetBounds = layerKec.getBounds();
+
+                if (targetBounds) {
+                    map.fitBounds(targetBounds, { padding: [30, 30], maxZoom: 16 });
+                    
+                    // Pindahkan pin ke titik tengah (center) dari batas wilayah
+                    const center = targetBounds.getCenter();
+                    marker.setLatLng(center);
+                    updateCoordinate(center.lat, center.lng);
+                }
+            }, 700); 
         });
     </script>
     @endpush

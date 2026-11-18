@@ -15,39 +15,34 @@ class PetaUsulanPublikController extends Controller
         $tahunTersedia = Usulan::select('tahun_siklus')->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
         $kecamatans = Wilayah::where('level', 'KECAMATAN')->orderBy('nama')->get();
         $kelurahans = Wilayah::where('level', 'KELURAHAN')->get(['id', 'nama', 'id_induk']);
+        $kampungs = Wilayah::where('level', 'KAMPUNG')->get(['id', 'nama', 'id_induk']); // ✅ BARU
         $kategoris = KategoriItem::where('aktif', true)->orderBy('nama_kategori')->get();
         
-        $tahunAktif = tahun_siklus_aktif(); // <--- TAMBAHKAN INI
+        $tahunAktif = tahun_siklus_aktif();
 
-        // ✅ URL GeoJSON berdasarkan folder public/storage/geojson/yog/
-        // Gunakan asset() agar URL-nya absolut (http://domain.com/storage/...)
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         
-        // Sesuaikan nama file persis dengan yang ada di folder Anda
         $urlGeoKampung = asset("storage/geojson/{$kodeTenant}/batas_kampung.geojson");
         $urlGeoKelurahan = asset("storage/geojson/{$kodeTenant}/batas_kelurahan.geojson");
         $urlGeoKecamatan = asset("storage/geojson/{$kodeTenant}/batas_kecamatan.geojson");
 
-        // ✅ TAMBAHKAN INI: Deteksi Role User untuk Filter Peta
         $user = auth()->user();
         $filterKelurahan = null;
         $filterKecamatan = null;
 
         if ($user) {
             if (in_array($user->role, [\App\Enums\Role::WARGA, \App\Enums\Role::OP_KELURAHAN])) {
-                // Warga & Operator Kelurahan: Hanya lihat kelurahannya sendiri
                 $filterKelurahan = $user->wilayah?->nama; 
                 $filterKecamatan = $user->wilayah?->induk?->nama; 
             } elseif ($user->role === \App\Enums\Role::OP_KECAMATAN) {
-                // Operator Kecamatan: Lihat seluruh kecamatannya
                 $filterKecamatan = $user->wilayah?->nama;
             }
-            // Bappeda & Admin: Biarkan null (tampil semua)
         }
 
         return view('publik.peta-usulan', compact(
-            'tahunTersedia', 'kecamatans', 'kelurahans', 'kategoris', 
+            'tahunTersedia', 'kecamatans', 'kelurahans', 'kampungs', 'kategoris', // ✅ tambah $kampungs
             'tahunAktif', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung',
+            'filterKelurahan', 'filterKecamatan'
         ));
     }
 
@@ -60,8 +55,7 @@ class PetaUsulanPublikController extends Controller
     {
         $query = Usulan::query()
             ->where('usulan.tenant_id', app()->bound('tenant') ? app('tenant')->id : 0)
-            // Tambahkan kolom sasaran ke select
-            ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.nama_item_manual', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kategori_item', 
+            ->select('usulan.id', 'usulan.kode_ayo', 'usulan.nama_item_snapshot', 'usulan.nama_item_manual', 'usulan.status', 'usulan.tahun_siklus', 'usulan.id_wilayah', 'usulan.id_kampung', 'usulan.id_kategori_item', 
                      'usulan.sasaran_miskin', 'usulan.sasaran_difabel', 'usulan.sasaran_anak', 'usulan.sasaran_perempuan', 'usulan.sasaran_lansia')
             ->selectRaw('ST_X(COALESCE(usulan.lokasi_pekerjaan, usulan.lokasi_pelapor)::geometry) as lng, ST_Y(COALESCE(usulan.lokasi_pekerjaan, usulan.lokasi_pelapor)::geometry) as lat')
             ->where(function($q) {
@@ -82,13 +76,17 @@ class PetaUsulanPublikController extends Controller
             $query->where('usulan.id_wilayah', $request->kelurahan);
         }
 
+        // ✅ Filter Kampung (BARU)
+        if ($request->filled('kampung')) {
+            $query->where('usulan.id_kampung', $request->kampung);
+        }
+
         if ($request->filled('tahun')) $query->where('usulan.tahun_siklus', $request->tahun);
         
         if ($request->filled('kategori') && is_array($request->kategori)) {
             $query->whereIn('usulan.id_kategori_item', $request->kategori);
         }
 
-        // ✅ FILTER SASARAN KHUSUS (BARU)
         if ($request->filled('sasaran')) {
             $validSasaran = ['miskin', 'difabel', 'anak', 'perempuan', 'lansia'];
             if (in_array($request->sasaran, $validSasaran)) {
