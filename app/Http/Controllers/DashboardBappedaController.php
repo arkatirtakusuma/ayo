@@ -8,6 +8,9 @@ use App\Models\KonsepKelurahan;
 use App\Models\User;
 use App\Models\Usulan;
 use App\Models\Wilayah;
+use App\Models\Skpd;
+use App\Models\ItemKamusUsulan;
+use App\Models\RiwayatStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -15,11 +18,6 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardBappedaController extends Controller
 {
-    /**
-     * Resolve tenant aktif — utamakan dari middleware ResolveTenant,
-     * fallback ke user.tenant_id (untuk role BAPPEDA/OP_*).
-     * Super Admin (ADMIN) biasanya punya tenant_id = null dan WAJIB pakai app('tenant').
-     */
     private function resolveTenantId(): int
     {
         if (app()->bound('tenant') && app('tenant')) {
@@ -40,7 +38,10 @@ class DashboardBappedaController extends Controller
         $tahunAktif = tahun_siklus_aktif();
 
         $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
-        $totalAnggaran = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+        
+        $totalAnggaranUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->sum('estimasi_harga_warga');
+        
+        $totalAnggaranDisetujui = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
             ->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
 
         $statusCounts = Usulan::where('tenant_id', $tenantId)
@@ -72,7 +73,10 @@ class DashboardBappedaController extends Controller
                 ->where('tahun_siklus', $tahunAktif);
 
             $kec->total_usulan = (clone $usulanQuery)->count();
-            $kec->total_anggaran = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            
+            // ✅ TAMBAHAN BARU
+            $kec->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+            $kec->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
 
             return $kec;
         });
@@ -80,7 +84,7 @@ class DashboardBappedaController extends Controller
         $perKecamatan = $this->paginateCollection($perKecamatan, $request, 15);
 
         return view('operator.bappeda.dashboard', compact(
-            'totalUsulan', 'totalAnggaran', 'statusCounts', 'anggaranByStatus', 'perKecamatan', 'tahunAktif'
+            'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui', 'statusCounts', 'anggaranByStatus', 'perKecamatan', 'tahunAktif'
         ));
     }
 
@@ -103,17 +107,22 @@ class DashboardBappedaController extends Controller
                 ->where('tahun_siklus', $tahunAktif);
 
             $kel->total_usulan = (clone $usulanQuery)->count();
-            $kel->total_anggaran = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            
+            // ✅ TAMBAHAN BARU
+            $kel->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+            $kel->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            
             return $kel;
         });
 
         $totalUsulan = (int) $perKelurahan->sum('total_usulan');
-        $totalAnggaran = (float) $perKelurahan->sum('total_anggaran');
+        $totalAnggaranUsulan = (float) $perKelurahan->sum('total_anggaran_usulan');
+        $totalAnggaranDisetujui = (float) $perKelurahan->sum('total_anggaran_disetujui');
 
         $perKelurahan = $this->paginateCollection($perKelurahan, $request, 15);
 
         return view('operator.bappeda.dashboard-kecamatan', compact(
-            'kecamatan', 'perKelurahan', 'tahunAktif', 'totalUsulan', 'totalAnggaran'
+            'kecamatan', 'perKelurahan', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
         ));
     }
 
@@ -129,9 +138,51 @@ class DashboardBappedaController extends Controller
             ->where('tahun_siklus', $tahunAktif)
             ->first();
 
+        $kampungs = Wilayah::where('tenant_id', $tenantId)
+            ->where('level', 'KAMPUNG')
+            ->where('id_induk', $kelurahan->id)
+            ->orderBy('nama')
+            ->get();
+
+        $perKampung = $kampungs->map(function($kam) use ($tenantId, $tahunAktif) {
+            $usulanQuery = Usulan::where('tenant_id', $tenantId)
+                ->where('id_kampung', $kam->id)
+                ->where('tahun_siklus', $tahunAktif);
+
+            $kam->total_usulan = (clone $usulanQuery)->count();
+            
+            // ✅ TAMBAHAN BARU
+            $kam->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+            $kam->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            
+            return $kam;
+        });
+
+        $usulanQuery = Usulan::where('tenant_id', $tenantId)->where('id_wilayah', $kelurahan->id)->where('tahun_siklus', $tahunAktif);
+        
+        $totalUsulan = $usulanQuery->count();
+        $totalAnggaranUsulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+        $totalAnggaranDisetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+
+        $perKampung = $this->paginateCollection($perKampung, $request, 15);
+
+        return view('operator.bappeda.dashboard-kelurahan', compact(
+            'kelurahan', 'kecamatan', 'perKampung', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui', 'konsep'
+        ));
+    }
+
+    public function detailKampung(Request $request, $id)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $kampung = Wilayah::where('tenant_id', $tenantId)->findOrFail($id);
+        $kelurahan = Wilayah::find($kampung->id_induk);
+        $kecamatan = Wilayah::find($kelurahan->id_induk);
+
         $usulans = Usulan::with('kategoriItem')
             ->where('tenant_id', $tenantId)
-            ->where('id_wilayah', $kelurahan->id)
+            ->where('id_kampung', $kampung->id)
             ->where('tahun_siklus', $tahunAktif)
             ->get();
 
@@ -141,7 +192,9 @@ class DashboardBappedaController extends Controller
             return (object) [
                 'nama_kategori' => $namaKategori,
                 'total_usulan' => $group->count(),
-                'total_anggaran' => $group->sum(function($u) {
+                // ✅ TAMBAHAN BARU
+                'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
+                'total_anggaran_disetujui' => $group->sum(function($u) {
                     return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
                 })
             ];
@@ -149,17 +202,100 @@ class DashboardBappedaController extends Controller
             if ($a->total_usulan !== $b->total_usulan) {
                 return $b->total_usulan <=> $a->total_usulan;
             }
-            return $b->total_anggaran <=> $a->total_anggaran;
+            return $b->total_anggaran_disetujui <=> $a->total_anggaran_disetujui;
         })->values();
 
         $totalUsulan = $usulans->count();
-        $totalAnggaran = $perKategori->sum('total_anggaran');
+        $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
+        $totalAnggaranDisetujui = $usulans->sum(function($u) {
+            return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+        });
 
-        // ✅ Tambahkan Paginasi untuk Kategori
         $perKategori = $this->paginateCollection($perKategori, $request, 15);
 
-        return view('operator.bappeda.dashboard-kelurahan', compact(
-            'kelurahan', 'kecamatan', 'perKategori', 'tahunAktif', 'totalUsulan', 'totalAnggaran', 'konsep'
+        return view('operator.bappeda.dashboard-kampung', compact(
+            'kampung', 'kelurahan', 'kecamatan', 'perKategori', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
+        ));
+    }
+
+    public function detailKategori(Request $request, $id)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $kampung = Wilayah::where('tenant_id', $tenantId)->findOrFail($id);
+        $kelurahan = Wilayah::find($kampung->id_induk);
+        $kecamatan = Wilayah::find($kelurahan->id_induk);
+
+        $kategoriNama = $request->query('kategori', 'Tanpa Kategori / Luar Kamus');
+
+        $query = Usulan::with(['kategoriItem', 'warga', 'itemKamus'])
+            ->where('tenant_id', $tenantId)
+            ->where('id_kampung', $kampung->id)
+            ->where('tahun_siklus', $tahunAktif);
+
+        // Filter berdasarkan nama kategori
+        if ($kategoriNama === 'Tanpa Kategori / Luar Kamus') {
+            $query->whereNull('id_kategori_item');
+        } else {
+            $query->whereHas('kategoriItem', function($q) use ($kategoriNama) {
+                $q->where('nama_kategori', $kategoriNama);
+            });
+        }
+
+        $usulans = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
+
+        $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
+        $totalAnggaranDisetujui = $usulans->sum(function($u) {
+            return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+        });
+
+        return view('operator.bappeda.dashboard-kategori', compact(
+            'kampung', 'kelurahan', 'kecamatan', 'kategoriNama', 'usulans', 'tahunAktif', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
+        ));
+    }
+
+    public function detailUsulan(Request $request, $id)
+    {
+        $tenantId = $this->resolveTenantId();
+        
+        $usulan = Usulan::with([
+            'warga', 'itemKamus.kategori', 'wilayah.induk', 'kampung', // <-- Tambah 'kampung'
+            'rekomendasiAi.itemKamus.kategori',
+            'keputusanKewenangan.kriteria',
+            'riwayatStatus',
+            'penerusanSkpd.skpd',
+            'penolakan', 'pertanyaanProgres'
+        ])->where('tenant_id', $tenantId)->findOrFail($id);
+
+        $usulan->wkt = \Illuminate\Support\Facades\DB::table('usulan')->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(COALESCE(lokasi_pekerjaan, lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+            
+        $editUsulanData = $usulan->toArray();
+        $editUsulanData['sumber_usulan'] = $usulan->sumber_usulan?->value ?? 'WARGA';
+
+        $allItems = \App\Models\ItemKamusUsulan::with('kategori')
+            ->where('tahun_kamus', $usulan->tahun_siklus)
+            ->where('aktif', true)
+            ->orderBy('nama_item')
+            ->get();
+        $allSkpd = \App\Models\Skpd::orderBy('nama')->get();
+
+        // ✅ TAMBAH: URL GeoJSON & Nama Wilayah
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung   = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+        
+        $namaKelurahan = $usulan->wilayah?->nama ?? '';
+        $namaKecamatan = $usulan->wilayah?->induk?->nama ?? '';
+        $namaKampung   = $usulan->kampung?->nama ?? '';
+        
+        return view('operator.bappeda.dashboard-detail-usulan', compact(
+            'usulan', 'allItems', 'allSkpd', 'editUsulanData', 
+            'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung',
+            'namaKelurahan', 'namaKecamatan', 'namaKampung'
         ));
     }
 
@@ -360,5 +496,123 @@ class DashboardBappedaController extends Controller
         $user->id_wilayah = $wilayah->id;
         $user->setRelation('wilayah', $wilayah);
         return $user;
+    }
+
+    public function petaUsulanBappeda($id)
+    {
+        $tenantId = $this->resolveTenantId();
+        $usulan = Usulan::with(['wilayah.induk', 'kampung'])->where('tenant_id', $tenantId)->findOrFail($id);
+
+        $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
+            ->where('id', $usulan->id)
+            ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung   = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+
+        $namaKampung   = $usulan->kampung?->nama ?? '';
+        $namaKelurahan = $usulan->wilayah?->nama ?? '';
+        $namaKecamatan = $usulan->wilayah?->induk?->nama ?? '';
+
+        // Meminjam view iframe milik kecamatan karena logikanya sudah sama persis
+        return view('operator.kecamatan.map-iframe', compact(
+            'lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung',
+            'namaKelurahan', 'namaKecamatan', 'namaKampung'
+        ));
+    }
+
+    public function petaFormBappeda()
+    {
+        // Meminjam view map-form (titik interaktif) milik kelurahan
+        return view('operator.kelurahan.map-form-iframe');
+    }
+
+    public function updateInisiatif(Request $request)
+    {
+        $validated = $request->validate([
+            'usulan_id' => 'required|exists:usulan,id',
+            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN,POKIR',
+            'nama_dprd' => 'nullable|string|max:150',
+            'is_luar_kamus' => 'nullable|boolean',
+            'nama_item_manual' => 'required_if:is_luar_kamus,true|nullable|string|max:255',
+            'id_item_kamus' => 'required_if:is_luar_kamus,false|nullable|exists:item_kamus_usulan,id',
+            'permasalahan' => 'required|string|min:10',
+            'lokasi_pekerjaan_teks' => 'required|string|max:255',
+            'lokasi_pelapor' => 'required|string',
+            'volume_nilai' => 'required|numeric|min:1',
+            'volume_satuan' => 'required|string|max:50',
+            'uraian_kelompok_sasaran' => 'required|string|min:5',
+            'sasaran_miskin' => 'nullable|boolean',
+            'sasaran_difabel' => 'nullable|boolean',
+            'sasaran_anak' => 'nullable|boolean',
+            'sasaran_perempuan' => 'nullable|boolean',
+            'sasaran_lansia' => 'nullable|boolean',
+            'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
+            'pembiayaan_pd' => 'nullable|numeric|min:0',
+            'pembiayaan_lain' => 'required_if:is_luar_kamus,true|nullable|numeric|min:0',
+            'is_luar_pagu' => 'nullable|boolean',
+        ]);
+
+        $tenantId = $this->resolveTenantId();
+        $usulan = Usulan::where('tenant_id', $tenantId)->findOrFail($validated['usulan_id']);
+        $item = $validated['id_item_kamus'] ? ItemKamusUsulan::find($validated['id_item_kamus']) : null;
+
+        try {
+            DB::transaction(function () use ($usulan, $validated, $item, $request) {
+                // Update data form saja, tanpa mengubah status/keputusan kewenangan
+                $usulan->update([
+                    'sumber_usulan' => $validated['sumber_usulan'],
+                    'id_item_kamus' => $item?->id,
+                    'nama_item_manual' => $request->is_luar_kamus ? $validated['nama_item_manual'] : null,
+                    'id_kategori_item' => $item?->id_kategori_item,
+                    'permasalahan' => $validated['permasalahan'],
+                    'contact_person' => $validated['nama_dprd'] ?? $usulan->contact_person,
+                    'lokasi_pekerjaan_teks' => $validated['lokasi_pekerjaan_teks'],
+                    'volume_nilai' => $validated['volume_nilai'],
+                    'volume_satuan' => $validated['volume_satuan'],
+                    'volume_teks' => $validated['volume_nilai'] . ' ' . $validated['volume_satuan'],
+                    'uraian_kelompok_sasaran' => $validated['uraian_kelompok_sasaran'],
+                    'sasaran_miskin' => $validated['sasaran_miskin'] ?? false,
+                    'sasaran_difabel' => $validated['sasaran_difabel'] ?? false,
+                    'sasaran_anak' => $validated['sasaran_anak'] ?? false,
+                    'sasaran_perempuan' => $validated['sasaran_perempuan'] ?? false,
+                    'sasaran_lansia' => $validated['sasaran_lansia'] ?? false,
+                    'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
+                    'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
+                    'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
+                    'is_luar_pagu' => $request->boolean('is_luar_pagu'),
+                ]);
+
+                DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [$validated['lokasi_pelapor'], $usulan->id]);
+                
+                if ($item) {
+                    $usulan->applySnapshotFromKamus($item);
+                }
+
+                // ✅ CATAT KE RIWAYAT STATUS
+                RiwayatStatus::create([
+                    'tenant_id' => $usulan->tenant_id,
+                    'id_usulan' => $usulan->id,
+                    'status_lama' => $usulan->status->value,
+                    'status_baru' => $usulan->status->value,
+                    'aktor' => auth()->id(),
+                    'waktu' => now(),
+                    'catatan' => 'Edit data usulan via Wizard oleh Bappeda',
+                ]);
+            });
+
+            return response()->json([
+                'success' => true, 
+                'redirect_url' => route('dashboard.usulan', $usulan->id), 
+                'message' => 'Usulan berhasil diperbarui.'
+            ]);
+
+        } catch (\Throwable $e) {
+            \Log::error('Gagal update inisiatif Bappeda: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
     }
 }

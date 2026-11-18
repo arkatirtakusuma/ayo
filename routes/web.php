@@ -244,6 +244,12 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/dashboard', [\App\Http\Controllers\DashboardBappedaController::class, 'index'])->name('dashboard');
         Route::get('/dashboard/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKecamatan'])->name('dashboard.kecamatan');
         Route::get('/dashboard/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKelurahan'])->name('dashboard.kelurahan');
+        Route::get('/dashboard/kampung/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKampung'])->name('dashboard.kampung');
+        Route::get('/dashboard/kampung/{id}/kategori', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategori'])->name('dashboard.kategori');
+        Route::get('/dashboard/usulan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailUsulan'])->name('dashboard.usulan');
+        Route::get('/dashboard/usulan/{id}/map', [\App\Http\Controllers\DashboardBappedaController::class, 'petaUsulanBappeda'])->name('dashboard.usulan.map');
+        Route::get('/dashboard/map-form', [\App\Http\Controllers\DashboardBappedaController::class, 'petaFormBappeda'])->name('dashboard.map-form');
+        Route::post('/dashboard/usulan/update', [\App\Http\Controllers\DashboardBappedaController::class, 'updateInisiatif'])->name('dashboard.usulan.update-inisiatif');
 
         Route::get('/dashboard/print/form1/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm1'])->whereNumber('kelurahan')->name('dashboard.print.form1');
         Route::get('/dashboard/print/form2/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm2'])->whereNumber('kelurahan')->name('dashboard.print.form2');

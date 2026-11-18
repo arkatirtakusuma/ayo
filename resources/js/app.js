@@ -14,7 +14,7 @@ import {
     Search, ArrowRight, ArrowUp, ArrowLeft, ArrowDown,
     ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsUpDown,
     Menu, X, Plus, Trash2, Edit, Download, Upload, Filter, ExternalLink,
-    CopyPlus,
+    CopyPlus, CornerUpLeft,
     // Hero & section
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
@@ -33,14 +33,14 @@ import {
     Trophy, GitMerge,
     // Utility
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
-    ClipboardCheck, ClipboardList, Archive, Gavel, Flame,
+    ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
 } from 'lucide';
 
 const icons = {
     Search, ArrowRight, ArrowUp, ArrowLeft, ArrowDown,
     ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsUpDown,
     Menu, X, Plus, Trash2, Edit, Download, Upload, Filter, ExternalLink,
-    CopyPlus,
+    CopyPlus, CornerUpLeft,
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
     StarX, Wallet, Layers, Flag, Crosshair, Activity,
@@ -54,7 +54,7 @@ const icons = {
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
     Trophy, GitMerge,
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
-    ClipboardCheck, ClipboardList, Archive, Gavel, Flame,
+    ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
 };
 
 // Lucide icons

@@ -527,10 +527,14 @@ class OperatorKelurahanController extends Controller
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+
+        $namaKampung = $usulan->kampung?->nama ?? '';
 
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
-            'pertanyaanProgres', 'bisaUbahKeputusan', 'editUsulanData', 'urlGeoKelurahan', 'urlGeoKecamatan'
+            'pertanyaanProgres', 'bisaUbahKeputusan', 'editUsulanData', 'urlGeoKelurahan', 'urlGeoKecamatan',
+            'urlGeoKampung', 'namaKampung'
         ));
     }
 
@@ -1176,7 +1180,8 @@ class OperatorKelurahanController extends Controller
 
         $query = Usulan::query();
         if (! $isAdmin) {
-            $query->where('id_wilayah', $user->id_wilayah);
+            // Pastikan scope wilayah kelurahan sesuai dengan yang ada di controller Anda
+            $query->where('id_wilayah', $user->id_wilayah); 
         }
 
         $usulan = $query->findOrFail($id);
@@ -1186,7 +1191,20 @@ class OperatorKelurahanController extends Controller
             ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
             ->value('wkt');
 
-        return view('operator.kelurahan.map-iframe', compact('lokasiWkt'));
+        // ✅ TAMBAH: URL GeoJSON & Nama Wilayah
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+
+        // Ambil dari data usulan (Opsi B)
+        $namaKelurahan = $usulan->wilayah?->nama ?? '';
+        $namaKecamatan = $usulan->wilayah?->induk?->nama ?? '';
+        $namaKampung = $usulan->kampung?->nama ?? '';
+
+        return view('operator.kelurahan.map-iframe', compact(
+            'lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung', 'namaKampung', 'namaKelurahan', 'namaKecamatan'
+        ));
     }
 
     public function petaFormIframe()
@@ -1297,6 +1315,17 @@ class OperatorKelurahanController extends Controller
                     $usulan->applySnapshotFromKamus($item);
                 }
 
+                // ✅ CATAT KE RIWAYAT STATUS
+                \App\Models\RiwayatStatus::create([
+                    'tenant_id' => $usulan->tenant_id,
+                    'id_usulan' => $usulan->id,
+                    'status_lama' => $usulan->status->value,
+                    'status_baru' => $usulan->status->value,
+                    'aktor' => $user->id,
+                    'waktu' => now(),
+                    'catatan' => 'Edit data usulan via Wizard oleh Operator ' . label_kelurahan(),
+                ]);
+
                 \App\Models\UsulanKeputusanKewenangan::create([
                     'id_usulan' => $usulan->id,
                     'id_item_kamus' => $item?->id,
@@ -1360,7 +1389,12 @@ class OperatorKelurahanController extends Controller
             'id_skpd_override' => 'nullable|required_if:kewenangan_override,SKPD|exists:skpd,id',
         ]);
 
-        $usulan = Usulan::where('id_wilayah', auth()->user()->id_wilayah)->findOrFail($request->usulan_id);
+        $user = auth()->user();
+        $query = Usulan::query();
+        if ($user->role !== \App\Enums\Role::BAPPEDA && $user->role !== \App\Enums\Role::ADMIN) {
+            $query->where('id_wilayah', $user->id_wilayah);
+        }
+        $usulan = $query->findOrFail($request->usulan_id);
 
         if (in_array($usulan->status->value, ['SELESAI', 'MASUK_REKAP_KOTA', 'DIARSIPKAN'])) {
             return response()->json(['message' => 'Usulan yang sudah final tidak dapat diedit.'], 403);

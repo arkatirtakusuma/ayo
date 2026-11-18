@@ -9,7 +9,6 @@
         #map { height: 100vh; width: 100vw; }
         .leaflet-container img { max-width: none !important; max-height: none !important; }
         
-        /* Styling Tooltip Batas Wilayah */
         .boundary-tooltip {
             background: rgba(37, 99, 235, 0.95);
             color: white;
@@ -28,9 +27,13 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const wkt = "{{ $lokasiWkt }}";
-            const geoKel = "{{ $urlGeoKelurahan }}";
-            const geoKec = "{{ $urlGeoKecamatan }}";
+            const wkt    = "{{ $lokasiWkt ?? '' }}";
+            const geoKel = "{{ $urlGeoKelurahan ?? '' }}";
+            const geoKec = "{{ $urlGeoKecamatan ?? '' }}";
+            const geoKam = "{{ $urlGeoKampung ?? '' }}";
+            const fKel   = "{{ $namaKelurahan ?? '' }}";
+            const fKec   = "{{ $namaKecamatan ?? '' }}";
+            const fKam   = "{{ $namaKampung ?? '' }}";
 
             // Inisialisasi Peta
             var map = L.map('map').setView([-7.7956, 110.3695], 13);
@@ -39,33 +42,69 @@
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(map);
 
-            // Layer Groups untuk Batas Wilayah
+            var layerKam = L.featureGroup();
             var layerKel = L.featureGroup();
             var layerKec = L.featureGroup();
 
-            // Helper untuk membaca nama dari GeoJSON
+            function normaliseName(s) {
+                if (!s) return '';
+                return String(s).toLowerCase()
+                    .replace(/^kec\.\s*/i, '').replace(/^kel\.\s*/i, '')
+                    .replace(/^kecamatan\s+/i, '').replace(/^kelurahan\s+/i, '')
+                    .replace(/^kampung\s+/i, '')
+                    .trim();
+            }
+
             function getBoundaryName(props, tipe) {
-                const keys = tipe === 'kelurahan'
-                    ? ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'NAMA', 'nama', 'name']
-                    : ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'NAMA', 'nama', 'name'];
+                let keys = [];
+                if (tipe === 'kelurahan') {
+                    keys = ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'WADMKD', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+                } else if (tipe === 'kecamatan') {
+                    keys = ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'WADMKC', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+                } else if (tipe === 'kampung') {
+                    keys = ['KAMPUNG', 'kampung', 'NAMA_KAM', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+                }
                 for (const k of keys) { if (props[k]) return props[k]; }
                 return null;
             }
 
-            // Fungsi Memuat Batas Wilayah
             function loadBoundary(url, featureGroup, tipeWilayah) {
                 if (!url) return Promise.resolve();
                 return fetch(url, { headers: { 'Accept': 'application/json' } })
                     .then(res => res.json())
                     .then(geojson => {
                         if (!geojson || !geojson.features) return;
+                        
+                        let styleColor = '#2563EB'; // Biru (Kelurahan)
+                        let styleDash = null;
+                        let styleWeight = 1.5;
+                        
+                        if (tipeWilayah === 'kecamatan') {
+                            styleColor = '#EA580C'; styleDash = '6,4'; styleWeight = 3;
+                        } else if (tipeWilayah === 'kampung') {
+                            styleColor = '#10B981'; styleDash = '5,5'; styleWeight = 2;
+                        }
+
                         L.geoJSON(geojson, {
                             style: {
-                                color: tipeWilayah === 'kecamatan' ? '#EA580C' : '#2563EB',
-                                weight: tipeWilayah === 'kecamatan' ? 3 : 1.5,
-                                fillOpacity: 0.05,
-                                fillColor: tipeWilayah === 'kecamatan' ? '#EA580C' : '#2563EB',
-                                dashArray: tipeWilayah === 'kecamatan' ? '6,4' : null,
+                                color: styleColor, weight: styleWeight,
+                                fillOpacity: 0.05, fillColor: styleColor, dashArray: styleDash,
+                            },
+                            filter: function (feature) {
+                                if (tipeWilayah === 'kampung') {
+                                    if (fKam) return normaliseName(getBoundaryName(feature.properties, 'kampung')) === normaliseName(fKam);
+                                    return true;
+                                }
+                                if (tipeWilayah === 'kelurahan') {
+                                    if (fKel) return normaliseName(getBoundaryName(feature.properties, 'kelurahan')) === normaliseName(fKel);
+                                    if (fKec) return normaliseName(getBoundaryName(feature.properties, 'kecamatan')) === normaliseName(fKec);
+                                    return true;
+                                }
+                                if (tipeWilayah === 'kecamatan') {
+                                    if (fKec) return normaliseName(getBoundaryName(feature.properties, 'kecamatan')) === normaliseName(fKec);
+                                    return true;
+                                }
+                                return true;
                             },
                             onEachFeature: function (feature, layer) {
                                 const nama = getBoundaryName(feature.properties, tipeWilayah);
@@ -76,24 +115,23 @@
                     .catch(err => console.error('Gagal load geojson:', err));
             }
 
-            // Eksekusi Pemuatan Peta
             Promise.all([
+                loadBoundary(geoKam, layerKam, 'kampung'),
                 loadBoundary(geoKel, layerKel, 'kelurahan'),
                 loadBoundary(geoKec, layerKec, 'kecamatan')
             ]).then(() => {
-                // Masukkan layer ke peta
+                // Urutan addTo: Kampung (bawah) -> Kelurahan -> Kecamatan (atas)
+                layerKam.addTo(map);
                 layerKel.addTo(map);
                 layerKec.addTo(map);
-                layerKec.eachLayer(l => l.bringToFront()); // Kecamatan di atas
+                layerKec.eachLayer(l => l.bringToFront()); 
 
-                // ✅ TAMBAHKAN CHECKBOX LAYER CONTROL (Kanan Atas)
+                // Tambahkan Layer Control (Kanan Atas)
                 L.control.layers(null, {
+                    'Batas Kampung': layerKam,
                     'Batas Kelurahan': layerKel,
                     'Batas Kecamatan': layerKec,
-                }, { 
-                    position: 'topright', 
-                    collapsed: false // Langsung terbuka tanpa harus diklik
-                }).addTo(map);
+                }, { position: 'topright', collapsed: false }).addTo(map);
 
                 // Gambar Marker Pin & Zoom
                 if (wkt) {
@@ -102,10 +140,8 @@
                         const lng = parseFloat(coords[1]);
                         const lat = parseFloat(coords[2]);
                         
-                        // ✅ Gunakan marker default (Pin)
                         L.marker([lat, lng]).addTo(map);
                         
-                        // Auto zoom ke titik tersebut setelah layer dimuat
                         setTimeout(() => {
                             map.setView([lat, lng], 17);
                             map.invalidateSize();

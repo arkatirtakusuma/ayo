@@ -305,6 +305,17 @@ class OperatorKecamatanController extends Controller
                     $usulan->applySnapshotFromKamus($item);
                 }
 
+                // ✅ CATAT KE RIWAYAT STATUS
+                \App\Models\RiwayatStatus::create([
+                    'tenant_id' => $usulan->tenant_id,
+                    'id_usulan' => $usulan->id,
+                    'status_lama' => $usulan->status->value,
+                    'status_baru' => $usulan->status->value,
+                    'aktor' => $user->id,
+                    'waktu' => now(),
+                    'catatan' => 'Edit data usulan via Wizard oleh Operator ' . label_wilayah(),
+                ]);
+
                 \App\Models\UsulanKeputusanKewenangan::create([
                     'id_usulan' => $usulan->id,
                     'id_item_kamus' => $item?->id,
@@ -352,7 +363,7 @@ class OperatorKecamatanController extends Controller
         $user = $request->user();
         $validated = $request->validate([
             'usulan_id' => 'required|exists:usulan,id',
-            'sumber_usulan' => 'required|in:KELURAHAN,KECAMATAN,POKIR',
+            'sumber_usulan' => 'required|in:WARGA,KELURAHAN,KECAMATAN,POKIR',
             'nama_dprd' => 'nullable|string|max:150',
             'is_luar_kamus' => 'nullable|boolean',
             'nama_item_manual' => 'required_if:is_luar_kamus,true|nullable|string|max:255',
@@ -376,8 +387,14 @@ class OperatorKecamatanController extends Controller
             'is_luar_pagu' => 'nullable|boolean',
         ]);
 
-        $usulan = Usulan::where('id_wilayah', $user->id_wilayah)->findOrFail($validated['usulan_id']);
+        $user = auth()->user();
+        $query = Usulan::query();
+        if ($user->role !== \App\Enums\Role::BAPPEDA && $user->role !== \App\Enums\Role::ADMIN) {
+            $query->whereIn('id_wilayah', $this->idWilayahDiKecamatan($user));
+        }
+        $usulan = $query->findOrFail($validated['usulan_id']);
         
+        // Cek apakah usulan masih boleh diedit (SKPD belum menanggapi)
         if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
             $penerusan = $usulan->penerusanSkpd()->orderByDesc('urutan')->first();
             if ($penerusan && $penerusan->status_tanggapan !== 'MENUNGGU') {
@@ -389,6 +406,7 @@ class OperatorKecamatanController extends Controller
 
         try {
             DB::transaction(function () use ($usulan, $validated, $user, $item, $request) {
+                // ✅ HANYA UPDATE DATA INPUTAN. TIDAK MENYENTUH STATUS ATAU KEPUTUSAN KEWENANGAN.
                 $usulan->update([
                     'sumber_usulan' => $validated['sumber_usulan'],
                     'id_item_kamus' => $item?->id,
@@ -412,79 +430,22 @@ class OperatorKecamatanController extends Controller
                     'is_luar_pagu' => $request->boolean('is_luar_pagu'),
                 ]);
 
+                // Update koordinat peta
                 DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [$validated['lokasi_pelapor'], $usulan->id]);
                 
+                // Update snapshot dari kamus jika item berubah
                 if ($item) {
                     $usulan->applySnapshotFromKamus($item);
                 }
-
-                \App\Models\UsulanKeputusanKewenangan::where('id_usulan', $usulan->id)->delete();
-                \App\Models\PenerusanSkpd::where('id_usulan', $usulan->id)->delete();
-
-                $kewenangan = \App\Enums\Kewenangan::KELURAHAN;
-                $idSkpd = null;
-                $biayaKel = $validated['pembiayaan_kelurahan'] ?? 0;
-                $biayaPd = $validated['pembiayaan_pd'] ?? 0;
-
-                if ($request->filled('kewenangan_override')) {
-                    $kewenangan = \App\Enums\Kewenangan::from($request->kewenangan_override);
-                    $idSkpd = $request->id_skpd_override;
-                } elseif ($biayaKel > 0 && $biayaPd == 0) {
-                    $kewenangan = \App\Enums\Kewenangan::KELURAHAN;
-                } elseif ($item) {
-                    $kriteria = $item->kriteria()->where('is_default', true)->first() ?? $item->kriteria()->first();
-                    if ($kriteria) {
-                        $kewenangan = $kriteria->kewenangan_hasil;
-                        $idSkpd = $kriteria->id_skpd_pelaksana;
-                    }
-                }
-
-                $statusBaru = match($kewenangan) {
-                    \App\Enums\Kewenangan::KELURAHAN => StatusUsulan::KEWENANGAN_KELURAHAN,
-                    \App\Enums\Kewenangan::KECAMATAN => StatusUsulan::KEWENANGAN_KECAMATAN,
-                    \App\Enums\Kewenangan::SKPD => StatusUsulan::DITERUSKAN_KE_SKPD,
-                    \App\Enums\Kewenangan::KOTA => StatusUsulan::MASUK_REKAP_KOTA,
-                    default => StatusUsulan::KEWENANGAN_KECAMATAN,
-                };
-
-                $usulan->update(['status' => $statusBaru]);
-
-                \App\Models\UsulanKeputusanKewenangan::create([
-                    'id_usulan' => $usulan->id,
-                    'id_item_kamus' => $item?->id,
-                    'id_kriteria' => null,
-                    'kewenangan' => $kewenangan->value,
-                    'id_skpd_tujuan' => $idSkpd,
-                    'diputuskan_oleh' => $user->id,
-                    'diputuskan_pada' => now(),
-                    'catatan' => 'Usulan diedit via Wizard (Update)',
-                ]);
-
-                if ($kewenangan === \App\Enums\Kewenangan::SKPD && $idSkpd) {
-                    $skpd = \App\Models\Skpd::find($idSkpd);
-                    if ($skpd) {
-                        app(\App\Services\PenerusanService::class)->teruskan(
-                            $usulan->fresh(), $skpd, $user, 
-                            'Diteruskan otomatis setelah edit wizard'
-                        );
-                    }
-                }
-
-                if ($kewenangan === \App\Enums\Kewenangan::KOTA) {
-                    app(\App\Services\RekapService::class)->tandaiMasukRekap(
-                        $usulan->fresh(),
-                        \App\Enums\AlasanMasukRekap::KEWENANGAN_KOTA,
-                        $user,
-                        'Diteruskan langsung dari edit inisiatif/pokir'
-                    );
-                }
             });
 
+            // ✅ REDIRECT KEMBALI KE HALAMAN DETAIL DENGAN PARAMETER SUKSES
             return response()->json([
                 'success' => true, 
-                'redirect_url' => route('operator.kecamatan.semua'),
+                'redirect_url' => route('operator.kecamatan.detail', $usulan->id), 
                 'message' => 'Usulan berhasil diperbarui.'
             ]);
+
         } catch (\Throwable $e) {
             \Log::error('Gagal update inisiatif: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
@@ -512,6 +473,12 @@ class OperatorKecamatanController extends Controller
 
         $usulan = $query->findOrFail($id);
 
+        // ✅ AMBIL WKT UNTUK MODAL EDIT WIZARD (fix: pin muncul)
+        $usulanWkt = DB::table('usulan')
+            ->where('id', $usulan->id)
+            ->select(DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
+            ->value('wkt');
+
         $allItems = ItemKamusUsulan::with('kategori')
             ->where('tahun_kamus', $usulan->tahun_siklus)
             ->where('aktif', true)
@@ -535,6 +502,12 @@ class OperatorKecamatanController extends Controller
             StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
         ]);
 
+        $canKembalikanKeKelurahan = ! $isAdmin && in_array($usulan->status->value, [
+            StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+            StatusUsulan::DIVERIFIKASI->value,
+            StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
+        ]);
+
         $canTarik = ! $isAdmin && $usulan->status === StatusUsulan::KEWENANGAN_KELURAHAN;
 
         $bisaUbahKeputusan = false;
@@ -550,8 +523,19 @@ class OperatorKecamatanController extends Controller
             }
         }
 
+        // ✅ URL GEOJSON UNTUK BATAS WILAYAH DI PETA (fix: batas wilayah muncul)
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        // Tambahkan ini di bawah $urlGeoKecamatan
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+        
+        $namaKampung = $usulan->kampung?->nama ?? '';
+
         return view('operator.kecamatan.detail', compact(
-            'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess', 'canTarik', 'bisaUbahKeputusan'
+            'usulan', 'usulanWkt', 'allItems', 'kriteriaByItem', 'allSkpd',
+            'canProcess', 'canTarik', 'bisaUbahKeputusan', 'canKembalikanKeKelurahan',
+            'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung', 'namaKampung'
         ));
     }
 
@@ -1242,6 +1226,19 @@ class OperatorKecamatanController extends Controller
             ->select(\Illuminate\Support\Facades\DB::raw('COALESCE(ST_AsText(lokasi_pekerjaan), ST_AsText(lokasi_pelapor)) as wkt'))
             ->value('wkt');
 
-        return view('operator.kecamatan.map-iframe', compact('lokasiWkt'));
+        // ✅ TAMBAH: URL GeoJSON + nama wilayah dari data usulan (Opsi B per capsule v31.0)
+        $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
+        $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
+        $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
+        
+        $namaKampung = $usulan->kampung?->nama ?? '';
+        $namaKelurahan = $usulan->wilayah?->nama ?? '';
+        $namaKecamatan = $usulan->wilayah?->induk?->nama ?? '';
+
+        return view('operator.kecamatan.map-iframe', compact(
+            'lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan', 'namaKelurahan', 'namaKecamatan',
+            'urlGeoKampung', 'namaKampung'
+        ));
     }
 }

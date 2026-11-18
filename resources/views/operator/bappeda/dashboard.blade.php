@@ -7,34 +7,56 @@
         </p>
     </div>
 
-    {{-- ========== KPI CARDS (Usulan kecil, Anggaran besar) ========== --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {{-- Card Total Usulan (1/3) --}}
-        <div class="md:col-span-1 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
-            <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform"></div>
-            <div class="relative z-10 flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold text-blue-100 uppercase tracking-widest mb-1">Total Usulan</p>
-                    <h3 class="text-4xl font-extrabold leading-tight">{{ number_format($totalUsulan) }}</h3>
-                </div>
-                <div class="w-11 h-11 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="files" class="w-5 h-5 text-white"></i>
+    {{-- ========== KPI CARDS ========== --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+        {{-- Card Total Usulan (Proporsi 1/5) --}}
+        <div class="lg:col-span-1 md:col-span-1 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
+            <div class="relative z-10 flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-blue-100 uppercase tracking-widest mb-1">Total Usulan</p>
+                        <h3 class="text-3xl font-extrabold leading-tight">{{ number_format($totalUsulan) }}</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="files" class="w-5 h-5 text-white"></i>
+                    </div>
                 </div>
             </div>
         </div>
 
-        {{-- Card Total Anggaran (2/3) --}}
-        <div class="md:col-span-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden group">
-            <div class="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform"></div>
-            <div class="relative z-10 flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold text-emerald-100 uppercase tracking-widest mb-1">Total Anggaran (Form 2)</p>
-                    <h3 class="text-3xl sm:text-4xl font-extrabold whitespace-nowrap overflow-hidden text-ellipsis">
-                        <span class="text-xl font-medium">Rp</span> {{ number_format($totalAnggaran, 0, ',', '.') }}
-                    </h3>
+        {{-- Card Anggaran Diusulkan (Proporsi 2/5 + Warna Amber) --}}
+        <div class="lg:col-span-2 md:col-span-1 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
+            <div class="relative z-10 flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-amber-100 uppercase tracking-widest mb-1">Anggaran Diusulkan</p>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold whitespace-nowrap overflow-hidden text-ellipsis mt-1">
+                            <span class="text-lg font-medium">Rp</span> {{ number_format($totalAnggaranUsulan, 0, ',', '.') }}
+                        </h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="calculator" class="w-6 h-6 text-white"></i>
+                    </div>
                 </div>
-                <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="wallet" class="w-7 h-7 text-white"></i>
+            </div>
+        </div>
+
+        {{-- Card Anggaran Disetujui (Proporsi 2/5 + Warna Emerald) --}}
+        <div class="lg:col-span-2 md:col-span-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform"></div>
+            <div class="relative z-10 flex flex-col justify-between h-full">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-emerald-100 uppercase tracking-widest mb-1">Anggaran Disetujui</p>
+                        <h3 class="text-2xl sm:text-3xl font-extrabold whitespace-nowrap overflow-hidden text-ellipsis mt-1">
+                            <span class="text-lg font-medium">Rp</span> {{ number_format($totalAnggaranDisetujui, 0, ',', '.') }}
+                        </h3>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="wallet" class="w-6 h-6 text-white"></i>
+                    </div>
                 </div>
             </div>
         </div>
@@ -105,7 +127,7 @@
             <canvas id="chartStatusUsulan"></canvas>
         </div>
 
-        {{-- Legend Pills: 5 kolom × 4 baris. Warna badge sinkron dengan bar chart. --}}
+        {{-- Legend Pills --}}
         <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 @foreach($statusOrdered as $index => $item)
@@ -125,7 +147,7 @@
         </div>
     </div>
 
-    {{-- ========== TABEL Pergerakan per Kecamatan/Kemantren/Kapanewon ========== --}}
+    {{-- ========== TABEL Pergerakan per Kecamatan ========== --}}
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
         <div class="px-6 md:px-8 py-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
             <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -141,7 +163,9 @@
                     <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <th class="text-left px-6 md:px-8 py-3 font-semibold">{{ label_wilayah() }}</th>
                         <th class="text-right px-6 py-3 font-semibold">Usulan</th>
-                        <th class="text-right px-6 py-3 font-semibold">Total Anggaran</th>
+                        {{-- ✅ KOLOM BARU --}}
+                        <th class="text-right px-6 py-3 font-semibold">Diusulkan (Rp)</th>
+                        <th class="text-right px-6 py-3 font-semibold">Disetujui (Rp)</th>
                         <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
                     </tr>
                 </thead>
@@ -157,8 +181,12 @@
                             <td class="px-6 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
                                 {{ number_format($kec->total_usulan) }}
                             </td>
+                            {{-- ✅ DATA BARU --}}
+                            <td class="px-6 py-3 text-right font-mono text-slate-500 whitespace-nowrap">
+                                {{ number_format($kec->total_anggaran_usulan ?? 0, 0, ',', '.') }}
+                            </td>
                             <td class="px-6 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                                Rp {{ number_format($kec->total_anggaran ?? 0, 0, ',', '.') }}
+                                {{ number_format($kec->total_anggaran_disetujui ?? 0, 0, ',', '.') }}
                             </td>
                             <td class="px-6 md:px-8 py-3 text-right">
                                 <div class="flex justify-end gap-2">
@@ -175,7 +203,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+                            <td colspan="5" class="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
                                 Belum ada data kecamatan untuk tahun ini.
                             </td>
                         </tr>

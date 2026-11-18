@@ -41,8 +41,10 @@
         const qs = new URLSearchParams(window.location.search);
         const geoKel = qs.get('geo_kel');
         const geoKec = qs.get('geo_kec');
+        const geoKam = qs.get('geo_kam'); // <-- BARU
         const fKel   = qs.get('f_kel') || '';
         const fKec   = qs.get('f_kec') || '';
+        const fKam   = qs.get('f_kam') || ''; // <-- BARU
 
         // ============ 2. INISIALISASI PETA ============
         var map = L.map('map', { zoomControl: false }).setView([-7.7956, 110.3695], 13);
@@ -51,10 +53,8 @@
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
-        // Kontrol Zoom (kiri atas)
         L.control.zoom({ position: 'topleft' }).addTo(map);
 
-        // Geocoder (kiri atas)
         L.Control.geocoder({
             defaultMarkGeocode: false,
             position: 'topleft',
@@ -65,21 +65,16 @@
 
         // ============ 3. VARIABEL MARKER & LAYER ============
         var currentMarker = null;
+        var layerKam = L.featureGroup(); // <-- BARU
         var layerKel = L.featureGroup();
         var layerKec = L.featureGroup();
 
         // ============ 4. FUNGSI MENEMPATKAN MARKER ============
         function placeMarker(lat, lng) {
-            if (currentMarker) {
-                map.removeLayer(currentMarker);
-            }
-            
+            if (currentMarker) map.removeLayer(currentMarker);
             currentMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
-            
             map.setView([lat, lng], 18);
-            
             window.parent.postMessage({ type: 'SET_COORDINATE', lat: lat, lng: lng }, '*');
-
             currentMarker.on('dragend', function (e) {
                 var pos = e.target.getLatLng();
                 window.parent.postMessage({ type: 'SET_COORDINATE', lat: pos.lat, lng: pos.lng }, '*');
@@ -87,9 +82,7 @@
         }
 
         // ============ 5. LISTENER KLIK PETA & PESAN DARI PARENT ============
-        map.on('click', function(e) {
-            placeMarker(e.latlng.lat, e.latlng.lng);
-        });
+        map.on('click', function(e) { placeMarker(e.latlng.lat, e.latlng.lng); });
 
         window.addEventListener('message', function(event) {
             if (event.data && event.data.type === 'set_coordinate') {
@@ -100,13 +93,22 @@
         // ============ 6. LOAD GEOJSON (BATAS WILAYAH) ============
         function normaliseName(s) {
             if (!s) return '';
-            return String(s).toLowerCase().replace(/^kec\.\s*/i, '').replace(/^kel\.\s*/i, '').trim();
+            return String(s).toLowerCase()
+                .replace(/^kec\.\s*/i, '').replace(/^kel\.\s*/i, '')
+                .replace(/^kecamatan\s+/i, '').replace(/^kelurahan\s+/i, '')
+                .replace(/^kampung\s+/i, '') // <-- BARU
+                .trim();
         }
 
         function getBoundaryName(props, tipe) {
-            const keys = tipe === 'kelurahan'
-                ? ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'NAMA', 'nama', 'name']
-                : ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'NAMA', 'nama', 'name'];
+            let keys = [];
+            if (tipe === 'kelurahan') {
+                keys = ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'WADMKD', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+            } else if (tipe === 'kecamatan') {
+                keys = ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'WADMKC', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+            } else if (tipe === 'kampung') { // <-- BARU
+                keys = ['KAMPUNG', 'kampung', 'NAMA_KAM', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+            }
             for (const k of keys) { if (props[k]) return props[k]; }
             return null;
         }
@@ -117,30 +119,44 @@
                 .then(res => res.json())
                 .then(geojson => {
                     if (!geojson || !geojson.features) return;
+                    
+                    // Set Style berdasarkan tipe wilayah
+                    let styleColor = '#2563EB'; // Default Biru (Kelurahan)
+                    let styleDash = null;
+                    let styleWeight = 1.5;
+                    
+                    if (tipeWilayah === 'kecamatan') {
+                        styleColor = '#EA580C'; // Oranye
+                        styleDash = '6,4';
+                        styleWeight = 3;
+                    } else if (tipeWilayah === 'kampung') { // <-- BARU
+                        styleColor = '#10B981'; // Hijau
+                        styleDash = '5,5';
+                        styleWeight = 2;
+                    }
+
                     L.geoJSON(geojson, {
                         style: {
-                            color: tipeWilayah === 'kecamatan' ? '#EA580C' : '#2563EB',
-                            weight: tipeWilayah === 'kecamatan' ? 3 : 1.5,
+                            color: styleColor,
+                            weight: styleWeight,
                             fillOpacity: 0.05,
-                            fillColor: tipeWilayah === 'kecamatan' ? '#EA580C' : '#2563EB',
-                            dashArray: tipeWilayah === 'kecamatan' ? '6,4' : null,
+                            fillColor: styleColor,
+                            dashArray: styleDash,
                         },
                         filter: function (feature) {
+                            if (tipeWilayah === 'kampung') { // <-- BARU
+                                if (fKam) {
+                                    return normaliseName(getBoundaryName(feature.properties, 'kampung')) === normaliseName(fKam);
+                                }
+                                return true; 
+                            }
                             if (tipeWilayah === 'kelurahan') {
-                                if (fKel) {
-                                    return normaliseName(getBoundaryName(feature.properties, 'kelurahan')) === normaliseName(fKel);
-                                }
-                                if (fKec) {
-                                    const kecName = getBoundaryName(feature.properties, 'kecamatan');
-                                    return normaliseName(kecName) === normaliseName(fKec);
-                                }
+                                if (fKel) return normaliseName(getBoundaryName(feature.properties, 'kelurahan')) === normaliseName(fKel);
+                                if (fKec) return normaliseName(getBoundaryName(feature.properties, 'kecamatan')) === normaliseName(fKec);
                                 return true;
                             }
-                            
                             if (tipeWilayah === 'kecamatan') {
-                                if (fKec) {
-                                    return normaliseName(getBoundaryName(feature.properties, 'kecamatan')) === normaliseName(fKec);
-                                }
+                                if (fKec) return normaliseName(getBoundaryName(feature.properties, 'kecamatan')) === normaliseName(fKec);
                                 return true;
                             }
                             return true;
@@ -156,38 +172,40 @@
 
         // ============ 7. EKSEKUSI, LAYER CONTROL & AUTO-ZOOM ============
         Promise.all([
+            loadBoundary(geoKam, layerKam, 'kampung'), // <-- Tambah Kampung
             loadBoundary(geoKel, layerKel, 'kelurahan'),
             loadBoundary(geoKec, layerKec, 'kecamatan')
         ]).then(() => {
-            // Tambahkan layer batas ke peta
+            // ✅ PENTING: Urutan AddTo menentukan tumpukan (Z-index)
+            // Kampung ditambahkan duluan agar berada di bawah Kelurahan/Kecamatan
+            layerKam.addTo(map);
             layerKel.addTo(map);
             layerKec.addTo(map);
+            
+            // Bawa Kecamatan ke paling depan (atas)
             layerKec.eachLayer(l => l.bringToFront());
 
-            // ✅ TAMBAHAN: Checkbox Layer Control (Kanan Atas)
+            // ✅ LAYER CONTROL (Kampung paling atas list)
             L.control.layers(null, {
+                'Batas Kampung': layerKam,      // <-- BARU
                 'Batas Kelurahan': layerKel,
                 'Batas Kecamatan': layerKec,
-            }, { 
-                position: 'topright', 
-                collapsed: false // Agar checkbox langsung terbuka tanpa harus klik ikon
-            }).addTo(map);
+            }, { position: 'topright', collapsed: false }).addTo(map);
 
-            // Auto-zoom ke wilayah
+            // Auto-zoom
             setTimeout(() => {
                 if (!currentMarker) {
-                    if (fKel && layerKel.getLayers().length > 0) {
+                    if (fKam && layerKam.getLayers().length > 0) { // <-- BARU
+                        map.fitBounds(layerKam.getBounds(), { padding: [20, 20] });
+                    } else if (fKel && layerKel.getLayers().length > 0) {
                         map.fitBounds(layerKel.getBounds(), { padding: [20, 20] });
                     } else if (fKec && layerKec.getLayers().length > 0) {
-                        map.fitBounds(layerKec.getBounds(), { padding: [20, 20] });
-                    } else if (layerKec.getLayers().length > 0) {
                         map.fitBounds(layerKec.getBounds(), { padding: [20, 20] });
                     }
                 }
             }, 300);
         });
 
-        // Handle resize iframe
         setTimeout(() => { map.invalidateSize(); }, 200);
     </script>
 </body>

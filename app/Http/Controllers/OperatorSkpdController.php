@@ -398,6 +398,7 @@ class OperatorSkpdController extends Controller
         }
 
         $penerusan = $query->findOrFail($id);
+        $usulan = $penerusan->usulan; // Untuk mengambil data wilayah & kampung
 
         $lokasiWkt = \Illuminate\Support\Facades\DB::table('usulan')
             ->where('id', $penerusan->id_usulan)
@@ -407,8 +408,15 @@ class OperatorSkpdController extends Controller
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);
         $urlGeoKecamatan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kecamatan.geojson']);
+        $urlGeoKampung   = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
 
-        return view('operator.skpd.map-iframe', compact('lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan'));
+        $namaKampung   = $usulan->kampung?->nama ?? '';
+        $namaKelurahan = $usulan->wilayah?->nama ?? '';
+        $namaKecamatan = $usulan->wilayah?->induk?->nama ?? '';
+
+        return view('operator.skpd.map-iframe', compact(
+            'lokasiWkt', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung',
+            'namaKelurahan', 'namaKecamatan', 'namaKampung'
+        ));
     }
-
 }

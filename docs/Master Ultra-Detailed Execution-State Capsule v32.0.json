@@ -1,0 +1,49 @@
+{
+  "execution_state_capsule": {
+    "version": "32.0 (Map Perfection, Edit Wizard Audit & Bappeda Detail Integration)",
+    "generated_at": "2026-11-18",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Penyempurnaan Peta (Kampung), Sinkronisasi Edit Wizard Lintas Role, dan Integrasi Halaman Detail Bappeda SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v31_0": [
+      "ADD Peta Batas Kampung: Layer hijau putus-putus (dash 3,3) ditambahkan ke SEMUA halaman (Kecamatan, Kelurahan, SKPD, Bappeda) baik di peta preview maupun modal edit wizard.",
+      "FIX Sinkronisasi Filter Peta: Parameter f_kel, f_kec, f_kam diseragamkan menggunakan data $usulan->wilayah (Opsi B) agar batas wilayah akurat sesuai usulan yang dibuka.",
+      "FIX Edit Wizard Bappeda: Membuat route & method khusus Bappeda (dashboard.map-form & dashboard.update-inisiatif) untuk mengatasi error 403.",
+      "FIX Peta Preview Bappeda: Mengganti iframe peta publik (yang menampilkan semua titik) dengan peta spesifik usulan beserta batas wilayah (sama seperti Kecamatan/SKPD).",
+      "FIX Logika Edit Wizard (Semua Role): Menghapus logika hitung kewenangan/ubah status dari method updateInisiatif. Edit Wizard sekarang MURNI hanya mengubah data form (Human Error correction) tanpa menyentuh status SLA.",
+      "ADD Tombol Kembalikan: Menambahkan tombol 'Kembalikan ke Kelurahan' di halaman detail Kecamatan (jika usulan dirasa belum layak).",
+      "ADD Kotak Info Kecamatan: Menambahkan kotak 'Usulan sudah diproses. Tidak ada aksi tersedia.' jika status sudah final.",
+      "ADD Audit Trail Edit: Setiap kali Operator (Kecamatan/Kelurahan/Bappeda) melakukan Edit Wizard, sistem otomatis mencatatnya ke tabel RiwayatStatus dengan status_lama dan status_baru yang sama (hanya mencatat aktivitas edit).",
+      "FIX Error Validasi WARGA: Menambahkan 'WARGA' ke dalam aturan validasi sumber_usulan di controller updateInisiatif."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "map_layers": "Urutan layer peta (dari bawah ke atas): Kampung (Hijau, Dash 3,3) -> Kelurahan (Biru, Solid) -> Kecamatan (Oranye, Dash 6,4).",
+    "edit_wizard_behavior": "Edit Wizard di semua role HANYA berfungsi untuk memperbaiki data (salah ketik, koordinat salah, dll). Edit Wizard TIDAK BOLEH mengubah status usulan atau memproses keputusan kewenangan.",
+    "riwayat_status_edit": "Aktivitas edit dicatat di timeline dengan status_lama == status_baru, hanya membedakan pada kolom 'catatan' (contoh: 'Edit data usulan via Wizard oleh Bappeda')."
+  },
+  "immediate_next_steps": {
+    "status": "Sinkronisasi UI & Peta antar Role Selesai. Siap Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (jika diperlukan)."
+    ]
+  }
+}

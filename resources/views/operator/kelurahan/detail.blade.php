@@ -672,12 +672,13 @@
                                 </div>
                                 <div class="border border-slate-300 dark:border-white/10 rounded-lg overflow-hidden h-[300px]">
                                     <iframe src="{{ route('operator.kelurahan.usulan.map-form', [
-                                            'geo_kel' => $urlGeoKelurahan,
-                                            'geo_kec' => $urlGeoKecamatan,
-                                            'f_kel' => auth()->user()->wilayah->nama ?? '',
-                                            'f_kec' => auth()->user()->wilayah->induk->nama ?? ''
-                                        ]) }}" width="100%" height="100%" style="border:0;">
-                                    </iframe>
+                                        'geo_kel' => $urlGeoKelurahan ?? '',
+                                        'geo_kec' => $urlGeoKecamatan ?? '',
+                                        'geo_kam' => $urlGeoKampung ?? '',  // <-- Tambah ini
+                                        'f_kel'   => $usulan->wilayah?->nama ?? '',
+                                        'f_kec'   => $usulan->wilayah?->induk?->nama ?? '',
+                                        'f_kam'   => $namaKampung ?? ''     // <-- Tambah ini
+                                    ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
                             </div>
 
