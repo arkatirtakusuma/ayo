@@ -291,11 +291,20 @@ class DashboardBappedaController extends Controller
         $namaKelurahan = $usulan->wilayah?->nama ?? '';
         $namaKecamatan = $usulan->wilayah?->induk?->nama ?? '';
         $namaKampung   = $usulan->kampung?->nama ?? '';
+
+        $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
+
+        // ✅ Dibatasi: Hanya mengambil kampung di bawah kelurahan usulan ini
+        $kampungList = \App\Models\Wilayah::where('level', 'KAMPUNG')
+            ->where('id_induk', $usulan->id_wilayah) // <-- Kunci di id_wilayah usulan
+            ->orderBy('nama')
+            ->get();
         
         return view('operator.bappeda.dashboard-detail-usulan', compact(
             'usulan', 'allItems', 'allSkpd', 'editUsulanData', 
             'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung',
-            'namaKelurahan', 'namaKecamatan', 'namaKampung'
+            'namaKelurahan', 'namaKecamatan', 'namaKampung', 'dprList',
+            'kampungList',
         ));
     }
 
@@ -554,10 +563,29 @@ class DashboardBappedaController extends Controller
             'pembiayaan_pd' => 'nullable|numeric|min:0',
             'pembiayaan_lain' => 'required_if:is_luar_kamus,true|nullable|numeric|min:0',
             'is_luar_pagu' => 'nullable|boolean',
+            'is_pokir' => 'nullable|boolean',
+            'id_dpr' => 'nullable|required_if:is_pokir,true|exists:users,id',
+            'id_kampung' => 'nullable|exists:wilayah,id',
         ]);
 
         $tenantId = $this->resolveTenantId();
         $usulan = Usulan::where('tenant_id', $tenantId)->findOrFail($validated['usulan_id']);
+
+        // ✅ VALIDASI MANUAL: Cek apakah kampung yang dipilih milik kelurahan usulan ini
+        if (!empty($validated['id_kampung'])) {
+            $isValidKampung = \App\Models\Wilayah::where('id', $validated['id_kampung'])
+                ->where('level', 'KAMPUNG')
+                ->where('id_induk', $usulan->id_wilayah) // Kunci ke kelurahan asal usulan
+                ->exists();
+
+            if (!$isValidKampung) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Kampung yang dipilih tidak sesuai dengan kelurahan asal usulan ini.'
+                ], 422);
+            }
+        }
+
         $item = $validated['id_item_kamus'] ? ItemKamusUsulan::find($validated['id_item_kamus']) : null;
 
         try {
@@ -584,9 +612,19 @@ class DashboardBappedaController extends Controller
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
                     'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
                     'is_luar_pagu' => $request->boolean('is_luar_pagu'),
+                    'is_pokir' => $request->boolean('is_pokir'),
+                    'id_dpr' => $request->boolean('is_pokir') ? $validated['id_dpr'] : null,
+                    'id_kampung' => $validated['id_kampung'] ?? null,
                 ]);
 
-                DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [$validated['lokasi_pelapor'], $usulan->id]);
+                // Update koordinat peta
+                // ✅ Paksa Update Koordinat via Raw Statement (Sama seperti Kelurahan)
+                if (!empty($validated['lokasi_pelapor']) && str_contains($validated['lokasi_pelapor'], 'POINT')) {
+                    DB::statement("UPDATE usulan SET lokasi_pekerjaan = ST_GeomFromText(?, 4326) WHERE id = ?", [
+                        $validated['lokasi_pelapor'], 
+                        $usulan->id
+                    ]);
+                }
                 
                 if ($item) {
                     $usulan->applySnapshotFromKamus($item);

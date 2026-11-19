@@ -620,15 +620,27 @@
                                     <option value="WARGA">Usulan Warga</option>
                                     <option value="KELURAHAN">Inisiatif {{ label_kelurahan() }}</option>
                                     <option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option>
-                                    <option value="POKIR">Pokir DPRD</option>
+                                </select>
+                            </div>
+
+                            {{-- Tagging Pokir --}}
+                            <div class="flex items-center gap-2 mb-3 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg">
+                                <input type="checkbox" id="checkPokir" x-model="form.is_pokir" class="rounded border-purple-300 text-purple-600 focus:ring-purple-500">
+                                <label for="checkPokir" class="text-sm font-medium text-purple-800 dark:text-purple-300 cursor-pointer">
+                                    Tandai sebagai Usulan Pokir DPRD
+                                </label>
+                            </div>
+
+                            <div x-show="form.is_pokir" x-transition style="display: none;">
+                                <label class="block text-sm font-medium mb-1">Pilih Anggota DPRD <span class="text-red-500">*</span></label>
+                                <select id="selectDpr" class="w-full">
+                                    <option value=""></option>
+                                    @foreach($dprList ?? [] as $dpr)
+                                        <option value="{{ $dpr->id }}">{{ $dpr->name }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             
-                            <div x-show="form.sumber === 'POKIR'">
-                                <label class="block text-sm font-medium mb-1">Nama Anggota DPRD (Opsional)</label>
-                                <input type="text" x-model="form.nama_dprd" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500" placeholder="Nama Anggota DPRD...">
-                            </div>
-
                             <div class="flex items-center gap-2 mb-3 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg">
                                 <input type="checkbox" id="checkLuarKamus" x-model="form.is_luar_kamus" class="rounded border-amber-300 text-amber-600 focus:ring-amber-500">
                                 <label for="checkLuarKamus" class="text-sm font-medium text-amber-800 dark:text-amber-300 cursor-pointer">
@@ -680,6 +692,18 @@
                                         'f_kam'   => $namaKampung ?? ''     // <-- Tambah ini
                                     ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
+                            </div>
+
+                            {{-- ✅ DROPDOWN KAMPUNG DI SLIDE 2 --}}
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
+                                <select id="selectKampung" class="w-full">
+                                    <option value="">— Pilih Kampung —</option>
+                                    @foreach($kampungList ?? [] as $kam)
+                                        <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
                             </div>
 
                             {{-- 2. INPUT TEKS DIPINDAH KE BAWAH --}}
@@ -921,6 +945,46 @@
                             this.$nextTick(() => { this.initTomSelect(); });
                         }
                     });
+
+                    // ✅ Watcher untuk refresh peta saat Kampung diganti
+                    this.$watch('form.id_kampung', (newVal) => {
+                        const iframe = document.querySelector('iframe[src*="map-form"]');
+                        if (!iframe) return;
+
+                        const url = new URL(iframe.src);
+                        let selectedText = '';
+                        
+                        if (newVal) {
+                            // ✅ Ambil teks langsung dari elemen <select> asli, bukan dari TomSelect
+                            const selectEl = document.getElementById('selectKampung');
+                            if (selectEl) {
+                                const option = selectEl.querySelector(`option[value="${newVal}"]`);
+                                if (option) {
+                                    selectedText = option.text;
+                                }
+                            }
+                        }
+                        
+                        // Bersihkan teks (misal: "Kampung Mendungan" -> "Mendungan")
+                        selectedText = selectedText.replace(/^Kampung\s+/i, '').trim();
+                        
+                        url.searchParams.set('f_kam', selectedText);
+                        url.searchParams.set('t', Date.now()); // Anti-cache
+                        
+                        iframe.src = url.toString();
+
+                        // Kembalikan pin lokasi setelah iframe selesai dimuat ulang
+                        iframe.onload = () => {
+                            if (this.form.lokasi_pelapor) {
+                                const match = this.form.lokasi_pelapor.match(/POINT\(([^ ]+) ([^)]+)\)/);
+                                if (match) {
+                                    const lng = parseFloat(match[1]);
+                                    const lat = parseFloat(match[2]);
+                                    iframe.contentWindow.postMessage({ type: 'set_coordinate', lat: lat, lng: lng }, '*');
+                                }
+                            }
+                        };
+                    });
                 },
 
                 resetForm() {
@@ -931,6 +995,9 @@
                         sasaran_m: false, sasaran_d: false, sasaran_a: false, sasaran_p: false, sasaran_l: false,
                         pembiayaan_kelurahan: 0, pembiayaan_pd: 0, pembiayaan_lain: 0, is_luar_pagu: false,
                         kewenangan_override: '', id_skpd_override: '', showOverride: false,
+                        is_pokir: false, // ✅ State Pokir
+                        id_dpr: '',      // ✅ State ID DPR
+                        id_kampung: '',
                     };
                 },
 
@@ -958,12 +1025,23 @@
                     this.form.pembiayaan_lain = data.pembiayaan_lain || 0;
                     this.form.is_luar_pagu = data.is_luar_pagu == 1;
                     this.form.nama_dprd = data.contact_person || '';
+                    this.form.id_kampung = data.id_kampung ? String(data.id_kampung) : '';
+                    
+                    // ✅ Sinkronisasi Data Pokir
+                    this.form.is_pokir = data.is_pokir == 1;
+                    this.form.id_dpr = data.id_dpr ? String(data.id_dpr) : '';
 
                     this.isOpen = true;
                     
                     this.$nextTick(() => {
                         this.initTomSelect();
                         
+                        const tsKampung = document.getElementById('selectKampung')?.tomselect;
+                        if(tsKampung) {
+                            if (this.form.id_kampung) tsKampung.setValue(this.form.id_kampung, true);
+                            else tsKampung.clear();
+                        }
+
                         const tsSumber = document.getElementById('selectSumberInisiatif')?.tomselect;
                         if(tsSumber) {
                             tsSumber.setValue(this.form.sumber, true);
@@ -975,6 +1053,13 @@
                         if(tsKamus) {
                             if (this.form.id_item_kamus) tsKamus.setValue(this.form.id_item_kamus, true);
                             else tsKamus.clear();
+                        }
+
+                        // ✅ Set Anggota DPRD
+                        const tsDpr = document.getElementById('selectDpr')?.tomselect;
+                        if(tsDpr) {
+                            if (this.form.id_dpr) tsDpr.setValue(this.form.id_dpr, true);
+                            else tsDpr.clear();
                         }
                         
                         setTimeout(() => {
@@ -1004,7 +1089,9 @@
                         'selectSumberInisiatif': { placeholder: 'Pilih sumber usulan...', allowEmptyOption: false, onChange: (val) => { this.form.sumber = val; } },
                         'selectKamusInisiatif': { placeholder: 'Cari item kamus...', allowEmptyOption: false, maxOptions: null, onChange: (val) => { this.form.id_item_kamus = val; } },
                         'selectKewenanganOverride': { placeholder: 'Pilih kewenangan...', allowEmptyOption: true, onChange: (val) => { this.form.kewenangan_override = val; } },
-                        'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } }
+                        'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } },
+                        'selectDpr': { placeholder: 'Cari Anggota DPRD...', allowEmptyOption: false, onChange: (val) => { this.form.id_dpr = val; } }, // ✅ Config DPR
+                        'selectKampung': { placeholder: 'Pilih Kampung...', allowEmptyOption: true, onChange: (val) => { this.form.id_kampung = val; } }
                     };
 
                     Object.keys(configs).forEach(id => {
@@ -1020,6 +1107,8 @@
                         } else {
                             if (!this.form.id_item_kamus || !this.form.permasalahan) return alert('Lengkapi Item Kamus dan Permasalahan.');
                         }
+                        // ✅ Validasi Pokir
+                        if (this.form.is_pokir && !this.form.id_dpr) return alert('Pilih Anggota DPRD untuk usulan Pokir.');
                     }
                     if (this.step === 2) {
                         if (!this.form.lokasi_pelapor || !this.form.lokasi_teks) return alert('Tentukan titik di peta dan isi lokasi detail.');
@@ -1063,6 +1152,9 @@
                             is_luar_pagu: this.form.is_luar_pagu ? 1 : 0,
                             kewenangan_override: this.form.kewenangan_override,
                             id_skpd_override: this.form.id_skpd_override,
+                            is_pokir: this.form.is_pokir ? 1 : 0,      // ✅ Payload Pokir
+                            id_dpr: this.form.is_pokir ? this.form.id_dpr : null, // ✅ Payload ID DPR
+                            id_kampung: this.form.id_kampung || null,
                         };
 
                         const res = await fetch(url, {

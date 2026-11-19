@@ -532,13 +532,19 @@ class OperatorKelurahanController extends Controller
         $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
 
         $namaKampung = $usulan->kampung?->nama ?? '';
+        // ✅ TAMBAHKAN INI UNTUK MENGAMBIL DATA KAMPUNG
+        $user = $request->user();
+        $kampungList = \App\Models\Wilayah::where('level', 'KAMPUNG')
+            ->where('id_induk', $user->id_wilayah) // Mengambil kampung di bawah kelurahan user
+            ->orderBy('nama')
+            ->get();
 
         $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
 
         return view('operator.kelurahan.detail', compact(
             'usulan', 'allItems', 'kriteriaByItem', 'allSkpd', 'canProcess',
             'pertanyaanProgres', 'bisaUbahKeputusan', 'editUsulanData', 'urlGeoKelurahan', 'urlGeoKecamatan',
-            'urlGeoKampung', 'namaKampung', 'dprList'
+            'urlGeoKampung', 'namaKampung', 'dprList', 'kampungList',
         ));
     }
 
@@ -1397,6 +1403,7 @@ class OperatorKelurahanController extends Controller
             'pembiayaan_lain' => 'nullable|numeric|min:0',
             'kewenangan_override' => 'nullable|in:KELURAHAN,KECAMATAN,SKPD,KOTA',
             'id_skpd_override' => 'nullable|required_if:kewenangan_override,SKPD|exists:skpd,id',
+            'id_kampung' => 'nullable|exists:wilayah,id',
         ]);
 
         $user = auth()->user();
@@ -1435,6 +1442,7 @@ class OperatorKelurahanController extends Controller
             'is_pokir' => $request->boolean('is_pokir'),
             'id_dpr' => $request->boolean('is_pokir') ? $validated['id_dpr'] : null,
             'contact_person' => $request->boolean('is_pokir') ? (\App\Models\User::find($validated['id_dpr'])?->name ?? $user->name) : $user->name,
+            'id_kampung' => $validated['id_kampung'] ?? null,
         ];
 
         // 5. Eksekusi Update Data Teks

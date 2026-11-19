@@ -393,6 +393,7 @@ class OperatorKecamatanController extends Controller
             'kewenangan_override' => 'nullable|in:KELURAHAN,KECAMATAN,SKPD,KOTA',
             'id_skpd_override' => 'nullable|exists:skpd,id',
             'is_luar_pagu' => 'nullable|boolean',
+            'id_kampung' => 'nullable|exists:wilayah,id',
         ]);
 
         $user = auth()->user();
@@ -401,6 +402,21 @@ class OperatorKecamatanController extends Controller
             $query->whereIn('id_wilayah', $this->idWilayahDiKecamatan($user));
         }
         $usulan = $query->findOrFail($validated['usulan_id']);
+
+        // ✅ VALIDASI MANUAL: Cek apakah kampung yang dipilih milik kelurahan usulan ini
+        if (!empty($validated['id_kampung'])) {
+            $isValidKampung = \App\Models\Wilayah::where('id', $validated['id_kampung'])
+                ->where('level', 'KAMPUNG')
+                ->where('id_induk', $usulan->id_wilayah) // Kunci ke kelurahan asal usulan
+                ->exists();
+
+            if (!$isValidKampung) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'Kampung yang dipilih tidak sesuai dengan kelurahan asal usulan ini.'
+                ], 422);
+            }
+        }
         
         // Cek apakah usulan masih boleh diedit (SKPD belum menanggapi)
         if ($usulan->status === StatusUsulan::DITERUSKAN_KE_SKPD) {
@@ -438,10 +454,17 @@ class OperatorKecamatanController extends Controller
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
                     'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
                     'is_luar_pagu' => $request->boolean('is_luar_pagu'),
+                    'id_kampung' => $validated['id_kampung'] ?? null,
                 ]);
 
                 // Update koordinat peta
-                DB::statement("UPDATE usulan SET lokasi_pelapor = ST_GeomFromText(?, 4326) WHERE id = ?", [$validated['lokasi_pelapor'], $usulan->id]);
+                // ✅ Paksa Update Koordinat via Raw Statement (Sama seperti Kelurahan)
+                if (!empty($validated['lokasi_pelapor']) && str_contains($validated['lokasi_pelapor'], 'POINT')) {
+                    DB::statement("UPDATE usulan SET lokasi_pekerjaan = ST_GeomFromText(?, 4326) WHERE id = ?", [
+                        $validated['lokasi_pelapor'], 
+                        $usulan->id
+                    ]);
+                }
                 
                 // Update snapshot dari kamus jika item berubah
                 if ($item) {
@@ -542,12 +565,19 @@ class OperatorKecamatanController extends Controller
         
         $namaKampung = $usulan->kampung?->nama ?? '';
 
+        // ✅ Dibatasi: Hanya mengambil kampung di bawah kelurahan usulan ini
+        $kampungList = \App\Models\Wilayah::where('level', 'KAMPUNG')
+            ->where('id_induk', $usulan->id_wilayah) // <-- Kunci di id_wilayah usulan
+            ->orderBy('nama')
+            ->get();
+
         $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
 
         return view('operator.kecamatan.detail', compact(
             'usulan', 'usulanWkt', 'allItems', 'kriteriaByItem', 'allSkpd',
             'canProcess', 'canTarik', 'bisaUbahKeputusan', 'canKembalikanKeKelurahan',
-            'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung', 'namaKampung', 'dprList'
+            'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung', 'namaKampung', 'dprList',
+            'kampungList',
         ));
     }
 

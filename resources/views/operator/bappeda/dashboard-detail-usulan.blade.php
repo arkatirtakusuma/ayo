@@ -128,8 +128,26 @@
                     {{-- SLIDE 1: DASAR --}}
                     <div x-show="step === 1" x-transition>
                         <div class="space-y-4">
-                            <div><label class="block text-sm font-medium mb-1">Sumber Usulan <span class="text-red-500">*</span></label><select id="selectSumberInisiatif" class="w-full"><option value=""></option><option value="WARGA">Usulan Warga</option><option value="KELURAHAN">Inisiatif {{ label_kelurahan() }}</option><option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option><option value="POKIR">Pokir DPRD</option></select></div>
-                            <div x-show="form.sumber === 'POKIR'"><label class="block text-sm font-medium mb-1">Nama Anggota DPRD (Opsional)</label><input type="text" x-model="form.nama_dprd" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2" placeholder="Nama Anggota DPRD..."></div>
+                            <div><label class="block text-sm font-medium mb-1">Sumber Usulan <span class="text-red-500">*</span></label><select id="selectSumberInisiatif" class="w-full"><option value=""></option><option value="WARGA">Usulan Warga</option><option value="KELURAHAN">Inisiatif {{ label_kelurahan() }}</option><option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option></select></div>
+
+                            {{-- Tagging Pokir --}}
+                            <div class="flex items-center gap-2 mb-3 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg">
+                                <input type="checkbox" id="checkPokir" x-model="form.is_pokir" class="rounded border-purple-300 text-purple-600 focus:ring-purple-500">
+                                <label for="checkPokir" class="text-sm font-medium text-purple-800 dark:text-purple-300 cursor-pointer">
+                                    Tandai sebagai Usulan Pokir DPRD
+                                </label>
+                            </div>
+
+                            <div x-show="form.is_pokir" x-transition style="display: none;">
+                                <label class="block text-sm font-medium mb-1">Pilih Anggota DPRD <span class="text-red-500">*</span></label>
+                                <select id="selectDpr" class="w-full">
+                                    <option value=""></option>
+                                    @foreach($dprList ?? [] as $dpr)
+                                        <option value="{{ $dpr->id }}">{{ $dpr->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
                             <div class="flex items-center gap-2 mb-3 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg"><input type="checkbox" id="checkLuarKamus" x-model="form.is_luar_kamus" class="rounded border-amber-300 text-amber-600 focus:ring-amber-500"><label for="checkLuarKamus" class="text-sm font-medium text-amber-800 dark:text-amber-300 cursor-pointer">Usulan ini di Luar Kamus</label></div>
                             <div x-show="!form.is_luar_kamus"><label class="block text-sm font-medium mb-1">Item Kamus <span class="text-red-500">*</span></label><select id="selectKamusInisiatif" class="w-full"><option value=""></option>@foreach($allItems ?? [] as $item)<option value="{{ $item->id }}">{{ $item->kode }} - {{ $item->nama_item }}</option>@endforeach</select></div>
                             <div x-show="form.is_luar_kamus" style="display: none;"><label class="block text-sm font-medium mb-1">Nama Usulan / Kegiatan <span class="text-red-500">*</span></label><input type="text" x-model="form.nama_item_manual" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2" placeholder="Ketik nama usulan manual..."></div>
@@ -152,6 +170,18 @@
                                     ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
                             </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
+                                <select id="selectKampung" class="w-full">
+                                    <option value="">— Pilih Kampung —</option>
+                                    @foreach($kampungList ?? [] as $kam)
+                                        <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
+                            </div>
+
                             <div><label class="block text-sm font-medium mb-1">Lokasi Detail / Patokan <span class="text-red-500">*</span></label><input type="text" x-model="form.lokasi_teks" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2" placeholder="Contoh: Depan Balai RW 05"></div>
                         </div>
                     </div>
@@ -216,74 +246,261 @@
 
         document.addEventListener('alpine:init', () => {
             Alpine.data('inisiatifWizard', () => ({
-                isOpen: false, step: 1, form: {},
+                isOpen: false, 
+                step: 1, 
+                form: {},
+                
                 init() {
                     this.resetForm();
                     window.addEventListener('message', (event) => {
                         if (event.data.type === 'SET_COORDINATE') {
                             this.form.lokasi_pelapor = `POINT(${event.data.lng} ${event.data.lat})`;
                             const statusEl = document.getElementById('coord-status');
-                            if (statusEl) { statusEl.innerText = `Koordinat: ${event.data.lat.toFixed(5)}, ${event.data.lng.toFixed(5)}`; statusEl.classList.remove('bg-slate-100', 'text-slate-500', 'border-slate-200'); statusEl.classList.add('bg-emerald-100', 'text-emerald-700', 'border-emerald-200'); }
+                            if (statusEl) { 
+                                statusEl.innerText = `Koordinat: ${event.data.lat.toFixed(5)}, ${event.data.lng.toFixed(5)}`; 
+                                statusEl.classList.remove('bg-slate-100', 'text-slate-500', 'border-slate-200'); 
+                                statusEl.classList.add('bg-emerald-100', 'text-emerald-700', 'border-emerald-200'); 
+                            }
                         }
                     });
-                    this.$watch('form.is_luar_kamus', (val) => { if (val) { this.form.pembiayaan_kelurahan = 0; this.form.pembiayaan_pd = 0; } });
-                    this.$watch('isOpen', (value) => { if (value) { this.$nextTick(() => { this.initTomSelect(); }); } });
+                    this.$watch('form.is_luar_kamus', (val) => { 
+                        if (val) { 
+                            this.form.pembiayaan_kelurahan = 0; 
+                            this.form.pembiayaan_pd = 0; 
+                        } 
+                    });
+                    this.$watch('isOpen', (value) => { 
+                        if (value) { 
+                            this.$nextTick(() => { 
+                                this.initTomSelect(); 
+                            }); 
+                        } 
+                    });
+                    this.$watch('form.id_kampung', (newVal) => {
+                        const iframe = document.querySelector('iframe[src*="map-form"]');
+                        if (!iframe) return;
+                        const url = new URL(iframe.src);
+                        let selectedText = '';
+                        if (newVal) {
+                            const selectEl = document.getElementById('selectKampung');
+                            if (selectEl) {
+                                const option = selectEl.querySelector(`option[value="${newVal}"]`);
+                                if (option) selectedText = option.text;
+                            }
+                        }
+                        selectedText = selectedText.replace(/^Kampung\s+/i, '').trim();
+                        url.searchParams.set('f_kam', selectedText);
+                        url.searchParams.set('t', Date.now());
+                        iframe.src = url.toString();
+                        iframe.onload = () => {
+                            if (this.form.lokasi_pelapor) {
+                                const match = this.form.lokasi_pelapor.match(/POINT\(([^ ]+) ([^)]+)\)/);
+                                if (match) iframe.contentWindow.postMessage({ type: 'set_coordinate', lat: parseFloat(match[2]), lng: parseFloat(match[1]) }, '*');
+                            }
+                        };
+                    });
                 },
-                resetForm() { this.form = { usulan_id: null, sumber: 'WARGA', nama_dprd: '', is_luar_kamus: false, nama_item_manual: '', id_item_kamus: '', permasalahan: '', lokasi_teks: '', lokasi_pelapor: '', volume_nilai: '', volume_satuan: '', uraian_sasaran: '', sasaran_m: false, sasaran_d: false, sasaran_a: false, sasaran_p: false, sasaran_l: false, pembiayaan_kelurahan: 0, pembiayaan_pd: 0, pembiayaan_lain: 0, is_luar_pagu: false, kewenangan_override: '', id_skpd_override: '', showOverride: false, }; },
+                
+                resetForm() { 
+                    this.form = { 
+                        usulan_id: null, 
+                        sumber: 'WARGA', 
+                        nama_dprd: '', 
+                        is_luar_kamus: false, 
+                        nama_item_manual: '', 
+                        id_item_kamus: '', 
+                        permasalahan: '', 
+                        lokasi_teks: '', 
+                        lokasi_pelapor: '', 
+                        volume_nilai: '', 
+                        volume_satuan: '', 
+                        uraian_sasaran: '', 
+                        sasaran_m: false, sasaran_d: false, sasaran_a: false, sasaran_p: false, sasaran_l: false, 
+                        pembiayaan_kelurahan: 0, 
+                        pembiayaan_pd: 0, 
+                        pembiayaan_lain: 0, 
+                        is_luar_pagu: false, 
+                        kewenangan_override: '', 
+                        id_skpd_override: '', 
+                        showOverride: false,
+                        is_pokir: false,
+                        id_dpr: '',
+                        id_kampung: '',
+                    }; 
+                },
+                
                 openEditModal(data) {
-                    this.resetForm(); this.step = 1;
-                    this.form.usulan_id = data.id; this.form.sumber = data.sumber_usulan || 'WARGA'; this.form.is_luar_kamus = data.id_item_kamus ? false : true;
-                    this.form.nama_item_manual = data.nama_item_manual || ''; this.form.id_item_kamus = data.id_item_kamus ? String(data.id_item_kamus) : '';
-                    this.form.permasalahan = data.permasalahan; this.form.lokasi_teks = data.lokasi_pekerjaan_teks || ''; this.form.lokasi_pelapor = data.wkt || '';
-                    this.form.volume_nilai = data.volume_nilai; this.form.volume_satuan = data.volume_satuan; this.form.uraian_sasaran = data.uraian_kelompok_sasaran;
-                    this.form.sasaran_m = data.sasaran_miskin == 1; this.form.sasaran_d = data.sasaran_difabel == 1; this.form.sasaran_a = data.sasaran_anak == 1; this.form.sasaran_p = data.sasaran_perempuan == 1; this.form.sasaran_l = data.sasaran_lansia == 1;
-                    this.form.pembiayaan_kelurahan = data.pembiayaan_kelurahan || 0; this.form.pembiayaan_pd = data.pembiayaan_pd || 0; this.form.pembiayaan_lain = data.pembiayaan_lain || 0;
-                    this.form.is_luar_pagu = data.is_luar_pagu == 1; this.form.nama_dprd = data.contact_person || '';
+                    this.resetForm(); 
+                    this.step = 1;
+                    this.form.usulan_id = data.id; 
+                    this.form.sumber = data.sumber_usulan || 'WARGA'; 
+                    this.form.is_luar_kamus = data.id_item_kamus ? false : true;
+                    this.form.nama_item_manual = data.nama_item_manual || ''; 
+                    this.form.id_item_kamus = data.id_item_kamus ? String(data.id_item_kamus) : '';
+                    this.form.permasalahan = data.permasalahan; 
+                    this.form.lokasi_teks = data.lokasi_pekerjaan_teks || ''; 
+                    this.form.lokasi_pelapor = data.wkt || '';
+                    this.form.volume_nilai = data.volume_nilai; 
+                    this.form.volume_satuan = data.volume_satuan; 
+                    this.form.uraian_sasaran = data.uraian_kelompok_sasaran;
+                    this.form.sasaran_m = data.sasaran_miskin == 1; 
+                    this.form.sasaran_d = data.sasaran_difabel == 1; 
+                    this.form.sasaran_a = data.sasaran_anak == 1; 
+                    this.form.sasaran_p = data.sasaran_perempuan == 1; 
+                    this.form.sasaran_l = data.sasaran_lansia == 1;
+                    this.form.pembiayaan_kelurahan = data.pembiayaan_kelurahan || 0; 
+                    this.form.pembiayaan_pd = data.pembiayaan_pd || 0; 
+                    this.form.pembiayaan_lain = data.pembiayaan_lain || 0;
+                    this.form.is_luar_pagu = data.is_luar_pagu == 1; 
+                    this.form.nama_dprd = data.contact_person || '';
+                    this.form.id_kampung = data.id_kampung ? String(data.id_kampung) : '';
+                    
+                    // ✅ Sinkronisasi Data Pokir
+                    this.form.is_pokir = data.is_pokir == 1;
+                    this.form.id_dpr = data.id_dpr ? String(data.id_dpr) : '';
+
                     this.isOpen = true;
+                    
                     this.$nextTick(() => {
                         this.initTomSelect();
+                        
+                        const tsKampung = document.getElementById('selectKampung')?.tomselect;
+                        if(tsKampung) {
+                            if (this.form.id_kampung) tsKampung.setValue(this.form.id_kampung, true);
+                            else tsKampung.clear();
+                        }
+
+                        // Set Sumber Usulan
                         const tsSumber = document.getElementById('selectSumberInisiatif')?.tomselect;
-                        if(tsSumber) { tsSumber.setValue(this.form.sumber, true); if (this.form.sumber === 'WARGA') tsSumber.disable(); else tsSumber.enable(); }
+                        if(tsSumber) { 
+                            tsSumber.setValue(this.form.sumber, true); 
+                            if (this.form.sumber === 'WARGA') tsSumber.disable(); 
+                            else tsSumber.enable(); 
+                        }
+                        
+                        // Set Item Kamus
                         const tsKamus = document.getElementById('selectKamusInisiatif')?.tomselect;
-                        if(tsKamus) { if (this.form.id_item_kamus) tsKamus.setValue(this.form.id_item_kamus, true); else tsKamus.clear(); }
+                        if(tsKamus) { 
+                            if (this.form.id_item_kamus) tsKamus.setValue(this.form.id_item_kamus, true); 
+                            else tsKamus.clear(); 
+                        }
+
+                        // ✅ Set Anggota DPRD (Jika Pokir)
+                        const tsDpr = document.getElementById('selectDpr')?.tomselect;
+                        if(tsDpr) {
+                            if (this.form.id_dpr) tsDpr.setValue(this.form.id_dpr, true);
+                            else tsDpr.clear();
+                        }
+                        
+                        // Set Teks Koordinat & Marker Peta
                         setTimeout(() => {
                             const statusEl = document.getElementById('coord-status');
                             if (statusEl && data.wkt) {
                                 const match = data.wkt.match(/POINT\(([^ ]+) ([^)]+)\)/);
                                 if (match) {
-                                    const lng = parseFloat(match[1]); const lat = parseFloat(match[2]);
+                                    const lng = parseFloat(match[1]); 
+                                    const lat = parseFloat(match[2]);
                                     statusEl.innerText = `Koordinat: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
                                     statusEl.classList.remove('bg-slate-100', 'text-slate-500', 'border-slate-200');
                                     statusEl.classList.add('bg-emerald-100', 'text-emerald-700', 'border-emerald-200');
                                     const iframe = document.querySelector('iframe[src*="map-form"]');
-                                    if (iframe && iframe.contentWindow) { iframe.contentWindow.postMessage({ type: 'set_coordinate', lat: lat, lng: lng }, '*'); }
+                                    if (iframe && iframe.contentWindow) { 
+                                        iframe.contentWindow.postMessage({ type: 'set_coordinate', lat: lat, lng: lng }, '*'); 
+                                    }
                                 }
                             }
                         }, 600);
                     });
                 },
+                
                 initTomSelect() {
-                    const configs = { 'selectSumberInisiatif': { placeholder: 'Pilih sumber usulan...', allowEmptyOption: false, onChange: (val) => { this.form.sumber = val; } }, 'selectKamusInisiatif': { placeholder: 'Cari item kamus...', allowEmptyOption: false, maxOptions: null, onChange: (val) => { this.form.id_item_kamus = val; } }, 'selectKewenanganOverride': { placeholder: 'Pilih kewenangan...', allowEmptyOption: true, onChange: (val) => { this.form.kewenangan_override = val; } }, 'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } } };
-                    Object.keys(configs).forEach(id => { const el = document.getElementById(id); if (el && !el.tomselect) new TomSelect(el, configs[id]); });
+                    const configs = { 
+                        'selectSumberInisiatif': { placeholder: 'Pilih sumber usulan...', allowEmptyOption: false, onChange: (val) => { this.form.sumber = val; } }, 
+                        'selectKamusInisiatif': { placeholder: 'Cari item kamus...', allowEmptyOption: false, maxOptions: null, onChange: (val) => { this.form.id_item_kamus = val; } }, 
+                        'selectKewenanganOverride': { placeholder: 'Pilih kewenangan...', allowEmptyOption: true, onChange: (val) => { this.form.kewenangan_override = val; } }, 
+                        'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } },
+                        'selectDpr': { placeholder: 'Cari Anggota DPRD...', allowEmptyOption: false, onChange: (val) => { this.form.id_dpr = val; } },
+                        'selectKampung': { placeholder: 'Pilih Kampung...', allowEmptyOption: true, onChange: (val) => { this.form.id_kampung = val; } },
+                    };
+                    Object.keys(configs).forEach(id => { 
+                        const el = document.getElementById(id); 
+                        if (el && !el.tomselect) new TomSelect(el, configs[id]); 
+                    });
                 },
+                
                 nextStep() {
-                    if (this.step === 1) { if (this.form.is_luar_kamus) { if (!this.form.nama_item_manual || !this.form.permasalahan) return alert('Lengkapi Nama Usulan Manual dan Permasalahan.'); } else { if (!this.form.id_item_kamus || !this.form.permasalahan) return alert('Lengkapi Item Kamus dan Permasalahan.'); } }
+                    if (this.step === 1) { 
+                        if (this.form.is_luar_kamus) { 
+                            if (!this.form.nama_item_manual || !this.form.permasalahan) return alert('Lengkapi Nama Usulan Manual dan Permasalahan.'); 
+                        } else { 
+                            if (!this.form.id_item_kamus || !this.form.permasalahan) return alert('Lengkapi Item Kamus dan Permasalahan.'); 
+                        }
+                        // ✅ Validasi Pokir
+                        if (this.form.is_pokir && !this.form.id_dpr) return alert('Pilih Anggota DPRD untuk usulan Pokir.');
+                    }
                     if (this.step === 2) { if (!this.form.lokasi_pelapor || !this.form.lokasi_teks) return alert('Tentukan titik di peta dan isi lokasi detail.'); }
                     if (this.step === 3) { if (!this.form.volume_nilai || !this.form.uraian_sasaran) return alert('Lengkapi Volume dan Uraian Sasaran.'); }
                     this.step++;
                 },
-                prevStep() { this.step--; },
+                
+                prevStep() { 
+                    this.step--; 
+                },
+                
                 async submitForm() {
-                    if (this.form.is_luar_kamus && Number(this.form.pembiayaan_lain) <= 0) { return alert('Untuk usulan di Luar Kamus, Anda wajib mengisi Pembiayaan Lain-lain (> 0).'); }
+                    if (this.form.is_luar_kamus && Number(this.form.pembiayaan_lain) <= 0) { 
+                        return alert('Untuk usulan di Luar Kamus, Anda wajib mengisi Pembiayaan Lain-lain (> 0).'); 
+                    }
                     try {
-                        // Bappeda menggunakan route Kelurahan (sudah kita bypass di controller)
                         const url = '{{ route("dashboard.usulan.update-inisiatif") }}';
-                        const payload = { usulan_id: this.form.usulan_id, sumber_usulan: this.form.sumber, nama_dprd: this.form.nama_dprd, is_luar_kamus: this.form.is_luar_kamus ? 1 : 0, nama_item_manual: this.form.is_luar_kamus ? this.form.nama_item_manual : null, id_item_kamus: this.form.is_luar_kamus ? null : this.form.id_item_kamus, permasalahan: this.form.permasalahan, lokasi_pekerjaan_teks: this.form.lokasi_teks, lokasi_pelapor: this.form.lokasi_pelapor, volume_nilai: this.form.volume_nilai, volume_satuan: this.form.volume_satuan, uraian_kelompok_sasaran: this.form.uraian_sasaran, sasaran_miskin: this.form.sasaran_m ? 1 : 0, sasaran_difabel: this.form.sasaran_d ? 1 : 0, sasaran_anak: this.form.sasaran_a ? 1 : 0, sasaran_perempuan: this.form.sasaran_p ? 1 : 0, sasaran_lansia: this.form.sasaran_l ? 1 : 0, pembiayaan_kelurahan: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_kelurahan, pembiayaan_pd: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_pd, pembiayaan_lain: this.form.pembiayaan_lain, is_luar_pagu: this.form.is_luar_pagu ? 1 : 0, kewenangan_override: this.form.kewenangan_override, id_skpd_override: this.form.id_skpd_override, };
-                        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, body: JSON.stringify(payload) });
+                        const payload = { 
+                            usulan_id: this.form.usulan_id, 
+                            sumber_usulan: this.form.sumber, 
+                            nama_dprd: this.form.nama_dprd, 
+                            is_luar_kamus: this.form.is_luar_kamus ? 1 : 0, 
+                            nama_item_manual: this.form.is_luar_kamus ? this.form.nama_item_manual : null, 
+                            id_item_kamus: this.form.is_luar_kamus ? null : this.form.id_item_kamus, 
+                            permasalahan: this.form.permasalahan, 
+                            lokasi_pekerjaan_teks: this.form.lokasi_teks, 
+                            lokasi_pelapor: this.form.lokasi_pelapor, 
+                            volume_nilai: this.form.volume_nilai, 
+                            volume_satuan: this.form.volume_satuan, 
+                            uraian_kelompok_sasaran: this.form.uraian_sasaran, 
+                            sasaran_miskin: this.form.sasaran_m ? 1 : 0, 
+                            sasaran_difabel: this.form.sasaran_d ? 1 : 0, 
+                            sasaran_anak: this.form.sasaran_a ? 1 : 0, 
+                            sasaran_perempuan: this.form.sasaran_p ? 1 : 0, 
+                            sasaran_lansia: this.form.sasaran_l ? 1 : 0, 
+                            pembiayaan_kelurahan: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_kelurahan, 
+                            pembiayaan_pd: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_pd, 
+                            pembiayaan_lain: this.form.pembiayaan_lain, 
+                            is_luar_pagu: this.form.is_luar_pagu ? 1 : 0, 
+                            kewenangan_override: this.form.kewenangan_override, 
+                            id_skpd_override: this.form.id_skpd_override,
+                            is_pokir: this.form.is_pokir ? 1 : 0,
+                            id_dpr: this.form.is_pokir ? this.form.id_dpr : null,
+                            id_kampung: this.form.id_kampung || null,
+                        };
+                        const res = await fetch(url, { 
+                            method: 'POST', 
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }, 
+                            body: JSON.stringify(payload) 
+                        });
                         const data = await res.json();
-                        if (res.ok && data.success) { window.location.href = "{{ route('dashboard.usulan', $usulan->id) }}" + '?sukses=edit_data'; } 
-                        else { if (data.errors) { alert('Validasi gagal:\n' + Object.values(data.errors).flat().join('\n')); } else { alert('Gagal: ' + (data.message || 'Unknown error')); } }
-                    } catch (e) { console.error(e); alert('Terjadi kesalahan koneksi atau server.'); }
+                        if (res.ok && data.success) { 
+                            window.location.href = "{{ route('dashboard.usulan', $usulan->id) }}" + '?sukses=edit_data'; 
+                        } 
+                        else { 
+                            if (data.errors) { 
+                                alert('Validasi gagal:\n' + Object.values(data.errors).flat().join('\n')); 
+                            } else { 
+                                alert('Gagal: ' + (data.message || 'Unknown error')); 
+                            } 
+                        }
+                    } catch (e) { 
+                        console.error(e); 
+                        alert('Terjadi kesalahan koneksi atau server.'); 
+                    }
                 }
             }));
         });
