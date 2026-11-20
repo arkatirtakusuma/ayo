@@ -303,6 +303,11 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
         Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
         Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
+        
+        Route::middleware('role:BAPPEDA')->prefix('setting')->group(function () {
+            Route::get('/pagu', [\App\Http\Controllers\SettingPaguController::class, 'index'])->name('setting.pagu.index');
+            Route::post('/pagu', [\App\Http\Controllers\SettingPaguController::class, 'simpan'])->name('setting.pagu.simpan');
+        });
 
         Route::prefix('kamus-tahun')->name('operator.bappeda.kamus-tahun.')->group(function () {
             Route::get('/', [KamusTahunController::class, 'index'])->name('index');

@@ -472,10 +472,26 @@
                 @if (auth()->user()->role === \App\Enums\Role::ADMIN || auth()->user()->isKoordinatorBappeda())
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
 
-                    <a href="{{ route('operator.bappeda.setting') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'setting' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                        <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
-                        <span class="sidebar-label">Pengaturan Siklus</span>
-                    </a>
+                    {{-- MENU ACCORDION PENGATURAN --}}
+                    <div x-data="{ openSetting: {{ $activeMenu === 'setting' || $activeMenu === 'pagu' ? 'true' : 'false' }} }" class="space-y-0.5">
+                        <button @click="openSetting = !openSetting" 
+                                class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="settings" class="w-4 h-4 flex-shrink-0"></i>
+                                <span class="sidebar-label">Pengaturan</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 sidebar-label" :class="openSetting ? 'rotate-180' : ''"></i>
+                        </button>
+
+                        <div x-show="openSetting" x-collapse class="pl-9 pr-3 space-y-0.5 mt-1">
+                            <a href="{{ route('operator.bappeda.setting') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'setting' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                                Siklus Musrenbang
+                            </a>
+                            <a href="{{ route('setting.pagu.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'pagu' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                                Pagu Kelurahan
+                            </a>
+                        </div>
+                    </div>
 
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2 mt-2">Master Data</div>
 
