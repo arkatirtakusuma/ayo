@@ -27,7 +27,7 @@ class OperatorUserController extends Controller
         }
 
         // 2. Query Dasar
-        $query = User::where('tenant_id', $tenantId)->with(['wilayah', 'wilayah.induk', 'skpd', 'kelurahanDiampu']);
+        $query = User::where('tenant_id', $tenantId)->with(['wilayah', 'wilayah.induk', 'kampung', 'skpd', 'kelurahanDiampu']);
 
         if ($authUser->role === Role::OP_KECAMATAN) {
             $kelurahanIds = Wilayah::where('level', 'KELURAHAN')->where('id_induk', $authUser->id_wilayah)->pluck('id');
@@ -75,6 +75,14 @@ class OperatorUserController extends Controller
             $availableRoles = [Role::WARGA];
         }
 
+        // ✅ Query Data Kampung untuk Dropdown
+        $kampungs = Wilayah::where('tenant_id', $tenantId)
+            ->where('level', 'KAMPUNG')
+            ->where('aktif', true)
+            ->orderBy('nama')
+            ->get()
+            ->groupBy('id_induk');
+
         // 5. Opsi Dropdown Wilayah/SKPD
         $availableWilayah = [];
         $availableKecamatans = [];
@@ -95,7 +103,7 @@ class OperatorUserController extends Controller
             return view('operator.user._table', compact('users', 'prefix'))->render();
         }
 
-        return view('operator.user.index', compact('users', 'availableRoles', 'availableWilayah', 'availableKecamatans', 'availableSkpds', 'prefix'));
+        return view('operator.user.index', compact('users', 'availableRoles', 'availableWilayah', 'availableKecamatans', 'availableSkpds', 'prefix', 'kampungs'));
     }
 
     public function store(Request $request)
@@ -112,6 +120,7 @@ class OperatorUserController extends Controller
             'is_koordinator' => 'boolean',
             'assigned_wilayah' => 'nullable|array',
             'assigned_wilayah.*' => 'exists:wilayah,id',
+            'id_kampung' => 'nullable|exists:wilayah,id',
         ]);
 
         $authUser = auth()->user();
@@ -152,6 +161,7 @@ class OperatorUserController extends Controller
             'rt' => $request->role === Role::WARGA->value ? $request->rt : null,
             'rw' => $request->role === Role::WARGA->value ? $request->rw : null,
             'no_hp' => $request->role === Role::WARGA->value ? $request->no_hp : null,
+            'id_kampung' => $request->role === Role::WARGA->value ? $request->id_kampung : null,
             'aktif' => true,
             'verifikasi_identitas' => \App\Enums\MetodeVerifikasi::BELUM->value,
         ]);
@@ -186,6 +196,7 @@ class OperatorUserController extends Controller
             'assigned_wilayah' => 'nullable|array',
             'assigned_wilayah.*' => 'exists:wilayah,id',
             'verifikasi_identitas' => 'nullable|string|in:NIK,OTP,BELUM',
+            'id_kampung' => 'nullable|exists:wilayah,id',
         ]);
 
         // Proteksi berjenjang
@@ -231,6 +242,7 @@ class OperatorUserController extends Controller
             $data['rt'] = $request->rt;
             $data['rw'] = $request->rw;
             $data['no_hp'] = $request->no_hp;
+            $data['id_kampung'] = $request->id_kampung;
         }
 
         // Password hanya diubah jika diisi

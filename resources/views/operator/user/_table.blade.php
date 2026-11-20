@@ -41,15 +41,21 @@
                         }
                     } elseif ($user->wilayah) {
                         $namaWilayah = $user->wilayah->nama . ($user->wilayah->induk ? ', ' . $user->wilayah->induk->nama : '');
+                        if ($user->kampung) {
+                            $namaWilayah .= ' (' . $user->kampung->nama . ')'; // ✅ Tampilkan Kampung
+                        }
                     } else {
                         $namaWilayah = 'Semua Wilayah';
                     }
 
                     // Amankan JSON
-                    $userDetailJson = json_encode($user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'is_koordinator', 'aktif', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas'), JSON_HEX_APOS | JSON_HEX_QUOT);
+                    $userDetailJson = json_encode(array_merge(
+                        $user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'is_koordinator', 'aktif', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas'),
+                        ['kampung_nama' => $user->kampung?->nama ?? '-'] // ✅ Tambah kampung_nama
+                    ), JSON_HEX_APOS | JSON_HEX_QUOT);
                     
                     $userEditJson = json_encode(array_merge(
-                        $user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas'), 
+                        $user->only('id', 'name', 'email', 'nik', 'role', 'id_wilayah', 'id_skpd', 'is_koordinator', 'alamat', 'rt', 'rw', 'no_hp', 'verifikasi_identitas', 'id_kampung'), // ✅ Tambah id_kampung
                         ['assigned_wilayah' => $user->kelurahanDiampu->pluck('id')->map(fn($id) => (string) $id)->toArray()]
                     ), JSON_HEX_APOS | JSON_HEX_QUOT);
                 @endphp

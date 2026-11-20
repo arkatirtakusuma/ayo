@@ -8,6 +8,11 @@
     };
 @endphp
 
+{{-- ✅ Embed data kampung untuk JS --}}
+<script>
+    window.kampungData = {!! json_encode(($kampungs ?? collect())->map(fn($g) => $g->map(fn($k) => ['id' => $k->id, 'nama' => $k->nama])->values())->toArray()) !!};
+</script>
+
 <x-layouts.operator title="Manajemen User — AYO" active-menu="role">
     <div x-data="userManagement()">
         
@@ -152,14 +157,23 @@
 
                         {{-- Wilayah Kelurahan --}}
                         <template x-if="['WARGA', 'OP_KELURAHAN'].includes(role)">
-                            <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_kelurahan() }}) <span class="text-red-500">*</span></label>
-                                <select name="id_wilayah_kelurahan" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
-                                    <option value=""></option>
-                                    @foreach($availableWilayah as $w)
-                                        <option value="{{ $w->id }}">{{ $w->nama }}</option>
-                                    @endforeach
-                                </select>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_kelurahan() }}) <span class="text-red-500">*</span></label>
+                                    {{-- ✅ Tambahkan id="create_kelurahan" --}}
+                                    <select name="id_wilayah_kelurahan" id="create_kelurahan" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
+                                        <option value=""></option>
+                                        @foreach($availableWilayah as $w)
+                                            <option value="{{ $w->id }}">{{ $w->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                
+                                {{-- ✅ Dropdown Kampung --}}
+                                <div x-show="role === 'WARGA'">
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ label_kampung() }} (Opsional)</label>
+                                    <select name="id_kampung" id="create_kampung" class="w-full"></select>
+                                </div>
                             </div>
                         </template>
 
@@ -292,14 +306,23 @@
 
                         {{-- Wilayah Kelurahan --}}
                         <template x-if="['WARGA', 'OP_KELURAHAN'].includes(editUser.role)">
-                            <div>
-                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_kelurahan() }})</label>
-                                <select name="id_wilayah_kelurahan" x-model="editUser.id_wilayah" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
-                                    <option value=""></option>
-                                    @foreach($availableWilayah as $w)
-                                        <option value="{{ $w->id }}">{{ $w->nama }}</option>
-                                    @endforeach
-                                </select>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Wilayah ({{ label_kelurahan() }})</label>
+                                    {{-- ✅ Tambahkan id="edit_kelurahan" --}}
+                                    <select name="id_wilayah_kelurahan" id="edit_kelurahan" x-model="editUser.id_wilayah" data-searchable-select data-allow-empty="false" data-placeholder="Pilih {{ label_kelurahan() }}" class="w-full">
+                                        <option value=""></option>
+                                        @foreach($availableWilayah as $w)
+                                            <option value="{{ $w->id }}">{{ $w->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                
+                                {{-- ✅ Dropdown Kampung --}}
+                                <div x-show="editUser.role === 'WARGA'">
+                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ label_kampung() }} (Opsional)</label>
+                                    <select name="id_kampung" id="edit_kampung" class="w-full"></select>
+                                </div>
                             </div>
                         </template>
 
@@ -399,6 +422,14 @@
                                 </div>
                             </template>
 
+                            {{-- ✅ Info Kampung --}}
+                            <template x-if="detailUser.kampung_nama && detailUser.kampung_nama !== '-'">
+                                <div>
+                                    <div class="text-[10px] text-slate-500 uppercase font-semibold">{{ label_kampung() }}</div>
+                                    <div class="text-sm font-medium text-slate-800 dark:text-slate-200" x-text="detailUser.kampung_nama"></div>
+                                </div>
+                            </template>
+
                             {{-- SEBARIS: Verifikasi, Role, Status --}}
                             <div class="grid grid-cols-3 gap-2 border-y border-slate-200 dark:border-white/10 py-3 my-2">
                                 
@@ -486,6 +517,43 @@
             });
         };
 
+        // ✅ FUNGSI BARU: Cascading Kampung
+        window.updateKampungOptions = function(kelurahanId, kampungSelectId, selectedKampungId = null) {
+            const el = document.getElementById(kampungSelectId);
+            if (!el) return;
+            
+            // Inisialisasi TomSelect untuk Kampung jika belum ada
+            if (!el.tomselect) {
+                new TomSelect(el, { 
+                    placeholder: 'Pilih Kampung (opsional)...', 
+                    allowEmptyOption: true, 
+                    maxOptions: null 
+                });
+            }
+            
+            const tsKampung = el.tomselect;
+            tsKampung.clear(true);
+            tsKampung.clearOptions();
+            tsKampung.addOption({ value: '', text: '' });
+
+            const list = (window.kampungData && window.kampungData[kelurahanId]) || [];
+            if (!kelurahanId || list.length === 0) {
+                tsKampung.disable();
+                tsKampung.refreshOptions(false);
+                return;
+            }
+
+            tsKampung.enable();
+            list.forEach(function (k) {
+                tsKampung.addOption({ value: String(k.id), text: k.nama });
+            });
+            
+            if (selectedKampungId) {
+                tsKampung.setValue(String(selectedKampungId), true);
+            }
+            tsKampung.refreshOptions(false);
+        };
+
         function userManagement() {
             return {
                 modalOpen: false,
@@ -505,7 +573,9 @@
                     this.role = '';
                     this.isKoordinator = false;
                     this.modalOpen = true;
-                    this.$nextTick(() => { window.initSearchableSelects(); });
+                    this.$nextTick(() => { 
+                        window.initSearchableSelects(); 
+                    });
                 },
 
                 openEditModal(event) {
@@ -519,7 +589,9 @@
                         assigned_wilayah: userData.assigned_wilayah || []
                     };
                     this.editModalOpen = true;
-                    this.$nextTick(() => { window.initSearchableSelects(); });
+                    this.$nextTick(() => { 
+                        window.initSearchableSelects(); 
+                    });
                 },
                 
                 openDetailModal(event) {
@@ -533,33 +605,67 @@
                 },
 
                 init() {
-                    this.$watch('role', () => {
-                        if (this.modalOpen) this.$nextTick(() => window.initSearchableSelects());
+                    // ✅ WATCHER ROLE: Memantau saat Role berubah di modal TAMBAH
+                    this.$watch('role', (newRole) => {
+                        if (this.modalOpen) {
+                            this.$nextTick(() => {
+                                window.initSearchableSelects();
+                                if (newRole === 'WARGA') {
+                                    // Beri waktu TomSelect untuk render (150ms dari initSearchableSelects + buffer)
+                                    setTimeout(() => {
+                                        const elKel = document.getElementById('create_kelurahan');
+                                        if (elKel && elKel.tomselect) {
+                                            elKel.tomselect.off('change'); // Bersihkan listener lama
+                                            elKel.tomselect.on('change', (val) => {
+                                                window.updateKampungOptions(val, 'create_kampung');
+                                            });
+                                            // Jika Kelurahan sudah ada nilainya (misal auto-fill), panggil fungsinya
+                                            if (elKel.value) {
+                                                window.updateKampungOptions(elKel.value, 'create_kampung');
+                                            }
+                                        }
+                                    }, 250);
+                                }
+                            });
+                        }
                     });
-                    this.$watch('editUser.role', () => {
-                        if (this.editModalOpen) this.$nextTick(() => window.initSearchableSelects());
+
+                    // ✅ WATCHER ROLE: Memantau saat Role berubah di modal EDIT
+                    this.$watch('editUser.role', (newRole) => {
+                        if (this.editModalOpen) {
+                            this.$nextTick(() => {
+                                window.initSearchableSelects();
+                                if (newRole === 'WARGA') {
+                                    setTimeout(() => {
+                                        const elKel = document.getElementById('edit_kelurahan');
+                                        if (elKel && elKel.tomselect) {
+                                            elKel.tomselect.off('change');
+                                            elKel.tomselect.on('change', (val) => {
+                                                window.updateKampungOptions(val, 'edit_kampung');
+                                            });
+                                            // Tembak data awal (isi Kelurahan & Kampung yang tersimpan)
+                                            if (elKel.value) {
+                                                window.updateKampungOptions(elKel.value, 'edit_kampung', this.editUser.id_kampung);
+                                            }
+                                        }
+                                    }, 250);
+                                }
+                            });
+                        }
                     });
                 },
 
-                // ✅ FUNGSI BARU: Reset Pencarian & Filter
                 resetFilters() {
                     this.search = '';
                     this.filterRole = '';
-                    
-                    // Kosongkan juga nilai di dalam komponen Tom Select UI
                     document.querySelectorAll('select[data-searchable-select]').forEach(el => {
-                        if (el.tomselect) {
-                            el.tomselect.clear();
-                        }
+                        if (el.tomselect) { el.tomselect.clear(); }
                     });
-                    
                     this.fetchData();
                 },
 
                 fetchData() {
                     this.isLoading = true;
-                    
-                    // Menggabungkan search & filterRole
                     let params = new URLSearchParams();
                     if (this.search) params.append('q', this.search);
                     if (this.filterRole) params.append('role', this.filterRole);
@@ -569,14 +675,8 @@
                     .then(html => {
                         document.getElementById('table-container').innerHTML = html;
                         this.isLoading = false;
-                        
-                        // Re-init Lucide icons
                         if(window.lucide) lucide.createIcons();
-                        
-                        // Re-init Alpine on newly added DOM so modal buttons work
-                        if (window.Alpine) {
-                            window.Alpine.initTree(document.getElementById('table-container'));
-                        }
+                        if (window.Alpine) { window.Alpine.initTree(document.getElementById('table-container')); }
                     })
                     .catch(() => { this.isLoading = false; });
                 }

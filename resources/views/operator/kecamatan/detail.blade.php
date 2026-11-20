@@ -167,6 +167,25 @@
                     </div>
                 @endif
 
+                {{-- ✅ TOMBOL HAPUS (Khusus Usulan Operator) --}}
+                @if (is_null($usulan->id_warga) && !in_array($usulan->status->value, ['SELESAI', 'MASUK_REKAP_KOTA']))
+                    <div class="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl p-4 mt-4">
+                        <h3 class="text-sm font-bold text-red-800 dark:text-red-300 mb-2 flex items-center gap-2">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Usulan
+                        </h3>
+                        <p class="text-xs text-red-700 dark:text-red-400 mb-3">
+                            Usulan ini dibuat oleh Operator. Anda dapat menghapusnya secara permanen jika terjadi kesalahan input.
+                        </p>
+                        <form method="POST" action="{{ route('operator.kecamatan.usulan.hapus', $usulan->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus usulan ini secara permanen? Tindakan ini tidak dapat dibatalkan.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="w-full flex items-center justify-center rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2 transition">
+                                Hapus Permanen
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
                 @if ($canTarik)
                     <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-4">
                         <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200 mb-1 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> Usulan diputuskan {{ label_kelurahan_lower() }}</h3>
@@ -342,6 +361,17 @@
                     <div x-show="step === 2" x-transition style="display: none;">
                         <div class="space-y-4">
                             <div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
+                                    <select id="selectKampung" class="w-full">
+                                        <option value="">— Pilih Kampung —</option>
+                                        @foreach($kampungList ?? [] as $kam)
+                                            <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                    <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
+                                </div>
+                                    
                                 <div class="flex items-center justify-between mb-2"><label class="block text-sm font-medium">Klik pada Peta <span class="text-red-500">*</span></label><span id="coord-status" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/10">Koordinat: Belum dipilih</span></div>
                                 <div class="border border-slate-300 dark:border-white/10 rounded-lg overflow-hidden h-[300px]">
                                     <iframe src="{{ route('operator.kecamatan.usulan.map-form', [
@@ -353,17 +383,6 @@
                                         'f_kam'   => $namaKampung ?? ''     // <-- Tambah ini
                                     ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
-                                <select id="selectKampung" class="w-full">
-                                    <option value="">— Pilih Kampung —</option>
-                                    @foreach($kampungList ?? [] as $kam)
-                                        <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
-                                    @endforeach
-                                </select>
-                                <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
                             </div>
 
                             <div><label class="block text-sm font-medium mb-1">Lokasi Detail / Patokan <span class="text-red-500">*</span></label><input type="text" x-model="form.lokasi_teks" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2" placeholder="Contoh: Depan Balai RW 05"></div>
@@ -393,11 +412,19 @@
                     <div x-show="step === 4" x-transition style="display: none;">
                         <div class="space-y-4">
                             <div x-show="form.is_luar_kamus" class="p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-lg flex items-start gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i><div><p class="text-xs text-amber-800 dark:text-amber-300"><strong>Mode Luar Kamus:</strong> Pembiayaan otomatis dialihkan ke kolom <strong>Lain-lain</strong>.</p></div></div>
-                            <div class="grid grid-cols-1 gap-4">
+                            <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
                                 <div><label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label><input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2"></div>
                                 <div><label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan PD (Rp)</label><input type="number" x-model="form.pembiayaan_pd" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2"></div>
                                 <div><label class="block text-sm font-medium mb-1">Pembiayaan Lain-lain (Rp)</label><input type="number" x-model="form.pembiayaan_lain" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2"></div>
                             </div>
+
+                            {{-- ✅ Input Estimasi Warga (Hanya muncul jika WARGA) --}}
+                            <div x-show="form.sumber === 'WARGA'" style="display: none;" class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg mt-3">
+                                <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">Estimasi Anggaran Warga (Rp)</label>
+                                <input type="number" x-model="form.estimasi_harga_warga" class="w-full rounded-lg border border-blue-300 dark:border-blue-500/50 bg-white dark:bg-[#0F1014] text-blue-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-blue-500">
+                                <p class="text-xs text-blue-600 dark:text-blue-400 mt-1">Anggaran ini diisi berdasarkan perkiraan warga. Operator dapat mengoreksinya jika perlu.</p>
+                            </div>
+
                             <div class="flex items-center gap-2 p-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-lg mt-3">
                                 <input type="checkbox" id="checkLuarPagu" x-model="form.is_luar_pagu" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
                                 <label for="checkLuarPagu" class="text-sm font-medium text-indigo-800 dark:text-indigo-300 cursor-pointer">Masukkan ke Luar Pagu Musrenbang (Form 2.2)</label>
@@ -541,6 +568,7 @@
                         is_pokir: false, // ✅ State Pokir
                         id_dpr: '',      // ✅ State ID DPR
                         id_kampung: '',
+                        estimasi_harga_warga: 0,
                     };
                 },
                 openEditModal(data) {
@@ -553,6 +581,7 @@
                     this.form.pembiayaan_kelurahan = data.pembiayaan_kelurahan || 0; this.form.pembiayaan_pd = data.pembiayaan_pd || 0; this.form.pembiayaan_lain = data.pembiayaan_lain || 0;
                     this.form.is_luar_pagu = data.is_luar_pagu == 1; this.form.nama_dprd = data.contact_person || '';
                     this.form.id_kampung = data.id_kampung ? String(data.id_kampung) : '';
+                    this.form.estimasi_harga_warga = data.estimasi_harga_warga || 0;
                     
                     // ✅ Sinkronisasi Data Pokir
                     this.form.is_pokir = data.is_pokir == 1;
@@ -639,9 +668,10 @@
                             sasaran_anak: this.form.sasaran_a ? 1 : 0, 
                             sasaran_perempuan: this.form.sasaran_p ? 1 : 0, 
                             sasaran_lansia: this.form.sasaran_l ? 1 : 0, 
-                            pembiayaan_kelurahan: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_kelurahan, 
-                            pembiayaan_pd: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_pd, 
-                            pembiayaan_lain: this.form.pembiayaan_lain, 
+                            estimasi_harga_warga: this.form.sumber === 'WARGA' ? this.form.estimasi_harga_warga : 0,
+                            pembiayaan_kelurahan: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_kelurahan,
+                            pembiayaan_pd: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_pd,
+                            pembiayaan_lain: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_lain, 
                             is_luar_pagu: this.form.is_luar_pagu ? 1 : 0, 
                             kewenangan_override: this.form.kewenangan_override, 
                             id_skpd_override: this.form.id_skpd_override,

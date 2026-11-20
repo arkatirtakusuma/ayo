@@ -183,6 +183,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/usulan/map-form-iframe', [OperatorKelurahanController::class, 'petaFormIframe'])->name('operator.kelurahan.usulan.map-form');
         Route::post('/usulan/simpan-inisiatif', [OperatorKelurahanController::class, 'simpanInisiatif'])->name('operator.kelurahan.usulan.simpan-inisiatif');
         Route::post('/usulan/update-inisiatif', [OperatorKelurahanController::class, 'updateInisiatif'])->name('operator.kelurahan.usulan.update-inisiatif');
+        Route::delete('/usulan/{id}/hapus', [OperatorKelurahanController::class, 'hapusInisiatif'])->name('operator.kelurahan.usulan.hapus');
         Route::post('/usulan/{id}/jawab-pertanyaan/{pertanyaan_id}', [OperatorKelurahanController::class, 'jawabPertanyaan'])->where('id', '[0-9]+')->where('pertanyaan_id', '[0-9]+')->name('operator.kelurahan.jawab-pertanyaan');
         Route::get('/usulan/cetak-form1', [OperatorKelurahanController::class, 'cetakForm1'])->name('operator.kelurahan.cetak-form1');
         Route::get('/usulan/cetak-form2', [OperatorKelurahanController::class, 'cetakForm2'])->name('operator.kelurahan.cetak-form2');
@@ -193,6 +194,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::delete('/user/{id}', [OperatorUserController::class, 'destroy'])->where('id', '[0-9]+')->name('operator.kelurahan.user.destroy');
         Route::patch('/user/{id}/toggle', [OperatorUserController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('operator.kelurahan.user.toggle');
         Route::get('/statistik', [OperatorKelurahanController::class, 'statistik'])->name('operator.kelurahan.statistik');
+        Route::get('/cari-warga', [OperatorKelurahanController::class, 'cariWarga'])->name('operator.kelurahan.cari-warga');
     });
 
     // Operator Kecamatan
@@ -203,6 +205,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/usulan/map-form-iframe', [OperatorKecamatanController::class, 'petaFormIframe'])->name('operator.kecamatan.usulan.map-form');
         Route::post('/usulan/simpan-inisiatif', [OperatorKecamatanController::class, 'simpanInisiatif'])->name('operator.kecamatan.usulan.simpan-inisiatif');
         Route::post('/usulan/update-inisiatif', [OperatorKecamatanController::class, 'updateInisiatif'])->name('operator.kecamatan.usulan.update-inisiatif');
+        Route::delete('/usulan/{id}/hapus', [OperatorKecamatanController::class, 'hapusInisiatif'])->name('operator.kecamatan.usulan.hapus');
         Route::post('/usulan/{id}/putuskan', [OperatorKecamatanController::class, 'putuskan'])->where('id', '[0-9]+')->name('operator.kecamatan.putuskan');
         Route::post('/usulan/{id}/ubah-keputusan', [OperatorKecamatanController::class, 'ubahKeputusan'])->where('id', '[0-9]+')->name('operator.kecamatan.ubah-keputusan');
         Route::post('/usulan/{id}/tolak', [OperatorKecamatanController::class, 'tolak'])->where('id', '[0-9]+')->name('operator.kecamatan.tolak');
@@ -222,6 +225,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::patch('/user/{id}/toggle', [OperatorUserController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('operator.kecamatan.user.toggle');
         Route::get('/statistik', [OperatorKecamatanController::class, 'statistik'])->name('operator.kecamatan.statistik');
         Route::get('/cetak-form3', [OperatorKecamatanController::class, 'cetakForm3'])->name('operator.kecamatan.cetak-form3');
+        Route::get('/cari-warga', [OperatorKecamatanController::class, 'cariWarga'])->name('operator.kecamatan.cari-warga');
     });
 
     // Operator SKPD
@@ -242,6 +246,12 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
     // BAPPEDA
     Route::middleware('role:BAPPEDA,ADMIN')->prefix('bappeda')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\DashboardBappedaController::class, 'index'])->name('dashboard');
+        // DRILL DOWN KATEGORI ANGGARAN
+        Route::get('/dashboard/kategori-anggaran/{kode}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranGlobal'])->name('dashboard.kategori-anggaran-global');
+        Route::get('/dashboard/kategori-anggaran/{kode}/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranKecamatan'])->name('dashboard.kategori-anggaran-kecamatan');
+        Route::get('/dashboard/kategori-anggaran/{kode}/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranKelurahan'])->name('dashboard.kategori-anggaran-kelurahan');
+        Route::get('/dashboard/kategori-anggaran/{kode}/kampung/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranKampung'])->name('dashboard.kategori-anggaran-kampung');
+
         Route::get('/dashboard/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKecamatan'])->name('dashboard.kecamatan');
         Route::get('/dashboard/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKelurahan'])->name('dashboard.kelurahan');
         Route::get('/dashboard/kampung/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKampung'])->name('dashboard.kampung');

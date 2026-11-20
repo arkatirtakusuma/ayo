@@ -1,8 +1,15 @@
 <x-layouts.operator title="Semua Usulan — {{ label_wilayah() }}" activeMenu="semua">
 
+    {{-- ✅ TAMBAHKAN BLOK INI UNTUK MENANGKAP PESAN HAPUS --}}
+    @if (session('sukses'))
+        <x-alert type="success" class="mb-4" title="Berhasil!">
+            {{ session('sukses') }}
+        </x-alert>
+    @endif
+    
     @if (request()->query('sukses') === 'tambah_inisiatif')
         <x-alert type="success" class="mb-4" title="Berhasil!">
-            Usulan Inisiatif / Pokir {{ label_wilayah() }} berhasil disimpan.
+            Usulan inisiatif {{ label_wilayah() }} berhasil disimpan.
         </x-alert>
     @endif
 
@@ -44,23 +51,47 @@
         </div>
 
         {{-- Statistik --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="files" class="w-5 h-5 text-primary-600 dark:text-primary-400"></i>
-                </div>
-                <div>
-                    <div class="text-2xl font-bold text-slate-900 dark:text-white">{{ number_format($stats['total'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Total Usulan Masuk</div>
+        <div class="grid grid-cols-1 md:grid-cols-[1fr_2fr_2fr] gap-4 mb-6">
+            {{-- Card 1: Total Usulan (Lebih Kecil) --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="files" class="w-5 h-5 text-primary-600 dark:text-primary-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400 font-bold mb-0.5 uppercase tracking-wider">Total Usulan</div>
+                        <div class="text-xl font-bold text-slate-900 dark:text-white truncate">{{ number_format($stats['total'] ?? 0, 0, ',', '.') }}</div>
+                    </div>
                 </div>
             </div>
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex items-center gap-4">
-                <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="wallet" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+
+            {{-- Card 2: Total Estimasi Warga --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="users" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Total Estimasi Warga</div>
+                        <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
+                            <span class="text-sm font-medium">Rp</span> {{ number_format($stats['estimasi_warga'] ?? 0, 0, ',', '.') }}
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <div class="text-2xl font-bold text-slate-900 dark:text-white">Rp {{ number_format($stats['anggaran'] ?? 0, 0, ',', '.') }}</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">Total Anggaran (Form 3)</div>
+            </div>
+
+            {{-- Card 3: Total Anggaran Disetujui --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="wallet" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Total Anggaran (Form)</div>
+                        <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
+                            <span class="text-sm font-medium">Rp</span> {{ number_format($stats['anggaran'] ?? 0, 0, ',', '.') }}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -128,10 +159,11 @@
                 <table class="w-full text-left text-sm text-slate-600 dark:text-slate-400">
                     <thead class="bg-slate-50 dark:bg-white/[0.02] text-xs uppercase font-semibold text-slate-500 border-b border-slate-200 dark:border-white/5">
                         <tr>
-                            <th class="px-4 py-3 w-40">Kode & Tanggal</th>
-                            <th class="px-4 py-3">Permasalahan & Item Kamus</th>
+                            <th class="px-4 py-3 w-40">Kode Usulan</th>
+                            <th class="px-4 py-3">Permasalahan/<br>Item Kamus</th>
                             <th class="px-4 py-3 w-48 text-center">Status</th>
-                            <th class="px-4 py-3 text-right w-48">Pembiayaan (Rp)</th>
+                            <th class="px-4 py-3 text-right w-40">Usulan<br>Anggaran</th>
+                            <th class="px-4 py-3 text-right w-48">Anggaran<br>Disetujui</th>
                             <th class="px-4 py-3 text-right w-24">Aksi</th>
                         </tr>
                     </thead>
@@ -185,6 +217,15 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 align-top text-right">
+                                    @if($u->estimasi_harga_warga > 0)
+                                        <div class="text-xs font-bold text-amber-600 dark:text-amber-400">
+                                            Rp {{ number_format($u->estimasi_harga_warga, 0, ',', '.') }}
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-slate-400 italic">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 align-top text-right">
                                     @if($u->pembiayaan_kelurahan || $u->pembiayaan_pd || $u->pembiayaan_lain)
                                         <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                                             Rp {{ number_format(($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0), 0, ',', '.') }}
@@ -202,7 +243,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-12 text-center">
+                                <td colspan="6" class="px-4 py-12 text-center">
                                     <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 dark:bg-white/5 mb-3">
                                         <i data-lucide="search-x" class="w-6 h-6 text-slate-400"></i>
                                     </div>
@@ -243,8 +284,14 @@
                                 <label class="block text-sm font-medium mb-1">Sumber Usulan <span class="text-red-500">*</span></label>
                                 <select id="selectSumberInisiatif" class="w-full">
                                     <option value=""></option>
+                                    <option value="WARGA">Warga</option>
                                     <option value="KECAMATAN">Inisiatif {{ label_wilayah() }}</option>
                                 </select>
+                            </div>
+
+                            <div x-show="form.sumber === 'WARGA'" x-transition style="display: none;">
+                                <label class="block text-sm font-medium mb-1">Pilih Warga Pemilik Usulan <span class="text-red-500">*</span></label>
+                                <select id="selectWarga" class="w-full" placeholder="Ketik Nama atau NIK warga..."></select>
                             </div>
 
                             <div class="flex items-center gap-2 mb-3 p-3 bg-purple-50 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 rounded-lg">
@@ -297,20 +344,37 @@
                     <div x-show="step === 2" x-transition style="display: none;">
                         <div class="space-y-4">
                             <div>
+                                {{-- ✅ DROPDOWN KAMPUNG DENGAN OPTGROUP --}}
+                                <div class="mb-6">
+                                    <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
+                                    <select id="selectKampung" class="w-full">
+                                        <option value="">— Pilih Kampung —</option>
+                                        @foreach($kampungList->groupBy(fn($k) => $k->induk?->nama ?? 'Lainnya') as $kelurahan => $kampungs)
+                                            <optgroup label="{{ $kelurahan }}">
+                                                @foreach($kampungs as $kam)
+                                                    <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endforeach
+                                    </select>
+                                </div>
+
                                 <div class="flex items-center justify-between mb-2">
                                     <label class="block text-sm font-medium">Klik pada Peta <span class="text-red-500">*</span></label>
                                     <span id="coord-status" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/10">
                                         Koordinat: Belum dipilih
                                     </span>
                                 </div>
+                                
                                 <div class="border border-slate-300 dark:border-white/10 rounded-lg overflow-hidden h-[300px]">
                                     <iframe src="{{ route('operator.kecamatan.usulan.map-form', [
-                                            'geo_kel' => $urlGeoKelurahan,
-                                            'geo_kec' => $urlGeoKecamatan,
-                                            'f_kel' => '', // Kecamatan tidak memfilter 1 kelurahan
-                                            'f_kec' => auth()->user()->wilayah->nama ?? ''
-                                        ]) }}" width="100%" height="100%" style="border:0;">
-                                    </iframe>
+                                        'geo_kel' => $urlGeoKelurahan ?? '',
+                                        'geo_kec' => $urlGeoKecamatan ?? '',
+                                        'geo_kam' => $urlGeoKampung ?? '',
+                                        'f_kel'   => '', 
+                                        'f_kec'   => auth()->user()->wilayah->nama ?? '',
+                                        'f_kam'   => ''
+                                    ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
                             </div>
 
@@ -362,7 +426,7 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 gap-4">
+                            <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
                                 <div>
                                     <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
@@ -374,6 +438,15 @@
                                 <div>
                                     <label class="block text-sm font-medium mb-1">Pembiayaan Lain-lain (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_lain" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                </div>
+                            </div>
+
+                            {{-- Tampilkan Estimasi Anggaran jika WARGA --}}
+                            <div class="grid grid-cols-1 gap-4" x-show="form.sumber === 'WARGA'" style="display: none;">
+                                <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <label class="block text-sm font-medium mb-1 text-blue-800">Estimasi Anggaran Warga (Rp)</label>
+                                    <input type="number" x-model="form.estimasi_harga_warga" class="w-full rounded-lg border border-blue-300 px-3 py-2">
+                                    <p class="text-xs text-blue-600 mt-1">Usulan dari warga akan diproses oleh Operator untuk ditentukan pembiayaannya.</p>
                                 </div>
                             </div>
 
@@ -471,6 +544,24 @@
                         }
                     });
 
+                    this.$watch('form.id_kampung', (newVal) => {
+                        const iframe = document.querySelector('iframe[src*="map-form"]');
+                        if (!iframe) return;
+                        const url = new URL(iframe.src);
+                        let selectedText = '';
+                        if (newVal) {
+                            const selectEl = document.getElementById('selectKampung');
+                            if (selectEl) {
+                                const option = selectEl.querySelector(`option[value="${newVal}"]`);
+                                if (option) selectedText = option.text;
+                            }
+                        }
+                        selectedText = selectedText.replace(/^Kampung\s+/i, '').trim();
+                        url.searchParams.set('f_kam', selectedText);
+                        url.searchParams.set('t', Date.now());
+                        iframe.src = url.toString();
+                    });
+
                     // 3. Watcher Luar Kamus
                     this.$watch('form.is_luar_kamus', (val) => {
                         if (val) {
@@ -519,6 +610,9 @@
                         showOverride: false,
                         is_pokir: false,
                         id_dpr: '',
+                        id_kampung: '',
+                        id_warga: '',
+                        estimasi_harga_warga: 0,
                     };
                 },
 
@@ -608,6 +702,54 @@
                         'selectKewenanganOverride': { placeholder: 'Pilih kewenangan...', allowEmptyOption: true, onChange: (val) => { this.form.kewenangan_override = val; } },
                         'selectSkpdOverride': { placeholder: 'Cari SKPD...', allowEmptyOption: true, onChange: (val) => { this.form.id_skpd_override = val; } }, // ✅ Koma ditambahkan di sini
                         'selectDpr': { placeholder: 'Cari Anggota DPRD...', allowEmptyOption: false, onChange: (val) => { this.form.id_dpr = val; } },
+                        'selectKampung': { placeholder: 'Pilih Kampung...', allowEmptyOption: false, onChange: (val) => { this.form.id_kampung = val; } },
+                        'selectWarga': { 
+                            placeholder: 'Cari Nama atau NIK Warga...', 
+                            allowEmptyOption: false, 
+                            valueField: 'id',
+                            labelField: 'name',
+                            searchField: ['name', 'nik'],
+                            load: function(query, callback) {
+                                if (query.length < 3) return callback();
+                                fetch(`{{ route('operator.kecamatan.cari-warga') }}?q=${encodeURIComponent(query)}`)
+                                    .then(response => response.json())
+                                    .then(json => { callback(json); })
+                                    .catch(()=>{ callback(); });
+                            },
+                            render: {
+                                option: function(item, escape) {
+                                    return `<div class="py-2 px-3">
+                                        <div class="font-bold">${escape(item.name)}</div>
+                                        <div class="text-xs text-slate-500">NIK: ${escape(item.nik || '-')}</div>
+                                    </div>`;
+                                }
+                            },
+                            onChange: (val) => { 
+                                this.form.id_warga = val; 
+                                
+                                // ✅ AUTO-FILL KAMPUNG
+                                if (val) {
+                                    const selectedData = document.getElementById('selectWarga').tomselect.options[val];
+                                    if (selectedData && selectedData.id_kampung) {
+                                        this.form.id_kampung = String(selectedData.id_kampung);
+                                        
+                                        // Set TomSelect Kampung & Disable
+                                        const tsKampung = document.getElementById('selectKampung')?.tomselect;
+                                        if (tsKampung) {
+                                            tsKampung.setValue(this.form.id_kampung, true);
+                                            tsKampung.disable();
+                                        }
+                                    }
+                                } else {
+                                    // Jika warga di-clear, enable kembali kampung
+                                    const tsKampung = document.getElementById('selectKampung')?.tomselect;
+                                    if (tsKampung) {
+                                        tsKampung.clear();
+                                        tsKampung.enable();
+                                    }
+                                }
+                            }
+                        },
                     };
 
                     Object.keys(configs).forEach(id => {
@@ -626,9 +768,11 @@
                             if (!this.form.id_item_kamus || !this.form.permasalahan) return alert('Lengkapi Item Kamus dan Permasalahan.');
                         }
                         if (this.form.is_pokir && !this.form.id_dpr) return alert('Pilih Anggota DPRD untuk usulan Pokir.');
+                        if (this.form.sumber === 'WARGA' && !this.form.id_warga) return alert('Pilih warga terlebih dahulu.');
                     }
                     if (this.step === 2) {
                         if (!this.form.lokasi_pelapor || !this.form.lokasi_teks) return alert('Tentukan titik di peta dan isi lokasi detail.');
+                        if (!this.form.id_kampung) return alert('Pilih Kampung terlebih dahulu.');
                     }
                     if (this.step === 3) {
                         if (!this.form.volume_nilai || !this.form.uraian_sasaran) return alert('Lengkapi Volume dan Uraian Sasaran.');
@@ -680,6 +824,9 @@
                             id_skpd_override: this.form.id_skpd_override,
                             is_pokir: this.form.is_pokir ? 1 : 0,
                             id_dpr: this.form.is_pokir ? this.form.id_dpr : null,
+                            id_kampung: this.form.id_kampung,
+                            id_warga: this.form.sumber === 'WARGA' ? this.form.id_warga : null,
+                            estimasi_harga_warga: this.form.estimasi_harga_warga,
                         };
 
                         const res = await fetch(url, {

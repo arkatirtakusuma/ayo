@@ -333,6 +333,25 @@
                     </div>
                 @endif
 
+                {{-- ✅ TOMBOL HAPUS (Khusus Usulan Operator) --}}
+                @if (is_null($usulan->id_warga) && !in_array($usulan->status->value, ['SELESAI', 'MASUK_REKAP_KOTA']))
+                    <div class="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl p-4 mt-4">
+                        <h3 class="text-sm font-bold text-red-800 dark:text-red-300 mb-2 flex items-center gap-2">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Usulan
+                        </h3>
+                        <p class="text-xs text-red-700 dark:text-red-400 mb-3">
+                            Usulan ini dibuat oleh Operator. Anda dapat menghapusnya secara permanen jika terjadi kesalahan input.
+                        </p>
+                        <form method="POST" action="{{ route('operator.kelurahan.usulan.hapus', $usulan->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus usulan ini secara permanen? Tindakan ini tidak dapat dibatalkan.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="w-full flex items-center justify-center rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2 transition">
+                                Hapus Permanen
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
                 @if ($canProcess)
                     {{-- Form: Putuskan Kewenangan --}}
                     <form method="POST" action="{{ route('operator.kelurahan.putuskan', $usulan->id) }}"
@@ -522,72 +541,76 @@
                     </form>
 
                     {{-- Form: Tolak --}}
-                    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
-                        <details>
-                            <summary class="cursor-pointer text-sm font-semibold text-red-600 dark:text-red-400 hover:text-red-700 flex items-center gap-2">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                                Tolak Usulan
-                            </summary>
-                            <form method="POST" action="{{ route('operator.kelurahan.tolak', $usulan->id) }}" class="mt-3 space-y-2">
-                                @csrf
-                                <div>
-                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                        Alasan <span class="text-red-500">*</span>
-                                    </label>
-                                    <select name="alasan" required
-                                            class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
-                                        <option value="">— Pilih —</option>
-                                        <option value="BUKAN_KEWENANGAN">Bukan kewenangan {{ label_kelurahan_lower() }}</option>
-                                        <option value="DI_LUAR_WILAYAH">Di luar wilayah</option>
-                                        <option value="SUDAH_ADA_PROGRAM">Sudah ada program</option>
-                                        <option value="DATA_TIDAK_LENGKAP">Data tidak lengkap</option>
-                                        <option value="DUPLIKAT">Duplikat usulan lain</option>
-                                        <option value="LAINNYA">Lainnya</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                        Catatan <span class="text-red-500">*</span>
-                                    </label>
-                                    <textarea name="catatan" rows="2" required maxlength="500"
-                                              class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white"
-                                              placeholder="Jelaskan alasan penolakan..."></textarea>
-                                </div>
-                                <button type="submit"
-                                        class="w-full rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2.5 transition">
+                    @if($usulan->id_warga)
+                        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4">
+                            <details>
+                                <summary class="cursor-pointer text-sm font-semibold text-red-600 dark:text-red-400 hover:text-red-700 flex items-center gap-2">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
                                     Tolak Usulan
-                                </button>
-                            </form>
-                        </details>
-                    </div>
+                                </summary>
+                                <form method="POST" action="{{ route('operator.kelurahan.tolak', $usulan->id) }}" class="mt-3 space-y-2">
+                                    @csrf
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                            Alasan <span class="text-red-500">*</span>
+                                        </label>
+                                        <select name="alasan" required
+                                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 dark:focus:ring-primary-500/20">
+                                            <option value="">— Pilih —</option>
+                                            <option value="BUKAN_KEWENANGAN">Bukan kewenangan {{ label_kelurahan_lower() }}</option>
+                                            <option value="DI_LUAR_WILAYAH">Di luar wilayah</option>
+                                            <option value="SUDAH_ADA_PROGRAM">Sudah ada program</option>
+                                            <option value="DATA_TIDAK_LENGKAP">Data tidak lengkap</option>
+                                            <option value="DUPLIKAT">Duplikat usulan lain</option>
+                                            <option value="LAINNYA">Lainnya</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                            Catatan <span class="text-red-500">*</span>
+                                        </label>
+                                        <textarea name="catatan" rows="2" required maxlength="500"
+                                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white"
+                                                placeholder="Jelaskan alasan penolakan..."></textarea>
+                                    </div>
+                                    <button type="submit"
+                                            class="w-full rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold py-2.5 transition">
+                                        Tolak Usulan
+                                    </button>
+                                </form>
+                            </details>
+                        </div>
+                    @endif
 
                     {{-- KEMBALIKAN KE WARGA --}}
-                    @if(in_array($usulan->status->value, ['USULAN_BARU', 'DIVERIFIKASI']))
-                    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4 mb-4">
-                        <details>
-                            <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
-                                <i data-lucide="corner-up-left" class="w-4 h-4"></i>
-                                Kembalikan ke Warga (Perlu Perbaikan)
-                            </summary>
+                    @if($usulan->id_warga)
+                        @if(in_array($usulan->status->value, ['USULAN_BARU', 'DIVERIFIKASI']))
+                        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4 mb-4">
+                            <details>
+                                <summary class="cursor-pointer text-sm font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 flex items-center gap-2">
+                                    <i data-lucide="corner-up-left" class="w-4 h-4"></i>
+                                    Kembalikan ke Warga (Perlu Perbaikan)
+                                </summary>
 
-                            <form method="POST" action="{{ route('operator.kelurahan.kembalikan-warga', $usulan->id) }}" class="mt-3 space-y-3">
-                                @csrf
-                                <div>
-                                    <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                                        Alasan / Catatan Perbaikan <span class="text-red-500">*</span>
-                                    </label>
-                                    <textarea name="catatan" rows="3" required minlength="10" maxlength="500"
-                                            class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:focus:ring-amber-500/20"
-                                            placeholder="Contoh: Mohon lengkapi foto lokasi dan perbaiki deskripsi volume pekerjaan."></textarea>
-                                </div>
-                                <button type="submit"
-                                        onclick="return confirm('Kembalikan usulan ini ke warga?')"
-                                        class="w-full text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg transition">
-                                    Kirim & Kembalikan ke Warga
-                                </button>
-                            </form>
-                        </details>
-                    </div>
+                                <form method="POST" action="{{ route('operator.kelurahan.kembalikan-warga', $usulan->id) }}" class="mt-3 space-y-3">
+                                    @csrf
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                            Alasan / Catatan Perbaikan <span class="text-red-500">*</span>
+                                        </label>
+                                        <textarea name="catatan" rows="3" required minlength="10" maxlength="500"
+                                                class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-100 dark:focus:ring-amber-500/20"
+                                                placeholder="Contoh: Mohon lengkapi foto lokasi dan perbaiki deskripsi volume pekerjaan."></textarea>
+                                    </div>
+                                    <button type="submit"
+                                            onclick="return confirm('Kembalikan usulan ini ke warga?')"
+                                            class="w-full text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-lg transition">
+                                        Kirim & Kembalikan ke Warga
+                                    </button>
+                                </form>
+                            </details>
+                        </div>
+                        @endif
                     @endif
                 @else
                     <div class="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-xl p-4 text-center">
@@ -676,6 +699,18 @@
                             
                             {{-- 1. PETA DIPINDAH KE ATAS --}}
                             <div>
+                                {{-- ✅ DROPDOWN KAMPUNG DI SLIDE 2 --}}
+                                <div class="mb-6">
+                                    <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
+                                    <select id="selectKampung" class="w-full">
+                                        <option value="">— Pilih Kampung —</option>
+                                        @foreach($kampungList ?? [] as $kam)
+                                            <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
+                                        @endforeach
+                                    </select>
+                                    <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
+                                </div>
+                                
                                 <div class="flex items-center justify-between mb-2">
                                     <label class="block text-sm font-medium">Klik pada Peta <span class="text-red-500">*</span></label>
                                     <span id="coord-status" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/10">
@@ -692,18 +727,6 @@
                                         'f_kam'   => $namaKampung ?? ''     // <-- Tambah ini
                                     ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
-                            </div>
-
-                            {{-- ✅ DROPDOWN KAMPUNG DI SLIDE 2 --}}
-                            <div>
-                                <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
-                                <select id="selectKampung" class="w-full">
-                                    <option value="">— Pilih Kampung —</option>
-                                    @foreach($kampungList ?? [] as $kam)
-                                        <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
-                                    @endforeach
-                                </select>
-                                <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
                             </div>
 
                             {{-- 2. INPUT TEKS DIPINDAH KE BAWAH --}}
@@ -756,7 +779,7 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 gap-4">
+                            <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
                                 <div>
                                     <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
@@ -769,6 +792,13 @@
                                     <label class="block text-sm font-medium mb-1">Pembiayaan Lain-lain (Rp)</label>
                                     <input type="number" x-model="form.pembiayaan_lain" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
+                            </div>
+
+                            {{-- ✅ Input Estimasi Warga (Hanya muncul jika WARGA) --}}
+                            <div x-show="form.sumber === 'WARGA'" style="display: none;" class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg mt-3">
+                                <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">Estimasi Anggaran Warga (Rp)</label>
+                                <input type="number" x-model="form.estimasi_harga_warga" class="w-full rounded-lg border border-blue-300 dark:border-blue-500/50 bg-white dark:bg-[#0F1014] text-blue-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-blue-500">
+                                <p class="text-xs text-blue-600 dark:text-blue-400 mt-1">Anggaran ini diisi berdasarkan perkiraan warga. Operator dapat mengoreksinya jika perlu.</p>
                             </div>
 
                             <div class="flex items-center gap-2 p-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-lg mt-3">
@@ -998,6 +1028,7 @@
                         is_pokir: false, // ✅ State Pokir
                         id_dpr: '',      // ✅ State ID DPR
                         id_kampung: '',
+                        estimasi_harga_warga: 0,
                     };
                 },
 
@@ -1026,6 +1057,7 @@
                     this.form.is_luar_pagu = data.is_luar_pagu == 1;
                     this.form.nama_dprd = data.contact_person || '';
                     this.form.id_kampung = data.id_kampung ? String(data.id_kampung) : '';
+                    this.form.estimasi_harga_warga = data.estimasi_harga_warga || 0;
                     
                     // ✅ Sinkronisasi Data Pokir
                     this.form.is_pokir = data.is_pokir == 1;
@@ -1146,9 +1178,10 @@
                             sasaran_anak: this.form.sasaran_a ? 1 : 0,
                             sasaran_perempuan: this.form.sasaran_p ? 1 : 0,
                             sasaran_lansia: this.form.sasaran_l ? 1 : 0,
-                            pembiayaan_kelurahan: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_kelurahan,
-                            pembiayaan_pd: this.form.is_luar_kamus ? 0 : this.form.pembiayaan_pd,
-                            pembiayaan_lain: this.form.pembiayaan_lain,
+                            estimasi_harga_warga: this.form.sumber === 'WARGA' ? this.form.estimasi_harga_warga : 0,
+                            pembiayaan_kelurahan: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_kelurahan,
+                            pembiayaan_pd: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_pd,
+                            pembiayaan_lain: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_lain,
                             is_luar_pagu: this.form.is_luar_pagu ? 1 : 0,
                             kewenangan_override: this.form.kewenangan_override,
                             id_skpd_override: this.form.id_skpd_override,
