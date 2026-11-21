@@ -1,0 +1,54 @@
+{
+  "execution_state_capsule": {
+    "version": "37.0 (Pagu Kelurahan Sync, Operator UI Sync & User Management Update)",
+    "generated_at": "2026-11-21",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Sinkronisasi Fitur Pagu Kelurahan, UI Statistik Operator, dan Manajemen User (Kampung) SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v36_0": [
+      "ADD Migrasi: Menambahkan kolom `mode_pagu` (string) pada tabel `konfigurasi_siklus`.",
+      "FIX Model KonfigurasiSiklus: Menambahkan `mode_pagu` ke dalam array `$fillable` agar bisa disimpan.",
+      "FIX SettingPaguController: Logika simpan & index sekarang membaca/menyimpan status mode (sama_rata/berbeda) dari tabel `konfigurasi_siklus`, bukan session.",
+      "FIX OperatorKelurahanController@semua: Card statistik hanya menghitung `pembiayaan_kelurahan` (Kategori I). Menambahkan filter `tahun_siklus`. Membaca `$paguNominal` berdasarkan `mode_pagu` aktif (prioritas Sama Rata vs Per Kelurahan).",
+      "FIX OperatorKecamatanController@semua: Card statistik hanya menghitung kewenangan Kecamatan (Kategori IIa).",
+      "ADD UI `semua.blade.php` Kelurahan: Mengubah 3 card statistik (Total, Estimasi Warga, Pagu Kelurahan) dengan proporsi 1:2:2. Menambahkan Box Informasi Pagu dinamis (Abu-abu=Belum Set, Biru=Aman, Merah=Over).",
+      "ADD Manajemen User: Menambahkan field `id_kampung` di form Create, Edit, dan Detail. Menambahkan dropdown cascading Kampung (TomSelect) berdasarkan Kelurahan yang dipilih."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "pagu_mode_state": "Status mode pagu (sama_rata/berbeda) disimpan di tabel `konfigurasi_siklus` kolom `mode_pagu`. Saat membaca pagu di Operator, sistem mengecek mode aktif ini terlebih dahulu.",
+    "operator_stats_scope": "Operator Kelurahan HANYA menghitung Pagu Kelurahan (Kategori I). Operator Kecamatan HANYA menghitung Kewenangan Kecamatan (Kategori IIa).",
+    "manajemen_user_shared": "Halaman Manajemen User digunakan bersama lintas role. Dropdown Kampung hanya muncul jika role yang dipilih adalah WARGA, dan datanya difilter berdasarkan Kelurahan yang dipilih."
+  },
+  "immediate_next_steps": {
+    "status": "Fitur Pagu & Sinkronisasi UI Operator Selesai.",
+    "opsi_langkah_selanjutnya": [
+      {
+        "opsi": "C",
+        "nama": "Production Prep",
+        "sub_opsi": [
+          "C1: Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+          "C2: Review privasi halaman /cek-status publik (masking NIK / wajib login).",
+          "C3: Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+          "C4: Konfigurasi Cron Job (Scheduler) & Queue Worker."
+        ],
+        "estimasi": "15-45 menit per sub-opsi"
+      }
+    ]
+  }
+}

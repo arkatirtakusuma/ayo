@@ -66,8 +66,8 @@
             </div>
         </div>
 
-        {{-- Statistik --}}
-        <div class="grid grid-cols-1 md:grid-cols-[1fr_2fr_2fr] gap-4 mb-6">
+        {{-- Statistik (3 Card) --}}
+        <div class="grid grid-cols-1 md:grid-cols-[1fr_2fr_2fr] gap-4 mb-4">
             {{-- Card 1: Total Usulan (Lebih Kecil) --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
                 <div class="flex items-center gap-3">
@@ -96,20 +96,87 @@
                 </div>
             </div>
 
-            {{-- Card 3: Total Anggaran Disetujui --}}
+            {{-- Card 3: Total Anggaran (Kategori I) --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                         <i data-lucide="wallet" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Total Anggaran (Form)</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Anggaran {{ label_kelurahan() }}</div>
                         <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                             <span class="text-sm font-medium">Rp</span> {{ number_format($stats['anggaran'] ?? 0, 0, ',', '.') }}
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
+
+        {{-- Alert Sisa Pagu (Opsi B: Selalu Muncul dengan 3 Kondisi) --}}
+        @php
+            $totalPagu = $stats['pagu'] ?? 0;
+            $terpakai = $stats['anggaran'] ?? 0;
+            $sisaPagu = $totalPagu - $terpakai;
+            
+            $isNotSet = $totalPagu <= 0;
+            $isOver = !$isNotSet && ($sisaPagu < 0);
+            
+            // Default: Safe (Biru)
+            $boxClass = 'bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30';
+            $iconClass = 'bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400';
+            $titleClass = 'text-blue-800 dark:text-blue-300';
+            $descClass = 'text-blue-700 dark:text-blue-400';
+            $icon = 'calculator';
+            $title = 'Informasi Sisa Pagu Kelurahan';
+            
+            if ($isNotSet) {
+                // Kondisi: Pagu Belum Diatur (Abu-abu)
+                $boxClass = 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10';
+                $iconClass = 'bg-slate-200 dark:bg-white/10 text-slate-500 dark:text-slate-400';
+                $titleClass = 'text-slate-700 dark:text-slate-300';
+                $descClass = 'text-slate-600 dark:text-slate-400';
+                $icon = 'info';
+                $title = 'Informasi Pagu Kelurahan';
+            } elseif ($isOver) {
+                // Kondisi: Melebihi Pagu (Merah)
+                $boxClass = 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30';
+                $iconClass = 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400';
+                $titleClass = 'text-red-800 dark:text-red-300';
+                $descClass = 'text-red-700 dark:text-red-400';
+                $icon = 'alert-triangle';
+                $title = 'Peringatan: Anggaran Melebihi Pagu';
+            }
+        @endphp
+
+        <div class="mb-6 {{ $boxClass }} border rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full {{ $iconClass }} flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="{{ $icon }}" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold {{ $titleClass }}">
+                        {{ $title }}
+                    </h4>
+                    <p class="text-xs {{ $descClass }} mt-0.5">
+                        @if($isNotSet)
+                            Pagu belum ditetapkan oleh Bappeda untuk tahun ini.
+                        @else
+                            Pagu: Rp {{ number_format($totalPagu, 0, ',', '.') }} | 
+                            Terpakai: Rp {{ number_format($terpakai, 0, ',', '.') }}
+                        @endif
+                    </p>
+                </div>
+            </div>
+            
+            {{-- Sembunyikan Sisa Pagu jika belum diatur --}}
+            @if(!$isNotSet)
+            <div class="text-left sm:text-right w-full sm:w-auto">
+                <div class="text-[10px] font-bold uppercase tracking-wider {{ $descClass }}">Sisa Pagu</div>
+                <div class="text-xl font-extrabold {{ $titleClass }}">
+                    Rp {{ number_format($sisaPagu, 0, ',', '.') }}
+                </div>
+            </div>
+            @endif
         </div>
 
         {{-- Filter & Tabel --}}

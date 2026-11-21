@@ -37,7 +37,9 @@ class SettingPaguController extends Controller
             ->orderBy('nama')
             ->get();
 
-        $mode = session('mode_pagu_' . $tahunAktif) ?? ($paguGlobal ? 'sama_rata' : ($paguPerKelurahan->isNotEmpty() ? 'berbeda' : 'sama_rata'));
+        // ✅ Baca langsung dari database (Source of Truth)
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahunAktif)->first();
+        $mode = $konfigurasi->mode_pagu ?? 'sama_rata';
 
         return view('operator.setting.pagu', compact(
             'tahunAktif', 'paguGlobal', 'paguPerKelurahan', 'kelurahans', 'mode'
@@ -61,7 +63,6 @@ class SettingPaguController extends Controller
         if (isset($input['nominal_kelurahan']) && is_array($input['nominal_kelurahan'])) {
             foreach ($input['nominal_kelurahan'] as $id => $val) {
                 $cleanVal = str_replace('.', '', $val);
-                // ✅ Jika kosong, jadikan 0
                 $input['nominal_kelurahan'][$id] = $cleanVal === '' ? 0 : $cleanVal;
             }
         }
@@ -70,7 +71,6 @@ class SettingPaguController extends Controller
 
         $validated = $request->validate([
             'mode' => 'required|in:sama_rata,berbeda',
-            // Gunakan 'present' atau 'nullable' agar tidak error jika input di-disable
             'nominal_sama' => 'nullable|numeric|min:0',
             'nominal_kelurahan' => 'nullable|array',
             'nominal_kelurahan.*' => 'nullable|numeric|min:0',
@@ -82,7 +82,6 @@ class SettingPaguController extends Controller
         DB::transaction(function () use ($validated, $tenantId, $tahunAktif) {
             if ($validated['mode'] === 'sama_rata') {
                 // ✅ Hanya update/create data SAMA RATA (id_wilayah NULL)
-                // Data BERBEDA dibiarkan utuh
                 PaguKelurahan::updateOrCreate(
                     [
                         'tenant_id' => $tenantId, 
@@ -95,7 +94,6 @@ class SettingPaguController extends Controller
                 );
             } else {
                 // ✅ Hanya hapus & buat ulang data BERBEDA (id_wilayah NOT NULL)
-                // Data SAMA RATA dibiarkan utuh
                 PaguKelurahan::where('tenant_id', $tenantId)
                     ->where('tahun_siklus', $tahunAktif)
                     ->whereNotNull('id_wilayah')
@@ -112,8 +110,17 @@ class SettingPaguController extends Controller
                 }
             }
             
-            // ✅ Simpan mode terakhir yang dipilih ke session 
-            // agar saat reload halaman, radio button tetap di mode tersebut
+            // ✅ Simpan mode yang aktif ke tabel KonfigurasiSiklus
+            \App\Models\KonfigurasiSiklus::updateOrCreate(
+                [
+                    'tahun_siklus' => $tahunAktif
+                ],
+                [
+                    'mode_pagu' => $validated['mode']
+                ]
+            );
+            
+            // Simpan ke session untuk tampilan UI
             session(['mode_pagu_' . $tahunAktif => $validated['mode']]);
         });
 

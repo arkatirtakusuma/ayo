@@ -114,10 +114,10 @@ class OperatorKelurahanController extends Controller
         $user = $request->user();
         $search = $request->query('q');
         $status = $request->query('status');
-        $kampung_id = $request->query('kampung_id'); // ✅ TAMBAHAN: Filter Kampung
+        $kampung_id = $request->query('kampung_id');
         $isAdmin = $user->role === \App\Enums\Role::ADMIN;
 
-        $query = Usulan::with(['warga', 'itemKamus', 'wilayah', 'kampung']) // ✅ TAMBAHAN: Eager Load 'kampung'
+        $query = Usulan::with(['warga', 'itemKamus', 'wilayah', 'kampung'])
             ->orderByDesc('created_at');
 
         if (! $isAdmin) {
@@ -135,22 +135,47 @@ class OperatorKelurahanController extends Controller
             $query->where('status', $status);
         }
         
-        // ✅ TAMBAHAN: Logika Filter Kampung
         if ($kampung_id) {
             $query->where('id_kampung', $kampung_id);
         }
 
         $usulan = $query->paginate(20)->withQueryString();
 
-        $statsQuery = Usulan::query();
+        // ✅ 1. Query Dasar untuk Statistik (Tambahkan Filter Tahun Siklus)
+        $statsQuery = Usulan::query()->where('tahun_siklus', tahun_siklus_aktif());
         if (! $isAdmin) {
             $statsQuery->where('id_wilayah', $user->id_wilayah);
         }
 
+        // ✅ 2. Ambil Data Pagu Kelurahan (Berdasarkan Mode Aktif)
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', tahun_siklus_aktif())->first();
+        $modeAktif = $konfigurasi->mode_pagu ?? 'sama_rata';
+
+        $paguGlobal = \App\Models\PaguKelurahan::where('tahun_siklus', tahun_siklus_aktif())
+            ->whereNull('id_wilayah')
+            ->first();
+
+        $paguSpesifik = \App\Models\PaguKelurahan::where('tahun_siklus', tahun_siklus_aktif())
+            ->where('id_wilayah', $user->id_wilayah)
+            ->first();
+
+        // ✅ Logika Baru: Baca berdasarkan mode yang aktif di database
+        if ($modeAktif === 'sama_rata') {
+            $paguNominal = $paguGlobal ? $paguGlobal->nominal : 0;
+        } else {
+            $paguNominal = $paguSpesifik ? $paguSpesifik->nominal : 0;
+        }
+
+        // ✅ 3. Susun Stats
         $stats = [
             'total' => (clone $statsQuery)->count(),
-            'estimasi_warga' => (clone $statsQuery)->sum('estimasi_harga_warga'), // ✅ Tambahan baru
-            'anggaran' => (clone $statsQuery)->sum(\Illuminate\Support\Facades\DB::raw('COALESCE(pembiayaan_kelurahan, 0) + COALESCE(pembiayaan_pd, 0) + COALESCE(pembiayaan_lain, 0)')),
+            'estimasi_warga' => (clone $statsQuery)->sum('estimasi_harga_warga'), 
+            
+            // HANYA menjumlahkan pembiayaan_kelurahan (Kategori I)
+            'anggaran' => (clone $statsQuery)->sum('pembiayaan_kelurahan'), 
+            
+            // Tambahkan data pagu
+            'pagu' => $paguNominal,
         ];
 
         $allItems = ItemKamusUsulan::with('kategori')
@@ -161,7 +186,6 @@ class OperatorKelurahanController extends Controller
 
         $allSkpd = Skpd::orderBy('nama')->get();
 
-        // ✅ TAMBAHAN: Ambil daftar kampung untuk dropdown filter
         $kampungs = \App\Models\Wilayah::where('tenant_id', $user->tenant_id)
             ->where('level', 'KAMPUNG')
             ->where('id_induk', $user->id_wilayah)
@@ -175,12 +199,15 @@ class OperatorKelurahanController extends Controller
 
         $dprList = \App\Models\User::where('role', \App\Enums\Role::DPR)->orderBy('name')->get();
 
-        // ✅ Ambil daftar kampung di kelurahan ini
         $kampungList = \App\Models\Wilayah::where('level', 'KAMPUNG')
             ->where('id_induk', $user->id_wilayah)
             ->orderBy('nama')->get();
 
-        return view('operator.kelurahan.semua', compact('usulan', 'stats', 'search', 'status', 'kampung_id', 'kampungs', 'allItems', 'allSkpd', 'urlGeoKampung', 'urlGeoKelurahan', 'urlGeoKecamatan', 'dprList', 'kampungList'));
+        return view('operator.kelurahan.semua', compact(
+            'usulan', 'stats', 'search', 'status', 'kampung_id', 'kampungs', 
+            'allItems', 'allSkpd', 'urlGeoKampung', 'urlGeoKelurahan', 'urlGeoKecamatan', 
+            'dprList', 'kampungList'
+        ));
     }
 
     private function isPeriodeAktif(int $tahun): bool

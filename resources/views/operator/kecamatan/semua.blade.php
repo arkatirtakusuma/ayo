@@ -80,14 +80,14 @@
                 </div>
             </div>
 
-            {{-- Card 3: Total Anggaran Disetujui --}}
+            {{-- Card 3: Total Anggaran (Kategori II.a) --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                         <i data-lucide="wallet" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Total Anggaran (Form)</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Anggaran Kewenangan {{ label_wilayah() }}</div>
                         <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                             <span class="text-sm font-medium">Rp</span> {{ number_format($stats['anggaran'] ?? 0, 0, ',', '.') }}
                         </div>

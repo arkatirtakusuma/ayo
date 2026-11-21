@@ -15,7 +15,7 @@ class KonfigurasiSiklus extends Model
     protected $table = 'konfigurasi_siklus';
 
     protected $fillable = [
-        'tahun_siklus', 'window_mulai', 'window_akhir',
+        'tahun_siklus', 'mode_pagu', 'window_mulai', 'window_akhir',
         'cut_off_rekap', 'tanggal_musrenbang_kota',
         'sla_verifikasi_kelurahan', 'sla_terus_kecamatan', 'sla_terus_skpd',
         'sla_tanggapan_skpd', 'sla_verifikasi_bappeda', 'sla_keputusan_bappeda',
