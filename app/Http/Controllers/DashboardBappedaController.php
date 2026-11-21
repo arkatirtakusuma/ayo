@@ -32,12 +32,22 @@ class DashboardBappedaController extends Controller
         abort(403, 'Tenant tidak terdeteksi. Akses melalui subdomain pemda.');
     }
 
-    public function index(Request $request)
+    private function getGlobalStats($tenantId, $tahunAktif)
+    {
+        $base = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
+        return [
+            'totalUsulan' => (clone $base)->count(),
+            'totalEstimasi' => (clone $base)->sum('estimasi_harga_warga'),
+            'totalPagu' => (clone $base)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+        ];
+    }
+
+    public function ringkasanAnggaran(Request $request)
     {
         $tenantId = $this->resolveTenantId();
         $tahunAktif = tahun_siklus_aktif();
 
-        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
+        $globalStats = $this->getGlobalStats($tenantId, $tahunAktif);
 
         // ✅ FUNGSI HELPER LOKAL UNTUK MENGHITUNG KATEGORI (NO OVERLAP)
         $hitungKategori = function ($query) {
@@ -50,47 +60,46 @@ class DashboardBappedaController extends Controller
 
         $baseQuery = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
 
-        // 1. KATEGORI IV: Luar Kamus (id_item_kamus null)
+        // 1. KATEGORI IV: Luar Kamus
         $queryIV = (clone $baseQuery)->whereNull('id_item_kamus');
         $kategoriIV = $hitungKategori($queryIV);
 
-        // 2. KATEGORI III: Luar Pagu (is_luar_pagu true, bukan luar kamus)
+        // 2. KATEGORI III: Luar Pagu
         $queryIII = (clone $baseQuery)->where('is_luar_pagu', true)->whereNotNull('id_item_kamus');
         $kategoriIII = $hitungKategori($queryIII);
 
-        // 3. KATEGORI V: Rekap Kota (MASUK_REKAP_KOTA, bukan III/IV)
+        // 3. KATEGORI V: Rekap Kota
         $queryV = (clone $baseQuery)->whereIn('status', [StatusUsulan::MASUK_REKAP_KOTA->value, StatusUsulan::SELESAI->value])
             ->where('is_luar_pagu', false)->whereNotNull('id_item_kamus');
         $kategoriV = $hitungKategori($queryV);
 
-        // 4. KATEGORI II.b: Kewenangan SKPD (bukan III/IV/V)
+        // 4. KATEGORI II.b: Kewenangan SKPD
         $statusSKPD = [StatusUsulan::DITERUSKAN_KE_SKPD->value, StatusUsulan::DITINDAKLANJUTI->value, StatusUsulan::DITANGGAPI_BELUM_TINDAK->value];
         $queryIIb = (clone $baseQuery)->whereIn('status', $statusSKPD)
             ->where('is_luar_pagu', false)->whereNotNull('id_item_kamus')
             ->whereNotIn('status', [StatusUsulan::MASUK_REKAP_KOTA->value, StatusUsulan::SELESAI->value]);
         $kategoriIIb = $hitungKategori($queryIIb);
 
-        // 5. KATEGORI II.a: Kewenangan Kecamatan (bukan II.b/III/IV/V)
+        // 5. KATEGORI II.a: Kewenangan Kecamatan
         $statusKec = [StatusUsulan::KEWENANGAN_KECAMATAN->value, StatusUsulan::DITERUSKAN_KE_KECAMATAN->value];
         $queryIIa = (clone $baseQuery)->whereIn('status', $statusKec)
             ->where('is_luar_pagu', false)->whereNotNull('id_item_kamus')
             ->whereNotIn('status', array_merge($statusSKPD, [StatusUsulan::MASUK_REKAP_KOTA->value, StatusUsulan::SELESAI->value]));
         $kategoriIIa = $hitungKategori($queryIIa);
 
-        // 6. KATEGORI I: Pagu Kelurahan (bukan II/III/IV/V)
+        // 6. KATEGORI I: Pagu Kelurahan
         $statusKel = [StatusUsulan::KEWENANGAN_KELURAHAN->value, StatusUsulan::DIVERIFIKASI->value];
         $queryI = (clone $baseQuery)->whereIn('status', $statusKel)
             ->where('is_luar_pagu', false)->whereNotNull('id_item_kamus')
             ->whereNotIn('status', array_merge($statusKec, $statusSKPD, [StatusUsulan::MASUK_REKAP_KOTA->value, StatusUsulan::SELESAI->value]));
         $kategoriI = $hitungKategori($queryI);
 
-        // 7. KATEGORI 0: Belum Diputuskan (USULAN_BARU, dll)
+        // 7. KATEGORI 0: Belum Diputuskan
         $statusBelum = [StatusUsulan::USULAN_BARU->value, StatusUsulan::DIKEMBALIKAN_KE_WARGA->value];
         $query0 = (clone $baseQuery)->whereIn('status', $statusBelum)
             ->where('is_luar_pagu', false)->whereNotNull('id_item_kamus');
         $kategori0 = $hitungKategori($query0);
 
-        // Gabungkan ke dalam array untuk dikirim ke view
         $kategoriAnggaran = [
             'I'   => $kategoriI,
             'IIa' => $kategoriIIa,
@@ -101,25 +110,35 @@ class DashboardBappedaController extends Controller
             '0'   => $kategori0,
         ];
 
-        // Data untuk Chart Status (Tetap dipertahankan)
-        $statusCounts = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->select('status', DB::raw('count(*) as total'))->groupBy('status')->pluck('total', 'status');
-        $anggaranByStatus = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->select('status', DB::raw('SUM(COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)) as total'))->groupBy('status')->pluck('total', 'status');
+        return view('operator.bappeda.dashboard-ringkasan-anggaran', compact(
+            'globalStats', 'kategoriAnggaran', 'tahunAktif'
+        ));
+    }
 
-        // Data Tabel Kecamatan (Tetap dipertahankan, total keseluruhan)
+    public function pergerakanWilayah(Request $request)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $globalStats = $this->getGlobalStats($tenantId, $tahunAktif);
+
         $kecamatans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
+        
         $perKecamatan = $kecamatans->map(function($kec) use ($tenantId, $tahunAktif) {
             $idKelurahans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->where('id_induk', $kec->id)->pluck('id')->toArray();
             $q = Usulan::where('tenant_id', $tenantId)->whereIn('id_wilayah', $idKelurahans)->where('tahun_siklus', $tahunAktif);
+            
             $kec->total_usulan = (clone $q)->count();
             $kec->total_anggaran_usulan = (clone $q)->sum('estimasi_harga_warga');
             $kec->total_anggaran_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            
             return $kec;
         });
 
         $perKecamatan = $this->paginateCollection($perKecamatan, $request, 15);
 
-        return view('operator.bappeda.dashboard', compact(
-            'totalUsulan', 'kategoriAnggaran', 'statusCounts', 'anggaranByStatus', 'perKecamatan', 'tahunAktif'
+        return view('operator.bappeda.dashboard-pergerakan-wilayah', compact(
+            'globalStats', 'perKecamatan', 'tahunAktif'
         ));
     }
 
@@ -286,6 +305,126 @@ class DashboardBappedaController extends Controller
         ));
     }
 
+    private function applyKategoriKamusFilter($query, $kategoriId)
+    {
+        if ($kategoriId === 'null' || empty($kategoriId)) {
+            $query->whereNull('id_kategori_item');
+        } else {
+            $query->where('id_kategori_item', $kategoriId);
+        }
+        return $query;
+    }
+
+    public function detailKategoriKamusKecamatan(Request $request, $kecamatanId, $kategoriId)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $kecamatan = Wilayah::where('tenant_id', $tenantId)->findOrFail($kecamatanId);
+        $kategori = $kategoriId === 'null' ? null : \App\Models\KategoriItem::findOrFail($kategoriId);
+        $namaKategori = $kategori ? $kategori->nama_kategori : 'Tanpa Kategori / Luar Kamus';
+
+        $kelurahans = Wilayah::where('tenant_id', $tenantId)
+            ->where('level', 'KELURAHAN')
+            ->where('id_induk', $kecamatan->id)
+            ->orderBy('nama')
+            ->get();
+
+        $perKelurahan = $kelurahans->map(function($kel) use ($tenantId, $tahunAktif, $kategoriId) {
+            $q = Usulan::where('tenant_id', $tenantId)->where('id_wilayah', $kel->id)->where('tahun_siklus', $tahunAktif);
+            $this->applyKategoriKamusFilter($q, $kategoriId);
+
+            $kel->total_usulan = (clone $q)->count();
+            $kel->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kel->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            return $kel;
+        })->values();
+
+        $totalUsulan = $perKelurahan->sum('total_usulan');
+        $totalEstimasi = $perKelurahan->sum('total_estimasi');
+        $totalDisetujui = $perKelurahan->sum('total_disetujui');
+
+        $perKelurahan = $this->paginateCollection($perKelurahan, $request, 15);
+
+        return view('operator.bappeda.dashboard-kategori-kamus-kelurahan', compact(
+            'kecamatan', 'perKelurahan', 'kategoriId', 'namaKategori', 'tahunAktif', 'totalUsulan', 'totalEstimasi', 'totalDisetujui'
+        ));
+    }
+
+    public function detailKategoriKamusKelurahan(Request $request, $kelurahanId, $kategoriId)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $kelurahan = Wilayah::where('tenant_id', $tenantId)->findOrFail($kelurahanId);
+        $kecamatan = Wilayah::find($kelurahan->id_induk);
+        $kategori = $kategoriId === 'null' ? null : \App\Models\KategoriItem::findOrFail($kategoriId);
+        $namaKategori = $kategori ? $kategori->nama_kategori : 'Tanpa Kategori / Luar Kamus';
+
+        $kampungs = Wilayah::where('tenant_id', $tenantId)
+            ->where('level', 'KAMPUNG')
+            ->where('id_induk', $kelurahan->id)
+            ->orderBy('nama')
+            ->get();
+
+        $perKampung = $kampungs->map(function($kam) use ($tenantId, $tahunAktif, $kategoriId) {
+            $q = Usulan::where('tenant_id', $tenantId)->where('id_kampung', $kam->id)->where('tahun_siklus', $tahunAktif);
+            $this->applyKategoriKamusFilter($q, $kategoriId);
+
+            $kam->total_usulan = (clone $q)->count();
+            $kam->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kam->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+            return $kam;
+        })->values();
+
+        $totalUsulan = $perKampung->sum('total_usulan');
+        $totalEstimasi = $perKampung->sum('total_estimasi');
+        $totalDisetujui = $perKampung->sum('total_disetujui');
+
+        $perKampung = $this->paginateCollection($perKampung, $request, 15);
+
+        return view('operator.bappeda.dashboard-kategori-kamus-kampung', compact(
+            'kelurahan', 'kecamatan', 'perKampung', 'kategoriId', 'namaKategori', 'tahunAktif', 'totalUsulan', 'totalEstimasi', 'totalDisetujui'
+        ));
+    }
+
+    public function detailKategoriKamusKampung(Request $request, $kampungId, $kategoriId)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $kampung = Wilayah::where('tenant_id', $tenantId)->findOrFail($kampungId);
+        $kelurahan = Wilayah::find($kampung->id_induk);
+        $kecamatan = Wilayah::find($kelurahan->id_induk);
+        $kategori = $kategoriId === 'null' ? null : \App\Models\KategoriItem::findOrFail($kategoriId);
+        $namaKategori = $kategori ? $kategori->nama_kategori : 'Tanpa Kategori / Luar Kamus';
+
+        // ✅ REUSE VIEW DASHBOARD-KATEGORI.BLADE.PHP YANG SUDAH ADA
+        $query = Usulan::with(['kategoriItem', 'warga', 'itemKamus'])
+            ->where('tenant_id', $tenantId)
+            ->where('id_kampung', $kampung->id)
+            ->where('tahun_siklus', $tahunAktif);
+
+        $this->applyKategoriKamusFilter($query, $kategoriId);
+
+        $usulans = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
+
+        $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
+        $totalAnggaranDisetujui = $usulans->sum(function($u) {
+            return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+        });
+
+        // View ini membutuhkan: $kampung, $kelurahan, $kecamatan, $kategoriNama, $usulans
+        return view('operator.bappeda.dashboard-kategori', compact(
+            'kampung', 'kelurahan', 'kecamatan', 'namaKategori', 'usulans', 'tahunAktif', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
+        ))->with('kategoriNama', $namaKategori); // Alias untuk view lama
+    }    
+
+
+
+
+
+
 
 
 
@@ -305,20 +444,43 @@ class DashboardBappedaController extends Controller
             ->orderBy('nama')
             ->get();
 
+        $idKelurahan = $kelurahans->pluck('id')->toArray();
+
+        // ✅ 1. DATA PERGERAKAN WILAYAH (Per Kelurahan)
         $perKelurahan = $kelurahans->map(function($kel) use ($tenantId, $tahunAktif) {
             $usulanQuery = Usulan::where('tenant_id', $tenantId)
                 ->where('id_wilayah', $kel->id)
                 ->where('tahun_siklus', $tahunAktif);
 
             $kel->total_usulan = (clone $usulanQuery)->count();
-            
-            // ✅ TAMBAHAN BARU
             $kel->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
             $kel->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             
             return $kel;
         });
 
+        // ✅ 2. DATA PERGERAKAN SEKTORAL (Per Kategori Kamus)
+        $usulanKec = Usulan::with('kategoriItem')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id_wilayah', $idKelurahan)
+            ->where('tahun_siklus', $tahunAktif)
+            ->get();
+
+        $perKategori = $usulanKec->groupBy(function($item) {
+            return $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Tanpa Kategori / Luar Kamus';
+        })->map(function($group, $namaKategori) {
+            return (object) [
+                'id_kategori' => $group->first()->id_kategori_item, // ✅ WAJIB DITAMBAHKAN DI SINI
+                'nama_kategori' => $namaKategori,
+                'total_usulan' => $group->count(),
+                'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
+                'total_anggaran_disetujui' => $group->sum(function($u) {
+                    return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+                })
+            ];
+        })->sortByDesc('total_usulan')->values();
+
+        // Total Global Kecamatan
         $totalUsulan = (int) $perKelurahan->sum('total_usulan');
         $totalAnggaranUsulan = (float) $perKelurahan->sum('total_anggaran_usulan');
         $totalAnggaranDisetujui = (float) $perKelurahan->sum('total_anggaran_disetujui');
@@ -326,7 +488,7 @@ class DashboardBappedaController extends Controller
         $perKelurahan = $this->paginateCollection($perKelurahan, $request, 15);
 
         return view('operator.bappeda.dashboard-kecamatan', compact(
-            'kecamatan', 'perKelurahan', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
+            'kecamatan', 'perKelurahan', 'perKategori', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
         ));
     }
 

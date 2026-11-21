@@ -31,7 +31,7 @@
                     <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <th class="text-left px-6 md:px-8 py-3 font-semibold">Kategori</th>
                         <th class="text-right px-6 py-3 font-semibold">Jumlah Usulan</th>
-                        <th class="text-right px-6 py-3 font-semibold">Estimasi Warga (Rp)</th>
+                        <th class="text-right px-6 py-3 font-semibold">Usulan Pendanaan (Rp)</th>
                         <th class="text-right px-6 py-3 font-semibold">Pagu Disetujui (Rp)</th>
                         <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
                     </tr>

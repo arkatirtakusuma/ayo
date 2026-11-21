@@ -356,10 +356,25 @@
                 @elseif (in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN]))
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Utama</div>
 
-                <a href="{{ route('dashboard') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard*') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Dashboard Monitoring</span>
-                </a>
+                <div x-data="{ openDashboard: {{ request()->routeIs('dashboard*') ? 'true' : 'false' }} }" class="space-y-0.5">
+                    <button @click="openDashboard = !openDashboard" 
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
+                        <div class="flex items-center gap-2.5">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+                            <span class="sidebar-label">Dashboard Monitoring</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 sidebar-label" :class="openDashboard ? 'rotate-180' : ''"></i>
+                    </button>
+
+                    <div x-show="openDashboard" x-collapse class="pl-9 pr-3 space-y-0.5 mt-1">
+                        <a href="{{ route('dashboard') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('dashboard') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            Ringkasan Anggaran
+                        </a>
+                        <a href="{{ route('dashboard.pergerakan-wilayah') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('dashboard.pergerakan-wilayah*') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            Pergerakan Wilayah
+                        </a>
+                    </div>
+                </div>
 
                 <a href="{{ route('operator.bappeda.rekap-kota') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ ($activeMenu === 'rekap-kota' && !request()->routeIs('rekap-kota.arsip')) ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="bar-chart-3" class="w-4 h-4 flex-shrink-0"></i>

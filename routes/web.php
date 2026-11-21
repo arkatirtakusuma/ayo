@@ -245,12 +245,18 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
     // BAPPEDA
     Route::middleware('role:BAPPEDA,ADMIN')->prefix('bappeda')->group(function () {
-        Route::get('/dashboard', [\App\Http\Controllers\DashboardBappedaController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [\App\Http\Controllers\DashboardBappedaController::class, 'ringkasanAnggaran'])->name('dashboard');
+        Route::get('/dashboard/pergerakan-wilayah', [\App\Http\Controllers\DashboardBappedaController::class, 'pergerakanWilayah'])->name('dashboard.pergerakan-wilayah');
         // DRILL DOWN KATEGORI ANGGARAN
         Route::get('/dashboard/kategori-anggaran/{kode}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranGlobal'])->name('dashboard.kategori-anggaran-global');
         Route::get('/dashboard/kategori-anggaran/{kode}/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranKecamatan'])->name('dashboard.kategori-anggaran-kecamatan');
         Route::get('/dashboard/kategori-anggaran/{kode}/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranKelurahan'])->name('dashboard.kategori-anggaran-kelurahan');
         Route::get('/dashboard/kategori-anggaran/{kode}/kampung/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriAnggaranKampung'])->name('dashboard.kategori-anggaran-kampung');
+
+        // DRILL DOWN KATEGORI KAMUS (SEKTORAL)
+        Route::get('/dashboard/kategori-kamus/kecamatan/{kecamatan}/kategori/{kategori}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriKamusKecamatan'])->name('dashboard.kategori-kamus-kecamatan');
+        Route::get('/dashboard/kategori-kamus/kelurahan/{kelurahan}/kategori/{kategori}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriKamusKelurahan'])->name('dashboard.kategori-kamus-kelurahan');
+        Route::get('/dashboard/kategori-kamus/kampung/{kampung}/kategori/{kategori}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKategoriKamusKampung'])->name('dashboard.kategori-kamus-kampung');
 
         Route::get('/dashboard/kecamatan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKecamatan'])->name('dashboard.kecamatan');
         Route::get('/dashboard/kelurahan/{id}', [\App\Http\Controllers\DashboardBappedaController::class, 'detailKelurahan'])->name('dashboard.kelurahan');
