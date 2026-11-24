@@ -267,6 +267,14 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/dashboard/map-form', [\App\Http\Controllers\DashboardBappedaController::class, 'petaFormBappeda'])->name('dashboard.map-form');
         Route::post('/dashboard/usulan/update', [\App\Http\Controllers\DashboardBappedaController::class, 'updateInisiatif'])->name('dashboard.usulan.update-inisiatif');
 
+        // Laporan Ringkasan Anggaran
+        Route::get('/dashboard/print/ringkasan-narasi', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakRingkasanNarasi'])->name('dashboard.print.ringkasan-narasi');
+        Route::get('/dashboard/print/ringkasan-lampiran', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakRingkasanLampiran'])->name('dashboard.print.ringkasan-lampiran');
+
+        // Laporan Pergerakan Wilayah
+        Route::get('/dashboard/print/pergerakan-narasi', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakPergerakanNarasi'])->name('dashboard.print.pergerakan-narasi');
+        Route::get('/dashboard/print/pergerakan-lampiran', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakPergerakanLampiran'])->name('dashboard.print.pergerakan-lampiran');
+
         Route::get('/dashboard/print/form1/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm1'])->whereNumber('kelurahan')->name('dashboard.print.form1');
         Route::get('/dashboard/print/form2/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm2'])->whereNumber('kelurahan')->name('dashboard.print.form2');
         Route::get('/dashboard/print/form2-2/{kelurahan}', [\App\Http\Controllers\DashboardBappedaController::class, 'cetakForm22'])->whereNumber('kelurahan')->name('dashboard.print.form2-2');
@@ -436,4 +444,5 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::get('/cascading-alignment', [DashboardEksekutifController::class, 'cascadingAlignment'])->name('cascading-alignment');
     Route::get('/cascading-alignment/sasaran/{sasaran}', [DashboardEksekutifController::class, 'cascadingSasaran'])->name('cascading-sasaran');
     Route::get('/cascading-alignment/kelurahan/{kelurahan}', [DashboardEksekutifController::class, 'cascadingKelurahan'])->name('cascading-kelurahan');
+    Route::get('/kampung-profile', [DashboardEksekutifController::class, 'getKampungProfile'])->name('kampung-profile');
 });

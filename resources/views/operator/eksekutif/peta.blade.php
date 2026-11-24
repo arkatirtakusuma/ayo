@@ -20,6 +20,30 @@
 
         {{-- KOLOM KIRI: Judul & Filter --}}
         <div class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+            <div id="kampung-profile-panel" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5 hidden relative shadow-lg">
+                <button onclick="document.getElementById('kampung-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1" id="profile-kampung-name">Nama Kampung</h3>
+                <p class="text-xs text-slate-500 mb-4">Profil Singkat Wilayah</p>
+                
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10">
+                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">Usulan</div>
+                        <div class="text-xl font-black text-slate-800 dark:text-white" id="profile-total-usulan">0</div>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10">
+                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">Anggaran</div>
+                        <div class="text-sm font-black text-emerald-600" id="profile-total-anggaran">Rp 0</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Top Kategori</div>
+                    <ul class="space-y-2 text-xs" id="profile-top-kategori">
+                        <!-- List item -->
+                    </ul>
+                </div>
+            </div>
+
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5">
                 <h1 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
                     <i data-lucide="map" class="w-5 h-5 text-primary-600"></i>
@@ -79,6 +103,7 @@
                             <option value="marker_individual">Titik Individu (Tanpa Klaster)</option>
                             <option value="heatmap">Titik Panas (Heatmap)</option>
                             <option value="choropleth">Pewarnaan Wilayah</option>
+                            <option value="choropleth_kampung">Pewarnaan Wilayah (Kampung)</option>
                         </select>
                     </div>
                 </div>
@@ -181,6 +206,42 @@
                 iframe.contentWindow.postMessage({ type: 'filter', params: params }, '*');
             }
         }
+
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'show_kampung_profile') {
+                const nama = event.data.nama;
+                document.getElementById('profile-kampung-name').innerText = nama;
+                document.getElementById('profile-total-usulan').innerText = '...';
+                document.getElementById('profile-total-anggaran').innerText = '...';
+                document.getElementById('profile-top-kategori').innerHTML = '<li class="text-slate-400 italic">Memuat data...</li>';
+                document.getElementById('kampung-profile-panel').classList.remove('hidden');
+
+                fetch(`{{ route('eksekutif.kampung-profile') }}?nama=${encodeURIComponent(nama)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.error) {
+                            document.getElementById('profile-top-kategori').innerHTML = `<li class="text-red-500">${data.error}</li>`;
+                            return;
+                        }
+                        document.getElementById('profile-total-usulan').innerText = data.total_usulan;
+                        document.getElementById('profile-total-anggaran').innerText = 'Rp ' + new Intl.NumberFormat('id-ID').format(data.total_anggaran);
+                        
+                        const list = document.getElementById('profile-top-kategori');
+                        list.innerHTML = '';
+                        if (data.top_kategori.length === 0) {
+                            list.innerHTML = '<li class="text-slate-400 italic">Belum ada kategori</li>';
+                        } else {
+                            data.top_kategori.forEach(k => {
+                                list.innerHTML += `<li class="flex justify-between items-center border-b border-slate-100 dark:border-white/5 pb-1"><span class="font-medium text-slate-700 dark:text-slate-300">${k.nama}</span> <span class="font-bold bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded">${k.total}</span></li>`;
+                            });
+                        }
+                        if(window.lucide) lucide.createIcons();
+                    })
+                    .catch(err => {
+                        document.getElementById('profile-top-kategori').innerHTML = '<li class="text-red-500">Gagal memuat data</li>';
+                    });
+            }
+        });
     </script>
     @endpush
 </x-layouts.operator>

@@ -133,6 +133,56 @@ class DashboardEksekutifController extends Controller
         return view('operator.eksekutif.peta', compact('tahunAktif', 'tahunTersedia', 'kecamatans', 'kelurahans', 'kampungs', 'kategoris', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung'));
     }
 
+    public function getKampungProfile(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+        $namaKampung = $request->query('nama');
+
+        if (!$namaKampung) {
+            return response()->json(['error' => 'Nama kampung tidak valid'], 400);
+        }
+
+        // Cari ID kampung berdasarkan nama
+        $kampung = \App\Models\Wilayah::where('tenant_id', $tenantId)
+            ->where('level', 'KAMPUNG')
+            ->where('nama', 'ilike', $namaKampung)
+            ->first();
+
+        if (!$kampung) {
+            return response()->json(['error' => 'Kampung tidak ditemukan di database'], 404);
+        }
+
+        $query = Usulan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunAktif)
+            ->where('id_kampung', $kampung->id);
+
+        $totalUsulan = $query->count();
+        $totalAnggaran = (clone $query)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+
+        $topKategori = (clone $query)
+            ->select('id_kategori_item', DB::raw('count(*) as total'))
+            ->whereNotNull('id_kategori_item')
+            ->groupBy('id_kategori_item')
+            ->orderByDesc('total')
+            ->take(3)
+            ->with('kategoriItem:id,nama_kategori')
+            ->get()
+            ->map(function($item) {
+                return [
+                    'nama' => $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Umum',
+                    'total' => $item->total
+                ];
+            });
+
+        return response()->json([
+            'nama_kampung' => $kampung->nama,
+            'total_usulan' => $totalUsulan,
+            'total_anggaran' => $totalAnggaran,
+            'top_kategori' => $topKategori
+        ]);
+    }
+
     public function sla()
     {
         $tenantId = auth()->user()->tenant_id;

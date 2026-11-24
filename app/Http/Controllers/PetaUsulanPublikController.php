@@ -62,7 +62,7 @@ class PetaUsulanPublikController extends Controller
                 $q->whereNotNull('usulan.lokasi_pekerjaan')
                   ->orWhereNotNull('usulan.lokasi_pelapor');
             })
-            ->with(['kategoriItem:id,nama_kategori', 'wilayah:id,nama,id_induk', 'wilayah.induk:id,nama']);
+            ->with(['kategoriItem:id,nama_kategori', 'wilayah:id,nama,id_induk', 'wilayah.induk:id,nama', 'kampung:id,nama']);
 
         // Filter Kecamatan
         if ($request->filled('kecamatan')) {
