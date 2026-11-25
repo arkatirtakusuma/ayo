@@ -186,9 +186,53 @@
             
             tsViewMode = new TomSelect("#f-view-mode", { create: false, onChange: applyFilters });
 
+            // ✅ 1. Kelompokkan semua kategori berdasarkan nama & simpan tahun kamusnya
+            const kategoriMap = {};
             if (kategoriData && Array.isArray(kategoriData)) {
-                kategoriData.forEach(k => tsKategori.addOption({value: k.id, text: k.nama_kategori}));
+                kategoriData.forEach(k => {
+                    if (!kategoriMap[k.nama_kategori]) {
+                        kategoriMap[k.nama_kategori] = [];
+                    }
+                    kategoriMap[k.nama_kategori].push({
+                        id: k.id,
+                        tahun: k.tahun_kamus
+                    });
+                });
             }
+
+            // ✅ 2. Fungsi untuk populate kategori sesuai tahun yang dipilih
+            window.populateKategori = function(tahunDipilih) {
+                const currentVal = tsKategori.getValue();
+                tsKategori.clearOptions();
+                tsKategori.clear();
+                
+                Object.keys(kategoriMap).forEach(nama => {
+                    const items = kategoriMap[nama];
+                    // Cari ID yang tahun_kamus-nya cocok dengan tahun siklus
+                    const matchingItems = items.filter(item => String(item.tahun) === String(tahunDipilih));
+                    
+                    // Jika ada yang cocok (atau jika ingin menampilkan semua, hapus filter di atas)
+                    if (matchingItems.length > 0) {
+                        tsKategori.addOption({
+                            value: matchingItems[0].id, 
+                            text: nama,
+                            all_ids: matchingItems.map(i => i.id) // Kumpulkan ID yang cocok
+                        });
+                    }
+                });
+                
+                // Kembalikan pilihan sebelumnya jika masih ada
+                if (currentVal) tsKategori.setValue(currentVal);
+            };
+
+            // Panggil pertama kali
+            populateKategori(tsTahun.getValue());
+
+            // ✅ 3. Update kategori setiap kali Tahun Siklus diganti
+            tsTahun.on('change', function(val) {
+                populateKategori(val);
+                applyFilters();
+            });
         });
 
         function handleKecamatanChange(kecamatanId) {
@@ -238,7 +282,14 @@
             if (tsKecamatan && tsKecamatan.getValue()) params.kecamatan = tsKecamatan.getValue();
             if (tsKelurahan && tsKelurahan.getValue()) params.kelurahan = tsKelurahan.getValue();
             if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue(); // ✅ TAMBAHAN BARU
-            if (tsKategori && tsKategori.getValue()) params.kategori = [tsKategori.getValue()];
+            if (tsKategori && tsKategori.getValue()) {
+                const selectedOpt = tsKategori.options[tsKategori.getValue()];
+                if (selectedOpt && selectedOpt.all_ids) {
+                    params.kategori = selectedOpt.all_ids; // ✅ Kirim semua ID yang cocok
+                } else {
+                    params.kategori = [tsKategori.getValue()];
+                }
+            }
             if (tsViewMode) params.viewMode = tsViewMode.getValue();
 
             const iframe = document.getElementById('map-iframe');

@@ -122,7 +122,10 @@ class DashboardEksekutifController extends Controller
         // ✅ TAMBAHAN BARU: Ambil data Kampung
         $kampungs = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KAMPUNG')->orderBy('nama')->get();
         
-        $kategoris = \App\Models\KategoriItem::where('tenant_id', $tenantId)->where('aktif', true)->orderBy('nama_kategori')->get();
+        $kategoris = \App\Models\KategoriItem::where('tenant_id', $tenantId)
+            ->where('aktif', true)
+            ->orderBy('nama_kategori')
+            ->get(['id', 'nama_kategori', 'tahun_kamus']); // ✅ Tambahkan tahun_kamus
 
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKampung = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kampung.geojson']);
