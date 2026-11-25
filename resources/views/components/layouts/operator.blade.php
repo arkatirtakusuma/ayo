@@ -207,6 +207,12 @@
                     <i data-lucide="git-merge" class="w-5 h-5 flex-shrink-0"></i>
                     <span class="sidebar-label">Cascading Alignment</span>
                 </a>
+
+                <a href="{{ route('eksekutif.sasaran-khusus') }}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.sasaran-khusus') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
+                    <i data-lucide="heart-handshake" class="w-5 h-5 flex-shrink-0"></i>
+                    <span class="sidebar-label">Sasaran Khusus</span>
+                </a>
             @endif
   
             @if (auth()->user()->role === \App\Enums\Role::OP_KELURAHAN)
@@ -431,54 +437,70 @@
                     @endif
                 </a>
 
-                <a href="{{ route('operator.bappeda.verifikasi-bukti') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'verifikasi-bukti' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="file-check" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Verifikasi Bukti</span>
-                    @php
-                        $cntBuktiMenunggu = \App\Models\BuktiDukung::where('status_verifikasi', 'MENUNGGU')
-                            ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
-                                $q->whereHas('penerusan.usulan', fn($sub) => $sub->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id')));
-                            })
-                            ->count();
-                    @endphp
-                    @if ($cntBuktiMenunggu > 0)
-                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntBuktiMenunggu }}</span>
-                    @endif
-                </a>
+                {{-- ============ MENU VERIFIKASI SKPD (ACCORDION) ============ --}}
+                @php
+                    $__cntBukti = \App\Models\BuktiDukung::where('status_verifikasi', 'MENUNGGU')
+                        ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
+                            $q->whereHas('penerusan.usulan', fn($sub) => $sub->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id')));
+                        })
+                        ->count();
+                    
+                    $__cntPenolakan = \App\Models\Penolakan::where('level', 'SKPD')
+                        ->whereHas('usulan', function ($q) {
+                            $q->where('status', 'DITOLAK_SKPD');
+                            if (auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda()) {
+                                $q->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id'));
+                            }
+                        })
+                        ->count();
+                    
+                    $__cntPerpanjangan = \App\Models\PengajuanPerpanjangan::whereNull('disetujui')
+                        ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
+                            $q->whereHas('penerusan.usulan', fn($sub) => $sub->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id')));
+                        })
+                        ->count();
+                    
+                    $__totalVerifikasi = $__cntBukti + $__cntPenolakan + $__cntPerpanjangan;
+                    $__verifikasiActive = in_array($activeMenu, ['verifikasi-bukti', 'verifikasi-penolakan', 'verifikasi-perpanjangan']);
+                @endphp
 
-                <a href="{{ route('operator.bappeda.verifikasi-penolakan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'verifikasi-penolakan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="x-circle" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Verifikasi Penolakan</span>
-                    @php
-                        $cntPenolakanMenunggu = \App\Models\Penolakan::where('level', 'SKPD')
-                            ->whereHas('usulan', function ($q) {
-                                $q->where('status', 'DITOLAK_SKPD');
-                                if (auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda()) {
-                                    $q->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id'));
-                                }
-                            })
-                            ->count();
-                    @endphp
-                    @if ($cntPenolakanMenunggu > 0)
-                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $cntPenolakanMenunggu }}</span>
-                    @endif
-                </a>
+                <div x-data="{ openVerifikasi: {{ $__verifikasiActive ? 'true' : 'false' }} }" class="space-y-0.5">
+                    <button type="button" @click="openVerifikasi = !openVerifikasi" 
+                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition {{ $__verifikasiActive ? 'text-white dark:text-primary-400 bg-white/5' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <div class="flex items-center gap-2.5">
+                            <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
+                            <span class="sidebar-label">Verifikasi SKPD</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 sidebar-label">
+                            @if ($__totalVerifikasi > 0)
+                                <span class="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__totalVerifikasi }}</span>
+                            @endif
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200" :class="openVerifikasi ? 'rotate-180' : ''"></i>
+                        </div>
+                    </button>
 
-                <a href="{{ route('operator.bappeda.verifikasi-perpanjangan') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'verifikasi-perpanjangan' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="clock" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Verifikasi Perpanjangan</span>
-                    @php
-                        $badgePerpanjangan = \App\Models\PengajuanPerpanjangan::whereNull('disetujui')
-                            ->when(auth()->user()->role === \App\Enums\Role::BAPPEDA && !auth()->user()->isKoordinatorBappeda(), function($q) {
-                                $q->whereHas('penerusan.usulan', fn($sub) => $sub->whereIn('id_wilayah', auth()->user()->kelurahanDiampu->pluck('id')));
-                            })
-                            ->count();
-                    @endphp
-                    @if ($badgePerpanjangan > 0)
-                        <span class="sidebar-label ml-auto bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $badgePerpanjangan }}</span>
-                    @endif
-                </a>
-
+                    <div x-show="openVerifikasi" x-collapse class="pl-9 pr-3 space-y-0.5 mt-1">
+                        <a href="{{ route('operator.bappeda.verifikasi-bukti') }}" class="sidebar-nav-link flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'verifikasi-bukti' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            <span>Verifikasi Bukti</span>
+                            @if ($__cntBukti > 0)
+                                <span class="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__cntBukti }}</span>
+                            @endif
+                        </a>
+                        <a href="{{ route('operator.bappeda.verifikasi-penolakan') }}" class="sidebar-nav-link flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'verifikasi-penolakan' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            <span>Verifikasi Penolakan</span>
+                            @if ($__cntPenolakan > 0)
+                                <span class="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__cntPenolakan }}</span>
+                            @endif
+                        </a>
+                        <a href="{{ route('operator.bappeda.verifikasi-perpanjangan') }}" class="sidebar-nav-link flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'verifikasi-perpanjangan' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            <span>Verifikasi Perpanjangan</span>
+                            @if ($__cntPerpanjangan > 0)
+                                <span class="bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{{ $__cntPerpanjangan }}</span>
+                            @endif
+                        </a>
+                    </div>
+                </div>
+                
                 <a href="{{ route('rekap-kota.arsip') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('rekap-kota.arsip') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                     <i data-lucide="archive" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Arsip Musrenbang</span>

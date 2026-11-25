@@ -406,9 +406,10 @@
                         const nama = getBoundaryName(feature.properties, tipe);
                         if (nama) layer.bindTooltip(nama, { sticky: true, className: 'boundary-tooltip' });
                         
-                        if (tipe === 'kampung') {
+                        // ✅ TAMBAHKAN: Klik di semua level memicu panel profil
+                        if (tipe === 'kecamatan' || tipe === 'kelurahan' || tipe === 'kampung') {
                             layer.on('click', function() {
-                                window.parent.postMessage({ type: 'show_kampung_profile', nama: nama }, '*');
+                                window.parent.postMessage({ type: 'show_wilayah_profile', level: tipe, nama: nama }, '*');
                             });
                         }
                     }

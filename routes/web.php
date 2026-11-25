@@ -444,5 +444,6 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::get('/cascading-alignment', [DashboardEksekutifController::class, 'cascadingAlignment'])->name('cascading-alignment');
     Route::get('/cascading-alignment/sasaran/{sasaran}', [DashboardEksekutifController::class, 'cascadingSasaran'])->name('cascading-sasaran');
     Route::get('/cascading-alignment/kelurahan/{kelurahan}', [DashboardEksekutifController::class, 'cascadingKelurahan'])->name('cascading-kelurahan');
-    Route::get('/kampung-profile', [DashboardEksekutifController::class, 'getKampungProfile'])->name('kampung-profile');
+    Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
+    Route::get('/sasaran-khusus', [DashboardEksekutifController::class, 'sasaranKhusus'])->name('sasaran-khusus');
 });

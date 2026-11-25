@@ -20,19 +20,59 @@
 
         {{-- KOLOM KIRI: Judul & Filter --}}
         <div class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
-            <div id="kampung-profile-panel" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5 hidden relative shadow-lg">
-                <button onclick="document.getElementById('kampung-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1" id="profile-kampung-name">Nama Kampung</h3>
-                <p class="text-xs text-slate-500 mb-4">Profil Singkat Wilayah</p>
+            <div id="wilayah-profile-panel" x-data="{ showDetail: false }" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5 hidden relative shadow-lg">
+                <button onclick="document.getElementById('wilayah-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-0.5" id="profile-wilayah-name">Nama Wilayah</h3>
+                <p class="text-[10px] font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider mb-4" id="profile-wilayah-level">KAMPUNG</p>
                 
-                <div class="grid grid-cols-2 gap-3 mb-4">
-                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10">
-                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">Usulan</div>
+                <div class="flex flex-col gap-3 mb-4">
+                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10 flex justify-between items-center">
+                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Total Usulan</div>
                         <div class="text-xl font-black text-slate-800 dark:text-white" id="profile-total-usulan">0</div>
                     </div>
-                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10">
-                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1">Anggaran</div>
-                        <div class="text-sm font-black text-emerald-600" id="profile-total-anggaran">Rp 0</div>
+                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10 flex justify-between items-center">
+                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Estimasi Warga</div>
+                        <div class="text-sm font-black text-slate-600 dark:text-slate-300 text-right" id="profile-total-estimasi">Rp 0</div>
+                    </div>
+                    <div class="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-lg border border-emerald-100 dark:border-emerald-500/20 flex justify-between items-center">
+                        <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-bold tracking-wider">Pagu Wilayah</div>
+                        <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 text-right" id="profile-total-pagu">Rp 0</div>
+                    </div>
+                </div>
+
+                {{-- Tombol Accordion --}}
+                <div class="mb-4">
+                    <button @click="showDetail = !showDetail" class="w-full flex justify-between items-center bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition">
+                        <span>Rincian Alokasi Anggaran</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" :class="showDetail ? 'rotate-180' : ''"></i>
+                    </button>
+                    
+                    {{-- Isi Accordion --}}
+                    <div x-show="showDetail" x-collapse x-cloak class="mt-2 space-y-2 text-xs">
+                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-600 dark:text-slate-400">🏘️ {{ label_kelurahan() }}</span>
+                            <span class="font-bold text-slate-900 dark:text-white" id="det-kelurahan">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-600 dark:text-slate-400">🏙️ {{ label_wilayah() }}</span>
+                            <span class="font-bold text-slate-900 dark:text-white" id="det-kecamatan">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-600 dark:text-slate-400">🏢 Diteruskan SKPD</span>
+                            <span class="font-bold text-slate-900 dark:text-white" id="det-skpd">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-600 dark:text-slate-400">📋 Rekap {{ label_wilayah_induk() }}</span>
+                            <span class="font-bold text-slate-900 dark:text-white" id="det-rekap">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                            <span class="text-slate-600 dark:text-slate-400">⏳ Belum Diputuskan</span>
+                            <span class="font-bold text-slate-900 dark:text-white" id="det-belum">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between py-1 text-red-500">
+                            <span>❌ Ditolak</span>
+                            <span class="font-bold" id="det-ditolak">Rp 0</span>
+                        </div>
                     </div>
                 </div>
 
@@ -208,23 +248,46 @@
         }
 
         window.addEventListener('message', function(event) {
-            if (event.data && event.data.type === 'show_kampung_profile') {
+            if (event.data && event.data.type === 'show_wilayah_profile') {
                 const nama = event.data.nama;
-                document.getElementById('profile-kampung-name').innerText = nama;
-                document.getElementById('profile-total-usulan').innerText = '...';
-                document.getElementById('profile-total-anggaran').innerText = '...';
-                document.getElementById('profile-top-kategori').innerHTML = '<li class="text-slate-400 italic">Memuat data...</li>';
-                document.getElementById('kampung-profile-panel').classList.remove('hidden');
+                const level = event.data.level;
+                
+                let levelLabel = '{{ label_kampung() }}';
+                if (level === 'kecamatan') levelLabel = '{{ label_wilayah() }}';
+                if (level === 'kelurahan') levelLabel = '{{ label_kelurahan() }}';
 
-                fetch(`{{ route('eksekutif.kampung-profile') }}?nama=${encodeURIComponent(nama)}`)
+                document.getElementById('profile-wilayah-name').innerText = nama;
+                document.getElementById('profile-wilayah-level').innerText = levelLabel;
+                document.getElementById('profile-total-usulan').innerText = '...';
+                document.getElementById('profile-total-estimasi').innerText = '...';
+                document.getElementById('profile-total-pagu').innerText = '...';
+                
+                // Reset detail
+                ['kelurahan','kecamatan','skpd','rekap','belum','ditolak'].forEach(k => document.getElementById('det-'+k).innerText = '...');
+                
+                document.getElementById('profile-top-kategori').innerHTML = '<li class="text-slate-400 italic">Memuat data...</li>';
+                document.getElementById('wilayah-profile-panel').classList.remove('hidden');
+
+                fetch(`{{ route('eksekutif.wilayah-profile') }}?nama=${encodeURIComponent(nama)}&level=${level}`)
                     .then(res => res.json())
                     .then(data => {
                         if (data.error) {
                             document.getElementById('profile-top-kategori').innerHTML = `<li class="text-red-500">${data.error}</li>`;
                             return;
                         }
+                        
+                        const formatRp = (angka) => 'Rp ' + new Intl.NumberFormat('id-ID').format(angka);
+
                         document.getElementById('profile-total-usulan').innerText = data.total_usulan;
-                        document.getElementById('profile-total-anggaran').innerText = 'Rp ' + new Intl.NumberFormat('id-ID').format(data.total_anggaran);
+                        document.getElementById('profile-total-estimasi').innerText = formatRp(data.total_estimasi);
+                        document.getElementById('profile-total-pagu').innerText = formatRp(data.total_pagu_wilayah);
+                        
+                        document.getElementById('det-kelurahan').innerText = formatRp(data.breakdown.kelurahan);
+                        document.getElementById('det-kecamatan').innerText = formatRp(data.breakdown.kecamatan);
+                        document.getElementById('det-skpd').innerText = formatRp(data.breakdown.skpd);
+                        document.getElementById('det-rekap').innerText = formatRp(data.breakdown.rekap);
+                        document.getElementById('det-belum').innerText = formatRp(data.breakdown.belum);
+                        document.getElementById('det-ditolak').innerText = formatRp(data.breakdown.ditolak);
                         
                         const list = document.getElementById('profile-top-kategori');
                         list.innerHTML = '';
@@ -232,7 +295,7 @@
                             list.innerHTML = '<li class="text-slate-400 italic">Belum ada kategori</li>';
                         } else {
                             data.top_kategori.forEach(k => {
-                                list.innerHTML += `<li class="flex justify-between items-center border-b border-slate-100 dark:border-white/5 pb-1"><span class="font-medium text-slate-700 dark:text-slate-300">${k.nama}</span> <span class="font-bold bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded">${k.total}</span></li>`;
+                                list.innerHTML += `<li class="flex justify-between items-start border-b border-slate-100 dark:border-white/5 pb-2 pt-1 gap-2"><span class="font-medium text-slate-700 dark:text-slate-300 leading-snug break-words">${k.nama}</span> <span class="font-bold bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5">${k.total}</span></li>`;
                             });
                         }
                         if(window.lucide) lucide.createIcons();

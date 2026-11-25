@@ -133,34 +133,81 @@ class DashboardEksekutifController extends Controller
         return view('operator.eksekutif.peta', compact('tahunAktif', 'tahunTersedia', 'kecamatans', 'kelurahans', 'kampungs', 'kategoris', 'urlGeoKelurahan', 'urlGeoKecamatan', 'urlGeoKampung'));
     }
 
-    public function getKampungProfile(Request $request)
+    public function getWilayahProfile(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
-        $namaKampung = $request->query('nama');
+        
+        $namaWilayahRaw = $request->query('nama');
+        $level = strtoupper($request->query('level')); 
 
-        if (!$namaKampung) {
-            return response()->json(['error' => 'Nama kampung tidak valid'], 400);
+        if (!$namaWilayahRaw || !in_array($level, ['KECAMATAN', 'KELURAHAN', 'KAMPUNG'])) {
+            return response()->json(['error' => 'Parameter tidak valid'], 400);
         }
 
-        // Cari ID kampung berdasarkan nama
-        $kampung = \App\Models\Wilayah::where('tenant_id', $tenantId)
-            ->where('level', 'KAMPUNG')
-            ->where('nama', 'ilike', $namaKampung)
+        // Bersihkan awalan nama
+        $namaWilayahClean = preg_replace('/^(KEC\.|KECAMATAN|KEL\.|KELURAHAN|KAMPUNG|KEMANTREN|KAPANEWON)\s+/i', '', $namaWilayahRaw);
+        $namaWilayahClean = trim($namaWilayahClean);
+
+        $wilayah = \App\Models\Wilayah::where('tenant_id', $tenantId)
+            ->where('level', $level)
+            ->where('nama', 'ilike', $namaWilayahClean)
             ->first();
 
-        if (!$kampung) {
-            return response()->json(['error' => 'Kampung tidak ditemukan di database'], 404);
+        if (!$wilayah) {
+            return response()->json(['error' => 'Wilayah tidak ditemukan di database.'], 404);
         }
 
-        $query = Usulan::where('tenant_id', $tenantId)
-            ->where('tahun_siklus', $tahunAktif)
-            ->where('id_kampung', $kampung->id);
+        $queryBase = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
 
-        $totalUsulan = $query->count();
-        $totalAnggaran = (clone $query)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+        if ($level === 'KECAMATAN') {
+            $kelurahanIds = \App\Models\Wilayah::where('id_induk', $wilayah->id)->pluck('id')->toArray();
+            $queryBase->where(function($q) use ($wilayah, $kelurahanIds) {
+                $q->where('id_wilayah', $wilayah->id)->orWhereIn('id_wilayah', $kelurahanIds);
+            });
+        } elseif ($level === 'KELURAHAN') {
+            $queryBase->where('id_wilayah', $wilayah->id);
+        } elseif ($level === 'KAMPUNG') {
+            $queryBase->where('id_kampung', $wilayah->id);
+        }
 
-        $topKategori = (clone $query)
+        // 1. Total Usulan
+        $totalUsulan = (clone $queryBase)->count();
+
+        // 2. Total Estimasi Warga
+        $rumusEstimasi = "(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)";
+        $totalEstimasi = (clone $queryBase)->sum(DB::raw($rumusEstimasi));
+
+        // 3. Pagu Disetujui (Hanya Kewenangan Wilayah)
+        $queryPagu = (clone $queryBase)->whereIn('status', [
+            \App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value,
+            \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
+        ]);
+        $totalPaguWilayah = $queryPagu->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+
+        // 4. Breakdown (Rincian Alokasi)
+        $statusGroups = [
+            'kelurahan' => [\App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value],
+            'kecamatan' => [\App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value],
+            'skpd' => [\App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value, \App\Enums\StatusUsulan::DITINDAKLANJUTI->value, \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value],
+            'rekap' => [\App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value, \App\Enums\StatusUsulan::SELESAI->value],
+            'belum' => [\App\Enums\StatusUsulan::USULAN_BARU->value, \App\Enums\StatusUsulan::DIVERIFIKASI->value, \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value, \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value, \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value],
+            'ditolak' => [\App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value, \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value, \App\Enums\StatusUsulan::DITOLAK_SKPD->value]
+        ];
+
+        $breakdown = [];
+        foreach ($statusGroups as $key => $statuses) {
+            $q = (clone $queryBase)->whereIn('status', $statuses);
+            // Jika pagu kosong, gunakan estimasi (khusus SKPD & Rekap)
+            $nilai = $q->sum(DB::raw("CASE 
+                WHEN (COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)) > 0 
+                THEN (COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0))
+                ELSE {$rumusEstimasi} END"));
+            $breakdown[$key] = $nilai;
+        }
+
+        // 5. Top Kategori
+        $topKategori = (clone $queryBase)
             ->select('id_kategori_item', DB::raw('count(*) as total'))
             ->whereNotNull('id_kategori_item')
             ->groupBy('id_kategori_item')
@@ -168,17 +215,18 @@ class DashboardEksekutifController extends Controller
             ->take(3)
             ->with('kategoriItem:id,nama_kategori')
             ->get()
-            ->map(function($item) {
-                return [
-                    'nama' => $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Umum',
-                    'total' => $item->total
-                ];
-            });
+            ->map(fn($item) => [
+                'nama' => $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Umum',
+                'total' => $item->total
+            ]);
 
         return response()->json([
-            'nama_kampung' => $kampung->nama,
+            'nama_wilayah' => $wilayah->nama,
+            'level' => $level,
             'total_usulan' => $totalUsulan,
-            'total_anggaran' => $totalAnggaran,
+            'total_estimasi' => $totalEstimasi,
+            'total_pagu_wilayah' => $totalPaguWilayah,
+            'breakdown' => $breakdown,
             'top_kategori' => $topKategori
         ]);
     }
@@ -474,5 +522,88 @@ class DashboardEksekutifController extends Controller
             ->findOrFail($kelurahanId);
 
         return view('operator.eksekutif.cascading-kelurahan', compact('kelurahan'));
+    }
+
+    public function sasaranKhusus(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
+        $kecamatanId = $request->query('kecamatan');
+        $kelurahanId = $request->query('kelurahan');
+        $kampungId = $request->query('kampung');
+
+        $query = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun);
+
+        // Filter wilayah cascading
+        if ($kampungId) {
+            $query->where('id_kampung', $kampungId);
+        } elseif ($kelurahanId) {
+            $query->where('id_wilayah', $kelurahanId);
+        } elseif ($kecamatanId) {
+            $kelurahanIds = \App\Models\Wilayah::where('id_induk', $kecamatanId)->pluck('id')->toArray();
+            $query->where(function($q) use ($kecamatanId, $kelurahanIds) {
+                $q->where('id_wilayah', $kecamatanId)->orWhereIn('id_wilayah', $kelurahanIds);
+            });
+        }
+
+        $totalUsulan = (clone $query)->count();
+
+        // Rumus Anggaran Efektif (prioritas pagu, fallback ke estimasi)
+        $rumusAnggaran = "(CASE 
+            WHEN (COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)) > 0 
+            THEN (COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0))
+            ELSE (CASE 
+                WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga 
+                ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2))
+            END)
+        END)";
+
+        $totalAnggaran = (clone $query)->sum(DB::raw($rumusAnggaran));
+
+        // Total usulan dengan minimal 1 sasaran khusus
+        $totalUsulanKhusus = (clone $query)->where(function($q) {
+            $q->where('sasaran_lansia', true)
+              ->orWhere('sasaran_perempuan', true)
+              ->orWhere('sasaran_anak', true)
+              ->orWhere('sasaran_difabel', true)
+              ->orWhere('sasaran_miskin', true);
+        })->count();
+
+        // Data per sasaran
+        $sasaranList = [
+            ['key' => 'lansia', 'label' => 'Lansia', 'color' => '#F59E0B'],
+            ['key' => 'perempuan', 'label' => 'Perempuan', 'color' => '#EC4899'],
+            ['key' => 'anak', 'label' => 'Anak', 'color' => '#10B981'],
+            ['key' => 'difabel', 'label' => 'Difabel', 'color' => '#8B5CF6'],
+            ['key' => 'miskin', 'label' => 'Miskin', 'color' => '#EF4444'],
+        ];
+
+        $sasaranStats = [];
+        foreach ($sasaranList as $s) {
+            $count = (clone $query)->where('sasaran_' . $s['key'], true)->count();
+            $anggaran = (clone $query)->where('sasaran_' . $s['key'], true)->sum(DB::raw($rumusAnggaran));
+            $sasaranStats[] = [
+                'key' => $s['key'],
+                'label' => $s['label'],
+                'color' => $s['color'],
+                'count' => $count,
+                'percent' => $totalUsulan > 0 ? round(($count / $totalUsulan) * 100, 1) : 0,
+                'anggaran' => $anggaran,
+                'anggaran_percent' => $totalAnggaran > 0 ? round(($anggaran / $totalAnggaran) * 100, 1) : 0,
+            ];
+        }
+
+        // Data dropdown cascading
+        $kecamatans = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
+        $kelurahans = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->orderBy('nama')->get();
+        $kampungs = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KAMPUNG')->orderBy('nama')->get();
+        $tahunTersedia = Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        if (!$tahunTersedia->contains($tahun)) $tahunTersedia->push($tahun);
+
+        return view('operator.eksekutif.sasaran-khusus', compact(
+            'tahun', 'tahunTersedia', 'kecamatanId', 'kelurahanId', 'kampungId',
+            'totalUsulan', 'totalAnggaran', 'totalUsulanKhusus', 'sasaranStats',
+            'kecamatans', 'kelurahans', 'kampungs'
+        ));
     }
 }
