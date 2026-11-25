@@ -76,43 +76,95 @@
         <a href="{{ route('dashboard.print.form2-2', $kelurahan->id) }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Form 2.2</a>
     </div>
 
-    {{-- TABEL PER KAMPUNG --}}
-    <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
-        <div class="px-6 md:px-8 py-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-orange-500"></i> Pergerakan per {{ label_kampung() }}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">{{ $perKampung->total() }} {{ strtolower(label_kampung()) }}</p>
+    {{-- PEMBUNGKUS TABEL DENGAN TAB --}}
+    <div x-data="{ tab: 'wilayah' }" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
+        
+        {{-- HEADER TABEL & TAB SWITCHER --}}
+        <div class="px-6 py-3 md:px-8 pt-5 border-b border-slate-200 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2 md:mb-0">
+                <i data-lucide="map-pin" class="w-5 h-5 text-orange-500"></i> Pergerakan Usulan
+            </h3>
+            
+            {{-- Tombol Tab --}}
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1 rounded-xl self-start">
+                <button @click="tab = 'wilayah'" :class="tab === 'wilayah' ? 'bg-white dark:bg-slate-700 text-primary-600 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="px-4 py-1.5 text-xs font-bold rounded-lg transition-all">
+                    Sebaran Wilayah
+                </button>
+                <button @click="tab = 'kamus'" :class="tab === 'kamus' ? 'bg-white dark:bg-slate-700 text-primary-600 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'" class="px-4 py-1.5 text-xs font-bold rounded-lg transition-all">
+                    Sebaran Kategori Kamus
+                </button>
+            </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
-                    <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <th class="text-left px-6 md:px-8 py-3 font-semibold">{{ label_kampung() }}</th>
-                        <th class="text-right px-6 py-3 font-semibold">Usulan</th>
-                        <th class="text-right px-6 py-3 font-semibold">Diusulkan (Rp)</th>
-                        <th class="text-right px-6 py-3 font-semibold">Disetujui (Rp)</th>
-                        <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-white/5">
-                    @forelse($perKampung as $kam)
-                        <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
-                            <td class="px-6 md:px-8 py-3 font-semibold text-slate-900 dark:text-white">
-                                <a href="{{ route('dashboard.kampung', $kam->id) }}" class="hover:text-primary-600 transition">{{ $kam->nama }}</a>
-                            </td>
-                            <td class="px-6 py-3 text-right font-mono text-slate-700 dark:text-slate-300">{{ number_format($kam->total_usulan) }}</td>
-                            <td class="px-6 py-3 text-right font-mono text-slate-500 whitespace-nowrap">{{ number_format($kam->total_anggaran_usulan ?? 0, 0, ',', '.') }}</td>
-                            <td class="px-6 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{{ number_format($kam->total_anggaran_disetujui ?? 0, 0, ',', '.') }}</td>
-                            <td class="px-6 md:px-8 py-3 text-right">
-                                <a href="{{ route('dashboard.kampung', $kam->id) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-600 text-white"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail</a>
-                            </td>
+        {{-- TABEL 1: SEBARAN WILAYAH (KAMPUNG) --}}
+        <div x-show="tab === 'wilayah'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
+                        <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th class="text-left px-6 md:px-8 py-3 font-semibold">{{ label_kampung() }}</th>
+                            <th class="text-right px-6 py-3 font-semibold">Usulan</th>
+                            <th class="text-right px-6 py-3 font-semibold">Diusulkan (Rp)</th>
+                            <th class="text-right px-6 py-3 font-semibold">Disetujui (Rp)</th>
+                            <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">Belum ada {{ strtolower(label_kampung()) }} terdaftar atau belum ada usulan untuk tahun ini.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($perKampung as $kam)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+                                <td class="px-6 md:px-8 py-3 font-semibold text-slate-900 dark:text-white">
+                                    <a href="{{ route('dashboard.kampung', $kam->id) }}" class="hover:text-primary-600 transition">{{ $kam->nama }}</a>
+                                </td>
+                                <td class="px-6 py-3 text-right font-mono">{{ number_format($kam->total_usulan) }}</td>
+                                <td class="px-6 py-3 text-right font-mono text-slate-500 whitespace-nowrap">{{ number_format($kam->total_anggaran_usulan ?? 0, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3 text-right font-mono text-emerald-600 whitespace-nowrap">{{ number_format($kam->total_anggaran_disetujui ?? 0, 0, ',', '.') }}</td>
+                                <td class="px-6 md:px-8 py-3 text-right">
+                                    <a href="{{ route('dashboard.kampung', $kam->id) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white transition">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">Belum ada data kampung.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($perKampung->hasPages())<div class="px-6 md:px-8 py-4 border-t border-slate-200 dark:border-white/10">{{ $perKampung->links() }}</div>@endif
         </div>
-        @if($perKampung->hasPages())<div class="px-6 md:px-8 py-4 border-t border-slate-200 dark:border-white/10">{{ $perKampung->links() }}</div>@endif
+
+        {{-- TABEL 2: SEBARAN KATEGORI KAMUS --}}
+        <div x-show="tab === 'kamus'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" style="display: none;">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
+                        <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th class="text-left px-6 md:px-8 py-3 font-semibold">Kategori Kamus</th>
+                            <th class="text-right px-6 py-3 font-semibold">Jumlah Usulan</th>
+                            <th class="text-right px-6 py-3 font-semibold">Estimasi Warga (Rp)</th>
+                            <th class="text-right px-6 py-3 font-semibold">Pagu Disetujui (Rp)</th>
+                            <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($perKategori as $kat)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+                                <td class="px-6 md:px-8 py-3 font-semibold text-slate-900 dark:text-white">{{ $kat->nama_kategori }}</td>
+                                <td class="px-6 py-3 text-right font-mono">{{ number_format($kat->total_usulan) }}</td>
+                                <td class="px-6 py-3 text-right font-mono text-slate-500 whitespace-nowrap">{{ number_format($kat->total_anggaran_usulan ?? 0, 0, ',', '.') }}</td>
+                                <td class="px-6 py-3 text-right font-mono text-emerald-600 whitespace-nowrap">{{ number_format($kat->total_anggaran_disetujui ?? 0, 0, ',', '.') }}</td>
+                                <td class="px-6 md:px-8 py-3 text-right">
+                                    <a href="{{ route('dashboard.kategori-kamus-kelurahan', ['kelurahan' => $kelurahan->id, 'kategori' => $kat->id_kategori ?? 'null']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white transition">
+                                        <i data-lucide="list" class="w-3.5 h-3.5"></i> Lihat Sebaran
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">Belum ada kategori kamus.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </x-layouts.operator>

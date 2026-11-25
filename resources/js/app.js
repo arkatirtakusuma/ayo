@@ -22,7 +22,7 @@ import {
     // Fitur
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     // Form & auth
-    Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
+    Mail, Lock, Unlock, KeyRound, Phone, User, Users, List, ListChecks,
     // Operator dashboard
     Inbox, FileText, BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
@@ -30,7 +30,7 @@ import {
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
-    Trophy, GitMerge,
+    Trophy, GitMerge, Heart, HeartHandshake, PieChart, 
     // Utility
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
@@ -45,14 +45,14 @@ const icons = {
     Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
     StarX, Wallet, Layers, Flag, Crosshair, Activity,
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
-    Mail, Lock, Unlock, KeyRound, Phone, User, Users, List,
+    Mail, Lock, Unlock, KeyRound, Phone, User, Users, List, ListChecks,
     Inbox, FileText,BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
     TrendingUp, TrendingDown, ArrowUpDown, Calendar,CalendarX, Target, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
-    Trophy, GitMerge,
+    Trophy, GitMerge, Heart, HeartHandshake, PieChart,
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
 };

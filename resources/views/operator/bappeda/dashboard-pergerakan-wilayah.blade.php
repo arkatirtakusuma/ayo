@@ -1,9 +1,48 @@
 <x-layouts.operator title="Pergerakan Wilayah — AYO" activeMenu="dashboard-bappeda">
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pergerakan Usulan per Kemantren</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Sebaran spasial usulan warga pada Tahun Anggaran <strong class="text-slate-700 dark:text-slate-300">{{ $tahunAktif }}</strong>.
-        </p>
+    <div class="mb-8 flex flex-col md:flex-row md:items-start justify-between gap-4" x-data="{ openModal: false }">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pergerakan Usulan per {{ label_wilayah() }}</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Distribusi alokasi anggaran usulan warga berdasarkan kewenangan pelaksana pada Tahun Anggaran <strong class="text-slate-700 dark:text-slate-300">{{ $tahunAktif }}</strong>.
+            </p>
+        </div>
+        <button @click="openModal = true" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
+            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Laporan
+        </button>
+
+        {{-- Modal Cetak --}}
+        <div x-show="openModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm" style="display: none;">
+            <div class="bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-slate-200 dark:border-white/10" @click.outside="openModal = false">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Laporan Pergerakan Wilayah</h3>
+                <form method="GET" target="_blank" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Pilih Tahun Anggaran</label>
+                        <select name="tahun" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-3 py-2.5 text-slate-900 dark:text-white focus:outline-none focus:border-primary-500">
+                            @for($i = date('Y') - 2; $i <= date('Y') + 2; $i++)
+                                <option value="{{ $i }}" {{ $i == $tahunAktif ? 'selected' : '' }}>{{ $i }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    
+                    <div class="p-3 bg-blue-50 dark:bg-blue-500/10 rounded-lg text-xs text-blue-700 dark:text-blue-300">
+                        <i data-lucide="info" class="w-4 h-4 inline-block mb-0.5"></i> Laporan terdiri dari 2 file: Narasi (Portrait) untuk dibaca, dan Lampiran Tabel (Landscape).
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <button type="submit" formaction="{{ route('dashboard.print.pergerakan-narasi') }}" class="w-full px-4 py-2 text-sm font-bold text-white bg-primary-600 hover:bg-primary-700 rounded-lg shadow-sm transition">
+                            Cetak Narasi (Portrait)
+                        </button>
+                        <button type="submit" formaction="{{ route('dashboard.print.pergerakan-lampiran') }}" class="w-full px-4 py-2 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 dark:text-slate-300 dark:bg-white/5 dark:hover:bg-white/10 rounded-lg shadow-sm transition">
+                            Cetak Lampiran Tabel (Landscape)
+                        </button>
+                    </div>
+                    
+                    <div class="text-center pt-2">
+                        <button type="button" @click="openModal = false" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white">Batal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     {{-- KPI CARDS (Clean Style) --}}

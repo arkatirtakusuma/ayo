@@ -57,7 +57,7 @@
     <div x-data="{ tab: 'wilayah' }" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
         
         {{-- HEADER TABEL & TAB SWITCHER --}}
-        <div class="px-6 md:px-8 pt-5 border-b border-slate-200 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="px-6 md:px-8 py-3 pt-5 border-b border-slate-200 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2 md:mb-0">
                 <i data-lucide="map-pin" class="w-5 h-5 text-orange-500"></i> Pergerakan Usulan
             </h3>

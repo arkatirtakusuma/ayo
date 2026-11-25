@@ -1,0 +1,116 @@
+{
+  "execution_state_capsule": {
+    "version": "31.0 (Executive Spatial Micro-Insights & Vulnerable Groups Edition)",
+    "generated_at": "2026-11-25",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Peta Eksekutif Choropleth Kampung, Panel Micro-Insights (Accordion), & Rekap Sasaran Khusus SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v30_2": [
+      "ADD Peta Eksekutif (Choropleth Kampung): Mode pewarnaan wilayah hingga level Kampung berdasarkan jumlah usulan. Warna gradasi dari merah tua hingga kuning muda.",
+      "ADD Peta Eksekutif (Profil Wilayah): Panel micro-insights saat poligon Kecamatan/Kelurahan/Kampung diklik. Menampilkan Total Usulan, Estimasi Warga, Pagu Disetujui Wilayah, dan Accordion Rincian Alokasi (Kelurahan, Kecamatan, SKPD, Rekap, Belum, Ditolak).",
+      "ADD Eksekutif (Sasaran Khusus): Halaman baru `/eksekutif/sasaran-khusus` untuk membandingkan usulan dan anggaran kelompok prioritas (Lansia, Perempuan, Anak, Difabel, Miskin).",
+      "ADD Sasaran Khusus (Visual): Donut Chart proporsi sasaran dengan legend kustom, KPI Cards, dan Tabel Rekap. Mendukung filter cascading (Tahun > Kecamatan > Kelurahan > Kampung).",
+      "FIX Peta Iframe (Bug Warna Kampung): Menambahkan referensi `geojsonKamData` pada fungsi render agar pewarnaan Choropleth Kampung bisa diaplikasikan (sebelumnya hanya merujuk ke grup layer).",
+      "FIX Profil Wilayah (Prefix Nama): Menambahkan regex `preg_replace` untuk membersihkan awalan 'KEC. ', 'KEL. ', dll sebelum mencocokkan nama wilayah ke database.",
+      "FIX Peta Eksekutif (Truncate Kategori): Menghapus class `truncate` dan menambahkan `break-words` agar nama kategori kamus yang panjang bisa turun baris dengan rapi di panel profil.",
+      "FIX Sasaran Khusus (Cascading & TomSelect): Memperbaiki logika filter TomSelect agar Kecamatan/Kelurahan/Kampung saling terhubung. Menggunakan `blur()` dan `refreshOptions(false)` agar dropdown tidak otomatis terbuka saat halaman dimuat ulang."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "peta_choropleth_kampung": "Pewarnaan wilayah tingkat Kampung di Peta Eksekutif menggunakan data agregasi jumlah usulan per `id_kampung`. Referensi layer wajib disimpan di variabel `geojsonKamData` (bukan hanya layer group) agar Leaflet bisa mengaplikasikan style pada setiap poligon.",
+    "executive_micro_insights": "Panel profil di Peta Eksekutif memisahkan 'Demand' (Estimasi Warga) dan 'Supply' (Pagu Disetujui Wilayah). Pagu Wilayah HANYA menghitung status `KEWENANGAN_KELURAHAN` dan `KEWENANGAN_KECAMATAN`. Anggaran SKPD/Rekap Kota dikecualikan dari pagu wilayah.",
+    "executive_accordion_breakdown": "Rincian alokasi di panel profil menggunakan prinsip: Jika usulan sudah punya `pembiayaan`, tampilkan Pagu. Jika belum (masih proses/ditolak), tampilkan Estimasi.",
+    "sasaran_khusus_logic": "Satu usulan bisa menyasar lebih dari satu kelompok (misal: Lansia dan Miskin). Total persentase di halaman Sasaran Khusus bisa melebihi 100%. UI wajib memberikan catatan penjelasan.",
+    "sasaran_khusus_cascading": "Filter wilayah di halaman Sasaran Khusus menggunakan Tom Select murni tanpa auto-open (`openOnFocus: false` diganti dengan `blur()` dan `refreshOptions(false)`) agar halaman tidak me-reload dropdown secara otomatis saat dipilih.",
+    "prefix_stripping_regex": "Saat menerima nama wilayah dari GeoJSON (misal: 'KEC. UMBULHARJO'), wajib dibersihkan dengan regex `preg_replace('/^(KEC\\.|KECAMATAN|KEL\\.|KELURAHAN|KAMPUNG|KEMANTREN|KAPANEWON)\\s+/i', '', $nama)` sebelum query ke database."
+  },
+
+  "codebase_map_delta_v31": {
+    "controllers": {
+      "DashboardEksekutifController": {
+        "peta": "Mengirim `$kampungs` dan `$urlGeoKampung` ke view.",
+        "getWilayahProfile": "Endpoint API untuk panel micro-insights. Menghitung Total Usulan, Estimasi Warga, Pagu Wilayah, dan Breakdown 6 status (Kelurahan, Kecamatan, SKPD, Rekap, Belum, Ditolak).",
+        "sasaranKhusus": "Halaman rekap sasaran khusus (Lansia, Perempuan, Anak, Difabel, Miskin). Menghitung agregasi usulan & anggaran efektif dengan filter cascading wilayah."
+      }
+    },
+    "views": {
+      "operator/eksekutif/peta.blade.php": "Menambahkan mode 'Pewarnaan Wilayah (Kampung)', panel `#wilayah-profile-panel` dengan Alpine `x-data={showDetail: false}` untuk Accordion, dan JS listener `show_wilayah_profile`.",
+      "publik/peta-iframe.blade.php": "Menambahkan fungsi `updateChoroplethKampung()`, variabel `geojsonKamData`, dan event listener klik pada poligon Kecamatan/Kelurahan/Kampung yang mengirim `postMessage` ke parent.",
+      "operator/eksekutif/sasaran-khusus.blade.php": "View baru. Berisi filter cascading Tom Select, KPI Cards, Donut Chart, dan Tabel Rekap dengan catatan persentase > 100%.",
+      "components/layouts/operator.blade.php": "Menambahkan menu sidebar 'Sasaran Khusus' dengan icon `heart-handshake`."
+    },
+    "routes": {
+      "eksekutif.wilayah-profile": "GET /eksekutif/wilayah-profile (API)",
+      "eksekutif.sasaran-khusus": "GET /eksekutif/sasaran-khusus"
+    }
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "Peta Choropleth Kampung tidak berwarna (hanya garis ungu putus-putus)",
+      "cause": "Fungsi updateChoroplethKampung melakukan iterasi pada `layerKam` (FeatureGroup) bukan pada `geojsonKamData` (GeoJSON Layer). Properti `feature` tidak ditemukan.",
+      "fix": "Simpan hasil `L.geoJSON` ke variabel global `geojsonKamData` di dalam fungsi `render`, dan lakukan iterasi `geojsonKamData.eachLayer()` pada fungsi update warna."
+    },
+    {
+      "trap": "Data Kecamatan tidak ditemukan saat poligon Kecamatan diklik",
+      "cause": "Nama dari GeoJSON membawa awalan 'KEC. ', sedangkan di database hanya 'UMBULHARJO'.",
+      "fix": "Gunakan regex `preg_replace` untuk membersihkan awalan sebelum query ke database."
+    },
+    {
+      "trap": "Tom Select otomatis terbuka (dropdown melayang) setelah halaman di-refresh",
+      "cause": "Browser memfokuskan kembali elemen input, dan Tom Select memiliki `openOnFocus: true` secara default.",
+      "fix": "Setelah inisialisasi filter, panggil `ts.blur()` dan `ts.close()`. Gunakan `refreshOptions(false)` saat mengisi opsi agar tidak memicu dropdown terbuka."
+    },
+    {
+      "trap": "Teks kategori panjang terpotong (truncate) di panel profil",
+      "cause": "Penggunaan class `truncate` pada tag `<span>`.",
+      "fix": "Ganti dengan `break-words leading-snug`. Ubah alignment container menjadi `items-start` agar angka total tetap di atas."
+    }
+  ],
+
+  "testing_status": {
+    "peta_choropleth_kampung": "OK — Warna gradasi muncul sesuai jumlah usulan.",
+    "peta_micro_insights": "OK — Panel muncul saat Kecamatan/Kelurahan/Kampung diklik. Accordion rincian alokasi berfungsi.",
+    "sasaran_khusus_cascading": "OK — Filter Kecamatan > Kelurahan > Kampung saling terhubung dan tidak auto-open.",
+    "sasaran_khusus_chart": "OK — Donut chart dengan legend kustom berfungsi, data persentase akurat.",
+    "production_prep": "Siap dilanjutkan ke Kop Surat PDF, Cloud Storage, dan Cron Job."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Fitur Eksekutif Selesai. Lanjut Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik."
+    ]
+  }
+}

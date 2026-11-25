@@ -57,43 +57,51 @@
         </div>
     </div>
     
-    {{-- TABEL SEBARAN KATEGORI --}}
+    {{-- TABEL KATEGORI KAMUS (Tanpa Tab, Langsung Tampil) --}}
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
+        
+        {{-- HEADER TABEL --}}
         <div class="px-6 md:px-8 py-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2"><i data-lucide="tags" class="w-5 h-5 text-primary-500"></i> Sebaran Usulan per Kategori</h3>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-primary-500"></i> Sebaran Kategori Kamus
+            </h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">{{ $perKategori->total() }} Kategori</p>
         </div>
 
+        {{-- TABEL KATEGORI --}}
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
                     <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <th class="text-left px-6 md:px-8 py-3 font-semibold">Nama Kategori</th>
-                        <th class="text-right px-6 py-3 font-semibold">Usulan</th>
-                        <th class="text-right px-6 py-3 font-semibold">Diusulkan (Rp)</th>
-                        <th class="text-right px-6 md:px-8 py-3 font-semibold">Disetujui (Rp)</th>
+                        <th class="text-left px-6 md:px-8 py-3 font-semibold">Kategori Kamus</th>
+                        <th class="text-right px-6 py-3 font-semibold">Jumlah Usulan</th>
+                        <th class="text-right px-6 py-3 font-semibold">Estimasi Warga (Rp)</th>
+                        <th class="text-right px-6 py-3 font-semibold">Pagu Disetujui (Rp)</th>
+                        <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                     @forelse($perKategori as $kat)
                         <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
-                            <td class="px-6 md:px-8 py-4">
-                                {{-- ✅ UBAH MENJADI LINK --}}
-                                <a href="{{ route('dashboard.kategori', ['id' => $kampung->id, 'kategori' => $kat->nama_kategori]) }}" 
-                                   class="font-bold text-slate-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 transition">
-                                    {{ $kat->nama_kategori }}
+                            <td class="px-6 md:px-8 py-3 font-semibold text-slate-900 dark:text-white">{{ $kat->nama_kategori }}</td>
+                            <td class="px-6 py-3 text-right font-mono text-slate-700 dark:text-slate-300">{{ number_format($kat->total_usulan) }}</td>
+                            <td class="px-6 py-3 text-right font-mono text-slate-500 whitespace-nowrap">{{ number_format($kat->total_anggaran_usulan ?? 0, 0, ',', '.') }}</td>
+                            <td class="px-6 py-3 text-right font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{{ number_format($kat->total_anggaran_disetujui ?? 0, 0, ',', '.') }}</td>
+                            <td class="px-6 md:px-8 py-3 text-right">
+                                {{-- Langsung ke daftar usulan spesifik kategori di kampung ini --}}
+                                <a href="{{ route('dashboard.kategori-kamus-kampung', ['kampung' => $kampung->id, 'kategori' => $kat->id_kategori ?? 'null']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary-600 hover:bg-primary-700 text-white transition">
+                                    <i data-lucide="list" class="w-3.5 h-3.5"></i> Lihat Usulan
                                 </a>
                             </td>
-                            <td class="px-6 py-4 text-right font-mono text-slate-700 dark:text-slate-300">{{ number_format($kat->total_usulan) }}</td>
-                            <td class="px-6 py-4 text-right font-mono text-slate-500 whitespace-nowrap">{{ number_format($kat->total_anggaran_usulan ?? 0, 0, ',', '.') }}</td>
-                            <td class="px-6 md:px-8 py-4 text-right font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{{ number_format($kat->total_anggaran_disetujui ?? 0, 0, ',', '.') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="px-6 py-12 text-center text-slate-500">Belum ada usulan untuk {{ label_kampung() }} ini pada tahun ini.</td></tr>
+                        <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">Belum ada kategori kamus untuk kampung ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        @if($perKategori->hasPages())<div class="px-6 md:px-8 py-4 border-t border-slate-200 dark:border-white/10">{{ $perKategori->links() }}</div>@endif
+        @if($perKategori->hasPages())
+            <div class="px-6 md:px-8 py-4 border-t border-slate-200 dark:border-white/10">{{ $perKategori->links() }}</div>
+        @endif
     </div>
 </x-layouts.operator>

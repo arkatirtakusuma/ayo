@@ -510,22 +510,42 @@ class DashboardBappedaController extends Controller
             ->orderBy('nama')
             ->get();
 
+        // ✅ 1. Data Tab Wilayah (Per Kampung)
         $perKampung = $kampungs->map(function($kam) use ($tenantId, $tahunAktif) {
             $usulanQuery = Usulan::where('tenant_id', $tenantId)
                 ->where('id_kampung', $kam->id)
                 ->where('tahun_siklus', $tahunAktif);
 
             $kam->total_usulan = (clone $usulanQuery)->count();
-            
-            // ✅ TAMBAHAN BARU
             $kam->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
             $kam->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             
             return $kam;
         });
 
+        // ✅ 2. Data Tab Kategori Kamus (Sektoral di Kelurahan ini)
+        $usulanKel = Usulan::with('kategoriItem')
+            ->where('tenant_id', $tenantId)
+            ->where('id_wilayah', $kelurahan->id)
+            ->where('tahun_siklus', $tahunAktif)
+            ->get();
+
+        $perKategori = $usulanKel->groupBy(function($item) {
+            return $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Tanpa Kategori / Luar Kamus';
+        })->map(function($group, $namaKategori) {
+            return (object) [
+                'id_kategori' => $group->first()->id_kategori_item, // ✅ Untuk link drill-down
+                'nama_kategori' => $namaKategori,
+                'total_usulan' => $group->count(),
+                'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
+                'total_anggaran_disetujui' => $group->sum(function($u) {
+                    return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+                })
+            ];
+        })->sortByDesc('total_usulan')->values();
+
+        // Total Global untuk KPI
         $usulanQuery = Usulan::where('tenant_id', $tenantId)->where('id_wilayah', $kelurahan->id)->where('tahun_siklus', $tahunAktif);
-        
         $totalUsulan = $usulanQuery->count();
         $totalAnggaranUsulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
         $totalAnggaranDisetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
@@ -533,7 +553,8 @@ class DashboardBappedaController extends Controller
         $perKampung = $this->paginateCollection($perKampung, $request, 15);
 
         return view('operator.bappeda.dashboard-kelurahan', compact(
-            'kelurahan', 'kecamatan', 'perKampung', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui', 'konsep'
+            'kelurahan', 'kecamatan', 'perKampung', 'perKategori', 'tahunAktif', 
+            'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui', 'konsep'
         ));
     }
 
@@ -546,6 +567,7 @@ class DashboardBappedaController extends Controller
         $kelurahan = Wilayah::find($kampung->id_induk);
         $kecamatan = Wilayah::find($kelurahan->id_induk);
 
+        // ✅ 1. Data Tab Kategori Kamus (Sektoral di Kampung ini)
         $usulans = Usulan::with('kategoriItem')
             ->where('tenant_id', $tenantId)
             ->where('id_kampung', $kampung->id)
@@ -556,21 +578,17 @@ class DashboardBappedaController extends Controller
             return $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Tanpa Kategori / Luar Kamus';
         })->map(function($group, $namaKategori) {
             return (object) [
+                'id_kategori' => $group->first()->id_kategori_item, // ✅ Untuk link drill-down
                 'nama_kategori' => $namaKategori,
                 'total_usulan' => $group->count(),
-                // ✅ TAMBAHAN BARU
                 'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
                 'total_anggaran_disetujui' => $group->sum(function($u) {
                     return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
                 })
             ];
-        })->sort(function($a, $b) {
-            if ($a->total_usulan !== $b->total_usulan) {
-                return $b->total_usulan <=> $a->total_usulan;
-            }
-            return $b->total_anggaran_disetujui <=> $a->total_anggaran_disetujui;
-        })->values();
+        })->sortByDesc('total_usulan')->values();
 
+        // Total Global untuk KPI
         $totalUsulan = $usulans->count();
         $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
         $totalAnggaranDisetujui = $usulans->sum(function($u) {
@@ -583,7 +601,7 @@ class DashboardBappedaController extends Controller
             'kampung', 'kelurahan', 'kecamatan', 'perKategori', 'tahunAktif', 'totalUsulan', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
         ));
     }
-
+    
     public function detailKategori(Request $request, $id)
     {
         $tenantId = $this->resolveTenantId();
@@ -1018,5 +1036,221 @@ class DashboardBappedaController extends Controller
             \Log::error('Gagal update inisiatif Bappeda: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
+    }
+
+    private function getDataRingkasan($tenantId, $tahun)
+    {
+        $usulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->get();
+
+        $getKategori = function($u) {
+            if (in_array($u->status->value, [StatusUsulan::USULAN_BARU->value, StatusUsulan::DIKEMBALIKAN_KE_WARGA->value])) return '0';
+            if (is_null($u->id_item_kamus)) return 'IV';
+            if ($u->is_luar_pagu) return 'III';
+            if (in_array($u->status->value, [StatusUsulan::MASUK_REKAP_KOTA->value, StatusUsulan::SELESAI->value])) return 'V';
+            if (in_array($u->status->value, [StatusUsulan::DITERUSKAN_KE_SKPD->value, StatusUsulan::DITINDAKLANJUTI->value, StatusUsulan::DITANGGAPI_BELUM_TINDAK->value])) return 'IIb';
+            if (in_array($u->status->value, [StatusUsulan::KEWENANGAN_KECAMATAN->value, StatusUsulan::DITERUSKAN_KE_KECAMATAN->value])) return 'IIa';
+            if (in_array($u->status->value, [StatusUsulan::KEWENANGAN_KELURAHAN->value, StatusUsulan::DIVERIFIKASI->value])) return 'I';
+            return '0';
+        };
+
+        $global = [
+            'I' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+            'IIa' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+            'IIb' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+            'III' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+            'IV' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+            'V' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+            '0' => ['jumlah' => 0, 'estimasi' => 0, 'disetujui' => 0],
+        ];
+
+        foreach ($usulan as $u) {
+            $kat = $getKategori($u);
+            $global[$kat]['jumlah']++;
+            $global[$kat]['estimasi'] += $u->estimasi_harga_warga ?? 0;
+            $global[$kat]['disetujui'] += ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+        }
+
+        $kecamatans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
+        $wilayahData = [];
+
+        foreach ($kecamatans as $kec) {
+            $kecUsulans = $usulan->filter(fn($u) => $u->wilayah?->id_induk == $kec->id);
+            
+            $kecStats = [
+                'nama' => $kec->nama,
+                'total_usulan' => $kecUsulans->count(),
+                'total_estimasi' => $kecUsulans->sum('estimasi_harga_warga'),
+                'total_disetujui' => $kecUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+                'kat' => ['I'=>0, 'IIa'=>0, 'IIb'=>0, 'III'=>0, 'IV'=>0],
+                'kelurahans' => []
+            ];
+
+            foreach ($kecUsulans as $u) {
+                $kat = $getKategori($u);
+                if (isset($kecStats['kat'][$kat])) {
+                    $kecStats['kat'][$kat] += ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+                }
+            }
+
+            $kelurahans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->where('id_induk', $kec->id)->orderBy('nama')->get();
+            foreach ($kelurahans as $kel) {
+                $kelUsulans = $kecUsulans->filter(fn($u) => $u->id_wilayah == $kel->id);
+                $kelStats = [
+                    'nama' => $kel->nama,
+                    'total_usulan' => $kelUsulans->count(),
+                    'total_estimasi' => $kelUsulans->sum('estimasi_harga_warga'),
+                    'total_disetujui' => $kelUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+                    'kat' => ['I'=>0, 'IIa'=>0, 'IIb'=>0, 'III'=>0, 'IV'=>0]
+                ];
+                foreach ($kelUsulans as $u) {
+                    $kat = $getKategori($u);
+                    if (isset($kelStats['kat'][$kat])) {
+                        $kelStats['kat'][$kat] += ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
+                    }
+                }
+                if ($kelStats['total_usulan'] > 0) $kecStats['kelurahans'][] = $kelStats;
+            }
+            if ($kecStats['total_usulan'] > 0) $wilayahData[] = $kecStats;
+        }
+
+        return ['global' => $global, 'wilayahData' => $wilayahData];
+    }
+
+    private function getDataPergerakan($tenantId, $tahun)
+    {
+        $usulan = Usulan::with('kategoriItem')->where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->get();
+        $totalKotaUsulan = $usulan->count();
+        $totalKotaEstimasi = $usulan->sum('estimasi_harga_warga');
+        $totalKotaDisetujui = $usulan->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0));
+
+        $kecamatans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
+        $wilayahData = [];
+
+        foreach ($kecamatans as $kec) {
+            $kecUsulans = $usulan->filter(fn($u) => $u->wilayah?->id_induk == $kec->id);
+            $kecStats = [
+                'nama' => $kec->nama,
+                'total_usulan' => $kecUsulans->count(),
+                'total_estimasi' => $kecUsulans->sum('estimasi_harga_warga'),
+                'total_disetujui' => $kecUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+                'persentase' => $totalKotaUsulan > 0 ? round(($kecUsulans->count() / $totalKotaUsulan) * 100, 2) : 0,
+                'kelurahans' => []
+            ];
+
+            $kelurahans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KELURAHAN')->where('id_induk', $kec->id)->orderBy('nama')->get();
+            foreach ($kelurahans as $kel) {
+                $kelUsulans = $kecUsulans->filter(fn($u) => $u->id_wilayah == $kel->id);
+                $kelStats = [
+                    'nama' => $kel->nama,
+                    'total_usulan' => $kelUsulans->count(),
+                    'total_estimasi' => $kelUsulans->sum('estimasi_harga_warga'),
+                    'total_disetujui' => $kelUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0))
+                ];
+                if ($kelStats['total_usulan'] > 0) $kecStats['kelurahans'][] = $kelStats;
+            }
+            if ($kecStats['total_usulan'] > 0) $wilayahData[] = $kecStats;
+        }
+
+        $kategoriStats = $usulan->groupBy('id_kategori_item')->map(function($group) {
+            return [
+                'nama' => $group->first()->kategoriItem?->nama_kategori ?? 'Lainnya / Tanpa Kategori',
+                'total_usulan' => $group->count(),
+                'total_estimasi' => $group->sum('estimasi_harga_warga'),
+                'total_disetujui' => $group->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
+            ];
+        })->sortByDesc('total_usulan')->take(10)->values();
+
+        return [
+            'totalKotaUsulan' => $totalKotaUsulan, 'totalKotaEstimasi' => $totalKotaEstimasi, 
+            'totalKotaDisetujui' => $totalKotaDisetujui, 'wilayahData' => $wilayahData, 'kategoriStats' => $kategoriStats
+        ];
+    }
+
+    public function cetakRingkasanNarasi(Request $request)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
+        $data = $this->getDataRingkasan($tenantId, $tahun);
+
+        $topKategoriKode = collect($data['global'])->sortByDesc('disetujui')->keys()->first();
+        $namaTopKategori = match($topKategoriKode) {
+            'I' => 'Pagu Kelurahan', 'IIa' => 'Kewenangan Kecamatan', 'IIb' => 'Kewenangan SKPD',
+            'III' => 'Luar Pagu Musrenbang', 'IV' => 'Luar Kamus', 'V' => 'Rekap Kota', default => 'Belum Diputuskan'
+        };
+        $topKecamatan = collect($data['wilayahData'])->sortByDesc('total_usulan')->first();
+        $totalUsulan = array_sum(array_column($data['global'], 'jumlah'));
+        $totalDisetujui = array_sum(array_column($data['global'], 'disetujui'));
+
+        $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $kop = [
+            'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
+            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.ringkasan-narasi', compact('tahun', 'namaTopKategori', 'topKecamatan', 'totalUsulan', 'totalDisetujui', 'kop'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Laporan-Ringkasan-Narasi-' . $tahun . '.pdf');
+    }
+
+    public function cetakRingkasanLampiran(Request $request)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
+        $data = $this->getDataRingkasan($tenantId, $tahun);
+
+        $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $kop = [
+            'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
+            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.ringkasan-lampiran', array_merge($data, compact('tahun', 'kop')))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Lampiran-Ringkasan-' . $tahun . '.pdf');
+    }
+
+    public function cetakPergerakanNarasi(Request $request)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
+        $data = $this->getDataPergerakan($tenantId, $tahun);
+
+        $topKecamatan = collect($data['wilayahData'])->sortByDesc('total_usulan')->first();
+        $topKategori = collect($data['kategoriStats'])->first();
+
+        $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $kop = [
+            'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
+            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.pergerakan-narasi', array_merge($data, compact('tahun', 'topKecamatan', 'topKategori', 'kop')))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Laporan-Pergerakan-Narasi-' . $tahun . '.pdf');
+    }
+
+    public function cetakPergerakanLampiran(Request $request)
+    {
+        $tenantId = $this->resolveTenantId();
+        $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
+        $data = $this->getDataPergerakan($tenantId, $tahun);
+
+        $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $kop = [
+            'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
+            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.pergerakan-lampiran', array_merge($data, compact('tahun', 'kop')))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Lampiran-Pergerakan-' . $tahun . '.pdf');
     }
 }
