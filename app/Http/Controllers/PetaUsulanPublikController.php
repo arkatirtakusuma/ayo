@@ -100,4 +100,71 @@ class PetaUsulanPublikController extends Controller
         
         return response()->json($usulan);
     }
+
+    public function getWilayahProfile(Request $request)
+    {
+        $tenantId = app()->bound('tenant') ? app()->tenant_id : 0;
+        $tahunAktif = tahun_siklus_aktif();
+
+        $namaWilayahRaw = $request->query('nama');
+        $level = strtoupper($request->query('level'));
+
+        if (!$namaWilayahRaw || !in_array($level, ['KECAMATAN', 'KELURAHAN', 'KAMPUNG'])) {
+            return response()->json(['error' => 'Parameter tidak valid'], 400);
+        }
+
+        // Bersihkan awalan nama (misal "Kec. Umbulharjo" jadi "Umbulharjo")
+        $namaClean = preg_replace('/^(KEC\.|KECAMATAN|KEL\.|KELURAHAN|KAMPUNG|KEMANTREN|KAPANEWON)\s+/i', '', $namaWilayahRaw);
+        $namaClean = trim($namaClean);
+
+        $wilayah = Wilayah::where('tenant_id', $tenantId)
+            ->where('level', $level)
+            ->where('nama', 'ilike', $namaClean)
+            ->first();
+
+        if (!$wilayah) {
+            return response()->json(['error' => 'Wilayah tidak ditemukan.'], 404);
+        }
+
+        $queryBase = Usulan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunAktif);
+
+        if ($level === 'KECAMATAN') {
+            $kelurahanIds = Wilayah::where('id_induk', $wilayah->id)->pluck('id')->toArray();
+            $queryBase->whereIn('id_wilayah', $kelurahanIds);
+        } elseif ($level === 'KELURAHAN') {
+            $queryBase->where('id_wilayah', $wilayah->id);
+        } elseif ($level === 'KAMPUNG') {
+            $queryBase->where('id_kampung', $wilayah->id);
+        }
+
+        $totalUsulan = (clone $queryBase)->count();
+        
+        // Ambil total anggaran disetujui (Pagu) dan estimasi warga
+        $totalPagu = (clone $queryBase)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+        $totalEstimasi = (clone $queryBase)->sum('estimasi_harga_warga');
+
+        // Ambil 3 Kategori Teratas
+        $topKategori = (clone $queryBase)
+            ->select('id_kategori_item', DB::raw('count(*) as total'))
+            ->whereNotNull('id_kategori_item')
+            ->groupBy('id_kategori_item')
+            ->orderByDesc('total')
+            ->take(3)
+            ->with('kategoriItem:id,nama_kategori')
+            ->get()
+            ->map(fn($item) => [
+                'nama' => $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Lainnya',
+                'total' => $item->total
+            ]);
+
+        return response()->json([
+            'nama_wilayah' => $wilayah->nama,
+            'level' => $level,
+            'total_usulan' => $totalUsulan,
+            'total_estimasi' => $totalEstimasi,
+            'total_pagu' => $totalPagu,
+            'top_kategori' => $topKategori
+        ]);
+    }
 }

@@ -1,0 +1,156 @@
+{
+  "execution_state_capsule": {
+    "version": "32.0 (Email OTP, Login Multi-Channel, & Multi-Tenant SMTP Settings Edition)",
+    "generated_at": "2026-11-27",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Login Warga Multi-Channel & Halaman Pengaturan SMTP Multi-Tenant SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v31_0": [
+      "ADD Login Warga via Email: WargaAuthController kini menerima metode login EMAIL (selain NIK/HP) dengan validasi dinamis per metode. AuthService ditambah method loginWargaEmail().",
+      "ADD OTP Default ke Email: Apapun metode login yang dipilih (NIK/HP/Email), sistem selalu mencari user lalu mengirim OTP ke user.email. Jika email kosong, login ditolak dengan pesan 'Hubungi Operator'.",
+      "ADD NIK Read-Only di Profil: Field NIK di halaman profil warga ditampilkan disabled dengan ikon gembok dan keterangan bahwa perubahan hanya bisa dilakukan oleh Operator Kelurahan.",
+      "ADD Validasi Dinamis Per Metode: NIK wajib 16 digit angka, HP wajib 10-15 digit format telepon, Email wajib format email valid.",
+      "ADD Migration Constraint OTP: Mengubah check constraint tabel otp_codes (channel & purpose) agar menerima nilai EMAIL dan LOGIN_EMAIL.",
+      "ADD Halaman Pengaturan SMTP Multi-Tenant: Halaman /operator/bappeda/setting/email untuk Koordinator Bappeda. Fitur: set Mailer, Host, Port, Username, Password, Encryption, From Address, From Name, dan Test Connection.",
+      "ADD Model Pengaturan: Tabel pengaturan (key-value per tenant) dengan auto-enkripsi untuk mail_password via Crypt::encryptString(). Key yang dienkripsi: mail_password.",
+      "ADD AppServiceProvider Override: Boot method memuat config mail dari tabel pengaturan (prioritas DB > .env) sehingga setiap tenant bisa punya SMTP berbeda.",
+      "FIX Bug: SQLSTATE[23514] pada otp_codes_channel_check dan otp_codes_purpose_check saat mengirim OTP via EMAIL.",
+      "FIX Bug: 'identifier field must not be greater than 20 characters' pada login email (max:20 diubah menjadi validasi dinamis).",
+      "FIX Bug: Undefined array key 'mail_mailer' pada halaman pengaturan email saat tabel masih kosong. Controller kini mengembalikan array lengkap dengan default value dari config/app."
+    ]
+  },
+
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS + pgvector",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Quill.js + Chart.js",
+    "mailer": "SMTP dinamis per tenant (Gmail App Password / Google Workspace / SMTP kustom)",
+    "pdf_package": "barryvdh/laravel-dompdf v3.1",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+
+  "architectural_decisions_and_rules": {
+    "otp_default_email": "OTP SELALU dikirim ke user.email, apapun metode login yang dipilih (NIK/HP/EMAIL). Metode login hanya dipakai untuk mencari User di database. Jika email kosong, login ditolak dengan pesan 'Hubungi Operator'. Ini menghilangkan ketergantungan pada WA/SMS gateway.",
+    "login_validation_dynamic": "Validasi identifier di WargaAuthController::kirimOtp bersifat dinamis: NIK (size:16, regex /^[0-9]+$/), HP (regex /^[0-9\\+\\-\\s]+$/, min:10, max:15), Email (email, max:255).",
+    "tenant_mail_config_priority": "Konfigurasi SMTP prioritas: Tabel pengaturan (DB) > .env (config/app). Override terjadi di AppServiceProvider::boot(). Setiap tenant bisa punya SMTP berbeda.",
+    "smtp_password_encryption": "Password SMTP disimpan dengan Crypt::encryptString() (AES-256). Key yang dienkripsi: mail_password. Dekripsi otomatis via Pengaturan::get(). Fallback ke plaintext jika dekripsi gagal (data lama).",
+    "smtp_setting_access": "Halaman Pengaturan Email hanya bisa diakses oleh Koordinator Bappeda (isKoordinatorBappeda()) dan Super Admin (ADMIN). Ini karena AYO SaaS, setiap tenant harus bisa kelola SMTP sendiri.",
+    "nik_read_only": "NIK di halaman profil warga bersifat read-only (disabled). Warga yang ingin mengubah NIK harus menghubungi Operator Kelurahan. Alasan: NIK adalah kunci identitas utama yang terhubung ke audit trail dan verifikasi OTP.",
+    "constraint_check_postgres": "PostgreSQL sangat ketat dengan check constraint. Setiap penambahan enum baru (channel OTP, purpose OTP) WAJIB disertai migration untuk update constraint, atau akan muncul SQLSTATE[23514]."
+  },
+
+  "codebase_map_delta_v32": {
+    "controllers": {
+      "WargaAuthController": {
+        "kirimOtp": "Validasi dinamis per metode. Setelah user valid & password cocok, selalu kirim OTP ke $user->email. Tolak jika email kosong.",
+        "verifikasi": "Gunakan match() untuk channel NIK/EMAIL/HP. Jika tidak match, default ke loginWargaHP.",
+        "kirimUlang": "Mapping kolom & purpose menggunakan match() untuk support EMAIL.",
+        "mask": "Deteksi karakter '@'. Jika email: format 'ba***@gmail.com'. Jika NIK/HP: format '3471******99'."
+      },
+      "PengaturanEmailController": {
+        "index": "Ambil config dari Pengaturan::getMailConfig(). Fallback ke config('mail.*') jika DB kosong.",
+        "update": "Validasi & simpan via Pengaturan::set(). Skip mail_password jika kosong (agar tidak overwrite).",
+        "testConnection": "Override config mail sementara, kirim email test via Mail::raw(). Return success/error."
+      }
+    },
+    "services": {
+      "AuthService": {
+        "loginWargaEmail": "Method BARU. Verifikasi OTP dengan PurposeOtp::LOGIN_EMAIL, cari user by email, cek aktif & tenant, login."
+      }
+    },
+    "models": {
+      "Pengaturan": "Model BARU. Tabel key-value per tenant. Static method: get(), set(), getMailConfig(). Auto-encrypt mail_password."
+    },
+    "providers": {
+      "AppServiceProvider": {
+        "boot": "Override config mail dari DB jika ada tenant aktif. Prioritaskan DB > .env. Wrap try-catch agar error tidak break aplikasi."
+      }
+    },
+    "views": {
+      "operator/bappeda/setting/email.blade.php": "View BARU. Form setting SMTP lengkap dengan Test Connection panel dan info enkripsi.",
+      "profil/index.blade.php": "Tambah field NIK read-only di atas Nama Lengkap dengan ikon gembok dan keterangan.",
+      "operator/eksekutif/sasaran-khusus.blade.php": "Fix cascading Tom Select (openOnFocus, blur, refreshOptions(false))."
+    },
+    "routes": {
+      "operator.bappeda.setting.email": "GET /operator/bappeda/setting/email",
+      "operator.bappeda.setting.email.update": "PUT /operator/bappeda/setting/email",
+      "operator.bappeda.setting.email.test": "POST /operator/bappeda/setting/email/test"
+    },
+    "migrations": [
+      "add_email_to_otp_codes_channel.php (drop & recreate otp_codes_channel_check)",
+      "add_login_email_to_otp_codes_purpose.php (drop & recreate otp_codes_purpose_check)",
+      "create_pengaturan_table.php (key-value per tenant)"
+    ]
+  },
+
+  "bug_traps_and_gotchas_do_not_repeat": [
+    {
+      "trap": "SQLSTATE[23514] otp_codes_channel_check saat kirim OTP EMAIL",
+      "cause": "PostgreSQL check constraint otp_codes channel hanya menerima 'NIK' dan 'HP'.",
+      "fix": "Buat migration untuk drop & recreate constraint dengan values ('NIK', 'HP', 'EMAIL')."
+    },
+    {
+      "trap": "SQLSTATE[23514] otp_codes_purpose_check saat kirim OTP EMAIL",
+      "cause": "Constraint purpose belum include 'LOGIN_EMAIL'.",
+      "fix": "Buat migration terpisah untuk drop & recreate constraint purpose dengan values lengkap dari Enum PurposeOtp."
+    },
+    {
+      "trap": "Error 'identifier field must not be greater than 20 characters' saat login email",
+      "cause": "Aturan validasi max:20 terlalu pendek untuk email.",
+      "fix": "Gunakan validasi dinamis: NIK=size:16, HP=min:10|max:15, EMAIL=email|max:255."
+    },
+    {
+      "trap": "Undefined array key 'mail_mailer' di halaman pengaturan email",
+      "cause": "Tabel pengaturan masih kosong, getMailConfig() return null untuk semua key.",
+      "fix": "Controller index() harus selalu merge dengan default dari config('mail.*'). View gunakan `$config['key'] ?? default`."
+    },
+    {
+      "trap": "Password SMTP hilang setelah simpan form",
+      "cause": "Field password kosong menimpa nilai lama.",
+      "fix": "Di Controller update(), skip key mail_password jika value kosong (empty)."
+    },
+    {
+      "trap": "Login via NIK/HP tetap mencoba kirim OTP via WA/SMS",
+      "cause": "KodeOtpService memilah channel. Jika channel='NIK', tidak ada handler WA/SMS.",
+      "fix": "Di WargaAuthController::kirimOtp, ALWAYS set channel ke EMAIL dan identifier ke $user->email saat memanggil KodeOtpService::kirim()."
+    }
+  ],
+
+  "testing_status": {
+    "login_via_email": "OK — Email + Password → OTP dikirim ke email user.",
+    "login_via_nik_hp": "OK — NIK/HP + Password → OTP dikirim ke email user (bukan WA/SMS).",
+    "smtp_settings_page": "OK — Form lengkap, Test Connection berfungsi, password terenkripsi.",
+    "smtp_priority_db_vs_env": "OK — Config mail membaca dari DB jika ada, fallback .env jika kosong.",
+    "profil_nik_readonly": "OK — NIK tampil disabled dengan ikon gembok.",
+    "production_prep": "Siap dilanjutkan ke Kop Surat PDF, Cloud Storage, dan Cron Job."
+  },
+
+  "testing_credentials": {
+    "super_admin": "admin@test.local (password123)",
+    "bappeda": "bappeda@test.local (password123)",
+    "operator_kelurahan": "op@test.local (password123)",
+    "operator_kecamatan": "kec@test.local (password123)",
+    "operator_skpd": "dpupkp@test.local (password123)",
+    "warga_nik": "3471000000000099 (OTP Bypass: 000000)"
+  },
+
+  "immediate_next_steps": {
+    "status": "Login & SMTP Settings SELESAI. Lanjut Production Prep.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik."
+    ]
+  }
+}

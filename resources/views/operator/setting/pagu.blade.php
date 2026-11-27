@@ -104,7 +104,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-6 pt-4 border-t border-slate-100 dark:border-white/5 flex justify-end">
+                    <div class="mt-6 mb-3 pt-4 border-t border-slate-100 dark:border-white/5 flex justify-end">
                         <button type="submit" class="bg-primary-600 hover:bg-primary-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg shadow-primary-600/30 transition">
                             Simpan Pengaturan Pagu
                         </button>

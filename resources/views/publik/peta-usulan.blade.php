@@ -29,6 +29,38 @@
 
     {{-- ========== AREA KONTEN (Peta & Filter Full Screen) ========== --}}
     <main class="bg-slate-50 dark:bg-[#0F1014] flex-1">
+
+        {{-- PANEL PROFIL WILAYAH (Melayang di atas peta) --}}
+        <div id="wilayah-profile-panel" class="hidden fixed bottom-8 right-8 z-[9999] w-80 bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-5" x-data="{ showDetail: false }">
+            <button onclick="document.getElementById('wilayah-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-0.5" id="profile-wilayah-name">Nama Wilayah</h3>
+            <p class="text-[10px] font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider mb-4" id="profile-wilayah-level">KAMPUNG</p>
+            
+            <div class="flex flex-col gap-3 mb-4">
+                <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10 flex justify-between items-center">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Total Usulan</div>
+                    <div class="text-xl font-black text-slate-800 dark:text-white" id="profile-total-usulan">0</div>
+                </div>
+                <div class="bg-amber-50 dark:bg-amber-500/10 p-3 rounded-lg border border-amber-100 dark:border-amber-500/20 flex justify-between items-center">
+                    <div class="text-[10px] text-amber-700 dark:text-amber-400 uppercase font-bold tracking-wider">Estimasi Warga</div>
+                    <div class="text-sm font-black text-amber-600 dark:text-amber-400 text-right" id="profile-total-estimasi">Rp 0</div>
+                </div>
+                <div class="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-lg border border-emerald-100 dark:border-emerald-500/20 flex justify-between items-center">
+                    <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-bold tracking-wider">Pagu Disetujui</div>
+                    <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 text-right" id="profile-total-pagu">Rp 0</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Top 3 Kategori</div>
+                <ul class="space-y-2 text-xs" id="profile-top-kategori">
+                    <li class="text-slate-400 italic">Memuat data...</li>
+                </ul>
+            </div>
+        </div>
+
         <div class="flex flex-col lg:flex-row gap-4 max-w-[1600px] mx-auto px-4 py-6" style="height: calc(100vh - 80px); min-height: 550px;">
 
             {{-- KOLOM KIRI: Filter Panel --}}
@@ -243,6 +275,59 @@
                 iframe.contentWindow.postMessage({ type: 'filter', params: params }, '*');
             }
         }
+
+        // ✅ Listener untuk menerima klik wilayah dari iframe peta
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.type === 'show_wilayah_profile') {
+                const nama = event.data.nama;
+                const level = event.data.level;
+                
+                let levelLabel = '{{ label_kampung() }}';
+                if (level === 'kecamatan') levelLabel = '{{ label_wilayah() }}';
+                if (level === 'kelurahan') levelLabel = '{{ label_kelurahan() }}';
+
+                // Tampilkan loading di panel
+                document.getElementById('profile-wilayah-name').innerText = nama;
+                document.getElementById('profile-wilayah-level').innerText = levelLabel;
+                document.getElementById('profile-total-usulan').innerText = '...';
+                document.getElementById('profile-total-estimasi').innerText = '...';
+                document.getElementById('profile-total-pagu').innerText = '...';
+                document.getElementById('profile-top-kategori').innerHTML = '<li class="text-slate-400 italic">Memuat data...</li>';
+                
+                // Tampilkan panel
+                document.getElementById('wilayah-profile-panel').classList.remove('hidden');
+
+                // Fetch data ke backend
+                fetch(`{{ route('publik.peta-usulan.wilayah-profile') }}?nama=${encodeURIComponent(nama)}&level=${level}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.error) {
+                            document.getElementById('profile-top-kategori').innerHTML = `<li class="text-red-500">${data.error}</li>`;
+                            return;
+                        }
+                        
+                        const formatRp = (angka) => 'Rp ' + new Intl.NumberFormat('id-ID').format(angka);
+
+                        document.getElementById('profile-total-usulan').innerText = data.total_usulan;
+                        document.getElementById('profile-total-estimasi').innerText = formatRp(data.total_estimasi);
+                        document.getElementById('profile-total-pagu').innerText = formatRp(data.total_pagu);
+                        
+                        const list = document.getElementById('profile-top-kategori');
+                        list.innerHTML = '';
+                        if (data.top_kategori.length === 0) {
+                            list.innerHTML = '<li class="text-slate-400 italic">Belum ada kategori</li>';
+                        } else {
+                            data.top_kategori.forEach(k => {
+                                list.innerHTML += `<li class="flex justify-between items-start border-b border-slate-100 dark:border-white/5 pb-2 pt-1 gap-2"><span class="font-medium text-slate-700 dark:text-slate-300 leading-snug break-words">${k.nama}</span> <span class="font-bold bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded flex-shrink-0 mt-0.5">${k.total}</span></li>`;
+                            });
+                        }
+                        if(window.lucide) lucide.createIcons();
+                    })
+                    .catch(err => {
+                        document.getElementById('profile-top-kategori').innerHTML = '<li class="text-red-500">Gagal memuat data</li>';
+                    });
+            }
+        });
     </script>
     @endpush
 

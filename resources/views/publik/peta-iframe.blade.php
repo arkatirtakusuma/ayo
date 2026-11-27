@@ -59,7 +59,13 @@
         const fKec = qs.get('f_kec') || '';
         const allowedKel = (qs.get('kel') || '').split('|').map(s => s.trim()).filter(Boolean);
     
-        let currentFilters = { kecamatan: null, kelurahan: null, kampung: null };
+        // ✅ FIX 1: Inisialisasi currentFilters langsung dari URL
+        let currentFilters = { 
+            kecamatan: fKec || null, 
+            kelurahan: fKel || null, 
+            kampung: null 
+        };
+        
         let rawGeoKel = null;
         let rawGeoKec = null;
         let rawGeoKam = null;
@@ -81,7 +87,6 @@
         var layerKec = L.featureGroup();
         var layerKam = L.featureGroup();
         
-        // ✅ TAMBAHKAN INI: Simpan referensi layer GeoJSON Kampung
         var geojsonKelData = null; 
         var geojsonKamData = null; 
         
@@ -189,7 +194,6 @@
             showLegend(maxCount);
         }
     
-        // ✅ FUNGSI CHOROPLETH KAMPUNG (DIPERBAIKI)
         function updateChoroplethKampung(data) {
             let counts = {};
             let maxCount = 1;
@@ -202,7 +206,6 @@
                 }
             });
 
-            // ✅ Gunakan geojsonKamData, bukan layerKam
             if (geojsonKamData) {
                 geojsonKamData.eachLayer(function(layer) {
                     if (layer.feature && layer.feature.properties) {
@@ -271,14 +274,12 @@
             if (heatLayer) map.removeLayer(heatLayer);
             hideLegend();
             
-            // Reset warna Kelurahan
             if (geojsonKelData) {
                 geojsonKelData.eachLayer(function(layer) {
                     layer.setStyle({ fillColor: '#2563EB', fillOpacity: 0.05, weight: 1.5, dashArray: '' });
                 });
             }
 
-            // ✅ Reset warna Kampung menggunakan geojsonKamData
             if (geojsonKamData) {
                 geojsonKamData.eachLayer(function(layer) {
                     layer.setStyle({ fillColor: '#8F00FF', fillOpacity: 0.05, weight: 2, dashArray: '6,4' });
@@ -366,8 +367,10 @@
         }
     
         function refreshBoundaries(filters) {
-            if (filters) currentFilters = filters;
-    
+            if (filters) {
+                currentFilters = { ...currentFilters, ...filters };
+            }
+
             layerKel.clearLayers();
             layerKec.clearLayers();
             layerKam.clearLayers();
@@ -381,24 +384,28 @@
                         const n = getBoundaryName(feature.properties, tipe);
                         const nKel = getBoundaryName(feature.properties, 'kelurahan');
                         const nKec = getBoundaryName(feature.properties, 'kecamatan');
-    
+                        
+                        // ✅ FIX 2: Logika filter ketat berdasarkan currentFilters
                         if (currentFilters.kecamatan) {
                             if (tipe === 'kecamatan' && normaliseName(n) !== normaliseName(currentFilters.kecamatan)) return false;
-                            if ((tipe === 'kelurahan' || tipe === 'kampung') && normaliseName(nKec) !== normaliseName(currentFilters.kecamatan)) return false;
+                            if ((tipe === 'kelurahan' || tipe === 'kampung') && nKec && normaliseName(nKec) !== normaliseName(currentFilters.kecamatan)) return false;
                         }
-    
+                        
                         if (currentFilters.kelurahan) {
                             if (tipe === 'kelurahan' && normaliseName(n) !== normaliseName(currentFilters.kelurahan)) return false;
                             if (tipe === 'kampung' && nKel && normaliseName(nKel) !== normaliseName(currentFilters.kelurahan)) return false;
                         }
-    
-                        if (currentFilters.kampung) {
-                            if (tipe === 'kampung' && n && normaliseName(n) !== normaliseName(currentFilters.kampung)) return false;
-                        }
                         
-                        if (fKel && tipe === 'kelurahan' && normaliseName(n) !== normaliseName(fKel)) return false;
-                        if (fKel && tipe === 'kampung' && nKel && normaliseName(nKel) !== normaliseName(fKel)) return false;
-                        if (fKec && tipe === 'kecamatan' && normaliseName(n) !== normaliseName(fKec)) return false;
+                        if (currentFilters.kampung) {
+                            if (tipe === 'kampung' && normaliseName(n) !== normaliseName(currentFilters.kampung)) return false;
+                        }
+
+                        // Fallback list allowedKel
+                        if (allowedKel && allowedKel.length > 0) {
+                            const normAllowed = allowedKel.map(normaliseName);
+                            if (tipe === 'kelurahan' && !normAllowed.includes(normaliseName(n))) return false;
+                            if (tipe === 'kampung' && nKel && !normAllowed.includes(normaliseName(nKel))) return false;
+                        }
                         
                         return true; 
                     },
@@ -406,7 +413,7 @@
                         const nama = getBoundaryName(feature.properties, tipe);
                         if (nama) layer.bindTooltip(nama, { sticky: true, className: 'boundary-tooltip' });
                         
-                        // ✅ TAMBAHKAN: Klik di semua level memicu panel profil
+                        // ✅ Tambahkan kode ini agar iframe mengirim sinyal
                         if (tipe === 'kecamatan' || tipe === 'kelurahan' || tipe === 'kampung') {
                             layer.on('click', function() {
                                 window.parent.postMessage({ type: 'show_wilayah_profile', level: tipe, nama: nama }, '*');
@@ -415,7 +422,6 @@
                     }
                 }).addTo(group);
     
-                // ✅ SIMPAN REFERENSI GEOJSON (Kunci Perbaikan)
                 if (tipe === 'kelurahan') geojsonKelData = newLayer;
                 if (tipe === 'kampung') geojsonKamData = newLayer;
             };

@@ -92,31 +92,6 @@ Meningkatnya kapasitas tata kelola pemerintahan
 
 Pelajari capsule tersebut, dan lanjutkan proyek AYO. Tugas anda membantu saya menyelesaikan proyek tersebut dengan kondisi: 1) Saya tidak tahu coding, maka pandu saya selengkap-lengkapnya dan sejelas-jelasnya atau buat script lengkap sekalian; 2) Diskusikan dulu langkah2 sebelum eksekusi coding;  3) anda bisa meminta saya untuk mengrimkan file yang anda butuhkan; 4) Jangan over-thinking ataupun over-engineering dan jangan membuat kesimpulan sendiri
 
-
-saya ingin berdiskusi tentang card Total Anggaran di halaman semua.blade di kelurahan, kecamatan dan mungkin bappeda agar tidak membingungkan dan mengundang pertanyaan:
-1. untuk kelurahan, seharusnya yang ditampilkan hanya total anggaran yang menjadi kewenangan kelurahan karena di form 2.1 ada penjelasan I. USULAN WILAYAH (SESUAI PAGU KELURAHAN)
-2. sementara di form 2.1 juga ada II. USULAN KE PERANGKAT DAERAH (TERMASUK KEMANTREN). nah ini bukan pagu kelurahan maka seharusnya tidak di jumlahkan dalam anggaran kelurahan. Dan di bagian II. USULAN KE PERANGKAT DAERAH (TERMASUK KEMANTREN) ini anggaran dipisah menjadi yang kewenanangan kecamatan dan SKPD
-3. Selain itu ada juga Form 2.2 yang isinya III. USULAN DILUAR PAGU MUSRENBANG dan IV. USULAN DILUAR KAMUS
-4. Dan karena di point 1. ada penjelasan "SESUAI PAGU KELURAHAN" maka seharusnya ada penetapan batas pagu maksimal untuk kelurahan. maka sepertinya harus ada halaman setting pagu ini dan di dalamnya ada opsi bahwa pagu untuk seluruh kelurahan itu sama atau bisa berbeda antar kelurahan tergantung kebijakan masing-masing tenant)
-5. Sehingga di halaman semua.blade di card total anggaran yang ditampilkan hanya anggaran yang menjadi kewenangan kelurahan dan estimasi harga warga yang berdasarkan kamus merupakan kewenangan kelurahan.
-6. untuk menampilkan semua kategori anggaran I, II, III, dan IV maka dibutuhkan halaman Dashboard Monitoring yang menampilkan total anggaran tsb disandingkan dengan estimasi harga warga yg sesuai dengan kategori anggarannya dan nantinya bisa di dril down sampai level usulan. termasuk jumlah usulan sesuai kategori anggarannya. dan mungkin ada grafik bar chart vertikal yang membandingkan kategori2 tsb
-
-Diskusi dulu untuk level Kelurahan
-
-Pertanyaan Klarifikasi #1: Overlap Kategori I dan II:
-Setelah saya cermati anggaran tidak bisa overlap artinya tidak ada double counting maka seharusnya (B) Usulan hanya masuk 1 kategori berdasarkan status finalnya (misal: kalau sudah DITERUSKAN_KE_SKPD, maka masuk II.b saja, tidak masuk I)
-
-Klarifikasi bagian Rencana Perubahan
-Bappeda sebenarnya sudah punya halaman Dashboard Monitoring yang bisa di drill down (Kota -> Kecamatan -> Kelurahan -> Kampung -> Kategori) sampai level kategori yang dilengkapi dengan tabel usulan yg termasuk dalam kategori tsb. tapi saya rasa harus diperbaiki logikanya sesuai permintaan saya diawal.
-
-Klarifikasi bagian TAHAP 2 — Setting Pagu Maksimal Kelurahan (Fitur Baru)
-Halaman setting pagu ada di masing-masing tenant karena isa jadi berbeda-beda antar pemda dan yang bisa mengisikan hannya bappeda koordinator. skenario settingnya bappeda menentukan dulu kebijakan apakah pagu kelurahan itu sama rata atau disetting per kelurahan, jika sama rata maka hanya muncul 1 kolom isian, namun jika dipilih per kelurahan maka muncul list isian per kelurahan. sifat dari batasan pagu ini adalah (B) Hanya informasi/peringatan (di dashboard, tampilkan "Pagu: Rp 5M, Terpakai: Rp 3.2M, Sisa: Rp 1.8M" tapi tidak memblokir input)
-
-Klarifikasi bagian TAHAP 3 — Dashboard Monitoring Kategori Anggaran (Fitur Baru)
-Halaman Dashboard monitoring untuk semua role (masing-masing lihat wilayahnya sendiri), namun kerjakan/perbaiki alur untuk Bappeda dulu. JIka anda butuh file Dashboard Monitoring bappeda bisa minta saya, untuk mengetahui apa yg sudah ada dan perlu perbaikan apa.
-
-PENONAKTIFAN KLASIFIKASI, KODEFIKASI, DAN NOMENKLATUR REKENING BERDASARKAN PERUBAHAN KEBIJAKAN DAN PERATURAN PERUNDANG-UNDANGAN
-
 - analisis sasaran khusus bisa di drill down sampai kampung
 - fungsi SKPD perlu dibicarakan lagi
 

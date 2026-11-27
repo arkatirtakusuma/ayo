@@ -7,6 +7,7 @@ use App\Models\Wilayah;
 use App\Models\KategoriItem;
 use App\Enums\Role;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PetaUsulanController extends Controller
 {
@@ -176,6 +177,98 @@ class PetaUsulanController extends Controller
         }
 
         return response()->json($query->limit(2000)->get());
+    }
+
+    public function getWilayahProfile(Request $request)
+    {
+        $user = auth()->user();
+        $tahunAktif = tahun_siklus_aktif();
+
+        $namaWilayahRaw = $request->query('nama');
+        $level = strtoupper($request->query('level'));
+
+        if (!$namaWilayahRaw || !in_array($level, ['KECAMATAN', 'KELURAHAN', 'KAMPUNG'])) {
+            return response()->json(['error' => 'Parameter tidak valid'], 400);
+        }
+
+        // Bersihkan nama
+        $namaClean = preg_replace('/^(KEC\.|KECAMATAN|KEL\.|KELURAHAN|KAMPUNG|KEMANTREN|KAPANEWON)\s+/i', '', $namaWilayahRaw);
+        $namaClean = trim($namaClean);
+
+        $wilayah = Wilayah::where('tenant_id', $user->tenant_id)
+            ->where('level', $level)
+            ->where('nama', 'ilike', $namaClean)
+            ->first();
+
+        if (!$wilayah) {
+            return response()->json(['error' => 'Wilayah tidak ditemukan.'], 404);
+        }
+
+        $queryBase = Usulan::where('tenant_id', $user->tenant_id)
+            ->where('tahun_siklus', $tahunAktif);
+
+        // 🔒 PENGAMANAN SCOPE: Pastikan user hanya bisa melihat wilayah yang diizinkan
+        if ($user->role === Role::OP_KELURAHAN) {
+            // Hanya boleh melihat kelurahan sendiri atau kampung di bawahnya
+            if ($level === 'KECAMATAN') {
+                return response()->json(['error' => 'Akses ditolak.'], 403);
+            }
+            if ($level === 'KELURAHAN' && $wilayah->id !== $user->id_wilayah) {
+                return response()->json(['error' => 'Akses ditolak.'], 403);
+            }
+            if ($level === 'KAMPUNG' && $wilayah->id_induk !== $user->id_wilayah) {
+                return response()->json(['error' => 'Akses ditolak.'], 403);
+            }
+        } elseif ($user->role === Role::OP_KECAMATAN) {
+            // Hanya boleh melihat kecamatan sendiri atau kelurahan/kampung di bawahnya
+            if ($level === 'KECAMATAN' && $wilayah->id !== $user->id_wilayah) {
+                return response()->json(['error' => 'Akses ditolak.'], 403);
+            }
+            if ($level === 'KELURAHAN' && $wilayah->id_induk !== $user->id_wilayah) {
+                return response()->json(['error' => 'Akses ditolak.'], 403);
+            }
+            if ($level === 'KAMPUNG') {
+                $parentKelurahan = Wilayah::find($wilayah->id_induk);
+                if ($parentKelurahan && $parentKelurahan->id_induk !== $user->id_wilayah) {
+                    return response()->json(['error' => 'Akses ditolak.'], 403);
+                }
+            }
+        }
+
+        if ($level === 'KECAMATAN') {
+            $kelurahanIds = Wilayah::where('id_induk', $wilayah->id)->pluck('id')->toArray();
+            $queryBase->whereIn('id_wilayah', $kelurahanIds);
+        } elseif ($level === 'KELURAHAN') {
+            $queryBase->where('id_wilayah', $wilayah->id);
+        } elseif ($level === 'KAMPUNG') {
+            $queryBase->where('id_kampung', $wilayah->id);
+        }
+
+        $totalUsulan = (clone $queryBase)->count();
+        $totalPagu = (clone $queryBase)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+        $totalEstimasi = (clone $queryBase)->sum('estimasi_harga_warga');
+
+        $topKategori = (clone $queryBase)
+            ->select('id_kategori_item', DB::raw('count(*) as total'))
+            ->whereNotNull('id_kategori_item')
+            ->groupBy('id_kategori_item')
+            ->orderByDesc('total')
+            ->take(3)
+            ->with('kategoriItem:id,nama_kategori')
+            ->get()
+            ->map(fn($item) => [
+                'nama' => $item->kategoriItem ? $item->kategoriItem->nama_kategori : 'Lainnya',
+                'total' => $item->total
+            ]);
+
+        return response()->json([
+            'nama_wilayah' => $wilayah->nama,
+            'level' => $level,
+            'total_usulan' => $totalUsulan,
+            'total_estimasi' => $totalEstimasi,
+            'total_pagu' => $totalPagu,
+            'top_kategori' => $topKategori
+        ]);
     }
 
     public function iframe()
