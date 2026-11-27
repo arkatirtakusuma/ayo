@@ -16,7 +16,9 @@ class PetaUsulanPublikController extends Controller
         $kecamatans = Wilayah::where('level', 'KECAMATAN')->orderBy('nama')->get();
         $kelurahans = Wilayah::where('level', 'KELURAHAN')->get(['id', 'nama', 'id_induk']);
         $kampungs = Wilayah::where('level', 'KAMPUNG')->get(['id', 'nama', 'id_induk']); // ✅ BARU
-        $kategoris = KategoriItem::where('aktif', true)->orderBy('nama_kategori')->get();
+        $kategoris = KategoriItem::where('aktif', true)
+        ->orderBy('nama_kategori')
+        ->get(['id', 'nama_kategori', 'tahun_kamus']); // ✅ Tambahkan tahun_kamus
         
         $tahunAktif = tahun_siklus_aktif();
 

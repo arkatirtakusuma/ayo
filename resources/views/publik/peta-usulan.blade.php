@@ -83,7 +83,7 @@
                         {{-- Filter Kategori --}}
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Kategori</label>
-                            <select id="f-kategori"></select>
+                            <select id="f-kategori"></select> {{-- ✅ Pastikan TIDAK ADA atribut multiple --}}
                         </div>
 
                         {{-- Filter Sasaran Khusus --}}
@@ -104,9 +104,10 @@
                             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Mode Tampilan</label>
                             <select id="f-view-mode" class="w-full">
                                 <option value="marker">Titik Usulan (Klaster)</option>
-                                <option value="marker_individual">Titik Individu (Tanpa Klaster)</option> {{-- ✅ OPSI BARU --}}
+                                <option value="marker_individual">Titik Individu (Tanpa Klaster)</option>
                                 <option value="heatmap">Titik Panas (Heatmap)</option>
-                                <option value="choropleth">Pewarnaan Wilayah</option>
+                                <option value="choropleth">Pewarnaan Wilayah (Kelurahan)</option>
+                                <option value="choropleth_kampung">Pewarnaan Wilayah (Kampung)</option>
                             </select>
                         </div>
                     </div>
@@ -128,78 +129,112 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
         const kelurahanData = @json($kelurahans);
-        const kampungData = @json($kampungs); // ✅ BARU
+        const kampungData = @json($kampungs);
         const kategoriData = @json($kategoris);
 
         let tsTahun, tsKecamatan, tsKelurahan, tsKampung, tsKategori, tsSasaran, tsViewMode;
 
         document.addEventListener('DOMContentLoaded', function() {
+            // 1. Inisialisasi TomSelect Dasar
             tsTahun = new TomSelect("#f-tahun", { create: false, onChange: applyFilters });
             tsKecamatan = new TomSelect("#f-kecamatan", { create: false, onChange: handleKecamatanChange });
-            tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: handleKelurahanChange }); // ✅ onChange diubah
-            tsKampung = new TomSelect("#f-kampung", { create: false, onChange: applyFilters }); // ✅ BARU
-            
-            tsKategori = new TomSelect("#f-kategori", { 
-                create: false, dropdownParent: 'body', placeholder: 'Semua Kategori', onChange: applyFilters,
-                render: { item: function(data, escape) { let text = data.text; if (text && text.length > 25) { text = text.substring(0, 25) + '...'; } return '<div title="' + escape(data.text) + '">' + escape(text) + '</div>'; } }
-            });
-            
+            tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: handleKelurahanChange });
+            tsKampung = new TomSelect("#f-kampung", { create: false, onChange: applyFilters });
             tsSasaran = new TomSelect("#f-sasaran", { create: false, onChange: applyFilters });
             tsViewMode = new TomSelect("#f-view-mode", { create: false, onChange: applyFilters });
 
+            // 2. Inisialisasi TomSelect Kategori (Single Select)
+            tsKategori = new TomSelect("#f-kategori", { 
+                create: false, 
+                dropdownParent: 'body', 
+                placeholder: 'Semua Kategori', 
+                onChange: applyFilters
+            });
+
+            // 3. Logika Grouping Kategori Berdasarkan Tahun
             if (kategoriData && Array.isArray(kategoriData)) {
-                kategoriData.forEach(k => tsKategori.addOption({value: k.id, text: k.nama_kategori}));
+                const kategoriMap = {};
+                kategoriData.forEach(k => {
+                    if (!kategoriMap[k.nama_kategori]) kategoriMap[k.nama_kategori] = [];
+                    kategoriMap[k.nama_kategori].push({ id: k.id, tahun: k.tahun_kamus });
+                });
+
+                window.populateKategori = function(tahunDipilih) {
+                    const currentVal = tsKategori.getValue();
+                    tsKategori.clearOptions();
+                    tsKategori.clear();
+                    
+                    Object.keys(kategoriMap).forEach(nama => {
+                        const items = kategoriMap[nama];
+                        // Cari ID yang tahun_kamus-nya cocok dengan tahun siklus
+                        const matchingItems = items.filter(item => String(item.tahun) === String(tahunDipilih));
+                        
+                        if (matchingItems.length > 0) {
+                            tsKategori.addOption({
+                                value: matchingItems[0].id, 
+                                text: nama,
+                                all_ids: matchingItems.map(i => i.id) // Simpan semua ID
+                            });
+                        }
+                    });
+                    if (currentVal && tsKategori.options[currentVal]) tsKategori.setValue(currentVal);
+                };
+
+                // Panggil awal & saat tahun berubah
+                populateKategori(tsTahun.getValue());
+                tsTahun.on('change', function(val) {
+                    populateKategori(val);
+                    applyFilters();
+                });
             }
         });
 
+        // ... (Fungsi handleKecamatanChange dan handleKelurahanChange biarkan sama seperti sebelumnya) ...
         function handleKecamatanChange(kecamatanId) {
             tsKelurahan.clearOptions();
             tsKelurahan.clear();
             tsKampung.clearOptions();
             tsKampung.clear();
-            
             if (!kecamatanId) {
-                tsKelurahan.disable();
-                tsKampung.disable();
-                applyFilters();
-                return;
+                tsKelurahan.disable(); tsKampung.disable(); applyFilters(); return;
             }
-
-            tsKelurahan.enable();
-            tsKampung.disable();
+            tsKelurahan.enable(); tsKampung.disable();
             const filteredKelurahan = kelurahanData.filter(k => k.id_induk == kecamatanId);
             filteredKelurahan.forEach(k => tsKelurahan.addOption({value: k.id, text: k.nama}));
             tsKelurahan.refreshOptions();
-            
             applyFilters();
         }
 
-        // ✅ FUNGSI BARU: Handle Cascading Kelurahan ke Kampung
         function handleKelurahanChange(kelurahanId) {
             tsKampung.clearOptions();
             tsKampung.clear();
-
             if (!kelurahanId) {
-                tsKampung.disable();
-                applyFilters();
-                return;
+                tsKampung.disable(); applyFilters(); return;
             }
-
             tsKampung.enable();
             const filteredKampung = kampungData.filter(k => k.id_induk == kelurahanId);
             filteredKampung.forEach(k => tsKampung.addOption({value: k.id, text: k.nama}));
             tsKampung.refreshOptions();
-
             applyFilters();
         }
 
+        // Fungsi applyFilters (Pastikan bagian kategori menggunakan all_ids)
         function applyFilters() {
             let params = {};
             if (tsTahun && tsTahun.getValue()) params.tahun = tsTahun.getValue();
             if (tsKecamatan && tsKecamatan.getValue()) params.kecamatan = tsKecamatan.getValue();
             if (tsKelurahan && tsKelurahan.getValue()) params.kelurahan = tsKelurahan.getValue();
-            if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue(); // ✅ BARU
-            if (tsKategori && tsKategori.getValue()) params.kategori = [tsKategori.getValue()];
+            if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue();
+            
+            if (tsKategori && tsKategori.getValue()) {
+                const selectedOpt = tsKategori.options[tsKategori.getValue()];
+                if (selectedOpt && selectedOpt.all_ids) {
+                    params.kategori = selectedOpt.all_ids;
+                } else {
+                    params.kategori = [tsKategori.getValue()];
+                }
+            }
+            
             if (tsSasaran && tsSasaran.getValue()) params.sasaran = tsSasaran.getValue();
             if (tsViewMode) params.viewMode = tsViewMode.getValue();
 

@@ -1,0 +1,47 @@
+{
+  "execution_state_capsule": {
+    "version": "37.0 (Pagu Kelurahan, Alert Sisa Pagu & Peta Operator Fix)",
+    "generated_at": "2026-11-27",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Sinkronisasi UI Operator Kelurahan/Kecamatan & Perbaikan Filter Peta SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v36_0": [
+      "FIX Pagu Kelurahan: Memperbaiki query pengambilan tenant_id di OperatorKelurahanController agar sinkron dengan SettingPaguController (menggunakan app('tenant')->id fallback user->tenant_id).",
+      "ADD UI Operator Kelurahan: Mengembalikan layout 3 Card (Total Usulan 1fr, Estimasi Warga 2fr, Anggaran Kelurahan 2fr). Menghapus Card Sisa Pagu dari grid.",
+      "ADD Alert Sisa Pagu: Menambahkan kotak alert di bawah card. Opsi B: Selalu muncul. Warna Abu-abu (Pagu=0), Biru (Aman), Merah (Melebihi Pagu).",
+      "FIX Query Anggaran Kelurahan: Card 'Anggaran Kelurahan' di OperatorKelurahanController sekarang HANYA menjumlahkan pembiayaan_kelurahan (Kategori I), tidak dicampur PD/Lain-lain.",
+      "FIX Filter Peta Operator: Memperbaiki logika di `peta-iframe.blade.php`. Filter batas wilayah (Kecamatan/Kelurahan) milik operator sekarang dikunci (`fKec`, `fKel`), sehingga tidak tertimpa saat operator memilih filter dropdown lain.",
+      "FIX Role Detection Peta: Memperbaiki deteksi userRole di iframe agar tidak salah mendeteksi OP_KECAMATAN sebagai OP_KELURAHAN saat filter kelurahan kosong.",
+      "DATA CLEANUP: Database usulan telah di-TRUNCATE (data test dibersihkan) untuk pengujian dari awal."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "pagu_alert_logic": "Alert Sisa Pagu selalu tampil di halaman Operator Kelurahan. Jika `pagu <= 0`, tampil abu-abu. Jika `pagu > 0` dan sisa >= 0, tampil biru. Jika sisa < 0 (over), tampil merah.",
+    "operator_anggaran_scope": "Anggaran di Operator Kelurahan HANYA `SUM(pembiayaan_kelurahan)`. Anggaran di Operator Kecamatan HANYA `SUM(pembiayaan_pd) + SUM(pembiayaan_lain)` untuk status kewenangan kecamatan.",
+    "peta_filter_lock": "Di `peta-iframe.blade.php`, jika userRole adalah OP_KECAMATAN, `fKec` tidak boleh berubah. Jika OP_KELURAHAN, `fKec` dan `fKel` tidak boleh berubah. Ini mencegah batas wilayah lain muncul saat operator mengganti filter."
+  },
+  "immediate_next_steps": {
+    "status": "Sinkronisasi UI Operator Selesai. Database bersih siap uji coba.",
+    "next_phase": [
+      "1. Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (masking NIK / wajib login)."
+    ]
+  }
+}
