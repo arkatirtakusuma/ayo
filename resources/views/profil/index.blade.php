@@ -164,6 +164,22 @@
                         <form action="{{ route('profil.update') }}" method="POST" class="space-y-4">
                             @csrf
                             @method('PUT')
+
+                            {{-- NIK (Read-only) --}}
+                            @if(auth()->user()->role === \App\Enums\Role::WARGA && auth()->user()->nik)
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 uppercase tracking-wider">NIK (Nomor Induk Kependudukan)</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" value="{{ auth()->user()->nik }}" disabled
+                                           class="w-full rounded-xl border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-white/5 text-sm px-4 py-3 text-slate-500 dark:text-slate-400 cursor-not-allowed font-mono">
+                                    <div title="NIK tidak dapat diubah sendiri. Hubungi Operator {{ label_kelurahan() }} untuk perbaikan." 
+                                         class="flex-shrink-0 w-8 h-8 rounded-full bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 cursor-help">
+                                        <i data-lucide="lock" class="w-4 h-4"></i>
+                                    </div>
+                                </div>
+                                <p class="text-[10px] text-slate-400 mt-1.5 italic">NIK hanya bisa diubah oleh Operator {{ label_kelurahan() }}.</p>
+                            </div>
+                            @endif
                             
                             {{-- Nama Lengkap --}}
                             <div>

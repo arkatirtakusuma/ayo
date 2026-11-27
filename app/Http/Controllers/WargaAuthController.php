@@ -161,16 +161,37 @@ class WargaAuthController extends Controller
      */
     public function kirimOtp(Request $request)
     {
-        $validated = $request->validate([
-            'metode' => 'required|in:NIK,HP',
-            'identifier' => 'required|string|max:20',
+        // Validasi dinamis per metode
+        $rules = [
+            'metode' => 'required|in:NIK,HP,EMAIL',
+            'identifier' => 'required|string',
             'password' => 'required|string',
+        ];
+
+        if ($request->input('metode') === 'NIK') {
+            $rules['identifier'] = 'required|string|size:16|regex:/^[0-9]+$/';
+        } elseif ($request->input('metode') === 'HP') {
+            $rules['identifier'] = 'required|string|regex:/^[0-9\+\-\s]+$/|min:10|max:15';
+        } elseif ($request->input('metode') === 'EMAIL') {
+            $rules['identifier'] = 'required|email|max:255';
+        }
+
+        $validated = $request->validate($rules, [
+            'identifier.size' => 'NIK harus tepat 16 digit angka.',
+            'identifier.regex' => 'Format nomor HP atau NIK tidak valid.',
+            'identifier.email' => 'Format alamat email tidak valid.',
         ]);
 
         $channel = $validated['metode'];
         $identifier = trim($validated['identifier']);
-        
-        // Tentukan kolom berdasarkan metode
+
+        // Validasi tenant
+        if (! app()->bound('tenant')) {
+            return back()->withErrors(['identifier' => 'Sesi Pemda tidak valid.'])->withInput();
+        }
+        $tenantId = app('tenant')->id;
+
+        // Cari User berdasarkan metode input
         $kolom = match($channel) {
             'NIK' => 'nik',
             'HP' => 'no_hp',
@@ -178,44 +199,34 @@ class WargaAuthController extends Controller
             default => 'nik',
         };
 
-        // FIX: wajib ada tenant (subdomain). Jangan fallback ke tenant 1 — data leak risk.
-        if (! app()->bound('tenant')) {
-            return back()->withErrors([
-                'identifier' => 'Sesi Pemda tidak valid. Silakan akses melalui subdomain Pemda Anda.',
-            ])->withInput();
-        }
-        $tenantId = app('tenant')->id;
-
-        // 1. Cari user berdasarkan NIK/HP DI TENANT YANG SEDANG AKTIF
         $user = User::withoutGlobalScopes()
             ->where($kolom, $identifier)
             ->where('tenant_id', $tenantId)
             ->first();
 
-        // 2. Kredensial salah
+        // Kredensial salah
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return back()->withErrors([
-                'identifier' => 'Kredensial tidak valid. Periksa NIK/HP dan Password Anda.',
+                'identifier' => 'Kredensial tidak valid. Periksa data dan Password Anda.',
             ])->withInput();
         }
 
-        // 3. User belum diverifikasi / dinonaktifkan
         if (! $user->aktif) {
+            return back()->withErrors(['identifier' => 'Akun Anda belum diverifikasi atau dinonaktifkan.'])->withInput();
+        }
+
+        // ✅ KUNCI PERUBAHAN: Wajib punya email. Jika tidak ada, tolak.
+        if (empty($user->email)) {
             return back()->withErrors([
-                'identifier' => 'Akun Anda belum diverifikasi atau dinonaktifkan.',
+                'identifier' => 'Akun Anda belum memiliki alamat email terdaftar. Silakan hubungi Operator ' . label_kelurahan() . ' untuk melengkapi data.',
             ])->withInput();
         }
 
-        // 4. Kirim OTP
-        $purpose = match($channel) {
-            'NIK' => PurposeOtp::LOGIN_NIK,
-            'HP' => PurposeOtp::LOGIN_HP,
-            'EMAIL' => PurposeOtp::LOGIN_EMAIL, // <-- Pastikan Enum ini ditambahkan di PurposeOtp
-            default => PurposeOtp::LOGIN_NIK,
-        };
+        // Selalu kirim OTP ke EMAIL user, apapun metode loginnya
+        $emailTujuan = $user->email;
 
         try {
-            $hasil = $this->otp->kirim($identifier, $channel, $purpose);
+            $hasil = $this->otp->kirim($emailTujuan, 'EMAIL', PurposeOtp::LOGIN_EMAIL);
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['identifier' => $e->getMessage()])->withInput();
         }
@@ -224,19 +235,16 @@ class WargaAuthController extends Controller
             return back()->withErrors(['identifier' => $hasil['message']])->withInput();
         }
 
-        // 5. Simpan session verifikasi
-        //    PENTING: 'otp_nama' disimpan agar verifikasi() tidak kirim null ke loginWarga
-        //    'otp_user_id' = null (tidak ada, karena ini login, bukan registrasi)
+        // Simpan session verifikasi
         session([
-            'otp_identifier' => $identifier,
-            'otp_channel' => $channel,
-            'otp_nama' => $user->name,           // ← FIX: kirim nama user
+            'otp_identifier' => $emailTujuan,
+            'otp_channel'    => 'EMAIL',
+            'otp_nama'       => $user->name,
             'otp_expires_at' => $hasil['expires_at'],
-            // sengaja tidak set otp_user_id — bukan registrasi
         ]);
 
         return redirect()->route('warga.verifikasi')
-            ->with('sukses', 'Kode OTP telah dikirim ke ' . $this->mask($identifier) . '.');
+            ->with('sukses', 'Kode OTP telah dikirim ke email ' . $this->mask($emailTujuan) . '.');
     }
 
     // ============================================================
@@ -301,9 +309,11 @@ class WargaAuthController extends Controller
             }
 
             // 2. Login (verifikasi OTP + autentikasi)
-            $user = $channel === 'NIK'
-                ? $this->auth->loginWargaNIK($identifier, $request->kode, $nama ?: null)
-                : $this->auth->loginWargaHP($identifier, $request->kode, $nama ?: null);
+            $user = match ($channel) {
+                'NIK'   => $this->auth->loginWargaNIK($identifier, $request->kode, $nama ?: null),
+                'EMAIL' => $this->auth->loginWargaEmail($identifier, $request->kode, $nama ?: null),
+                default => $this->auth->loginWargaHP($identifier, $request->kode, $nama ?: null),
+            };
 
         } catch (ValidationException $e) {
             // OTP gagal → rollback aktivasi user baru (jika ada)
@@ -364,7 +374,11 @@ class WargaAuthController extends Controller
         }
 
         $tenantId = app('tenant')->id;
-        $kolom = $channel === 'NIK' ? 'nik' : 'no_hp';
+        $kolom = match($channel) {
+            'NIK'   => 'nik',
+            'EMAIL' => 'email',
+            default => 'no_hp',
+        };
         $userExists = User::withoutGlobalScopes()
             ->where($kolom, $identifier)
             ->where('tenant_id', $tenantId)
@@ -376,7 +390,11 @@ class WargaAuthController extends Controller
                 ->withErrors(['identifier' => 'Data tidak ditemukan. Silakan mulai dari awal.']);
         }
 
-        $purpose = $channel === 'NIK' ? PurposeOtp::LOGIN_NIK : PurposeOtp::LOGIN_HP;
+        $purpose = match($channel) {
+            'NIK'   => PurposeOtp::LOGIN_NIK,
+            'EMAIL' => PurposeOtp::LOGIN_EMAIL,
+            default => PurposeOtp::LOGIN_HP,
+        };
 
         try {
             $hasil = $this->otp->kirim($identifier, $channel, $purpose);
@@ -416,6 +434,14 @@ class WargaAuthController extends Controller
      */
     private function mask(string $identifier): string
     {
+        // Jika email, masking khusus
+        if (str_contains($identifier, '@')) {
+            [$user, $domain] = explode('@', $identifier, 2);
+            $visible = substr($user, 0, min(2, strlen($user)));
+            return $visible . str_repeat('*', max(0, strlen($user) - 2)) . '@' . $domain;
+        }
+
+        // NIK/HP: masking standar
         if (strlen($identifier) <= 6) {
             return '***';
         }

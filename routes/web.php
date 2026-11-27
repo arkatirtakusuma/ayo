@@ -89,6 +89,7 @@ Route::get('/peta-usulan', [\App\Http\Controllers\PetaUsulanPublikController::cl
 Route::get('/peta-usulan/iframe', [\App\Http\Controllers\PetaUsulanPublikController::class, 'iframe'])->name('publik.peta-usulan.iframe');
 Route::get('/peta-usulan/api', [\App\Http\Controllers\PetaUsulanPublikController::class, 'api'])->name('publik.peta-usulan.api');
 Route::get('/peta-usulan/geojson/{level}', [\App\Http\Controllers\PetaUsulanPublikController::class, 'getGeojson'])->name('publik.peta-usulan.geojson');
+Route::get('/peta-usulan/wilayah-profile', [\App\Http\Controllers\PetaUsulanPublikController::class, 'getWilayahProfile'])->name('publik.peta-usulan.wilayah-profile');
 
 // Profil & Notifikasi (Global)
 Route::middleware(['auth', RequireTenant::class])->group(function () {
@@ -317,6 +318,9 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
 
         Route::get('/setting', [BappedaController::class, 'settingSiklus'])->name('operator.bappeda.setting');
         Route::post('/setting', [BappedaController::class, 'updateSettingSiklus'])->name('operator.bappeda.setting.update');
+        Route::get('/setting/email', [\App\Http\Controllers\PengaturanEmailController::class, 'index'])->name('operator.bappeda.setting.email');
+        Route::put('/setting/email', [\App\Http\Controllers\PengaturanEmailController::class, 'update'])->name('operator.bappeda.setting.email.update');
+        Route::post('/setting/email/test', [\App\Http\Controllers\PengaturanEmailController::class, 'testConnection'])->name('operator.bappeda.setting.email.test');
         
         Route::middleware('role:BAPPEDA')->prefix('setting')->group(function () {
             Route::get('/pagu', [\App\Http\Controllers\SettingPaguController::class, 'index'])->name('setting.pagu.index');

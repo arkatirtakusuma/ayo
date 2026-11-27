@@ -114,6 +114,39 @@ class AuthService
     }
 
     // ============================================================
+    // LOGIN WARGA VIA EMAIL (BARU)
+    // ============================================================
+
+    /**
+     * Login warga dengan Email + OTP.
+     * $nama opsional (sama seperti NIK & HP).
+     */
+    public function loginWargaEmail(string $email, string $kodeOtp, ?string $nama = null): User
+    {
+        $email = trim(strtolower($email));
+
+        $this->verifikasiOtp($email, $kodeOtp, PurposeOtp::LOGIN_EMAIL);
+
+        $query = User::withoutGlobalScopes()->where('email', $email);
+        if (! empty($nama)) {
+            $query->where('name', trim($nama));
+        }
+        $user = $query->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages(['email' => 'Data warga tidak ditemukan.']);
+        }
+
+        if (! $user->aktif) {
+            throw ValidationException::withMessages(['email' => 'Akun Anda tidak aktif.']);
+        }
+
+        $this->assertUserBelongsToCurrentTenant($user);
+        $this->lakukanLogin($user, false);
+        return $user;
+    }
+
+    // ============================================================
     // LOGOUT
     // ============================================================
 
