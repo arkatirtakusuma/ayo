@@ -261,12 +261,23 @@ class PetaUsulanController extends Controller
                 'total' => $item->total
             ]);
 
+        // ✅ Hitung Breakdown Anggaran
+        $breakdown = [
+            'kelurahan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'kecamatan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'skpd' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value, \App\Enums\StatusUsulan::DITINDAKLANJUTI->value, \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'rekap' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value, \App\Enums\StatusUsulan::SELESAI->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'belum' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::USULAN_BARU->value, \App\Enums\StatusUsulan::DIVERIFIKASI->value, \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'ditolak' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value, \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value, \App\Enums\StatusUsulan::DITOLAK_SKPD->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+        ];
+
         return response()->json([
             'nama_wilayah' => $wilayah->nama,
             'level' => $level,
             'total_usulan' => $totalUsulan,
             'total_estimasi' => $totalEstimasi,
-            'total_pagu' => $totalPagu,
+            'total_pagu_wilayah' => $totalPagu, // ✅ Pastikan kunci ini ada dan berisi angka
+            'breakdown' => $breakdown,
             'top_kategori' => $topKategori
         ]);
     }

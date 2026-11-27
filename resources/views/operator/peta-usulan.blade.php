@@ -18,14 +18,14 @@
     @endpush
 
     {{-- LAYOUT KIRI-KANAN (FIXED HEIGHT & SCROLL) --}}
-    <div class="flex flex-col lg:flex-row gap-4" style="height: calc(100vh - 120px); min-height: 500px;">
+    <div class="flex flex-col lg:flex-row gap-4 relative" style="height: calc(100vh - 120px); min-height: 500px;">
 
-        {{-- PANEL PROFIL WILAYAH (Melayang di atas peta) --}}
-        <div id="wilayah-profile-panel" class="hidden fixed bottom-8 right-8 z-[9999] w-80 bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-5" x-data="{ showDetail: false }">
+        {{-- ✅ PANEL PROFIL WILAYAH (Melayang di atas peta) --}}
+        <div id="wilayah-profile-panel" class="hidden absolute bottom-4 right-4 z-[9999] w-80 bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-5" style="max-height: calc(100% - 32px); overflow-y: auto;">
             <button onclick="document.getElementById('wilayah-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
                 <i data-lucide="x" class="w-4 h-4"></i>
             </button>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-0.5" id="profile-wilayah-name">Nama Wilayah</h3>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-0.5 pr-6" id="profile-wilayah-name">Nama Wilayah</h3>
             <p class="text-[10px] font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider mb-4" id="profile-wilayah-level">KAMPUNG</p>
             
             <div class="flex flex-col gap-3 mb-4">
@@ -43,8 +43,43 @@
                 </div>
             </div>
 
+            {{-- ✅ ACCORDION RINCIAN ANGGARAN --}}
+            <div class="mb-4">
+                <button type="button" onclick="document.getElementById('detail-anggaran-operator').classList.toggle('hidden')" class="w-full flex justify-between items-center bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition">
+                    <span>Rincian Alokasi Anggaran</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+                
+                <div id="detail-anggaran-operator" class="hidden mt-2 space-y-2 text-xs">
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">🏘️ {{ label_kelurahan() }}</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-kelurahan">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">🏙️ {{ label_wilayah() }}</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-kecamatan">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">🏢 Diteruskan SKPD</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-skpd">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">📋 Rekap {{ label_wilayah_induk() }}</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-rekap">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">⏳ Belum Diputuskan</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-belum">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 text-red-500">
+                        <span>❌ Ditolak</span>
+                        <span class="font-bold" id="det-ditolak">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
             <div>
-                <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Top 3 Kategori</div>
+                <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Top Kategori</div>
                 <ul class="space-y-2 text-xs" id="profile-top-kategori">
                     <li class="text-slate-400 italic">Memuat data...</li>
                 </ul>
@@ -377,12 +412,24 @@
                             return;
                         }
                         
-                        const formatRp = (angka) => 'Rp ' + new Intl.NumberFormat('id-ID').format(angka);
+                        // ✅ Format Rupiah dengan Fallback (jika undefined, jadi 0)
+                        const formatRp = (angka) => 'Rp ' + new Intl.NumberFormat('id-ID').format(angka || 0);
 
-                        document.getElementById('profile-total-usulan').innerText = data.total_usulan;
+                        document.getElementById('profile-total-usulan').innerText = data.total_usulan || 0;
                         document.getElementById('profile-total-estimasi').innerText = formatRp(data.total_estimasi);
-                        document.getElementById('profile-total-pagu').innerText = formatRp(data.total_pagu);
+                        document.getElementById('profile-total-pagu').innerText = formatRp(data.total_pagu_wilayah);
                         
+                        // ✅ Isi Breakdown (jika ada)
+                        if (data.breakdown) {
+                            document.getElementById('det-kelurahan').innerText = formatRp(data.breakdown.kelurahan);
+                            document.getElementById('det-kecamatan').innerText = formatRp(data.breakdown.kecamatan);
+                            document.getElementById('det-skpd').innerText = formatRp(data.breakdown.skpd);
+                            document.getElementById('det-rekap').innerText = formatRp(data.breakdown.rekap);
+                            document.getElementById('det-belum').innerText = formatRp(data.breakdown.belum);
+                            document.getElementById('det-ditolak').innerText = formatRp(data.breakdown.ditolak);
+                        }
+                        
+                        // ✅ Isi Top Kategori
                         const list = document.getElementById('profile-top-kategori');
                         list.innerHTML = '';
                         if (data.top_kategori.length === 0) {
@@ -395,8 +442,9 @@
                         if(window.lucide) lucide.createIcons();
                     })
                     .catch(err => {
+                        console.error(err);
                         document.getElementById('profile-top-kategori').innerHTML = '<li class="text-red-500">Gagal memuat data</li>';
-                    });
+                });
             }
         });
     </script>

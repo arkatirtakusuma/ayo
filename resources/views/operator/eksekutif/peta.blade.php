@@ -16,75 +16,77 @@
     @endpush
 
     {{-- ✅ LAYOUT KIRI-KANAN --}}
-    <div class="flex flex-col lg:flex-row gap-4" style="min-height: calc(100vh - 110px);">
+    <div class="flex flex-col lg:flex-row gap-4 relative" style="min-height: calc(100vh - 110px);">
 
-        {{-- KOLOM KIRI: Judul & Filter --}}
-        <div class="w-full lg:w-80 shrink-0 flex flex-col gap-4">
-            <div id="wilayah-profile-panel" x-data="{ showDetail: false }" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5 hidden relative shadow-lg">
-                <button onclick="document.getElementById('wilayah-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-0.5" id="profile-wilayah-name">Nama Wilayah</h3>
-                <p class="text-[10px] font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider mb-4" id="profile-wilayah-level">KAMPUNG</p>
-                
-                <div class="flex flex-col gap-3 mb-4">
-                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10 flex justify-between items-center">
-                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Total Usulan</div>
-                        <div class="text-xl font-black text-slate-800 dark:text-white" id="profile-total-usulan">0</div>
-                    </div>
-                    <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10 flex justify-between items-center">
-                        <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Estimasi Warga</div>
-                        <div class="text-sm font-black text-slate-600 dark:text-slate-300 text-right" id="profile-total-estimasi">Rp 0</div>
-                    </div>
-                    <div class="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-lg border border-emerald-100 dark:border-emerald-500/20 flex justify-between items-center">
-                        <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-bold tracking-wider">Pagu Wilayah</div>
-                        <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 text-right" id="profile-total-pagu">Rp 0</div>
-                    </div>
+        {{-- ✅ PANEL PROFIL WILAYAH (Dipindah ke dalam & pakai absolute) --}}
+        <div id="wilayah-profile-panel" class="hidden absolute bottom-4 right-4 z-[9999] w-80 bg-white dark:bg-[#16171C] rounded-2xl shadow-2xl border border-slate-200 dark:border-white/10 p-5" style="max-height: calc(100% - 32px); overflow-y: auto;">
+            <button onclick="document.getElementById('wilayah-profile-panel').classList.add('hidden')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-0.5 pr-6" id="profile-wilayah-name">Nama Wilayah</h3>
+            <p class="text-[10px] font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider mb-4" id="profile-wilayah-level">KAMPUNG</p>
+            
+            <div class="flex flex-col gap-3 mb-4">
+                <div class="bg-slate-50 dark:bg-white/5 p-3 rounded-lg border border-slate-100 dark:border-white/10 flex justify-between items-center">
+                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Total Usulan</div>
+                    <div class="text-xl font-black text-slate-800 dark:text-white" id="profile-total-usulan">0</div>
                 </div>
-
-                {{-- Tombol Accordion --}}
-                <div class="mb-4">
-                    <button @click="showDetail = !showDetail" class="w-full flex justify-between items-center bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition">
-                        <span>Rincian Alokasi Anggaran</span>
-                        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform" :class="showDetail ? 'rotate-180' : ''"></i>
-                    </button>
-                    
-                    {{-- Isi Accordion --}}
-                    <div x-show="showDetail" x-collapse x-cloak class="mt-2 space-y-2 text-xs">
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
-                            <span class="text-slate-600 dark:text-slate-400">🏘️ {{ label_kelurahan() }}</span>
-                            <span class="font-bold text-slate-900 dark:text-white" id="det-kelurahan">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
-                            <span class="text-slate-600 dark:text-slate-400">🏙️ {{ label_wilayah() }}</span>
-                            <span class="font-bold text-slate-900 dark:text-white" id="det-kecamatan">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
-                            <span class="text-slate-600 dark:text-slate-400">🏢 Diteruskan SKPD</span>
-                            <span class="font-bold text-slate-900 dark:text-white" id="det-skpd">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
-                            <span class="text-slate-600 dark:text-slate-400">📋 Rekap {{ label_wilayah_induk() }}</span>
-                            <span class="font-bold text-slate-900 dark:text-white" id="det-rekap">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
-                            <span class="text-slate-600 dark:text-slate-400">⏳ Belum Diputuskan</span>
-                            <span class="font-bold text-slate-900 dark:text-white" id="det-belum">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between py-1 text-red-500">
-                            <span>❌ Ditolak</span>
-                            <span class="font-bold" id="det-ditolak">Rp 0</span>
-                        </div>
-                    </div>
+                <div class="bg-amber-50 dark:bg-amber-500/10 p-3 rounded-lg border border-amber-100 dark:border-amber-500/20 flex justify-between items-center">
+                    <div class="text-[10px] text-amber-700 dark:text-amber-400 uppercase font-bold tracking-wider">Estimasi Warga</div>
+                    <div class="text-sm font-black text-amber-600 dark:text-amber-400 text-right" id="profile-total-estimasi">Rp 0</div>
                 </div>
-
-                <div>
-                    <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Top Kategori</div>
-                    <ul class="space-y-2 text-xs" id="profile-top-kategori">
-                        <!-- List item -->
-                    </ul>
+                <div class="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-lg border border-emerald-100 dark:border-emerald-500/20 flex justify-between items-center">
+                    <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-bold tracking-wider">Pagu Disetujui</div>
+                    <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 text-right" id="profile-total-pagu">Rp 0</div>
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5">
+            {{-- ✅ ACCORDION RINCIAN ANGGARAN (Murni JS, tanpa x-collapse) --}}
+            <div class="mb-4">
+                <button type="button" onclick="document.getElementById('detail-anggaran-eksekutif').classList.toggle('hidden')" class="w-full flex justify-between items-center bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition">
+                    <span>Rincian Alokasi Anggaran</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+                
+                <div id="detail-anggaran-eksekutif" class="hidden mt-2 space-y-2 text-xs">
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">🏘️ {{ label_kelurahan() }}</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-kelurahan">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">🏙️ {{ label_wilayah() }}</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-kecamatan">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">🏢 Diteruskan SKPD</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-skpd">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">📋 Rekap {{ label_wilayah_induk() }}</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-rekap">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-100 dark:border-white/5">
+                        <span class="text-slate-600 dark:text-slate-400">⏳ Belum Diputuskan</span>
+                        <span class="font-bold text-slate-900 dark:text-white" id="det-belum">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between py-1 text-red-500">
+                        <span>❌ Ditolak</span>
+                        <span class="font-bold" id="det-ditolak">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">Top Kategori</div>
+                <ul class="space-y-2 text-xs" id="profile-top-kategori">
+                    <li class="text-slate-400 italic">Memuat data...</li>
+                </ul>
+            </div>
+        </div>
+
+        {{-- KOLOM KIRI: Judul & Filter --}}
+        <div class="w-full lg:w-80 shrink-0 flex flex-col gap-4 filter-panel overflow-y-auto pr-1">
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-xl p-5 shadow-sm">
                 <h1 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1">
                     <i data-lucide="map" class="w-5 h-5 text-primary-600"></i>
                     Peta Eksekutif
@@ -121,7 +123,7 @@
                         </select>
                     </div>
 
-                    {{-- ✅ Filter Kampung (BARU) --}}
+                    {{-- Filter Kampung --}}
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">{{ label_kampung() }}</label>
                         <select id="f-kampung" class="w-full" disabled>
@@ -151,7 +153,7 @@
         </div>
 
         {{-- KOLOM KANAN: Peta --}}
-        <div class="flex-1 bg-white dark:bg-[#16171C] rounded-xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden relative" style="min-height: 400px;">
+        <div class="flex-1 bg-white dark:bg-[#16171C] rounded-xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden relative">
             <iframe id="map-iframe" 
                     src="{{ route('publik.peta-usulan.iframe') }}?geo_kel={{ urlencode($urlGeoKelurahan) }}&geo_kec={{ urlencode($urlGeoKecamatan) }}&geo_kam={{ urlencode($urlGeoKampung) }}" 
                     style="width: 100%; height: 100%; border: none; display: block;">
@@ -164,7 +166,7 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
         const kelurahanData = @json($kelurahans);
-        const kampungData = @json($kampungs); // ✅ TAMBAHAN BARU
+        const kampungData = @json($kampungs);
         const kategoriData = @json($kategoris);
 
         let tsTahun, tsKecamatan, tsKelurahan, tsKampung, tsKategori, tsViewMode;
@@ -172,11 +174,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             tsTahun = new TomSelect("#f-tahun", { create: false, onChange: applyFilters });
             tsKecamatan = new TomSelect("#f-kecamatan", { create: false, onChange: handleKecamatanChange });
-            
-            // ✅ onChange Kelurahan diubah ke handleKelurahanChange
             tsKelurahan = new TomSelect("#f-kelurahan", { create: false, onChange: handleKelurahanChange });
-            
-            // ✅ Inisialisasi TomSelect Kampung
             tsKampung = new TomSelect("#f-kampung", { create: false, onChange: applyFilters });
             
             tsKategori = new TomSelect("#f-kategori", { 
@@ -186,7 +184,6 @@
             
             tsViewMode = new TomSelect("#f-view-mode", { create: false, onChange: applyFilters });
 
-            // ✅ 1. Kelompokkan semua kategori berdasarkan nama & simpan tahun kamusnya
             const kategoriMap = {};
             if (kategoriData && Array.isArray(kategoriData)) {
                 kategoriData.forEach(k => {
@@ -200,7 +197,6 @@
                 });
             }
 
-            // ✅ 2. Fungsi untuk populate kategori sesuai tahun yang dipilih
             window.populateKategori = function(tahunDipilih) {
                 const currentVal = tsKategori.getValue();
                 tsKategori.clearOptions();
@@ -208,27 +204,22 @@
                 
                 Object.keys(kategoriMap).forEach(nama => {
                     const items = kategoriMap[nama];
-                    // Cari ID yang tahun_kamus-nya cocok dengan tahun siklus
                     const matchingItems = items.filter(item => String(item.tahun) === String(tahunDipilih));
                     
-                    // Jika ada yang cocok (atau jika ingin menampilkan semua, hapus filter di atas)
                     if (matchingItems.length > 0) {
                         tsKategori.addOption({
                             value: matchingItems[0].id, 
                             text: nama,
-                            all_ids: matchingItems.map(i => i.id) // Kumpulkan ID yang cocok
+                            all_ids: matchingItems.map(i => i.id)
                         });
                     }
                 });
                 
-                // Kembalikan pilihan sebelumnya jika masih ada
                 if (currentVal) tsKategori.setValue(currentVal);
             };
 
-            // Panggil pertama kali
             populateKategori(tsTahun.getValue());
 
-            // ✅ 3. Update kategori setiap kali Tahun Siklus diganti
             tsTahun.on('change', function(val) {
                 populateKategori(val);
                 applyFilters();
@@ -257,7 +248,6 @@
             applyFilters();
         }
 
-        // ✅ FUNGSI BARU: Handle Cascading Kelurahan ke Kampung
         function handleKelurahanChange(kelurahanId) {
             tsKampung.clearOptions();
             tsKampung.clear();
@@ -281,11 +271,11 @@
             if (tsTahun && tsTahun.getValue()) params.tahun = tsTahun.getValue();
             if (tsKecamatan && tsKecamatan.getValue()) params.kecamatan = tsKecamatan.getValue();
             if (tsKelurahan && tsKelurahan.getValue()) params.kelurahan = tsKelurahan.getValue();
-            if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue(); // ✅ TAMBAHAN BARU
+            if (tsKampung && tsKampung.getValue()) params.kampung = tsKampung.getValue();
             if (tsKategori && tsKategori.getValue()) {
                 const selectedOpt = tsKategori.options[tsKategori.getValue()];
                 if (selectedOpt && selectedOpt.all_ids) {
-                    params.kategori = selectedOpt.all_ids; // ✅ Kirim semua ID yang cocok
+                    params.kategori = selectedOpt.all_ids;
                 } else {
                     params.kategori = [tsKategori.getValue()];
                 }
@@ -313,7 +303,6 @@
                 document.getElementById('profile-total-estimasi').innerText = '...';
                 document.getElementById('profile-total-pagu').innerText = '...';
                 
-                // Reset detail
                 ['kelurahan','kecamatan','skpd','rekap','belum','ditolak'].forEach(k => document.getElementById('det-'+k).innerText = '...');
                 
                 document.getElementById('profile-top-kategori').innerHTML = '<li class="text-slate-400 italic">Memuat data...</li>';
