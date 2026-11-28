@@ -149,12 +149,13 @@
             const customIcon = L.divIcon({
                 className: 'custom-pin',
                 html: `
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#EF4444" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width: 36px; height: 36px; filter: drop-shadow(0px 3px 4px rgba(0,0,0,0.4)); margin-left: -8px; margin-top: -32px;">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#EF4444" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width: 36px; height: 36px; filter: drop-shadow(0px 3px 4px rgba(0,0,0,0.4));">
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                         <circle cx="12" cy="10" r="3" fill="#ffffff"></circle>
                     </svg>
                 `,
-                iconSize: [20, 36], iconAnchor: [10, 36]
+                iconSize: [36, 36],
+                iconAnchor: [18, 36] // ✅ Titik tengah bawah (X=18, Y=36) pas di ujung pin
             });
 
             let marker = L.marker([defaultLat, defaultLng], { icon: customIcon, draggable: true });

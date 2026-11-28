@@ -823,6 +823,7 @@ class DashboardBappedaController extends Controller
             ->get();
 
         $statusValid = [
+            StatusUsulan::KEWENANGAN_KELURAHAN->value, // ✅ Tambahan Baru
             StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             StatusUsulan::DITERUSKAN_KE_SKPD->value,
             StatusUsulan::KEWENANGAN_KECAMATAN->value,

@@ -266,8 +266,7 @@
                 });
             }
         });
-    </script>
-    <script>
+        
         document.addEventListener('DOMContentLoaded', function() {
             const hasSession = {{ session()->has('edit_usulan_id') ? 'true' : 'false' }};
             const sessionKamus = "{{ session('usulan_baru.id_kamus') ?? '' }}";

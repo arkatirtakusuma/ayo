@@ -1261,6 +1261,7 @@ class OperatorKecamatanController extends Controller
 
         $dataKelurahan = [];
         $statusValid = [
+            \App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value, // ✅ Tambahan Baru
             \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
             \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
