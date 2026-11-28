@@ -65,7 +65,10 @@
 
                     <div class="bg-slate-50 rounded-xl p-5 border border-slate-100 mb-6">
                         <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Ringkasan Permasalahan:</div>
-                        <div class="text-sm font-bold text-slate-800 italic leading-relaxed">"{{ session('usulan_baru.permasalahan') ?? 'Permasalahan...' }}"</div>
+                        <div class="text-sm font-bold text-slate-800 italic leading-relaxed mb-4">"{{ session('usulan_baru.permasalahan') ?? 'Permasalahan...' }}"</div>
+                        
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 border-t border-slate-200 pt-4">Manfaat yang Diharapkan:</div>
+                        <div class="text-sm text-slate-700 leading-relaxed">"{{ session('usulan_baru.manfaat') ?? 'Manfaat...' }}"</div>
                     </div>
 
                     <div>
@@ -90,7 +93,14 @@
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <span class="text-slate-500 text-sm font-bold">Rp</span>
                                 </div>
-                                <input type="number" name="estimasi_harga_warga" value="{{ old('estimasi_harga_warga', session('usulan_baru.estimasi_harga_warga') ?? '') }}" placeholder="Contoh: 5000000" class="w-full pl-10 rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
+                                {{-- Input visible: hanya untuk display, TANPA name --}}
+                                <input type="text" id="estimasi_display" inputmode="numeric"
+                                       value="{{ old('estimasi_harga_warga', session('usulan_baru.estimasi_harga_warga') ?? '') }}"
+                                       placeholder="5.000.000"
+                                       class="w-full pl-10 rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-2.5 focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition">
+                                {{-- Input hidden: nilai mentah yang dikirim ke backend --}}
+                                <input type="hidden" name="estimasi_harga_warga" id="estimasi_raw"
+                                       value="{{ old('estimasi_harga_warga', session('usulan_baru.estimasi_harga_warga') ?? '') }}">
                             </div>
                         </div>
 
@@ -288,6 +298,30 @@
                     updateCoordinate(center.lat, center.lng);
                 }
             }, 700); 
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const display = document.getElementById('estimasi_display');
+            const raw = document.getElementById('estimasi_raw');
+            if (!display || !raw) return;
+
+            // Format awal jika ada nilai dari session/old (misal saat edit usulan)
+            if (raw.value && !isNaN(raw.value)) {
+                display.value = new Intl.NumberFormat('id-ID').format(parseInt(raw.value, 10));
+            }
+
+            // Saat user mengetik: format ulang dan sinkronkan ke hidden
+            display.addEventListener('input', function (e) {
+                // Ambil HANYA digit (hapus titik, koma, spasi, huruf)
+                const digits = e.target.value.replace(/\D/g, '');
+                raw.value = digits; // simpan angka mentah ke hidden
+                e.target.value = digits ? new Intl.NumberFormat('id-ID').format(parseInt(digits, 10)) : '';
+            });
+
+            // Pastikan saat submit, hidden berisi nilai valid
+            display.closest('form').addEventListener('submit', function () {
+                if (!raw.value || raw.value === '') raw.value = '0';
+            });
         });
     </script>
     @endpush

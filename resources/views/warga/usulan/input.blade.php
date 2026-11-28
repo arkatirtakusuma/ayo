@@ -86,6 +86,15 @@
                             <p class="text-[11px] font-medium text-slate-500 mt-2">Ketik minimal 15 karakter agar AI dapat mencari rekomendasi.</p>
                         </div>
 
+                        <div class="mb-5">
+                            <label class="block text-sm font-bold text-slate-900 mb-2">
+                                Manfaat yang Diharapkan <span class="text-red-500">*</span>
+                            </label>
+                            <textarea name="manfaat" id="manfaat" rows="3" required minlength="10"
+                                      class="w-full rounded-xl border border-slate-300 bg-slate-50 text-sm px-4 py-3 text-slate-900 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition resize-none placeholder:text-slate-400"
+                                      placeholder="Contoh: Warga dapat melintas dengan aman, mengurangi risiko kecelakaan, dan memperlancar akses ekonomi.">{{ old('manfaat', session('usulan_baru.manfaat') ?? '') }}</textarea>
+                        </div>
+
                         {{-- AI Recommendation Box --}}
                         <div id="aiRecommendation" class="hidden bg-blue-50/50 border border-blue-200 rounded-2xl p-5 mb-6 transition-all duration-300">
                             <div class="flex items-center gap-3 mb-3">

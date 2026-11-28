@@ -510,15 +510,37 @@
                             <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
                                 <div>
                                     <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
+                                    {{--
                                     <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                    --}}
+                                    <input type="text" inputmode="numeric"
+                                        :value="formatRupiah(form.pembiayaan_kelurahan)"
+                                        @input="form.pembiayaan_kelurahan = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                        :disabled="form.is_luar_kamus"
+                                        :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''"
+                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan PD (Rp)</label>
+                                    {{--
                                     <input type="number" x-model="form.pembiayaan_pd" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                    --}}
+                                    <input type="text" inputmode="numeric"
+                                        :value="formatRupiah(form.pembiayaan_pd)"
+                                        @input="form.pembiayaan_kelurahan = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                        :disabled="form.is_luar_kamus"
+                                        :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''"
+                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
                                 <div>
                                     <label class="block text-sm font-medium mb-1">Pembiayaan Lain-lain (Rp)</label>
+                                    {{--
                                     <input type="number" x-model="form.pembiayaan_lain" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                    --}}
+                                    <input type="text" inputmode="numeric"
+                                        :value="formatRupiah(form.pembiayaan_lain)"
+                                        @input="form.pembiayaan_lain = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                        class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
                                 </div>
                             </div>
 
@@ -611,6 +633,11 @@
                 isOpen: false,
                 step: 1,
                 form: {},
+
+                formatRupiah(val) {
+                    if (!val || val === 0) return '';
+                    return parseInt(val).toLocaleString('id-ID');
+                },
                 
                 init() {
                     // 1. Setup Default Form

@@ -1045,10 +1045,8 @@
             });
         });
     });
-</script>
 
-{{-- ✅ SCRIPT UNTUK MENGINGAT POSISI SCROLL SIDEBAR --}}
-<script>
+    // ✅ SCRIPT UNTUK MENGINGAT POSISI SCROLL SIDEBAR
     document.addEventListener('DOMContentLoaded', function() {
         const sidebarNav = document.getElementById('sidebar-nav');
         
@@ -1064,6 +1062,32 @@
                 localStorage.setItem('ayo-sidebar-scroll', sidebarNav.scrollTop);
             });
         }
+    });
+
+    // ✅ Helper Global: Format Rupiah untuk Form HTML Biasa
+    // Cara pakai: <input type="text" data-rupiah="ID_HIDDEN" inputmode="numeric">
+    //            <input type="hidden" name="..." id="ID_HIDDEN">
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('input[data-rupiah]').forEach(function (input) {
+            const targetId = input.dataset.rupiah;
+            const hidden = document.getElementById(targetId);
+            if (!hidden) return;
+
+            // 1. Inisialisasi: format nilai awal dari hidden
+            const initVal = parseInt(hidden.value);
+            if (!isNaN(initVal) && initVal > 0) {
+                input.value = initVal.toLocaleString('id-ID');
+            }
+
+            // 2. Setiap kali input, format ulang dan sinkron ke hidden
+            input.addEventListener('input', function (e) {
+                const digits = e.target.value.replace(/\D/g, '');
+                e.target.value = digits ? parseInt(digits).toLocaleString('id-ID') : '';
+                hidden.value = digits || '0';
+                // Trigger event agar Alpine x-model di hidden ikut sinkron
+                hidden.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        });
     });
 </script>
 

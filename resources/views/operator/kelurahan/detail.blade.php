@@ -471,7 +471,13 @@
 
                         <div class="mt-4 pt-4 border-t border-slate-200 dark:border-white/10">
                             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Kelompok Sasaran (Form 2)</h4>
-                            
+
+                            <div class="mb-3">
+                                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Manfaat yang Diharapkan <span class="text-red-500">*</span></label>
+                                <textarea name="manfaat" rows="2" required minlength="5" placeholder="Jelaskan manfaat dari usulan ini..."
+                                          class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white">{{ old('manfaat', $usulan->manfaat) }}</textarea>
+                            </div>
+
                             <div class="mb-3">
                                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Uraian Kelompok Penerima Manfaat</label>
                                 <textarea name="uraian_kelompok_sasaran" rows="2" required minlength="5" placeholder="Contoh: Masyarakat sekitar bantaran sungai, kelompok pelajar SMP"
@@ -515,21 +521,24 @@
                             <div class="grid grid-cols-1 gap-4">
                                 <div>
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
-                                    <input type="number" name="pembiayaan_kelurahan" min="0" placeholder="0"
-                                        value="{{ old('pembiayaan_kelurahan', $usulan->pembiayaan_kelurahan ?? 0) }}"
+                                    <input type="text" inputmode="numeric" data-rupiah="hidden-pembiayaan-kelurahan" placeholder="0"
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                                    <input type="hidden" name="pembiayaan_kelurahan" id="hidden-pembiayaan-kelurahan"
+                                        value="{{ old('pembiayaan_kelurahan', $usulan->pembiayaan_kelurahan ?? 0) }}">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan PD / {{ label_wilayah() }} (Rp)</label>
-                                    <input type="number" name="pembiayaan_pd" min="0" placeholder="0"
-                                        value="{{ old('pembiayaan_pd', $usulan->pembiayaan_pd ?? 0) }}"
+                                    <input type="text" inputmode="numeric" data-rupiah="hidden-pembiayaan-pd" placeholder="0"
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                                    <input type="hidden" name="pembiayaan_pd" id="hidden-pembiayaan-pd"
+                                        value="{{ old('pembiayaan_pd', $usulan->pembiayaan_pd ?? 0) }}">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Pembiayaan Lain-lain (Rp)</label>
-                                    <input type="number" name="pembiayaan_lain" min="0" placeholder="0"
-                                        value="{{ old('pembiayaan_lain', $usulan->pembiayaan_lain ?? 0) }}"
+                                    <input type="text" inputmode="numeric" data-rupiah="hidden-pembiayaan-lain" placeholder="0"
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2 text-slate-900 dark:text-white focus:border-primary-500">
+                                    <input type="hidden" name="pembiayaan_lain" id="hidden-pembiayaan-lain"
+                                        value="{{ old('pembiayaan_lain', $usulan->pembiayaan_lain ?? 0) }}">
                                 </div>
                             </div>
                         </div>
@@ -690,6 +699,11 @@
                                 <label class="block text-sm font-medium mb-1">Uraian / Permasalahan <span class="text-red-500">*</span></label>
                                 <textarea x-model="form.permasalahan" rows="3" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500" placeholder="Jelaskan kegiatan..."></textarea>
                             </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Manfaat yang Diharapkan <span class="text-red-500">*</span></label>
+                                <textarea x-model="form.manfaat" rows="2" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500" placeholder="Jelaskan manfaat dari usulan ini..."></textarea>
+                            </div>
                         </div>
                     </div>
 
@@ -779,25 +793,43 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
-                                <div>
-                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
-                                    <input type="number" x-model="form.pembiayaan_kelurahan" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan PD (Rp)</label>
-                                    <input type="number" x-model="form.pembiayaan_pd" :disabled="form.is_luar_kamus" :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium mb-1">Pembiayaan Lain-lain (Rp)</label>
-                                    <input type="number" x-model="form.pembiayaan_lain" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                            <div class="grid grid-cols-1 gap-4">
+                                <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
+                                        <input type="text" inputmode="numeric"
+                                               :value="formatRupiah(form.pembiayaan_kelurahan)"
+                                               @input="form.pembiayaan_kelurahan = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                               :disabled="form.is_luar_kamus"
+                                               :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''"
+                                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan PD (Rp)</label>
+                                        <input type="text" inputmode="numeric"
+                                               :value="formatRupiah(form.pembiayaan_pd)"
+                                               @input="form.pembiayaan_pd = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                               :disabled="form.is_luar_kamus"
+                                               :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''"
+                                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Pembiayaan Lain-lain (Rp)</label>
+                                        <input type="text" inputmode="numeric"
+                                               :value="formatRupiah(form.pembiayaan_lain)"
+                                               @input="form.pembiayaan_lain = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
+                                    </div>
                                 </div>
                             </div>
 
                             {{-- ✅ Input Estimasi Warga (Hanya muncul jika WARGA) --}}
                             <div x-show="form.sumber === 'WARGA'" style="display: none;" class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg mt-3">
                                 <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">Estimasi Anggaran Warga (Rp)</label>
-                                <input type="number" x-model="form.estimasi_harga_warga" class="w-full rounded-lg border border-blue-300 dark:border-blue-500/50 bg-white dark:bg-[#0F1014] text-blue-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-blue-500">
+                                <input type="text" inputmode="numeric"
+                                       :value="formatRupiah(form.estimasi_harga_warga)"
+                                       @input="form.estimasi_harga_warga = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                       class="w-full rounded-lg border border-blue-300 dark:border-blue-500/50 bg-white dark:bg-[#0F1014] text-blue-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-blue-500">
                                 <p class="text-xs text-blue-600 dark:text-blue-400 mt-1">Anggaran ini diisi berdasarkan perkiraan warga. Operator dapat mengoreksinya jika perlu.</p>
                             </div>
 
@@ -947,6 +979,11 @@
                 isOpen: false,
                 step: 1,
                 form: {},
+
+                formatRupiah(val) {
+                    if (!val || val === 0) return '';
+                    return parseInt(val).toLocaleString('id-ID');
+                },
                 
                 init() {
                     this.resetForm();
@@ -1021,7 +1058,7 @@
                     this.form = {
                         usulan_id: null, sumber: 'WARGA', nama_dprd: '', is_luar_kamus: false,
                         nama_item_manual: '', id_item_kamus: '', permasalahan: '', lokasi_teks: '',
-                        lokasi_pelapor: '', volume_nilai: '', volume_satuan: '', uraian_sasaran: '',
+                        lokasi_pelapor: '', volume_nilai: '', volume_satuan: '', uraian_sasaran: '', manfaat: '',
                         sasaran_m: false, sasaran_d: false, sasaran_a: false, sasaran_p: false, sasaran_l: false,
                         pembiayaan_kelurahan: 0, pembiayaan_pd: 0, pembiayaan_lain: 0, is_luar_pagu: false,
                         kewenangan_override: '', id_skpd_override: '', showOverride: false,
@@ -1046,6 +1083,7 @@
                     this.form.volume_nilai = data.volume_nilai;
                     this.form.volume_satuan = data.volume_satuan;
                     this.form.uraian_sasaran = data.uraian_kelompok_sasaran;
+                    this.form.manfaat = data.manfaat || '';
                     this.form.sasaran_m = data.sasaran_miskin == 1;
                     this.form.sasaran_d = data.sasaran_difabel == 1;
                     this.form.sasaran_a = data.sasaran_anak == 1;
@@ -1173,15 +1211,16 @@
                             volume_nilai: this.form.volume_nilai,
                             volume_satuan: this.form.volume_satuan,
                             uraian_kelompok_sasaran: this.form.uraian_sasaran,
+                            manfaat: this.form.manfaat,
                             sasaran_miskin: this.form.sasaran_m ? 1 : 0,
                             sasaran_difabel: this.form.sasaran_d ? 1 : 0,
                             sasaran_anak: this.form.sasaran_a ? 1 : 0,
                             sasaran_perempuan: this.form.sasaran_p ? 1 : 0,
                             sasaran_lansia: this.form.sasaran_l ? 1 : 0,
                             estimasi_harga_warga: this.form.sumber === 'WARGA' ? this.form.estimasi_harga_warga : 0,
-                            pembiayaan_kelurahan: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_kelurahan,
-                            pembiayaan_pd: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_pd,
-                            pembiayaan_lain: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_lain,
+                            pembiayaan_kelurahan: this.form.pembiayaan_kelurahan,
+                            pembiayaan_pd: this.form.pembiayaan_pd,
+                            pembiayaan_lain: this.form.pembiayaan_lain,
                             is_luar_pagu: this.form.is_luar_pagu ? 1 : 0,
                             kewenangan_override: this.form.kewenangan_override,
                             id_skpd_override: this.form.id_skpd_override,

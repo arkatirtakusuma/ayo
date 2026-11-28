@@ -103,7 +103,8 @@ class PetaUsulanPublikController extends Controller
 
     public function getWilayahProfile(Request $request)
     {
-        $tenantId = app()->bound('tenant') ? app()->tenant_id : 0;
+        // ✅ Perbaikan: Ambil tenant_id dengan benar
+        $tenantId = app()->bound('tenant') ? app('tenant')->id : 0;
         $tahunAktif = tahun_siklus_aktif();
 
         $namaWilayahRaw = $request->query('nama');
@@ -113,11 +114,10 @@ class PetaUsulanPublikController extends Controller
             return response()->json(['error' => 'Parameter tidak valid'], 400);
         }
 
-        // Bersihkan awalan nama (misal "Kec. Umbulharjo" jadi "Umbulharjo")
         $namaClean = preg_replace('/^(KEC\.|KECAMATAN|KEL\.|KELURAHAN|KAMPUNG|KEMANTREN|KAPANEWON)\s+/i', '', $namaWilayahRaw);
         $namaClean = trim($namaClean);
 
-        $wilayah = Wilayah::where('tenant_id', $tenantId)
+        $wilayah = \App\Models\Wilayah::where('tenant_id', $tenantId)
             ->where('level', $level)
             ->where('nama', 'ilike', $namaClean)
             ->first();
@@ -126,11 +126,11 @@ class PetaUsulanPublikController extends Controller
             return response()->json(['error' => 'Wilayah tidak ditemukan.'], 404);
         }
 
-        $queryBase = Usulan::where('tenant_id', $tenantId)
+        $queryBase = \App\Models\Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif);
 
         if ($level === 'KECAMATAN') {
-            $kelurahanIds = Wilayah::where('id_induk', $wilayah->id)->pluck('id')->toArray();
+            $kelurahanIds = \App\Models\Wilayah::where('id_induk', $wilayah->id)->pluck('id')->toArray();
             $queryBase->whereIn('id_wilayah', $kelurahanIds);
         } elseif ($level === 'KELURAHAN') {
             $queryBase->where('id_wilayah', $wilayah->id);
@@ -139,13 +139,20 @@ class PetaUsulanPublikController extends Controller
         }
 
         $totalUsulan = (clone $queryBase)->count();
-        // Ambil total anggaran disetujui (Pagu) dan estimasi warga
-        $totalPagu = (clone $queryBase)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+        $totalPagu = (clone $queryBase)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
         $totalEstimasi = (clone $queryBase)->sum('estimasi_harga_warga');
 
-        // Ambil 3 Kategori Teratas
+        $breakdown = [
+            'kelurahan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'kecamatan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'skpd' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value, \App\Enums\StatusUsulan::DITINDAKLANJUTI->value, \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'rekap' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value, \App\Enums\StatusUsulan::SELESAI->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'belum' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::USULAN_BARU->value, \App\Enums\StatusUsulan::DIVERIFIKASI->value, \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+            'ditolak' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value, \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value, \App\Enums\StatusUsulan::DITOLAK_SKPD->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
+        ];
+
         $topKategori = (clone $queryBase)
-            ->select('id_kategori_item', DB::raw('count(*) as total'))
+            ->select('id_kategori_item', \DB::raw('count(*) as total'))
             ->whereNotNull('id_kategori_item')
             ->groupBy('id_kategori_item')
             ->orderByDesc('total')
@@ -157,22 +164,12 @@ class PetaUsulanPublikController extends Controller
                 'total' => $item->total
             ]);
 
-        // ✅ Hitung Breakdown Anggaran
-        $breakdown = [
-            'kelurahan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
-            'kecamatan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
-            'skpd' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value, \App\Enums\StatusUsulan::DITINDAKLANJUTI->value, \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
-            'rekap' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value, \App\Enums\StatusUsulan::SELESAI->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
-            'belum' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::USULAN_BARU->value, \App\Enums\StatusUsulan::DIVERIFIKASI->value, \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
-            'ditolak' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value, \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value, \App\Enums\StatusUsulan::DITOLAK_SKPD->value])->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
-        ];
-
         return response()->json([
             'nama_wilayah' => $wilayah->nama,
             'level' => $level,
             'total_usulan' => $totalUsulan,
             'total_estimasi' => $totalEstimasi,
-            'total_pagu_wilayah' => $totalPagu, // ✅ Pastikan kunci ini ada dan berisi angka
+            'total_pagu_wilayah' => $totalPagu,
             'breakdown' => $breakdown,
             'top_kategori' => $topKategori
         ]);

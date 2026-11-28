@@ -134,6 +134,7 @@ class WargaUsulanController extends Controller
     {
         $request->validate([
             'permasalahan' => 'required|string|min:10',
+            'manfaat' => 'required|string|min:10', // ✅ TAMBAHKAN INI
             'id_kamus' => 'nullable|exists:item_kamus_usulan,id',
         ]);
 
@@ -142,6 +143,7 @@ class WargaUsulanController extends Controller
         session([
             'usulan_baru' => array_merge($dataLama, [
                 'permasalahan' => $request->permasalahan,
+                'manfaat' => $request->manfaat, // ✅ TAMBAHKAN INI
                 'id_kamus' => $request->id_kamus,
             ])
         ]);
@@ -231,6 +233,7 @@ class WargaUsulanController extends Controller
             'id_item_kamus' => $itemKamus?->id,
             'id_kategori_item' => $idKategori,
             'permasalahan' => $data['permasalahan'],
+            'manfaat' => $data['manfaat'] ?? null,
             'lokasi_pekerjaan_teks' => $request->lokasi_pekerjaan_teks ?? '-',
             'contact_person' => $request->contact_person,
             'contact_hp' => $request->contact_hp,

@@ -1,0 +1,51 @@
+{
+  "execution_state_capsule": {
+    "version": "43.0 (Peta Publik Fix: Panel Info Wilayah)",
+    "generated_at": "2026-11-28",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Perbaikan Panel Info Wilayah di Peta Publik SELESAI. Semua Peta (Publik, Operator, Eksekutif) konsisten menampilkan panel info dengan data yang benar.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
+    "changelog_dari_v42_0": [
+      "FIX PetaUsulanPublikController@getWilayahProfile: Memperbaiki cara mengambil tenant_id dari `app()->tenant_id` (salah) menjadi `app('tenant')->id` (benar).",
+      "FIX PetaUsulanPublikController@getWilayahProfile: Menambahkan kalkulasi `breakdown` lengkap (kelurahan, kecamatan, skpd, rekap, belum, ditolak) yang sebelumnya belum ada.",
+      "FIX PetaUsulanPublikController@getWilayahProfile: Memastikan response JSON memiliki struktur yang sama dengan versi Operator & Eksekutif.",
+      "FIX Panel Info Peta Publik: Sekarang menampilkan data Total Usulan, Estimasi Warga, Pagu Disetujui, Breakdown Anggaran (via accordion), dan Top Kategori dengan benar."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "tenant_id_retrieval": "Untuk mengakses tenant_id di Controller mana pun, SELALU gunakan `app('tenant')->id` (dengan kurung kurawal untuk method `bound()` jika perlu). JANGAN gunakan `app()->tenant_id` karena itu salah.",
+    "panel_info_consistency": "Ketiga Peta (Publik, Operator, Eksekutif) harus memiliki struktur panel info yang identik: kartu Total Usulan, Estimasi Warga, Pagu Disetujui, Accordion Rincian Anggaran (6 item breakdown), dan Top Kategori. Data diambil dari API `getWilayahProfile` masing-masing controller.",
+    "controller_method_duplication": "Method `getWilayahProfile` wajib ada dan konsisten di 3 Controller: `PetaUsulanPublikController`, `PetaUsulanController` (Operator), dan `DashboardEksekutifController`. Ketiganya mengembalikan struktur JSON yang sama."
+  },
+  "immediate_next_steps": {
+    "status": "Panel Info Peta Publik Selesai. Semua Fitur Peta Selesai.",
+    "opsi_langkah_selanjutnya": [
+      {
+        "opsi": "C",
+        "nama": "Production Prep",
+        "sub_opsi": [
+          "C1: Kop Surat Resmi Pemda di PDF (Form 1/2/3, Kamus).",
+          "C2: Review privasi halaman /cek-status publik (masking NIK / wajib login).",
+          "C3: Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+          "C4: Konfigurasi Cron Job (Scheduler) & Queue Worker."
+        ],
+        "estimasi": "15-45 menit per sub-opsi"
+      }
+    ]
+  }
+}
