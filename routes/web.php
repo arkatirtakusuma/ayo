@@ -321,6 +321,8 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/setting/email', [\App\Http\Controllers\PengaturanEmailController::class, 'index'])->name('operator.bappeda.setting.email');
         Route::put('/setting/email', [\App\Http\Controllers\PengaturanEmailController::class, 'update'])->name('operator.bappeda.setting.email.update');
         Route::post('/setting/email/test', [\App\Http\Controllers\PengaturanEmailController::class, 'testConnection'])->name('operator.bappeda.setting.email.test');
+        Route::get('/setting/umum', [\App\Http\Controllers\PengaturanUmumController::class, 'index'])->name('setting.umum.index');
+        Route::post('/setting/umum', [\App\Http\Controllers\PengaturanUmumController::class, 'update'])->name('setting.umum.update');
         
         Route::middleware('role:BAPPEDA')->prefix('setting')->group(function () {
             Route::get('/pagu', [\App\Http\Controllers\SettingPaguController::class, 'index'])->name('setting.pagu.index');

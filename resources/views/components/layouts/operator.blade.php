@@ -530,6 +530,9 @@
                             <a href="{{ route('operator.bappeda.setting.email') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'setting-email' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
                                 Email Sistem
                             </a>
+                            <a href="{{ route('setting.umum.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'umum' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                                Pengaturan Umum
+                            </a>
                         </div>
                     </div>
 

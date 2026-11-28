@@ -3,21 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        body { font-family: 'Times New Roman', Times, serif; font-size: 12px; line-height: 1.6; }
-        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+        body { font-family: 'Georgia', Times, serif; font-size: 14px; line-height: 1.5; padding: 30px;}
+        .header { text-align: center; margin-bottom: 30px; padding-bottom: 10px; }
         .header h3 { margin: 0; font-size: 14px; text-transform: uppercase; }
         .header h2 { margin: 5px 0; font-size: 16px; text-transform: uppercase; }
         .header p { margin: 0; font-size: 11px; }
-        .title { text-align: center; font-size: 14px; font-weight: bold; text-decoration: underline; margin-bottom: 20px; text-transform: uppercase; }
+        .title { text-align: center; font-size: 16px; font-weight: bold; margin-bottom: 20px; text-transform: uppercase; }
         .content p { text-indent: 30px; text-align: justify; margin-bottom: 15px; }
         .highlight { font-weight: bold; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h3>{{ strtoupper($kop['pemda']) }}</h3>
-        <h3>{{ strtoupper($kop['opd']) }}</h3>
-        <p>{{ $kop['alamat'] }}</p>
+    <div class="header" style="text-align: center; margin-bottom: 20px;">
+        <table width="100%" style="border-collapse: collapse; border: none;">
+            <tr>
+                {{-- Logo Pemda Kiri --}}
+                <td width="15%" style="text-align: center; vertical-align: top; border: none;">
+                    @if(!empty($kop['logo_pemda']))
+                        <img src="{{ public_path('storage/' . $kop['logo_pemda']) }}" style="width: 90px; max-height: 120px;">
+                    @endif
+                </td>
+                
+                {{-- Teks Tengah --}}
+                <td width="85%" style="text-align: center; border: none; padding: 0 10px;">
+                    <h3 style="margin: 0; font-size: 14px; text-transform: uppercase;">Pemerintah {{ $kop['pemda'] }}</h3>
+                    <h1 style="margin: 2px 0; font-size: 20px; text-transform: uppercase; font-weight: bold;">{{ $kop['opd'] }}</h1>
+                    
+                    {{-- Aksara Jawa --}}
+                    @if(!empty($kop['aksara_jawa']))
+                        <div style="margin: 6px 0;">
+                            <img src="{{ public_path('storage/' . $kop['aksara_jawa']) }}" style="height: 50px;">
+                        </div>
+                    @endif
+                    
+                    {{-- Alamat --}}
+                    <p style="margin: 0; font-size: 12px; line-height: 1.2;">
+                        {!! nl2br(e($kop['alamat'])) !!}
+                    </p>
+                </td>
+            </tr>
+        </table>
+        
+        {{-- Garis Ganda Kop Surat --}}
+        <div style="border-bottom: 3px solid #000; margin-top: 10px; margin-bottom: 2px;"></div>
+        <div style="border-bottom: 1px solid #000;"></div>
     </div>
 
     <div class="title">LAPORAN EKSEKUTIF<br>PERGERAKAN USULAN MASYARAKAT TAHUN {{ $tahun }}</div>
@@ -38,12 +67,20 @@
         <p>Demikian laporan pergerakan usulan ini disusun untuk menjadi bahan masukan strategis dalam pengambilan keputusan pembangunan daerah yang lebih tepat sasaran.</p>
     </div>
 
-    <br><br><br>
+    <br><br>
     <div style="text-align: right; margin-right: 50px;">
-        <p>Yogyakarta, {{ now()->translatedFormat('d F Y') }}</p>
-        <p>Kepala {{ $kop['opd'] }}</p>
-        <br><br><br>
-        <p style="text-decoration: underline; font-weight: bold;">( ............................................ )</p>
+        {{-- Blok Tanda Tangan --}}
+        <div style="display: inline-block; text-align: center; min-width: 200px;">
+            <p style="margin: 0 0 10px 0;">{{ $kop['tempat_ttd'] }}, {{ now()->translatedFormat('d F Y') }}</p>
+            <p style="margin: 0 0 70px 0;">Kepala</p> {{-- Jarak untuk tanda tangan --}}
+            
+            <p style="margin: 0;">
+                <span style="text-decoration: underline; font-weight: bold;">{{ $kop['nama_pejabat'] ?? '( ............................................ )' }}</span><br>
+                @if(!empty($kop['nip_pejabat']))
+                    <span>NIP. {{ $kop['nip_pejabat'] }}</span>
+                @endif
+            </p>
+        </div>
     </div>
 </body>
 </html>

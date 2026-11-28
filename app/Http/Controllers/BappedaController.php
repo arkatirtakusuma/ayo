@@ -1134,6 +1134,12 @@ class BappedaController extends Controller
             'maks_perpanjangan' => 'required|integer|min:0',
             'durasi_perbaikan_bukti' => 'required|integer|min:1',
             'maks_perbaikan_bukti' => 'required|integer|min:0',
+            // ✅ TAMBAHAN VALIDASI KOP SURAT
+            'nama_opd' => 'nullable|string|max:255',
+            'alamat_opd' => 'nullable|string',
+            'nama_pejabat' => 'nullable|string|max:255',
+            'nip_pejabat' => 'nullable|string|max:50',
+            'tempat_ttd' => 'nullable|string|max:100',
         ]);
 
         try {

@@ -22,6 +22,7 @@ class KonfigurasiSiklus extends Model
         'durasi_perpanjangan', 'maks_perpanjangan',
         'durasi_perbaikan_bukti', 'maks_perbaikan_bukti',
         'status', 'berlaku_mulai', 'dibuat_oleh',
+        'nama_opd', 'alamat_opd', 'nama_pejabat', 'nip_pejabat', 'tempat_ttd',
     ];
 
     protected $casts = [

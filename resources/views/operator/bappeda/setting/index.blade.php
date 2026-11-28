@@ -18,8 +18,37 @@
         @csrf
         
         <div class="grid lg:grid-cols-2 gap-6">
+            {{-- 1. Kop Surat & Pejabat --}}
+            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6 lg:col-span-2">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400 mb-4 flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Kop Surat & Pejabat Penandatangan
+                </h2>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nama OPD (Bappeda)</label>
+                        <input type="text" name="nama_opd" value="{{ old('nama_opd', $konfigurasi->nama_opd) }}" placeholder="Contoh: Badan Perencanaan Pembangunan Daerah" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Tempat Penandatanganan</label>
+                        <input type="text" name="tempat_ttd" value="{{ old('tempat_ttd', $konfigurasi->tempat_ttd ?? 'Yogyakarta') }}" placeholder="Contoh: Yogyakarta" class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Alamat OPD & Kontak</label>
+                        <textarea name="alamat_opd" rows="3" placeholder="Jalan Kenari 56, Yogyakarta...&#10;Telepon (0274) ...; Faximile (0274) ...&#10;Laman ...; Pos-el ..." class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">{{ old('alamat_opd', $konfigurasi->alamat_opd) }}</textarea>
+                    </div>
+                    <div class="md:col-span-2 border-t border-slate-100 dark:border-white/5 my-2"></div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Nama Pejabat</label>
+                        <input type="text" name="nama_pejabat" value="{{ old('nama_pejabat', $konfigurasi->nama_pejabat) }}" placeholder="Isikan nama pejabat penanda tangan..." class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">NIP Pejabat</label>
+                        <input type="text" name="nip_pejabat" value="{{ old('nip_pejabat', $konfigurasi->nip_pejabat) }}" placeholder="Isikan NIP pejabat penanda tangan..." class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-white dark:bg-white/5 text-sm px-3 py-2">
+                    </div>
+                </div>
+            </div>
             
-            {{-- 1. Jadwal Siklus --}}
+            {{-- 2. Jadwal Siklus --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
                 <h2 class="text-sm font-bold uppercase tracking-wider text-primary-600 dark:text-primary-400 mb-4 flex items-center gap-2">
                     <i data-lucide="calendar" class="w-4 h-4"></i> Jadwal Siklus

@@ -1183,13 +1183,21 @@ class DashboardBappedaController extends Controller
         $totalDisetujui = array_sum(array_column($data['global'], 'disetujui'));
 
         $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
+        $pengaturanUmum = \App\Models\PengaturanUmum::where('tenant_id', $tenantId)->first();
+
         $kop = [
             'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
-            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
-            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+            'opd' => $konfigurasi->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $konfigurasi->alamat_opd ?? 'Setting alamat belum dilakukan',
+            'tempat_ttd' => $konfigurasi->tempat_ttd ?? 'Yogyakarta',
+            'nama_pejabat' => $konfigurasi->nama_pejabat ?? null,
+            'nip_pejabat' => $konfigurasi->nip_pejabat ?? null,
+            'logo_pemda' => $pengaturanUmum->logo_pemda_path ?? null,
+            'aksara_jawa' => $pengaturanUmum->aksara_jawa_path ?? null,
         ];
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.ringkasan-narasi', compact('tahun', 'namaTopKategori', 'topKecamatan', 'totalUsulan', 'totalDisetujui', 'kop'))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.ringkasan-narasi', compact('tahun', 'namaTopKategori', 'topKecamatan', 'totalUsulan', 'totalDisetujui', 'kop', 'pengaturanUmum'))
             ->setPaper('a4', 'portrait');
 
         return $pdf->stream('Laporan-Ringkasan-Narasi-' . $tahun . '.pdf');
@@ -1202,13 +1210,21 @@ class DashboardBappedaController extends Controller
         $data = $this->getDataRingkasan($tenantId, $tahun);
 
         $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
+        $pengaturanUmum = \App\Models\PengaturanUmum::where('tenant_id', $tenantId)->first();
+
         $kop = [
             'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
-            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
-            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+            'opd' => $konfigurasi->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $konfigurasi->alamat_opd ?? 'Setting alamat belum dilakukan',
+            'tempat_ttd' => $konfigurasi->tempat_ttd ?? 'Yogyakarta',
+            'nama_pejabat' => $konfigurasi->nama_pejabat ?? null,
+            'nip_pejabat' => $konfigurasi->nip_pejabat ?? null,
+            'logo_pemda' => $pengaturanUmum->logo_pemda_path ?? null,
+            'aksara_jawa' => $pengaturanUmum->aksara_jawa_path ?? null,
         ];
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.ringkasan-lampiran', array_merge($data, compact('tahun', 'kop')))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.ringkasan-lampiran', array_merge($data, compact('tahun', 'kop', 'pengaturanUmum')))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Lampiran-Ringkasan-' . $tahun . '.pdf');
@@ -1224,13 +1240,21 @@ class DashboardBappedaController extends Controller
         $topKategori = collect($data['kategoriStats'])->first();
 
         $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
+        $pengaturanUmum = \App\Models\PengaturanUmum::where('tenant_id', $tenantId)->first();
+
         $kop = [
             'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
-            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
-            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+            'opd' => $konfigurasi->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $konfigurasi->alamat_opd ?? 'Setting alamat belum dilakukan',
+            'tempat_ttd' => $konfigurasi->tempat_ttd ?? 'Yogyakarta',
+            'nama_pejabat' => $konfigurasi->nama_pejabat ?? null,
+            'nip_pejabat' => $konfigurasi->nip_pejabat ?? null,
+            'logo_pemda' => $pengaturanUmum->logo_pemda_path ?? null,
+            'aksara_jawa' => $pengaturanUmum->aksara_jawa_path ?? null,
         ];
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.pergerakan-narasi', array_merge($data, compact('tahun', 'topKecamatan', 'topKategori', 'kop')))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.pergerakan-narasi', array_merge($data, compact('tahun', 'topKecamatan', 'topKategori', 'kop', 'pengaturanUmum')))
             ->setPaper('a4', 'portrait');
 
         return $pdf->stream('Laporan-Pergerakan-Narasi-' . $tahun . '.pdf');
@@ -1243,13 +1267,21 @@ class DashboardBappedaController extends Controller
         $data = $this->getDataPergerakan($tenantId, $tahun);
 
         $tenant = app()->bound('tenant') ? app('tenant') : null;
+        $konfigurasi = \App\Models\KonfigurasiSiklus::where('tahun_siklus', $tahun)->first();
+        $pengaturanUmum = \App\Models\PengaturanUmum::where('tenant_id', $tenantId)->first();
+
         $kop = [
             'pemda' => $tenant->nama_pemda ?? 'Pemerintah Daerah',
-            'opd' => $tenant->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
-            'alamat' => $tenant->alamat_opd ?? 'Jl. Kenari No. 56, Yogyakarta'
+            'opd' => $konfigurasi->nama_opd ?? 'Badan Perencanaan Pembangunan Daerah',
+            'alamat' => $konfigurasi->alamat_opd ?? 'Setting alamat belum dilakukan',
+            'tempat_ttd' => $konfigurasi->tempat_ttd ?? 'Yogyakarta',
+            'nama_pejabat' => $konfigurasi->nama_pejabat ?? null,
+            'nip_pejabat' => $konfigurasi->nip_pejabat ?? null,
+            'logo_pemda' => $pengaturanUmum->logo_pemda_path ?? null,
+            'aksara_jawa' => $pengaturanUmum->aksara_jawa_path ?? null,
         ];
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.pergerakan-lampiran', array_merge($data, compact('tahun', 'kop')))
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.bappeda.pdf.pergerakan-lampiran', array_merge($data, compact('tahun', 'kop', 'pengaturanUmum')))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Lampiran-Pergerakan-' . $tahun . '.pdf');
