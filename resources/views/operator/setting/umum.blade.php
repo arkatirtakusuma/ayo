@@ -61,4 +61,22 @@
             </button>
         </div>
     </form>
+
+    {{-- PANEL PEMELIHARAAN SISTEM --}}
+    <div class="mt-8 pt-8 border-t border-slate-200 dark:border-white/10">
+        <div class="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-6 flex flex-col items-center text-center">
+            <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300 mb-2 flex items-center justify-center gap-2">
+                <i data-lucide="wrench" class="w-4 h-4"></i> Alat Bantu Pemeliharaan
+            </h3>
+            <p class="text-xs text-amber-700 dark:text-amber-400 mb-4 max-w-2xl mx-auto">
+                Terkadang proses import data atau input manual dapat menyebabkan kategori usulan tidak sinkron dengan kamus usulan. Gunakan tombol di bawah ini untuk menyapu dan memperbaiki seluruh data secara otomatis.
+            </p>
+            <form action="{{ route('setting.umum.sync-kategori') }}" method="POST" onsubmit="return confirm('Jalankan proses sinkronisasi? Proses ini mungkin memakan waktu beberapa detik.');">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-lg shadow-amber-600/30 transition">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sinkronisasi Kategori Usulan
+                </button>
+            </form>
+        </div>
+    </div>
 </x-layouts.operator>

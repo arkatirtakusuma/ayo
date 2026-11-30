@@ -25,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
     
     public function boot(): void
     {
+        // ✅ DAFTARKAN OBSERVER UNTUK PERTAHANAN OTOMATIS
+        \App\Models\Usulan::observe(\App\Observers\UsulanObserver::class);
+        
         // ✅ Override config mail dari database (jika ada tenant aktif)
         try {
             if (app()->bound('tenant')) {

@@ -23,7 +23,7 @@ class AdminKamusController extends Controller
         $kategoris = \App\Models\KategoriItem::where('tenant_id', $tenantId)
             ->where('tahun_kamus', $tahun)
             ->where('aktif', true)
-            ->orderBy('nama_kategori')
+            ->orderByRaw('CAST(kode_kategori AS INTEGER) ASC')
             ->get();
 
         // 2. Hitung Statistik
@@ -87,7 +87,7 @@ class AdminKamusController extends Controller
         ->whereIn('tahun_kamus', $tahunEditable)
         ->where('aktif', true)
         ->orderBy('tahun_kamus', 'desc')
-        ->orderBy('nama_kategori')
+        ->orderByRaw('CAST(kode_kategori AS INTEGER) ASC')
         ->get(['id', 'kode_kategori', 'nama_kategori', 'tahun_kamus']);
 
         $allSkpd = \App\Models\Skpd::where('tenant_id', $tenantId)
@@ -245,7 +245,7 @@ class AdminKamusController extends Controller
                 ->with('error', "Tahun {$tahun} sudah ditutup. Item tidak bisa diedit.");
         }
 
-        $kategoris = KategoriItem::where('tenant_id', $tenantId)->where('tahun_kamus', $tahun)->orderBy('nama_kategori')->get();
+        $kategoris = KategoriItem::where('tenant_id', $tenantId)->where('tahun_kamus', $tahun)->orderByRaw('CAST(kode_kategori AS INTEGER) ASC')->get();
         $bidangUrusans = \App\Models\BidangUrusan::where('tenant_id', $tenantId)->orderBy('nama')->get();
         $allSkpd = \App\Models\Skpd::where('tenant_id', $tenantId)->where('aktif', true)->orderBy('nama')->get();
 
@@ -686,31 +686,52 @@ class AdminKamusController extends Controller
                     }
                 }
 
-                // Find or create kategori
+                // ✅ PERBAIKAN TOTAL: Cari Kategori berdasarkan Kode (Prefix), Kode Kategori, atau Nama
                 $kategori = null;
-                if (! empty($item['kode_kategori'])) {
-                    $kategori = KategoriItem::firstOrCreate(
-                        [
-                            'tenant_id' => $tenantId,
-                            'tahun_kamus' => $tahunKamus,
-                            'kode_kategori' => $item['kode_kategori'],
-                        ],
-                        [
-                            'nama_kategori' => $item['nama_kategori'] ?? 'Lainnya',
-                            'aktif' => true,
-                        ]
-                    );
-                } else {
-                    // Fallback: ambil kategori pertama yang tersedia
+                $kodeKategori = trim((string) ($item['kode_kategori'] ?? ''));
+                $namaKategori = trim((string) ($item['nama_kategori'] ?? ''));
+                
+                // Ekstrak prefix dari kode item (misal '01.07' jadi '01')
+                $kodeItem = trim((string) ($item['kode'] ?? ''));
+                $prefixKode = str_contains($kodeItem, '.') ? explode('.', $kodeItem)[0] : null;
+
+                // 1. Cari berdasarkan Kode Kategori (jika ada)
+                if (!empty($kodeKategori)) {
                     $kategori = KategoriItem::where('tenant_id', $tenantId)
                         ->where('tahun_kamus', $tahunKamus)
-                        ->where('aktif', true)
-                        ->orderBy('kode_kategori')
+                        ->where('kode_kategori', $kodeKategori)
                         ->first();
                 }
 
-                if (! $kategori) {
-                    throw new \RuntimeException("Kategori tidak ditemukan untuk item: {$item['nama_item']}");
+                // 2. Cari berdasarkan Prefix Kode Item (misal '01' dari '01.07')
+                if (!$kategori && $prefixKode) {
+                    $kategori = KategoriItem::where('tenant_id', $tenantId)
+                        ->where('tahun_kamus', $tahunKamus)
+                        ->where('kode_kategori', $prefixKode)
+                        ->first();
+                }
+
+                // 3. Cari berdasarkan Nama Kategori (jika kode tidak ketemu)
+                if (!$kategori && !empty($namaKategori)) {
+                    $kategori = KategoriItem::where('tenant_id', $tenantId)
+                        ->where('tahun_kamus', $tahunKamus)
+                        ->where('nama_kategori', 'ilike', $namaKategori) // ilike tidak peka huruf besar/kecil
+                        ->first();
+                }
+
+                // 4. Jika tetap tidak ketemu, buat baru (HANYA jika ada nama)
+                if (!$kategori) {
+                    if (!empty($namaKategori)) {
+                        $kategori = KategoriItem::create([
+                            'tenant_id' => $tenantId,
+                            'tahun_kamus' => $tahunKamus,
+                            'kode_kategori' => $kodeKategori ?: ($prefixKode ?: '99'),
+                            'nama_kategori' => $namaKategori,
+                            'aktif' => true,
+                        ]);
+                    } else {
+                        throw new \RuntimeException("Kategori kosong untuk item: {$item['nama_item']}. Pastikan kolom 'nama_kategori' atau 'kode' terisi di Excel.");
+                    }
                 }
 
                 if ($item['action'] === 'update' && $item['existing_id']) {

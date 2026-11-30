@@ -337,6 +337,11 @@
                                 <label class="block text-sm font-medium mb-1">Uraian / Permasalahan <span class="text-red-500">*</span></label>
                                 <textarea x-model="form.permasalahan" rows="3" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500" placeholder="Jelaskan kegiatan..."></textarea>
                             </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Manfaat yang Diharapkan <span class="text-red-500">*</span></label>
+                                <textarea x-model="form.manfaat" rows="2" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500" placeholder="Jelaskan manfaat dari usulan ini..."></textarea>
+                            </div>
                         </div>
                     </div>
 
@@ -346,19 +351,25 @@
                             <div>
                                 {{-- ✅ DROPDOWN KAMPUNG DENGAN OPTGROUP --}}
                                 <div class="mb-6">
-                                    <label class="block text-sm font-medium mb-1">Asal Kampung <span class="text-red-500">*</span></label>
-                                    <select id="selectKampung" class="w-full">
+                                    <label class="block text-sm font-medium mb-1">
+                                        Asal Kampung 
+                                        <span x-show="form.sumber === 'WARGA'" class="text-red-500">*</span>
+                                        <span x-show="form.sumber !== 'WARGA'" class="text-slate-400 font-normal">(Opsional)</span>
+                                    </label>
+                                    <select id="selectKampung" :required="form.sumber === 'WARGA'" class="w-full">
                                         <option value="">— Pilih Kampung —</option>
-                                        @foreach($kampungList->groupBy(fn($k) => $k->induk?->nama ?? 'Lainnya') as $kelurahan => $kampungs)
-                                            <optgroup label="{{ $kelurahan }}">
-                                                @foreach($kampungs as $kam)
-                                                    <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
-                                                @endforeach
-                                            </optgroup>
+                                        @foreach($kampungList ?? [] as $kam)
+                                            <option value="{{ $kam->id }}">{{ $kam->nama }}</option>
                                         @endforeach
                                     </select>
+                                    <p class="text-[10px] text-slate-500 mt-1">Pilih kampung agar batas wilayah (garis hijau) pada peta muncul dengan benar.</p>
                                 </div>
 
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Lokasi Detail / Patokan <span class="text-red-500">*</span></label>
+                                    <input type="text" x-model="form.lokasi_teks" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 mb-3" placeholder="Contoh: Depan Balai RW 05">
+                                </div>
+    
                                 <div class="flex items-center justify-between mb-2">
                                     <label class="block text-sm font-medium">Klik pada Peta <span class="text-red-500">*</span></label>
                                     <span id="coord-status" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 border border-slate-200 dark:bg-white/5 dark:text-slate-400 dark:border-white/10">
@@ -376,11 +387,6 @@
                                         'f_kam'   => ''
                                     ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-sm font-medium mb-1">Lokasi Detail / Patokan <span class="text-red-500">*</span></label>
-                                <input type="text" x-model="form.lokasi_teks" class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500 mb-3" placeholder="Contoh: Depan Balai RW 05">
                             </div>
                         </div>
                     </div>
@@ -622,6 +628,7 @@
                         nama_item_manual: '',
                         id_item_kamus: '',
                         permasalahan: '',
+                        manfaat: '',
                         lokasi_teks: '',
                         lokasi_pelapor: '',
                         volume_nilai: '',
@@ -799,7 +806,7 @@
                     }
                     if (this.step === 2) {
                         if (!this.form.lokasi_pelapor || !this.form.lokasi_teks) return alert('Tentukan titik di peta dan isi lokasi detail.');
-                        if (!this.form.id_kampung) return alert('Pilih Kampung terlebih dahulu.');
+                        if (this.form.sumber === 'WARGA' && !this.form.id_kampung) return alert('Pilih Asal Kampung untuk usulan warga.');
                     }
                     if (this.step === 3) {
                         if (!this.form.volume_nilai || !this.form.uraian_sasaran) return alert('Lengkapi Volume dan Uraian Sasaran.');
@@ -833,6 +840,7 @@
                             nama_item_manual: this.form.is_luar_kamus ? this.form.nama_item_manual : null,
                             id_item_kamus: this.form.is_luar_kamus ? null : this.form.id_item_kamus,
                             permasalahan: this.form.permasalahan,
+                            manfaat: this.form.manfaat,
                             lokasi_pekerjaan_teks: this.form.lokasi_teks,
                             lokasi_pelapor: this.form.lokasi_pelapor,
                             volume_nilai: this.form.volume_nilai,

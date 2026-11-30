@@ -62,19 +62,32 @@
                             <i data-lucide="info" class="w-4 h-4 text-primary-600"></i> Informasi Dasar
                         </h2>
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-                            
-                            {{-- Nama Item --}}
-                            <div class="md:col-span-12">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nama Item <span class="text-red-500">*</span></label>
-                                <input type="text" name="nama_item" value="{{ old('nama_item', $item->nama_item) }}" required
-                                       class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
+
+                            {{-- Baris 1: Kode (depan) + Nama Item --}}
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Kode Item</label>
+                                <input type="text" value="{{ $item->kode }}" disabled
+                                       class="w-full rounded-xl border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-white/5 text-sm px-4 py-2.5 text-slate-500 dark:text-slate-400 cursor-not-allowed font-mono font-bold">
                             </div>
 
-                            {{-- Kategori --}}
-                            <div class="md:col-span-8">
+                            <div class="md:col-span-9">
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nama Item <span class="text-red-500">*</span></label>
+                                {{-- Border diperjelas via inline style --}}
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <input type="text" name="nama_item" value="{{ old('nama_item', $item->nama_item) }}" required
+                                           class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0">
+                                </div>
+                            </div>
+
+                            {{-- Baris 2: Kategori (full width) --}}
+                            <div class="md:col-span-12">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Kategori <span class="text-red-500">*</span></label>
                                 <select name="id_kategori_item" required
-                                        class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
+                                        data-searchable-select
+                                        data-allow-empty="false"
+                                        data-placeholder="Cari kategori..."
+                                        class="w-full">
+                                    <option value=""></option>
                                     @foreach($kategoris as $kat)
                                         <option value="{{ $kat->id }}" {{ old('id_kategori_item', $item->id_kategori_item) == $kat->id ? 'selected' : '' }}>
                                             {{ $kat->kode_kategori }} - {{ $kat->nama_kategori }}
@@ -83,41 +96,39 @@
                                 </select>
                             </div>
 
-                            {{-- Kode (Readonly) --}}
-                            <div class="md:col-span-4">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Kode Item</label>
-                                <input type="text" value="{{ $item->kode }}" disabled
-                                       class="w-full rounded-xl border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-white/5 text-sm px-4 py-2.5 text-slate-500 dark:text-slate-400 cursor-not-allowed font-mono font-bold">
-                            </div>
-
-                            {{-- Status Perubahan --}}
-                            <div class="md:col-span-4">
+                            {{-- Baris 3: Status Perubahan + Kewenangan (sebaris) --}}
+                            <div class="md:col-span-6">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Status Perubahan <span class="text-red-500">*</span></label>
-                                <select name="status_perubahan" required
-                                        class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
-                                    <option value="TETAP" {{ old('status_perubahan', $item->status_perubahan) === 'TETAP' ? 'selected' : '' }}>TETAP (Tidak ada perubahan)</option>
-                                    <option value="BERUBAH" {{ old('status_perubahan', $item->status_perubahan) === 'BERUBAH' ? 'selected' : '' }}>BERUBAH (Ada perubahan material)</option>
-                                </select>
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <select name="status_perubahan" required
+                                            class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0">
+                                        <option value="TETAP" {{ old('status_perubahan', $item->status_perubahan) === 'TETAP' ? 'selected' : '' }}>TETAP (Tidak ada perubahan)</option>
+                                        <option value="BERUBAH" {{ old('status_perubahan', $item->status_perubahan) === 'BERUBAH' ? 'selected' : '' }}>BERUBAH (Ada perubahan material)</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            {{-- Kewenangan --}}
-                            <div class="md:col-span-4">
+                            <div class="md:col-span-6">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Kewenangan</label>
-                                <select name="kewenangan" x-model="kewenangan"
-                                        class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
-                                    <option value="">Belum diatur</option>
-                                    <option value="KELURAHAN" {{ old('kewenangan', $kewenanganVal) === 'KELURAHAN' ? 'selected' : '' }}>{{ label_kelurahan() }}</option>
-                                    <option value="KECAMATAN" {{ old('kewenangan', $kewenanganVal) === 'KECAMATAN' ? 'selected' : '' }}>{{ label_wilayah() }}</option>
-                                    <option value="SKPD" {{ old('kewenangan', $kewenanganVal) === 'SKPD' ? 'selected' : '' }}>SKPD</option>
-                                </select>
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <select name="kewenangan" x-model="kewenangan"
+                                            class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0">
+                                        <option value="">Belum diatur</option>
+                                        <option value="KELURAHAN" {{ old('kewenangan', $kewenanganVal) === 'KELURAHAN' ? 'selected' : '' }}>{{ label_kelurahan() }}</option>
+                                        <option value="KECAMATAN" {{ old('kewenangan', $kewenanganVal) === 'KECAMATAN' ? 'selected' : '' }}>{{ label_wilayah() }}</option>
+                                        <option value="SKPD" {{ old('kewenangan', $kewenanganVal) === 'SKPD' ? 'selected' : '' }}>SKPD</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            {{-- SKPD Pengampu (Conditional) --}}
-                            <div class="md:col-span-4" x-show="kewenangan === 'SKPD'" x-transition style="display: none;">
+                            {{-- Baris 4: SKPD Pengampu (conditional, full width) --}}
+                            <div class="md:col-span-12" x-show="kewenangan === 'SKPD'" x-transition style="display: none;">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">SKPD Pengampu</label>
                                 <select name="id_skpd_pelaksana"
-                                        class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
-                                    <option value="">Pilih SKPD...</option>
+                                        data-searchable-select
+                                        data-allow-empty="true"
+                                        data-placeholder="Cari SKPD...">
+                                    <option value=""></option>
                                     @foreach($allSkpd as $skpd)
                                         <option value="{{ $skpd->id }}" {{ old('id_skpd_pelaksana', $skpdVal) == $skpd->id ? 'selected' : '' }}>
                                             {{ $skpd->nama }}
@@ -138,51 +149,42 @@
                             {{-- Satuan --}}
                             <div class="md:col-span-4">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Satuan</label>
-                                <input type="text" name="satuan" value="{{ old('satuan', $item->satuan) }}" placeholder="Misal: Meter, Unit, Orang"
-                                       class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <input type="text" name="satuan" value="{{ old('satuan', $item->satuan) }}" placeholder="Misal: Meter, Unit, Orang"
+                                           class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0">
+                                </div>
                             </div>
 
                             {{-- Harga Min --}}
                             <div class="md:col-span-4">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Harga Min (Rp)</label>
-                                <input type="number" name="harga_satuan_min" value="{{ old('harga_satuan_min', $item->harga_satuan_min) }}"
-                                       class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <input type="number" name="harga_satuan_min" value="{{ old('harga_satuan_min', $item->harga_satuan_min) }}"
+                                           class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0">
+                                </div>
                             </div>
 
                             {{-- Harga Max --}}
                             <div class="md:col-span-4">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Harga Max (Rp)</label>
-                                <input type="number" name="harga_satuan_max" value="{{ old('harga_satuan_max', $item->harga_satuan_max) }}"
-                                       class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <input type="number" name="harga_satuan_max" value="{{ old('harga_satuan_max', $item->harga_satuan_max) }}"
+                                           class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0">
+                                </div>
                             </div>
 
                             {{-- Harga Teks --}}
                             <div class="md:col-span-12">
                                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Harga Satuan Teks (Alternatif)</label>
-                                <textarea name="harga_satuan_teks" rows="2" placeholder="Gunakan ini jika harga tidak berupa angka murni..."
-                                          class="w-full rounded-xl border-slate-300 dark:border-white/10 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition">{{ old('harga_satuan_teks', $item->harga_satuan_teks) }}</textarea>
+                                <div class="rounded-xl overflow-hidden" style="border: 1px solid #d1d3d6 !important;">
+                                    <textarea name="harga_satuan_teks" rows="2" placeholder="Gunakan ini jika harga tidak berupa angka murni..."
+                                              class="w-full border-0 bg-slate-50 dark:bg-[#0F1014] text-sm px-4 py-2.5 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-[#0F1014] focus:outline-none focus:ring-0 resize-y">{{ old('harga_satuan_teks', $item->harga_satuan_teks) }}</textarea>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {{-- ================= SECTION 3: KEYWORDS AI ================= --}}
-                    <div>
-                        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-white/5 pb-2">
-                            <i data-lucide="tags" class="w-4 h-4 text-indigo-600"></i> Keywords Pencarian AI
-                        </h2>
-                        <div class="bg-indigo-50/50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-xl p-4">
-                            <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-300 mb-2">Kata Kunci / Sinonim (Opsional)</label>
-                            
-                            <!-- Input Tom Select -->
-                            <input type="text" id="edit-keywords" value="{{ old('keywords', $item->keywords) }}">
-                            <!-- Input Hidden -->
-                            <input type="hidden" name="keywords" id="edit-hidden-keywords" value="{{ old('keywords', $item->keywords) }}">
-                            
-                            <p class="text-[11px] text-indigo-600/80 dark:text-indigo-400/80 mt-2">Ketik keyword lalu tekan <strong>Enter</strong> atau <strong>Koma</strong>. Memudahkan AI menangkap bahasa warga (misal: gorong-gorong, selokan).</p>
-                        </div>
-                    </div>
-
-                    {{-- ================= SECTION 4: DESKRIPSI LENGKAP ================= --}}
+                    {{-- ================= SECTION 3: DESKRIPSI LENGKAP ================= --}}
                     <div>
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-white/5 pb-2">
                             <i data-lucide="file-text" class="w-4 h-4 text-amber-600"></i> Deskripsi Lengkap
@@ -207,6 +209,23 @@
                                 </div>
                             </div>
 
+                        </div>
+                    </div>
+
+                    {{-- ================= SECTION 4: KEYWORDS AI ================= --}}
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-white/5 pb-2">
+                            <i data-lucide="tags" class="w-4 h-4 text-indigo-600"></i> Keywords Pencarian AI
+                        </h2>
+                        <div class="bg-indigo-50/50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-xl p-4">
+                            <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-300 mb-2">Kata Kunci / Sinonim (Opsional)</label>
+                            
+                            <!-- Input Tom Select -->
+                            <input type="text" id="edit-keywords" value="{{ old('keywords', $item->keywords) }}">
+                            <!-- Input Hidden -->
+                            <input type="hidden" name="keywords" id="edit-hidden-keywords" value="{{ old('keywords', $item->keywords) }}">
+                            
+                            <p class="text-[11px] text-indigo-600/80 dark:text-indigo-400/80 mt-2">Ketik keyword lalu tekan <strong>Enter</strong> atau <strong>Koma</strong>. Memudahkan AI menangkap bahasa warga (misal: gorong-gorong, selokan).</p>
                         </div>
                     </div>
 
@@ -375,6 +394,36 @@
                 initAll();
             }
         })();
+
+        // ✅ Re-init Tom Select untuk SKPD saat Alpine menampilkan (fix display:none bug)
+        document.addEventListener('alpine:init', () => {
+            const elSkpd = document.querySelector('select[name="id_skpd_pelaksana"]');
+            if (!elSkpd) return;
+
+            const parent = elSkpd.closest('[x-show="kewenangan === \'SKPD\'"]');
+            if (!parent) return;
+
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((m) => {
+                    if (m.attributeName === 'style') {
+                        const isVisible = !parent.style.display || parent.style.display !== 'none';
+                        if (isVisible && elSkpd && !elSkpd.tomselect && typeof TomSelect !== 'undefined') {
+                            new TomSelect(elSkpd, {
+                                create: false,
+                                allowEmptyOption: true,
+                                dropdownParent: 'body',
+                                placeholder: elSkpd.dataset.placeholder || 'Cari SKPD...',
+                                onChange: function(value) {
+                                    elSkpd.dispatchEvent(new Event('change', { bubbles: true }));
+                                },
+                            });
+                        }
+                    }
+                });
+            });
+
+            observer.observe(parent, { attributes: true });
+        });
     </script>
     @endpush
 

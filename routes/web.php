@@ -323,6 +323,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::post('/setting/email/test', [\App\Http\Controllers\PengaturanEmailController::class, 'testConnection'])->name('operator.bappeda.setting.email.test');
         Route::get('/setting/umum', [\App\Http\Controllers\PengaturanUmumController::class, 'index'])->name('setting.umum.index');
         Route::post('/setting/umum', [\App\Http\Controllers\PengaturanUmumController::class, 'update'])->name('setting.umum.update');
+        Route::post('/setting/umum/sync-kategori', [\App\Http\Controllers\PengaturanUmumController::class, 'sinkronisasiKategori'])->name('setting.umum.sync-kategori');
         
         Route::middleware('role:BAPPEDA')->prefix('setting')->group(function () {
             Route::get('/pagu', [\App\Http\Controllers\SettingPaguController::class, 'index'])->name('setting.pagu.index');
@@ -434,23 +435,37 @@ Route::get('/daftar-pemda', [SaaSController::class, 'registerForm'])->name('saas
 Route::post('/daftar-pemda', [SaaSController::class, 'registerSubmit'])->name('saas.register.submit');
 
 // ==========================================
-// 8. EKSEKUTIF ROUTES (Kepala Daerah, TAPD, DPR)
+// 8A. EKSEKUTIF ROUTES (Bisa diakses Kepala Daerah, TAPD, DPR)
 // ==========================================
 Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::class])
     ->prefix('eksekutif')->name('eksekutif.')->group(function () {
     Route::get('/ringkasan', [DashboardEksekutifController::class, 'ringkasan'])->name('ringkasan');
     Route::get('/peta', [DashboardEksekutifController::class, 'peta'])->name('peta');
     Route::get('/sla', [DashboardEksekutifController::class, 'sla'])->name('sla');
+    Route::post('/sla/nudge/{id_skpd}', [DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');
+    Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
+});
+
+// ==========================================
+// 8B. BAPPEDA DASHBOARD ROUTES (HANYA BAPPEDA & ADMIN)
+// URL Prefix diubah ke /operator/bappeda, tapi Nama Route TETAP eksekutif.*
+// ==========================================
+Route::middleware(['auth', 'role:BAPPEDA,ADMIN', RequireTenant::class])
+    ->prefix('operator/bappeda')->name('eksekutif.')->group(function () {
+    
+    // Analisis AI & Isu
     Route::get('/analisis', [DashboardEksekutifController::class, 'analisis'])->name('analisis');
     Route::get('/analisis/perencanaan', [DashboardEksekutifController::class, 'analisisPerencanaan'])->name('analisis.perencanaan');
     Route::get('/analisis/kampung', [DashboardEksekutifController::class, 'analisisKampung'])->name('analisis.kampung');
     Route::get('/semua-isu', [DashboardEksekutifController::class, 'semuaIsu'])->name('semua-isu');
     Route::get('/isu/{namaIsu}', [DashboardEksekutifController::class, 'detailIsu'])->name('detail-isu');
-    Route::post('/sla/nudge/{id_skpd}', [DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');
+    
+    // Perbandingan & Cascading
     Route::get('/perbandingan-periode', [DashboardEksekutifController::class, 'perbandinganPeriode'])->name('perbandingan-periode');
     Route::get('/cascading-alignment', [DashboardEksekutifController::class, 'cascadingAlignment'])->name('cascading-alignment');
     Route::get('/cascading-alignment/sasaran/{sasaran}', [DashboardEksekutifController::class, 'cascadingSasaran'])->name('cascading-sasaran');
     Route::get('/cascading-alignment/kelurahan/{kelurahan}', [DashboardEksekutifController::class, 'cascadingKelurahan'])->name('cascading-kelurahan');
-    Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
+    
+    // Sasaran Khusus
     Route::get('/sasaran-khusus', [DashboardEksekutifController::class, 'sasaranKhusus'])->name('sasaran-khusus');
 });

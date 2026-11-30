@@ -1,0 +1,47 @@
+{
+  "execution_state_capsule": {
+    "version": "40.0 (Sistem Anti-Bug Kategori, Maintenance UI & Restrukturisasi Menu Bappeda)",
+    "generated_at": "2026-11-30",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Perbaikan Robustness Sistem & Penataan Menu Bappeda SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v39_0": [
+      "FIX Import Kamus: Memperkuat logika pencarian kategori di `AdminKamusController` dan `KamusImport` dengan fallback berlapis (Cek Kode Kategori -> Cek Prefix Kode Item (misal '01' dari '01.07') -> Cek Nama Kategori).",
+      "ADD UsulanObserver: Membuat `app/Observers/UsulanObserver.php` yang mendaftarkan event `saving` pada Model `Usulan`. Ini memaksa `id_kategori_item` pada usulan selalu sinkron dengan `id_kategori_item` dari `ItemKamusUsulan` secara otomatis.",
+      "ADD Maintenance UI: Menambahkan panel 'Alat Bantu Pemeliharaan' di halaman Pengaturan Umum. Terdapat tombol 'Sinkronisasi Kategori Usulan' untuk memperbaiki data usulan lama yang kategorinya tidak sinkron (sweep data).",
+      "ADD Route Protection: Memisahkan route `DashboardEksekutifController` menjadi 2 grup di `web.php`. Grup 8A (Ringkasan, Peta, SLA) untuk EKSEKUTIF/DPR/BAPPEDA/ADMIN. Grup 8B (Analisis, Cascading, Sasaran Khusus) HANYA untuk BAPPEDA/ADMIN.",
+      "FIX URL Route Bappeda: Mengubah prefix URL Grup 8B dari `/eksekutif` menjadi `/operator/bappeda` tanpa mengubah nama route, sehingga URL menjadi `musrenbang.jogjakarta.go.id/operator/bappeda/analisis`.",
+      "FIX Sidebar Menu: Memindahkan menu Analisis AI, Cascading Alignment, dan Sasaran Khusus ke dalam Accordion 'Dashboard Monitoring' di sidebar khusus BAPPEDA. Logika active state dan auto-open accordion telah disesuaikan."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "usulan_kategori_observer": "Observer wajib digunakan untuk mencegah data kategori usulan yang tidak sinkron dengan kamus. Jika ada perubahan massal, gunakan `withoutEvents()` agar tidak memicu loop.",
+    "kamus_import_fallback": "Saat import Excel, pencarian kategori harus berdasarkan urutan: Kode Kategori -> Prefix Kode Item -> Nama Kategori (ilike).",
+    "route_grouping_eksekutif": "Route Eksekutif dipisah: 8A (prefix `/eksekutif`, role: EKSEKUTIF,DPR,BAPPEDA,ADMIN) dan 8B (prefix `/operator/bappeda`, role: BAPPEDA,ADMIN). Nama route grup 8B tetap `eksekutif.*` agar view tidak perlu diubah.",
+    "sidebar_bappeda_dashboard": "Menu Analisis AI, Cascading Alignment, dan Sasaran Khusus berada di dalam accordion 'Dashboard Monitoring' di sidebar khusus role BAPPEDA/ADMIN."
+  },
+  "immediate_next_steps": {
+    "status": "Sistem Kategori & UI Sidebar Selesai. Siap Production Prep.",
+    "next_phase": [
+      "1. Terapkan Kop Surat Dinamis (Logo, Alamat, Pejabat) ke semua PDF Form Musrenbang (Form 1, 2.1, 2.2, 3).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (masking NIK / wajib login)."
+    ]
+  }
+}

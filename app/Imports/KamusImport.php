@@ -24,11 +24,44 @@ class KamusImport implements ToModel, WithHeadingRow
     {
         if (empty($row['nama_item'])) return null;
 
-        // 1. Cari Kategori berdasarkan nama
-        $kategori = KategoriItem::where('tenant_id', $this->tenantId)
-            ->where('tahun_kamus', $this->tahun)
-            ->where('nama_kategori', 'ilike', $row['nama_kategori'] ?? '')
-            ->first();
+        // ✅ PERBAIKAN TOTAL: Cari Kategori
+        $kategori = null;
+        $kodeKategori = trim((string) ($row['kode_kategori'] ?? ''));
+        $namaKategori = trim((string) ($row['nama_kategori'] ?? ''));
+        
+        $kodeItem = trim((string) ($row['kode'] ?? ''));
+        $prefixKode = str_contains($kodeItem, '.') ? explode('.', $kodeItem)[0] : null;
+
+        if (!empty($kodeKategori)) {
+            $kategori = KategoriItem::where('tenant_id', $this->tenantId)
+                ->where('tahun_kamus', $this->tahun)
+                ->where('kode_kategori', $kodeKategori)
+                ->first();
+        }
+
+        if (!$kategori && $prefixKode) {
+            $kategori = KategoriItem::where('tenant_id', $this->tenantId)
+                ->where('tahun_kamus', $this->tahun)
+                ->where('kode_kategori', $prefixKode)
+                ->first();
+        }
+
+        if (!$kategori && !empty($namaKategori)) {
+            $kategori = KategoriItem::where('tenant_id', $this->tenantId)
+                ->where('tahun_kamus', $this->tahun)
+                ->where('nama_kategori', 'ilike', $namaKategori)
+                ->first();
+        }
+
+        if (!$kategori && !empty($namaKategori)) {
+            $kategori = KategoriItem::create([
+                'tenant_id' => $this->tenantId,
+                'tahun_kamus' => $this->tahun,
+                'kode_kategori' => $kodeKategori ?: ($prefixKode ?: '99'),
+                'nama_kategori' => $namaKategori,
+                'aktif' => true,
+            ]);
+        }
 
         // 2. Cari SKPD (jika ada)
         $skpdId = null;

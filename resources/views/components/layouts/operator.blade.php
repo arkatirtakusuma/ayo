@@ -195,24 +195,6 @@
                     <i data-lucide="map" class="w-4 h-4 flex-shrink-0"></i>
                     <span class="sidebar-label">Peta Spasial</span>
                 </a>
-
-                <a href="{{ route('eksekutif.analisis') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.analisis*') ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
-                    <i data-lucide="brain-circuit" class="w-4 h-4 flex-shrink-0"></i>
-                    <span class="sidebar-label">Analisis AI</span>
-                </a>
-
-                {{-- Menu Cascading Alignment (BARU) --}}
-                <a href="{{ route('eksekutif.cascading-alignment') }}"
-                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.cascading-alignment') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                    <i data-lucide="git-merge" class="w-5 h-5 flex-shrink-0"></i>
-                    <span class="sidebar-label">Cascading Alignment</span>
-                </a>
-
-                <a href="{{ route('eksekutif.sasaran-khusus') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('eksekutif.sasaran-khusus') ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                    <i data-lucide="heart-handshake" class="w-5 h-5 flex-shrink-0"></i>
-                    <span class="sidebar-label">Sasaran Khusus</span>
-                </a>
             @endif
   
             @if (auth()->user()->role === \App\Enums\Role::OP_KELURAHAN)
@@ -362,15 +344,15 @@
                 @elseif (in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN]))
                 <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Utama</div>
 
-                <div x-data="{ openDashboard: {{ request()->routeIs('dashboard*') ? 'true' : 'false' }} }" class="space-y-0.5">
-                    <button @click="openDashboard = !openDashboard" 
-                            class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
-                        <div class="flex items-center gap-2.5">
-                            <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
-                            <span class="sidebar-label">Dashboard Monitoring</span>
-                        </div>
-                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 sidebar-label" :class="openDashboard ? 'rotate-180' : ''"></i>
-                    </button>
+                {{-- DASHBOARD MONITORING (BAPPEDA/ADMIN) --}}
+                <div x-data="{ openDashboard: {{ request()->routeIs('dashboard*') || request()->routeIs('eksekutif.analisis*') || request()->routeIs('eksekutif.cascading-alignment') || request()->routeIs('eksekutif.sasaran-khusus') ? 'true' : 'false' }} }" class="space-y-0.5">
+                        <button @click="openDashboard = !openDashboard" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard*') || request()->routeIs('eksekutif.analisis*') || request()->routeIs('eksekutif.cascading-alignment') || request()->routeIs('eksekutif.sasaran-khusus') ? 'bg-primary-500/20 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                            <div class="flex items-center gap-2.5">
+                                <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+                                <span class="sidebar-label">Dashboard Monitoring</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200 sidebar-label" :class="openDashboard ? 'rotate-180' : ''"></i>
+                        </button>
 
                     <div x-show="openDashboard" x-collapse class="pl-9 pr-3 space-y-0.5 mt-1">
                         <a href="{{ route('dashboard') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('dashboard') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
@@ -378,6 +360,15 @@
                         </a>
                         <a href="{{ route('dashboard.pergerakan-wilayah') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('dashboard.pergerakan-wilayah*') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
                             Pergerakan Wilayah
+                        </a>
+                        <a href="{{ route('eksekutif.analisis') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('eksekutif.analisis*') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            Analisis AI
+                        </a>
+                        <a href="{{ route('eksekutif.cascading-alignment') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('eksekutif.cascading-alignment') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            Cascading Alignment
+                        </a>
+                        <a href="{{ route('eksekutif.sasaran-khusus') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ request()->routeIs('eksekutif.sasaran-khusus') ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                            Sasaran Khusus
                         </a>
                     </div>
                 </div>
