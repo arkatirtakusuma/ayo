@@ -1,0 +1,50 @@
+{
+  "execution_state_capsule": {
+    "version": "41.0 (Executive Newspaper UI, Lazy Load AI & System Hardening)",
+    "generated_at": "2026-11-30",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "Redesign Eksekutif Gaya Koran & Optimasi Performa AI SELESAI. Siap Production Prep.",
+    "progress_percentage": "~99.99%",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini. Jangan mengulangi bug yang sudah tercatat.",
+    "changelog_dari_v40_0": [
+      "ADD System Hardening: Membuat `UsulanObserver` untuk memaksa sinkronisasi `id_kategori_item` di tabel usulan dengan kamus secara otomatis.",
+      "ADD Maintenance UI: Panel 'Alat Bantu Pemeliharaan' di Pengaturan Umum dengan tombol sinkronisasi kategori manual.",
+      "FIX Kamus Import: Memperkuat logika fallback pencarian kategori (Kode Kategori -> Prefix Kode Item -> Nama Kategori) agar tidak salah masuk ke kategori default.",
+      "FIX Route Security: Memisahkan route Eksekutif (Grup 8A & 8B). Menu Analisis, Cascading, dan Sasaran Khusus dipindah ke prefix `/operator/bappeda` dan HANYA bisa diakses oleh BAPPEDA/ADMIN.",
+      "ADD PDF Kop Surat: Menambahkan form setting OPD, Alamat, Pejabat, NIP di Pengaturan Siklus. Mengintegrasikan Logo Pemda & Aksara Jawa dari Pengaturan Umum ke dalam layout PDF.",
+      "ADD Smart AI Cache: Memisahkan pemanggilan AI dari method `ringkasan()`. AI sekarang dipanggil via API (`apiInsightGlobal`) dengan logika Fingerprint (hanya generate ulang jika ada update data).",
+      "ADD Insight Detail Page: Membuat halaman `insight-detail` yang menampilkan Executive Summary, Analisis Warga vs Operator, Sorotan Kampung, dan Rekomendasi Strategis menggunakan AI.",
+      "REDESIGN UI EKSEKUTIF: Mengubah halaman Ringkasan, Semua Isu, Detail Isu, dan Insight Detail menjadi gaya Koran/Majalah (Editorial Style). Menggunakan font Serif, Drop Cap, garis pemisah tegas, warna monokrom (hitam/putih), dan tata letak multi-kolom.",
+      "FIX KPI Card: Menghapus class `truncate` pada angka KPI Ringkasan agar nominal panjang bisa turun baris (wrap) dan responsif di layar kecil."
+    ]
+  },
+  "identitas_proyek": {
+    "nama_resmi": "AYO",
+    "kepanjangan": "Aspirasi Yang Otentik",
+    "tagline": "Suarakan usulanmu untuk kelurahan dan kecamatan",
+    "model_bisnis": "Multi-tenant SaaS via Subdomain atau Custom Domain.",
+    "pengguna_awal": "Pemerintah Kota Yogyakarta"
+  },
+  "stack_teknis": {
+    "framework": "Laravel 11",
+    "php_version": "8.3.35",
+    "database": "PostgreSQL 18.6 + PostGIS",
+    "frontend": "Blade + Tailwind CSS v4 + Alpine.js + Lucide + Tom Select + Leaflet.js + Chart.js",
+    "ai_provider": "Google Gemini (Embedding: gemini-embedding-001, Chat/Rerank: gemini-flash-lite-latest)"
+  },
+  "architectural_decisions_and_rules": {
+    "smart_ai_cache": "Gunakan `md5(updated_at_usulan . '|' . updated_at_konsep)` sebagai fingerprint. Jika fingerprint sama dengan cache, jangan panggil API Gemini (0 detik). Jika beda, generate ulang.",
+    "editorial_ui_style": "Halaman Eksekutif menggunakan `bg-[#f4f1ea] dark:bg-[#121212]` sebagai base, font Serif (Georgia), border monokrom tajam (tanpa rounded), dan layout multi-kolom untuk teks panjang.",
+    "kamus_sync_observer": "`UsulanObserver` wajib aktif di `AppServiceProvider` untuk mencegah usulan memiliki kategori yang berbeda dengan item kamusnya.",
+    "route_separation": "Grup 8A (/eksekutif) untuk EKSEKUTIF,DPR,BAPPEDA,ADMIN. Grup 8B (/operator/bappeda) KHUSUS BAPPEDA,ADMIN untuk keperluan analisis mendalam."
+  },
+  "immediate_next_steps": {
+    "status": "UI Eksekutif & Optimasi Performa Selesai.",
+    "next_phase": [
+      "1. Menerapkan Kop Surat Dinamis ke PDF Form Musrenbang (Form 1, 2.1, 2.2, 3).",
+      "2. Migrasi Cloud Storage (S3/R2) untuk bukti dukung.",
+      "3. Konfigurasi Cron Job (Scheduler) & Queue Worker.",
+      "4. Review privasi halaman /cek-status publik (masking NIK / wajib login)."
+    ]
+  }
+}

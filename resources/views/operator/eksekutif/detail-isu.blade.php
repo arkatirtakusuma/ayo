@@ -1,85 +1,119 @@
-<x-layouts.operator title="Detail Sebaran Isu — AYO" active-menu="eksekutif-ringkasan">
-    <div class="max-w-5xl mx-auto">
+<x-layouts.operator title="Liputan Isu — AYO Daily" active-menu="eksekutif">
+    {{-- Background koran --}}
+    <div class="bg-[#f4f1ea] dark:bg-[#121212] min-h-screen py-8 px-4 sm:px-6">
         
-        {{-- Header --}}
-        <div class="mb-6">
-            <a href="{{ route('eksekutif.semua-isu') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition mb-3">
-                <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Semua Isu
-            </a>
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Sebaran Wilayah</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Detail pengusul untuk isu <strong class="text-slate-800 dark:text-slate-200">"{{ $namaIsu }}"</strong></p>
-        </div>
+        <div class="max-w-5xl mx-auto bg-white dark:bg-[#1a1a1a] border border-slate-300 dark:border-slate-800 shadow-2xl p-6 md:p-10">
+            
+            {{-- Tombol Kembali --}}
+            <div class="mb-6 border-b border-slate-300 dark:border-slate-700 pb-4">
+                <a href="{{ route('eksekutif.semua-isu') }}" class="inline-flex items-center gap-1.5 text-xs font-bold font-sans tracking-widest uppercase text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Indeks Isu
+                </a>
+            </div>
 
-        {{-- Ringkasan Isu --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center text-primary-600 dark:text-primary-400 flex-shrink-0">
-                    <i data-lucide="file-text" class="w-6 h-6"></i>
+            {{-- Header Artikel (Judul Liputan) --}}
+            <header class="text-center mb-10 border-b-4 border-double border-slate-900 dark:border-slate-300 pb-8">
+                <div class="text-xs font-bold font-sans tracking-[0.3em] uppercase text-slate-500 mb-3">
+                    Liputan Khusus • Sebaran Wilayah
                 </div>
-                <div>
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Total Usulan Isu Ini</div>
-                    <div class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $totalIsu }}</div>
+                <h1 class="text-3xl md:text-5xl font-black font-serif text-slate-900 dark:text-white leading-tight mb-4">
+                    "{{ $namaIsu }}"
+                </h1>
+                <p class="text-base font-serif italic text-slate-600 dark:text-slate-400">
+                    Analisis distribusi aspirasi masyarakat terkait isu ini pada Tahun Anggaran {{ $tahunAktif }}.
+                </p>
+            </header>
+
+            {{-- Sorotan Utama (Gaya Headline Data) --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 border-y border-slate-300 dark:border-slate-700 mb-10 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
+                <div class="py-6 md:pr-8 flex flex-col items-center justify-center text-center">
+                    <div class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 mb-2">Total Usulan Isu Ini</div>
+                    <div class="text-6xl font-black font-serif text-slate-900 dark:text-white leading-none">
+                        {{ number_format($totalIsu) }}
+                    </div>
+                    <div class="text-xs font-serif italic text-slate-500 mt-2">Usulan dari berbagai wilayah</div>
+                </div>
+                <div class="py-6 md:pl-8 flex flex-col items-center justify-center text-center">
+                    <div class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 mb-2">Tersebar Di</div>
+                    <div class="text-6xl font-black font-serif text-slate-900 dark:text-white leading-none">
+                        {{ $sebaranWilayah->count() }}
+                    </div>
+                    <div class="text-xs font-serif italic text-slate-500 mt-2">Wilayah ({{ label_kelurahan() }})</div>
                 </div>
             </div>
-            <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 flex-shrink-0">
-                    <i data-lucide="map-pin" class="w-6 h-6"></i>
-                </div>
-                <div>
-                    <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tersebar di</div>
-                    <div class="text-3xl font-extrabold text-slate-900 dark:text-white">{{ $sebaranWilayah->count() }} Wilayah</div>
-                </div>
-            </div>
-        </div>
 
-        {{-- Card Tabel Sebaran --}}
-        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead class="bg-slate-50 dark:bg-white/[0.03] border-b border-slate-200 dark:border-white/10">
-                        <tr>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider w-16 text-center">No</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Wilayah ({{ label_kelurahan() }} / {{ label_wilayah() }})</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center w-32">Usulan</th>
-                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center w-48">Persentase dari Total</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
-                        @forelse($sebaranWilayah as $index => $wilayah)
-                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5 transition">
-                                <td class="px-6 py-4 text-center">
-                                    <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-slate-100 dark:bg-white/10 text-xs font-bold text-slate-600 dark:text-slate-400">
-                                        {{ $index + 1 }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <div class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $wilayah->wilayah->nama ?? '-' }}</div>
-                                    <div class="text-xs text-slate-500 mt-0.5">{{ $wilayah->wilayah->induk->nama ?? '-' }}</div>
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-xs font-bold">
-                                        {{ $wilayah->total }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 text-center">
-                                    <div class="flex items-center gap-3">
-                                        <span class="text-sm font-bold text-slate-900 dark:text-white w-12 text-right">{{ $wilayah->persen }}%</span>
-                                        <div class="flex-1 bg-slate-100 dark:bg-white/5 h-2 rounded-full overflow-hidden">
-                                            <div class="h-full bg-emerald-500 rounded-full" style="width: {{ $wilayah->persen }}%"></div>
+            {{-- Tabel Sebaran (Indeks Wilayah) --}}
+            <div>
+                <h2 class="text-xl font-bold font-serif text-slate-900 dark:text-white mb-4 border-b border-slate-900 dark:border-slate-300 pb-2">
+                    Tabel Distribusi Aspirasi
+                </h2>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b-2 border-slate-900 dark:border-slate-300">
+                                <th class="py-3 px-2 text-xs font-bold font-sans text-slate-900 dark:text-white uppercase tracking-widest text-center w-12">Rank</th>
+                                <th class="py-3 px-4 text-xs font-bold font-sans text-slate-900 dark:text-white uppercase tracking-widest">Wilayah Administratif</th>
+                                <th class="py-3 px-4 text-xs font-bold font-sans text-slate-900 dark:text-white uppercase tracking-widest text-center w-28">Usulan</th>
+                                <th class="py-3 px-4 text-xs font-bold font-sans text-slate-900 dark:text-white uppercase tracking-widest text-center w-48">Proporsi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                            @forelse($sebaranWilayah as $index => $wilayah)
+                                <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors group">
+                                    {{-- Rank --}}
+                                    <td class="py-4 px-2 text-center">
+                                        <span class="text-xl font-black font-serif text-slate-300 dark:text-slate-700 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
+                                            {{ $index + 1 }}
+                                        </span>
+                                    </td>
+                                    
+                                    {{-- Nama Wilayah --}}
+                                    <td class="py-4 px-4">
+                                        <div class="text-base font-bold font-serif text-slate-900 dark:text-white leading-snug">
+                                            {{ $wilayah->wilayah->nama ?? '-' }}
                                         </div>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-6 py-10 text-center text-slate-500">
-                                    Belum ada data wilayah untuk isu ini.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                                        <div class="text-[11px] font-sans font-bold uppercase tracking-widest text-slate-500 mt-1">
+                                            {{ label_wilayah() }} {{ $wilayah->wilayah->induk->nama ?? '-' }}
+                                        </div>
+                                    </td>
+                                    
+                                    {{-- Jumlah --}}
+                                    <td class="py-4 px-4 text-center">
+                                        <span class="text-lg font-bold font-serif text-slate-900 dark:text-white">
+                                            {{ $wilayah->total }}
+                                        </span>
+                                    </td>
+                                    
+                                    {{-- Persentase (Bar Monokrom) --}}
+                                    <td class="py-4 px-4">
+                                        <div class="flex flex-col items-center gap-1.5">
+                                            <span class="text-xs font-bold font-sans text-slate-600 dark:text-slate-400">{{ $wilayah->persen }}%</span>
+                                            <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700">
+                                                <div class="h-full bg-slate-900 dark:bg-white" style="width: {{ $wilayah->persen }}%"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-10 text-center text-slate-500 font-serif italic">
+                                        Tidak ada data wilayah untuk isu ini.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
+
+            {{-- Footer Artikel --}}
+            <div class="mt-12 pt-6 border-t-2 border-slate-900 dark:border-slate-300 text-center">
+                <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
+                    AYO Analytics — Data disinkronkan secara otomatis
+                </p>
+            </div>
+
         </div>
     </div>
 </x-layouts.operator>

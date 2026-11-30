@@ -444,6 +444,8 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::get('/sla', [DashboardEksekutifController::class, 'sla'])->name('sla');
     Route::post('/sla/nudge/{id_skpd}', [DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');
     Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
+    Route::get('/api/insight-global', [DashboardEksekutifController::class, 'apiInsightGlobal'])->name('api.insight-global');
+    Route::get('/insight-detail', [DashboardEksekutifController::class, 'insightDetail'])->name('insight-detail');
 });
 
 // ==========================================

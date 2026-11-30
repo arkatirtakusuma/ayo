@@ -25,9 +25,82 @@ class DashboardEksekutifController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
         
-        // 1. KPI Dasar
-        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
-        $totalAnggaran = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
+        // 1. Definisikan Status per Kategori
+        $statusKel = [
+            \App\Enums\StatusUsulan::USULAN_BARU->value,
+            \App\Enums\StatusUsulan::DIVERIFIKASI->value,
+            \App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value,
+            \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
+            \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA->value,
+            \App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value,
+        ];
+
+        $statusKec = [
+            \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
+            \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
+            \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
+            \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value,
+        ];
+
+        $statusSkpd = [
+            \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
+            \App\Enums\StatusUsulan::DITINDAKLANJUTI->value,
+            \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value,
+            \App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
+            \App\Enums\StatusUsulan::SELESAI->value,
+            \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
+            \App\Enums\StatusUsulan::LEWAT_SLA->value,
+            \App\Enums\StatusUsulan::DIARSIPKAN->value,
+        ];
+
+        // 2. Rumus Estimasi (Demand) & Pagu (Approved)
+        $rumusEstimasi = "(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)";
+        $rumusPagu = "COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)";
+
+        // 3. Hitung Total Keseluruhan
+        $baseQuery = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
+        
+        $totalUsulan = (clone $baseQuery)->count();
+        $totalEstimasiWarga = (clone $baseQuery)->sum(DB::raw($rumusEstimasi));
+        $totalPaguDisetujui = (clone $baseQuery)->sum(DB::raw($rumusPagu));
+
+        // 4. Hitung Breakdown Jumlah Usulan
+        $countKel = (clone $baseQuery)->whereIn('status', $statusKel)->count();
+        $countKec = (clone $baseQuery)->whereIn('status', $statusKec)->count();
+        $countSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->count();
+
+        // 5. Hitung Breakdown Estimasi Warga (Rp)
+        $estKel = (clone $baseQuery)->whereIn('status', $statusKel)->sum(DB::raw($rumusEstimasi));
+        $estKec = (clone $baseQuery)->whereIn('status', $statusKec)->sum(DB::raw($rumusEstimasi));
+        $estSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->sum(DB::raw($rumusEstimasi));
+
+        // 6. Hitung Breakdown Pagu Disetujui (Rp)
+        $paguKel = (clone $baseQuery)->whereIn('status', $statusKel)->sum(DB::raw($rumusPagu));
+        $paguKec = (clone $baseQuery)->whereIn('status', $statusKec)->sum(DB::raw($rumusPagu));
+        $paguSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->sum(DB::raw($rumusPagu));
+
+        // 7. Hitung Persentase untuk Progress Bar
+        $pctCountKel = $totalUsulan > 0 ? round(($countKel / $totalUsulan) * 100) : 0;
+        $pctCountKec = $totalUsulan > 0 ? round(($countKec / $totalUsulan) * 100) : 0;
+        $pctCountSkpd = $totalUsulan > 0 ? round(($countSkpd / $totalUsulan) * 100) : 0;
+        // Pastikan total 100% (karena pembulatan)
+        if (($pctCountKel + $pctCountKec + $pctCountSkpd) !== 100 && $totalUsulan > 0) {
+            $pctCountSkpd = 100 - $pctCountKel - $pctCountKec;
+        }
+
+        $pctEstKel = $totalEstimasiWarga > 0 ? round(($estKel / $totalEstimasiWarga) * 100) : 0;
+        $pctEstKec = $totalEstimasiWarga > 0 ? round(($estKec / $totalEstimasiWarga) * 100) : 0;
+        $pctEstSkpd = $totalEstimasiWarga > 0 ? round(($estSkpd / $totalEstimasiWarga) * 100) : 0;
+        if (($pctEstKel + $pctEstKec + $pctEstSkpd) !== 100 && $totalEstimasiWarga > 0) {
+            $pctEstSkpd = 100 - $pctEstKel - $pctEstKec;
+        }
+
+        $pctPaguKel = $totalPaguDisetujui > 0 ? round(($paguKel / $totalPaguDisetujui) * 100) : 0;
+        $pctPaguKec = $totalPaguDisetujui > 0 ? round(($paguKec / $totalPaguDisetujui) * 100) : 0;
+        $pctPaguSkpd = $totalPaguDisetujui > 0 ? round(($paguSkpd / $totalPaguDisetujui) * 100) : 0;
+        if (($pctPaguKel + $pctPaguKec + $pctPaguSkpd) !== 100 && $totalPaguDisetujui > 0) {
+            $pctPaguSkpd = 100 - $pctPaguKel - $pctPaguKec;
+        }
         
         // 2. Top Isu
         $topIsu = Usulan::where('tenant_id', $tenantId)
@@ -39,74 +112,207 @@ class DashboardEksekutifController extends Controller
             ->take(5)
             ->get();
 
-        // 3. Data untuk AI Insight
-        $top1 = $topIsu->get(0);
-        $top2 = $topIsu->get(1);
-        $top3 = $topIsu->get(2);
-        
-        $p1 = ($top1 && $totalUsulan > 0) ? round(($top1->total / $totalUsulan) * 100, 1) : 0;
-        $p2 = ($top2 && $totalUsulan > 0) ? round(($top2->total / $totalUsulan) * 100, 1) : 0;
-        $p3 = ($top3 && $totalUsulan > 0) ? round(($top3->total / $totalUsulan) * 100, 1) : 0;
-        
-        $nama1 = $top1 ? $top1->nama_item_snapshot : 'Lainnya';
-        $nama2 = $top2 ? $top2->nama_item_snapshot : 'Lainnya';
-        $nama3 = $top3 ? $top3->nama_item_snapshot : 'Lainnya';
+        // Update compact() di bagian return view paling bawah
+        return view('operator.eksekutif.ringkasan', compact(
+            'tahunAktif', 'totalUsulan', 'totalEstimasiWarga', 'totalPaguDisetujui', 
+            'countKel', 'countKec', 'countSkpd', 
+            'estKel', 'estKec', 'estSkpd', 
+            'paguKel', 'paguKec', 'paguSkpd',
+            'pctCountKel', 'pctCountKec', 'pctCountSkpd',
+            'pctEstKel', 'pctEstKec', 'pctEstSkpd',
+            'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
+            'topIsu'
+        ));
+    }
 
-        // Data Kualitas Perencanaan
-        $avgRelevansi = EvaluasiRelevansi::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->avg('skor_relevansi') ?? 0;
-        $usulanYatim = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->whereNull('ai_sasaran_id')->count();
+    public function apiInsightGlobal()
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+
+        // 1. Buat Fingerprint (Sidik Jari Data)
+        // Mengecek kapan terakhir kali ada usulan atau konsep yang di-update
+        $lastUsulanUpdate = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
+        $lastKonsepUpdate = \App\Models\KonsepKelurahan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
+        
+        $fingerprint = md5($lastUsulanUpdate . '|' . $lastKonsepUpdate . '|' . $tahunAktif);
+        $cacheKey = "exec_summary_v7_{$tenantId}_{$tahunAktif}";
+        $cachedData = Cache::get($cacheKey);
+
+        // 2. Jika data di cache ada DAN fingerprint-nya sama, langsung kembalikan (0 detik)
+        if ($cachedData && isset($cachedData['fingerprint']) && $cachedData['fingerprint'] === $fingerprint) {
+            return response()->json(['status' => 'success', 'data' => $cachedData['paragraphs'], 'cached' => true]);
+        }
+
+        // 3. Jika tidak ada perubahan / cache kosong, kumpulkan data
+        $totalUsulan = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
+        $totalEstimasiWarga = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->sum(DB::raw("(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)"));
+        $totalPaguDisetujui = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->sum(DB::raw("COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)"));
+        
+        $topIsu = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->select('nama_item_snapshot', DB::raw('count(*) as total'))->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->take(3)->get();
+        
+        $nama1 = $topIsu->get(0)?->nama_item_snapshot ?? 'Lainnya';
+        $p1 = ($topIsu->get(0) && $totalUsulan > 0) ? round(($topIsu->get(0)->total / $totalUsulan) * 100, 1) : 0;
+        $nama2 = $topIsu->get(1)?->nama_item_snapshot ?? 'Lainnya';
+        $p2 = ($topIsu->get(1) && $totalUsulan > 0) ? round(($topIsu->get(1)->total / $totalUsulan) * 100, 1) : 0;
+        $nama3 = $topIsu->get(2)?->nama_item_snapshot ?? 'Lainnya';
+        $p3 = ($topIsu->get(2) && $totalUsulan > 0) ? round(($topIsu->get(2)->total / $totalUsulan) * 100, 1) : 0;
+
+        $avgRelevansi = \App\Models\EvaluasiRelevansi::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->avg('skor_relevansi') ?? 0;
+        $usulanYatim = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->whereNull('ai_sasaran_id')->count();
         $persenYatim = $totalUsulan > 0 ? round(($usulanYatim / $totalUsulan) * 100, 1) : 0;
+        $kampungAsal = \App\Models\KonsepKampung::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->where('ai_skor_kualitas', '<', 60)->count();
+
+        try {
+            $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah. Tuliskan executive summary berdasarkan data berikut:\n";
+            $prompt .= "- Total Usulan: {$totalUsulan}.\n";
+            $prompt .= "- Top 3 Isu: {$nama1} ({$p1}%), {$nama2} ({$p2}%), {$nama3} ({$p3}%).\n";
+            $prompt .= "- Total Estimasi Biaya Warga: Rp " . number_format($totalEstimasiWarga, 0, ',', '.') . ".\n";
+            $prompt .= "- Total Pagu Anggaran Disetujui: Rp " . number_format($totalPaguDisetujui, 0, ',', '.') . ".\n";
+            $prompt .= "- Usulan Belum Terpetakan: {$usulanYatim} usulan ({$persenYatim}%).\n";
+            $prompt .= "- Skor Kualitas Perencanaan (AI): " . round($avgRelevansi, 1) . "%.\n";
+            $prompt .= "- Kampung isian asal-asalan: {$kampungAsal} kampung.\n\n";
+            
+            $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN DENGAN STRUKTUR: {\"p1\": \"...\", \"p2\": \"...\", \"p3\": \"...\"}";
+
+            $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
+            $resClean = preg_replace('/```json/i', '', $res);
+            $resClean = preg_replace('/```/', '', $resClean);
+            $data = json_decode(trim($resClean), true);
+
+            if (is_array($data) && isset($data['p1'], $data['p2'], $data['p3'])) {
+                $paragraphs = [$data['p1'], $data['p2'], $data['p3']];
+            } else {
+                throw new \Exception('Format JSON dari AI tidak valid.');
+            }
+        } catch (\Throwable $e) {
+            \Log::error('Gagal generate insight: ' . $e->getMessage());
+            $paragraphs = [
+                "Dari total {$totalUsulan} usulan warga, sektor {$nama1} mendominasi dengan porsi {$p1}%, diikuti {$nama2} ({$p2}%) dan {$nama3} ({$p3}%). Total estimasi biaya yang diminta masyarakat mencapai Rp " . number_format($totalEstimasiWarga, 0, ',', '.') . " dengan pagu yang disetujui sebesar Rp " . number_format($totalPaguDisetujui, 0, ',', '.') . ".",
+                "Kualitas penyerapan aspirasi masih menghadapi tantangan. Sebanyak {$persenYatim}% usulan belum terpetakan ke Sasaran RPJMD, rata-rata skor relevansi perencanaan menyentuh " . round($avgRelevansi, 1) . "%, dan terdapat {$kampungAsal} kampung dengan kualitas isian yang perlu dibenahi.",
+                "Diperlukan optimalisasi koordinasi lintas OPD untuk sinkronisasi program, serta bimbingan teknis bagi operator kelurahan guna memastikan seluruh aspirasi masyarakat dapat terakomodasi secara komprehensif di tahun anggaran berikutnya."
+            ];
+        }
+
+        // Simpan ke cache dengan fingerprint
+        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'paragraphs' => $paragraphs], now()->addDays(30));
+
+        return response()->json(['status' => 'success', 'data' => $paragraphs, 'cached' => false]);
+    }
+
+    public function insightDetail()
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+
+        // 1. SMART CACHE: Cek Fingerprint
+        $lastUsulanUpdate = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
+        $lastKonsepUpdate = KonsepKelurahan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
+        $fingerprint = md5($lastUsulanUpdate . '|' . $lastKonsepUpdate . '|' . $tahunAktif);
+        
+        $cacheKey = "exec_insight_detail_{$tenantId}_{$tahunAktif}";
+        $cachedData = Cache::get($cacheKey);
+
+        if ($cachedData && isset($cachedData['fingerprint']) && $cachedData['fingerprint'] === $fingerprint) {
+            return view('operator.eksekutif.insight-detail', [
+                'tahunAktif' => $tahunAktif,
+                'insight' => $cachedData['data'],
+                'isCached' => true
+            ]);
+        }
+
+        // 2. JIKA DATA BERUBAH, KUMPULKAN DATA UNTUK AI
+        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
+        
+        // Warga vs Operator (Inisiatif)
+        $countWarga = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+            ->where(function($q) { $q->where('sumber_usulan', \App\Enums\SumberUsulan::WARGA->value)->orWhereNull('sumber_usulan'); })->count();
+        $countOperator = $totalUsulan - $countWarga;
+        $pctWarga = $totalUsulan > 0 ? round(($countWarga / $totalUsulan) * 100, 1) : 0;
+        $pctOperator = $totalUsulan > 0 ? round(($countOperator / $totalUsulan) * 100, 1) : 0;
+
+        // Top Kampung
+        $topKampung = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+            ->select('id_kampung', DB::raw('count(*) as total'))
+            ->whereNotNull('id_kampung')
+            ->groupBy('id_kampung')
+            ->orderByDesc('total')
+            ->take(3)
+            ->with('kampung:id,nama')
+            ->get();
+        $namaKampung = $topKampung->map(fn($k) => ($k->kampung?->nama ?? 'Tanpa Kampung') . " ({$k->total} usulan)")->implode(', ');
+
+        // Top Kategori
+        $topKategori = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+            ->select('id_kategori_item', DB::raw('count(*) as total'))
+            ->whereNotNull('id_kategori_item')
+            ->groupBy('id_kategori_item')
+            ->orderByDesc('total')
+            ->take(3)
+            ->with('kategoriItem:id,nama_kategori')
+            ->get();
+        $namaKategori = $topKategori->map(fn($k) => ($k->kategoriItem?->nama_kategori ?? 'Umum') . " ({$k->total} usulan)")->implode(', ');
+
+        $avgRelevansi = EvaluasiRelevansi::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->avg('skor_relevansi') ?? 0;
         $kampungAsal = KonsepKampung::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->where('ai_skor_kualitas', '<', 60)->count();
 
-        // 4. GENERATE AI EXECUTIVE SUMMARY (Cached 1 Jam)
-        $cacheKey = "exec_summary_v5_{$tenantId}_{$tahunAktif}"; 
-        
-        $aiSummaryParagraphs = Cache::remember($cacheKey, 3600, function () use ($totalUsulan, $totalAnggaran, $nama1, $p1, $nama2, $p2, $nama3, $p3, $usulanYatim, $persenYatim, $avgRelevansi, $kampungAsal) {
-            try {
-                $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah. Tuliskan executive summary berdasarkan data berikut:\n";
-                $prompt .= "- Total Usulan: {$totalUsulan}.\n";
-                $prompt .= "- Top 3 Isu: {$nama1} ({$p1}%), {$nama2} ({$p2}%), {$nama3} ({$p3}%).\n";
-                $prompt .= "- Total Anggaran: Rp " . number_format($totalAnggaran, 0, ',', '.') . ".\n";
-                $prompt .= "- Usulan Belum Terpetakan: {$usulanYatim} usulan ({$persenYatim}%).\n";
-                $prompt .= "- Skor Kualitas Perencanaan (AI): " . round($avgRelevansi, 1) . "%.\n";
-                $prompt .= "- Kampung isian asal-asalan: {$kampungAsal} kampung.\n\n";
-                
-                $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN DENGAN STRUKTUR SEPERTI INI:\n";
-                $prompt .= "{\n";
-                $prompt .= "  \"p1\": \"Tulis paragraf 1 di sini. Wajib sebutkan angka total usulan, 3 isu teratas beserta persentasenya, dan total anggaran. Gunakan angka, bukan huruf (misal: 16 usulan).\",\n";
-                $prompt .= "  \"p2\": \"Tulis paragraf 2 di sini. Wajib sebutkan skor relevansi, jumlah usulan belum terpetakan, dan jumlah kampung isian asal-asalan.\",\n";
-                $prompt .= "  \"p3\": \"Tulis paragraf 3 di sini. Berikan rekomendasi strategis untuk Kepala Daerah (sinkronisasi OPD, bimtek).\"\n";
-                $prompt .= "}\n";
+        // 3. GENERATE AI (Hanya jika cache kosong / data berubah)
+        try {
+            $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah (Bappeda). Tuliskan Analisis Insight Eksekutif Detail berdasarkan data Musrenbang Tahun {$tahunAktif} berikut:\n";
+            $prompt .= "- Total Usulan: {$totalUsulan}.\n";
+            $prompt .= "- Komposisi Sumber: {$pctWarga}% Aspirasi Warga asli, {$pctOperator}% Inisiatif Operator (Kelurahan/Kecamatan).\n";
+            $prompt .= "- Top 3 Kampung Paling Aktif: {$namaKampung}.\n";
+            $prompt .= "- Top 3 Kategori/Isu Terbanyak: {$namaKategori}.\n";
+            $prompt .= "- Skor Kualitas Perencanaan (AI): " . round($avgRelevansi, 1) . "%.\n";
+            $prompt .= "- Jumlah Kampung dengan isian asal-asalan (kualitas < 60): {$kampungAsal} kampung.\n\n";
 
-                $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
-                
-                // Bersihkan jika AI membungkus dengan ```json
-                $resClean = preg_replace('/```json/i', '', $res);
-                $resClean = preg_replace('/```/', '', $resClean);
-                $data = json_decode(trim($resClean), true);
+            $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI DENGAN STRUKTUR SEPERTI INI:\n";
+            $prompt .= "{\n";
+            $prompt .= "  \"summary\": \"Tulis ringkasan eksekutif 2-3 paragraf. Pisahkan dengan \\n\\n. Soroti partisipasi total dan pergeseran isu utama.\",\n";
+            $prompt .= "  \"partisipasi\": \"Tulis 1 paragraf analisis mendalam tentang perbandingan usulan warga vs operator. Berikan pendapat Anda apakah kualitas usulan warga lebih substansial dibanding usulan rutin operator.\",\n";
+            $prompt .= "  \"kampung_watchlist\": \"Tulis 1 paragraf yang menyoroti kampung-kampung paling aktif atau kampung dengan kualitas isian yang buruk berdasarkan data.\",\n";
+            $prompt .= "  \"rekomendasi\": [\n";
+            $prompt .= "     \"Poin rekomendasi strategis 1 untuk Kepala Daerah.\",\n";
+            $prompt .= "     \"Poin rekomendasi strategis 2.\",\n";
+            $prompt .= "     \"Poin rekomendasi strategis 3.\"\n";
+            $prompt .= "  ]\n";
+            $prompt .= "}\n";
 
-                // Jika JSON berhasil dibaca dan isinya lengkap
-                if (is_array($data) && isset($data['p1'], $data['p2'], $data['p3'])) {
-                    return [$data['p1'], $data['p2'], $data['p3']];
-                }
+            $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
+            $resClean = preg_replace('/```json/i', '', $res);
+            $resClean = preg_replace('/```/', '', $resClean);
+            $insight = json_decode(trim($resClean), true);
 
-                // Fallback jika AI gagal mengembalikan JSON
+            if (!is_array($insight) || !isset($insight['summary'])) {
                 throw new \Exception('Format JSON dari AI tidak valid.');
-
-            } catch (\Throwable $e) {
-                \Log::error('Gagal generate insight: ' . $e->getMessage());
-                // Teks fallback statis (Hardcode) jika AI benar-benar error
-                return [
-                    "Dari total {$totalUsulan} usulan warga, sektor {$nama1} mendominasi dengan porsi {$p1}%, diikuti {$nama2} ({$p2}%) dan {$nama3} ({$p3}%). Total estimasi anggaran mencapai Rp " . number_format($totalAnggaran, 0, ',', '.') . ".",
-                    "Kualitas penyerapan aspirasi masih menghadapi tantangan. Sebanyak {$persenYatim}% usulan belum terpetakan ke Sasaran RPJMD, rata-rata skor relevansi perencanaan menyentuh " . round($avgRelevansi, 1) . "%, dan terdapat {$kampungAsal} kampung dengan kualitas isian yang perlu dibenahi.",
-                    "Diperlukan optimalisasi koordinasi lintas OPD untuk sinkronisasi program, serta bimbingan teknis bagi operator kelurahan guna memastikan seluruh aspirasi masyarakat dapat terakomodasi secara komprehensif di tahun anggaran berikutnya."
-                ];
             }
-        });
 
-        return view('operator.eksekutif.ringkasan', compact(
-            'tahunAktif', 'totalUsulan', 'totalAnggaran', 'topIsu', 'aiSummaryParagraphs'
-        ));
+        } catch (\Throwable $e) {
+            \Log::error('Gagal generate insight detail: ' . $e->getMessage());
+            // Fallback data jika AI error
+            $insight = [
+                'summary' => "Berdasarkan data Musrenbang {$tahunAktif}, terkumpul {$totalUsulan} usulan. Data dianalisis lebih lanjut untuk melihat keseimbangan partisipasi warga.",
+                'partisipasi' => "Terdapat {$pctWarga}% usulan murni dari warga dan {$pctOperator}% merupakan inisiatif operator. Diperlukan sinergi agar inisiatif operator tetap mendukung kebutuhan dasar warga.",
+                'kampung_watchlist' => "Kampung paling aktif: {$namaKampung}. Terdapat {$kampungAsal} kampung dengan isian yang perlu dibenahi.",
+                'rekomendasi' => [
+                    "Lakukan pembinaan teknis (bimtek) kepada operator kampung untuk meningkatkan kualitas usulan.",
+                    "Sinkronisasikan usulan warga dengan program prioritas OPD.",
+                    "Alokasikan pagu anggaran yang proporsional berdasarkan tingkat partisipasi warga."
+                ]
+            ];
+        }
+
+        // 4. Simpan ke Cache (30 hari)
+        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'data' => $insight], now()->addDays(30));
+
+        return view('operator.eksekutif.insight-detail', [
+            'tahunAktif' => $tahunAktif,
+            'insight' => $insight,
+            'isCached' => false,
+            'totalUsulan' => $totalUsulan,
+            'countWarga' => $countWarga,
+            'countOperator' => $countOperator
+        ]);
     }
 
     public function peta()

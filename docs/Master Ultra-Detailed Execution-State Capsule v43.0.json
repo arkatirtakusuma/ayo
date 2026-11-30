@@ -4,7 +4,6 @@
     "generated_at": "2026-11-28",
     "project": "AYO - Aspirasi Yang Otentik",
     "phase": "Perbaikan Panel Info Wilayah di Peta Publik SELESAI. Semua Peta (Publik, Operator, Eksekutif) konsisten menampilkan panel info dengan data yang benar.",
-    "progress_percentage": "~99.99%",
     "purpose": "Single Source of Truth. AI baru WAJIB membaca seluruh dokumen ini.",
     "changelog_dari_v42_0": [
       "FIX PetaUsulanPublikController@getWilayahProfile: Memperbaiki cara mengambil tenant_id dari `app()->tenant_id` (salah) menjadi `app('tenant')->id` (benar).",
