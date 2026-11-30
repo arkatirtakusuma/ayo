@@ -1,0 +1,262 @@
+{
+  "execution_state_capsule": {
+    "version": "44.0-Plan (AI Insight Tier 3: Macro Analysis & External Data Integration)",
+    "generated_at": "2026-11-30",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "PERENCANAAN. Belum eksekusi. Menunggu jawaban 6 pertanyaan diskusi dari stakeholder sebelum implementasi dimulai.",
+    "progress_percentage": "~99.99% (fitur inti selesai). Fitur analitik lanjutan: 0% (masih perencanaan).",
+    "purpose": "Single Source of Truth. Dokumen ini merekam visi, arsitektur usulan, dan roadmap. AI baru WAJIB membaca ini sebelum menyentuh fitur Eksekutif/AI Insight. JANGAN eksekusi sebelum 6 pertanyaan diskusi dijawab.",
+    "status": "MENUNGGU KEPUTUSAN",
+    "prioritas": "Tinggi (strategis, membedakan AYO dari aplikasi Musrenbang biasa)"
+  },
+  "latar_belakang_dan_masalah": {
+    "kritik_utama": "AI Insight saat ini (di DashboardEksekutifController@apiInsightGlobal & @insightDetail) BUKAN insight sesungguhnya. AI hanya diminta menulis ulang angka yang sudah dihitung oleh PHP menjadi kalimat naratif. Ini anti-pattern: template engine mahal.",
+    "bukti": [
+      "Prompt yang dikirim hanya berisi: total usulan, top 3 isu, total anggaran, persentase usulan yatim, skor relevansi, jumlah kampung asal-asalan.",
+      "Semua angka tersebut SUDAH dihitung PHP sebelum prompt dikirim. AI tidak menambah nilai apapun.",
+      "Tidak ada teks `permasalahan` yang dikirim ke AI (tidak bisa semantic clustering).",
+      "Tidak ada data historis multi-tahun yang dikirim (tidak bisa anomaly detection).",
+      "Tidak ada data RPJMD (visi_misi) yang dikirim (tidak bisa gap analysis).",
+      "Tidak ada data eksternal (BPS, PDRB, TPT, Gini, Kemiskinan) yang tersedia sama sekali."
+    ],
+    "dampak": "Bappeda dan Kepala Daerah tidak mendapat wawasan strategis, hanya ringkasan angka. Fitur AI tidak mencapai potensinya."
+  },
+  "aset_data_yang_dimiliki_ayo": {
+    "internal_sudah_ada": [
+      "Usulan per kampung (granular level terkecil) — tabel `usulan`.",
+      "Usulan dengan sasaran khusus (miskin, difabel, anak, perempuan, lansia) — 5 kolom boolean di tabel `usulan`.",
+      "Data historis multi-tahun (tahun_siklus) — bisa untuk trend analysis.",
+      "RPJMD (Visi Misi) — tabel `visi_misi` dengan relasi `ai_sasaran_id` di usulan.",
+      "Skor relevansi per konsep — tabel `evaluasi_relevansi`.",
+      "Skor kualitas kampung (AI) — kolom `ai_skor_kualitas` di `konsep_kampung`.",
+      "Data SLA dan penolakan — tabel `penerusan_skpd`, `penolakan`.",
+      "Teks `permasalahan` free-text — belum pernah dikirim ke AI.",
+      "Data operator (users) — kapan bergabung, wilayah kerja."
+    ],
+    "eksternal_belum_ada": [
+      "PDRB & Laju Pertumbuhan Ekonomi.",
+      "TPT (Tingkat Pengangguran Terbuka).",
+      "Gini Ratio.",
+      "Angka Kemiskinan.",
+      "IPM (Indeks Pembangunan Manusia).",
+      "Stunting Rate.",
+      "Akses Sanitasi Layak.",
+      "Kepadatan Penduduk per kecamatan.",
+      "Jumlah UMKM per kecamatan."
+    ]
+  },
+  "arsitektur_usulan_tiered_insight": {
+    "tier_1_statistik_php": {
+      "deskripsi": "Fakta angka, chart, KPI Cards, progress bar.",
+      "status": "SUDAH ADA dan SEMPURNA. Jangan diubah.",
+      "komponen": [
+        "KPI Cards di ringkasan.blade.php (Total Usulan, Estimasi, Pagu).",
+        "Chart Top 5 Isu (Chart.js).",
+        "Progress Bar Breakdown (Kelurahan/Kecamatan/SKPD)."
+      ]
+    },
+    "tier_2_deskriptif_ai_ringan": {
+      "deskripsi": "AI merangkum tren multi-tahun, breakdown per kecamatan, pola sebaran kategori. Data lebih kaya dari sekarang, tapi belum analisis semantik.",
+      "status": "BISA DITINGKATKAN CEPAT (2-3 hari).",
+      "peningkatan": [
+        "Kirim data historis 2027 vs 2028 ke prompt.",
+        "Kirim breakdown lengkap per kecamatan (bukan hanya top 3 isu).",
+        "Kirim tren kategori (naik/turun antar tahun)."
+      ]
+    },
+    "tier_3_strategis_ai_berat": {
+      "deskripsi": "AI melakukan penalaran lintas data, menemukan pola tersembunyi, anomali, dan gap.",
+      "status": "BELUM ADA. Target utama.",
+      "komponen_wajib": [
+        "Semantic clustering teks permasalahan (butuh sample 20-30 teks).",
+        "Anomali detection (lonjakan kampung vs trend kota, korelasi dengan operator baru).",
+        "Gap analysis RPJMD vs usulan (butuh join dengan `visi_misi`).",
+        "Root cause analysis (korelasi dengan SLA, penolakan, kualitas kampung).",
+        "Rekomendasi berbasis bukti."
+      ]
+    }
+  },
+  "contoh_insight_yang_diinginkan": {
+    "pola_lintas_kategori": "Terdeteksi 47 usulan di sektor berbeda (Drainase, Jalan, Perumahan) sebenarnya merujuk pada masalah yang sama: banjir DAS Code. Jika digabung, ini klaster isu terbesar di kota.",
+    "anomali_detection": "Kampung Mendungan melonjak dari 5 usulan (2027) ke 47 usulan (2028) — naik 840%, sementara rata-rata kota hanya 15%. Setelah dicek, 3 operator bergabung < 6 bulan lalu. Indikasi: sosialisasi Kamus 2028 belum merata.",
+    "gap_analysis": "Sasaran 'Penurunan Kemiskinan' hanya dapat 5% usulan, padahal prioritas #2 RPJMD. Sementara 'Infrastruktur Jalan' (bukan prioritas) dapat 45%. Ada disconnect antara dokumen perencanaan dan aspirasi warga.",
+    "korelasi_data_eksternal": "Kecamatan Umbulharjo punya TPT tertinggi (8.5% BPS 2026) tapi hanya 3% usulan di sektor Ekonomi. 60% usulan berfokus pada infrastruktur fisik. Warga belum menghubungkan pengangguran dengan solusi pembangunan.",
+    "deteksi_risiko": "Angka kemiskinan turun 7.2% → 6.8% (2025→2026), tapi usulan sasaran 'Miskin' NAIK 25%. Kelompok rentan tersisa semakin terpinggirkan. Perlu audit bansos dan RKPD."
+  },
+  "strategi_data_eksternal": {
+    "opsi_a_manual": {
+      "nama": "Manual Input oleh Bappeda Koordinator",
+      "prioritas": "Rekomendasi utama (mulai dari sini)",
+      "deskripsi": "Tabel `indikator_makro` dengan kolom: tenant_id, tahun, level (KOTA/KECAMATAN), id_wilayah, kode_indikator, nilai, sumber_url, catatan, diinput_oleh, diinput_pada.",
+      "kelebihan": ["Akurasi terjamin", "Fleksibel sesuai kebutuhan Pemda", "Sesuai siklus BPS tahunan"],
+      "kekurangan": ["Manual labor sekali setahun"]
+    },
+    "opsi_b_import": {
+      "nama": "Import CSV/Excel dari BPS",
+      "prioritas": "Fase 2 (setelah manual stabil)",
+      "deskripsi": "Upload file 'Kota Yogyakarta Dalam Angka' dengan mapping kolom.",
+      "kelebihan": ["Lebih cepat dari manual"],
+      "kekurangan": ["Format BPS sering berubah", "Perlu mapping manual"]
+    },
+    "opsi_c_api": {
+      "nama": "API Integration (BPS, SIPD Kemenkeu)",
+      "prioritas": "Roadmap 2-3 tahun",
+      "deskripsi": "Konek langsung ke webapi.bps.go.id dan SIPD.",
+      "kelebihan": ["Data selalu update"],
+      "kekurangan": ["BPS API tidak stabil, dokumentasi buruk", "Tidak semua indikator tersedia", "Butuh registrasi API key"]
+    }
+  },
+  "indikator_makro_prioritas": [
+    {"nama": "PDRB per Kapita", "level": "KOTA", "relevansi": "Pertumbuhan ekonomi"},
+    {"nama": "Laju Pertumbuhan Ekonomi", "level": "KOTA", "relevansi": "YoY growth"},
+    {"nama": "TPT (Pengangguran)", "level": "KOTA", "relevansi": "Ketenagakerjaan"},
+    {"nama": "Gini Ratio", "level": "KOTA", "relevansi": "Ketimpangan"},
+    {"nama": "Angka Kemiskinan", "level": "KOTA", "relevansi": "Kesejahteraan"},
+    {"nama": "IPM", "level": "KOTA", "relevansi": "Pembangunan manusia"},
+    {"nama": "Stunting Rate", "level": "KOTA/KECAMATAN", "relevansi": "Kesehatan anak"},
+    {"nama": "Akses Sanitasi Layak", "level": "KECAMATAN", "relevansi": "Infrastruktur dasar"},
+    {"nama": "Kepadatan Penduduk", "level": "KECAMATAN", "relevansi": "Perencanaan spasial"},
+    {"nama": "Jumlah UMKM", "level": "KECAMATAN", "relevansi": "Ekonomi lokal"}
+  ],
+  "risiko_dan_mitigasi": [
+    {
+      "risiko": "Data lag (BPS rilis 2025 di akhir 2026, sementara Musrenbang 2027 sedang berjalan)",
+      "mitigasi": "Tampilkan tahun data di UI. AI WAJIB menyebut sumber dan tahun data di setiap insight."
+    },
+    {
+      "risiko": "AI berhalusinasi mengarang angka eksternal",
+      "mitigasi": "Semua data eksternal disimpan di tabel `indikator_makro` dengan sumber_url. AI HANYA boleh mengutip dari tabel ini. Prompt harus melarang AI menghasilkan angka yang tidak ada di input."
+    },
+    {
+      "risiko": "Privacy data sasaran khusus (miskin, difabel) memunculkan isu sensitif",
+      "mitigasi": "Insight hanya di level agregat (kampung/kecamatan), tidak pernah personal. PII (nama, HP) di teks permasalahan harus di-mask sebelum dikirim ke AI."
+    },
+    {
+      "risiko": "AI salah menafsirkan konsep statistik (misal TPT)",
+      "mitigasi": "Prompt WAJIB menyebutkan definisi teknis setiap indikator (TPT = % dari angkatan kerja, bukan % penduduk)."
+    },
+    {
+      "risiko": "Konteks lokal tidak bisa dibaca AI (tradisi, program berjalan)",
+      "mitigasi": "Sediakan field 'catatan konteks' per wilayah agar Kepala Daerah bisa menambahkan konteks lokal sebelum generate insight."
+    },
+    {
+      "risiko": "Biaya token AI naik drastis (2000 → 8000 token per generate)",
+      "mitigasi": "Manfaatkan cache yang sudah ada (fingerprint + 30 hari). Generate ulang HANYA jika data berubah. Rate limit per user."
+    }
+  ],
+  "ui_usulan_macro_insight_dashboard": {
+    "lokasi": "Halaman baru di Eksekutif: 'Analisis Makro' (route: eksekutif.analisis-makro)",
+    "section_1_data_makro_kota": "Kartu-kartu PDRB, TPT, Gini, Kemiskinan, IPM dengan trend naik/turun.",
+    "section_2_heatmap_korelasi": "Matriks Kecamatan × Indikator. Warna gelap = masalah besar. Menyoroti mismatch (misal Umbulharjo × TPT tinggi × usulan ekonomi rendah).",
+    "section_3_ai_narrative": "4 kotak: Pola, Anomali, Gap, Rekomendasi. Setiap kotak diberi tag sumber data (BPS 2026, Data Usulan AYO, RPJMD 2025-2029).",
+    "section_4_deep_dive": "Klik kecamatan → profil makro + AI insight spesifik kecamatan."
+  },
+  "roadmap_3_fase": {
+    "fase_1_ai_tier_3_data_internal": {
+      "estimasi": "1 minggu",
+      "deliverable": [
+        "Semantic clustering teks permasalahan (sample 20-30 teks).",
+        "Anomali detection (lonjakan per kampung vs trend kota).",
+        "Gap analysis RPJMD vs usulan.",
+        "UI 4 kotak: Pola, Anomali, Gap, Rekomendasi."
+      ]
+    },
+    "fase_2_data_eksternal": {
+      "estimasi": "2 minggu",
+      "deliverable": [
+        "Migrasi & model `indikator_makro`.",
+        "Controller & UI input indikator di Pengaturan (khusus Bappeda Koordinator).",
+        "Import CSV dari BPS.",
+        "Prompt AI diperkaya data makro.",
+        "Disclaimer & sumber data di UI."
+      ]
+    },
+    "fase_3_ui_analisis_makro": {
+      "estimasi": "1 minggu",
+      "deliverable": [
+        "Halaman 'Analisis Makro' dengan 4 section.",
+        "Multi-level audience (Kadarda, Bappeda, DPRD).",
+        "Export PDF laporan makro."
+      ]
+    }
+  },
+  "pertanyaan_pending_sebelum_eksekusi": [
+    {
+      "no": 1,
+      "pertanyaan": "Prioritas fitur mana dulu?",
+      "opsi": [
+        "A. Analisis Makro lengkap (data eksternal + AI Tier 3) — 2-3 minggu",
+        "B. AI Tier 3 dulu dengan data internal (semantic clustering, anomali, gap RPJMD) — 3-5 hari",
+        "C. Fokus data internal saja (sasaran khusus + historis + RPJMD) — 2 hari"
+      ],
+      "rekomendasi_ai": "B dulu (cepat menang), lalu A"
+    },
+    {
+      "no": 2,
+      "pertanyaan": "Untuk data eksternal, siapa yang akan input?",
+      "opsi": ["Bappeda Koordinator", "Admin", "Per OPD"],
+      "rekomendasi_ai": "Bappeda Koordinator (paling paham data makro)"
+    },
+    {
+      "no": 3,
+      "pertanyaan": "Level granularitas data eksternal?",
+      "opsi": ["Kota saja", "Sampai kecamatan", "Sampai kampung"],
+      "rekomendasi_ai": "Kota dulu, kecamatan opsional jika tersedia di BPS"
+    },
+    {
+      "no": 4,
+      "pertanyaan": "Apakah boleh kirim teks permasalahan (20-30 sample) ke AI?",
+      "opsi": ["Ya tanpa masking", "Ya dengan masking PII", "Tidak"],
+      "rekomendasi_ai": "Ya dengan masking PII (nama → [NAMA], HP → [HP])"
+    },
+    {
+      "no": 5,
+      "pertanyaan": "Apakah AI boleh memberi rekomendasi yang 'berani'?",
+      "opsi": ["Ya, dengan disclaimer", "Hanya deskriptif, tidak preskriptif"],
+      "rekomendasi_ai": "Ya dengan disclaimer 'Rekomendasi AI, bukan keputusan final'"
+    },
+    {
+      "no": 6,
+      "pertanyaan": "Siapa target pembaca 'Analisis Makro'?",
+      "opsi": ["Kepala Daerah", "Bappeda", "DPRD", "Semua (multi-level)"],
+      "rekomendasi_ai": "Multi-level (kotak terpisah untuk tiap audience)"
+    }
+  ],
+  "file_yang_dibutuhkan_sebelum_eksekusi": [
+    "app/Services/AiMatchingService.php (untuk melihat generateInsight & batas token)",
+    "Struktur tabel `visi_misi` (kolom apa saja, untuk gap analysis RPJMD)",
+    "app/Enums/SumberUsulan.php (untuk filtering)",
+    "Konfirmasi: apakah teks `permasalahan` mengandung PII (nama, HP) yang perlu di-mask"
+  ],
+  "file_yang_akan_dibuat_diubah_setelah_eksekusi": [
+    "Migration: create_indikator_makro_table",
+    "Model: IndikatorMakro.php",
+    "Controller: AnalisisMakroController.php (baru)",
+    "Method: DashboardEksekutifController@apiInsightGlobal (diubah drastis)",
+    "Method: DashboardEksekutifController@insightDetail (diubah drastis)",
+    "View: operator/eksekutif/analisis-makro.blade.php (baru)",
+    "View: operator/eksekutif/insight-detail.blade.php (diubah)",
+    "View: operator/eksekutif/ringkasan.blade.php (diubah, ganti 3 paragraf jadi 4 kotak)",
+    "Route: eksekutif.analisis-makro",
+    "Prompt template baru untuk AI Tier 3"
+  ],
+  "catatan_penting": [
+    "JANGAN eksekusi sebelum 6 pertanyaan dijawab oleh stakeholder.",
+    "JANGAN hapus fitur AI yang sekarang sebelum fitur baru siap (backward compatibility).",
+    "JANGAN kirim PII ke AI tanpa masking.",
+    "WAJIB sertakan disclaimer di setiap output AI: 'Analisis AI, bukan keputusan final'.",
+    "WAJIB sertakan sumber & tahun data eksternal di setiap insight.",
+    "Jika AI gagal (error), WAJIB fallback ke narasi PHP (jangan tampilkan error ke user)."
+  ],
+  "immediate_next_steps": {
+    "status": "MENUNGGU JAWABAN 6 PERTANYAAN",
+    "langkah": [
+      "1. Stakeholder (Anda) menjawab 6 pertanyaan pending.",
+      "2. Lampirkan 3 file yang dibutuhkan.",
+      "3. AI (saya) akan susun kode per fase sesuai roadmap.",
+      "4. Eksekusi Fase 1 (AI Tier 3 data internal) dulu.",
+      "5. Uji coba dengan data riil.",
+      "6. Lanjut Fase 2 & 3 setelah Fase 1 stabil."
+    ]
+  }
+}

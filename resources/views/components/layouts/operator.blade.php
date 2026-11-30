@@ -620,7 +620,7 @@
             $isSuperAdminMode = auth()->check() && auth()->user()->isSuperAdmin() && ! request()->routeIs('admin.*');
         @endphp
         <header class="py-1 bg-white/80 dark:bg-[#0F1014]/80 backdrop-blur border-b border-slate-200 dark:border-white/5 sticky z-20 {{ $isSuperAdminMode ? 'top-[34px]' : 'top-0' }}">
-        <div class="flex items-center justify-between px-6 py-3">
+        <div class="flex items-center justify-between px-6 py-3 no-print">
                 <div class="flex-1 min-w-0">
                     <h2 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ $title }}</h2>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">

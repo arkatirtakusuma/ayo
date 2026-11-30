@@ -13,7 +13,7 @@
             
             {{-- Masthead / Header Majalah --}}
             <header class="text-center border-b-4 border-double border-slate-800 dark:border-slate-300 p-6 md:p-10 bg-slate-50 dark:bg-white/[0.02]">
-                <p class="text-xs font-bold tracking-[0.3em] text-indigo-600 dark:text-indigo-400 uppercase mb-2">
+                <p class="text-xs font-bold tracking-[0.3em] text-slate-600 dark:text-slate-400 uppercase mb-2">
                     Laporan Eksekutif • AYO Analytics
                 </p>
                 <h1 class="text-4xl md:text-6xl font-black font-serif text-slate-900 dark:text-white tracking-tight mb-4">
@@ -42,14 +42,14 @@
                         @endphp
 
                         @foreach($paragraphs as $index => $p)
-                            <p class="{{ $index === 0 ? 'first-letter:float-left first-letter:text-7xl first-letter:pr-3 first-letter:font-black first-letter:text-indigo-600 dark:first-letter:text-indigo-400 first-letter:leading-[0.8] first-letter:mt-1' : 'mt-4' }}">
+                            <p class="{{ $index === 0 ? 'first-letter:float-left first-letter:text-7xl first-letter:pr-3 first-letter:font-black first-letter:text-slate-600 dark:first-letter:text-slate-400 first-letter:leading-[0.8] first-letter:mt-1' : 'mt-4' }}">
                                 {{ $p }}
                             </p>
                         @endforeach
                     </div>
 
                     {{-- Pull Quote (Kutipan Menarik) --}}
-                    <blockquote class="my-10 border-l-4 border-indigo-500 pl-6 py-2">
+                    <blockquote class="my-10 border-l-4 border-slate-500 pl-6 py-2">
                         <p class="text-xl md:text-2xl font-serif italic text-slate-800 dark:text-slate-200">
                             "Analisis AI mendeteksi partisipasi warga mencapai {{ isset($totalUsulan) && $totalUsulan > 0 ? round(($countWarga/$totalUsulan)*100) : 0 }}% dari total aspirasi yang masuk."
                         </p>
@@ -93,8 +93,8 @@
                     
                     {{-- Kotak Rekomendasi Strategis --}}
                     <div class="sticky top-24">
-                        <div class="border-t-4 border-indigo-600 pt-4 mb-6">
-                            <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 tracking-widest uppercase mb-4">
+                        <div class="border-t-4 border-slate-600 pt-4 mb-6">
+                            <h3 class="text-xs font-bold text-slate-600 dark:text-slate-400 tracking-widest uppercase mb-4">
                                 Rekomendasi Strategis
                             </h3>
                             

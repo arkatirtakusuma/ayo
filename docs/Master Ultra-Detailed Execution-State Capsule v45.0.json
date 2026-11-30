@@ -1,0 +1,60 @@
+{
+  "execution_state_capsule": {
+    "version": "45.0-Eksekusi (Tier 1 & Arsip Laporan)",
+    "generated_at": "2026-11-30",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "EKSEKUSI PARSIAL. Halaman Ringkasan (Tier 1) telah dimigrasi dari AI Palsu ke Narasi PHP Dinamis. Fitur Arsip Laporan (Versioning & PDF) selesai. AI Tier 3 (insightDetail) masih menunggu antrean.",
+    "progress_percentage": "~99.99% (fitur inti selesai).",
+    "purpose": "Single Source of Truth. AI baru WAJIB membaca ini sebelum menyentuh fitur Eksekutif/AI Insight.",
+    "status": "HALAMAN RINGKASAN SELESAI",
+    "prioritas": "Tinggi (strategis, membedakan AYO dari aplikasi Musrenbang biasa)"
+  },
+  "latar_belakang_dan_masalah": {
+    "kritik_utama": "AI Insight pada halaman Ringkasan sebelumnya adalah 'Template Engine Mahal' (hanya menulis ulang angka).",
+    "solusi_yang_diambil": "Mengganti AI Insight di halaman Ringkasan dengan narasi murni PHP (Tier 1) yang mengambil fakta langsung dari database, ditambah fitur pembekuan laporan (arsip) agar data historis tidak berubah."
+  },
+  "fitur_yang_sudah_dieksekusi": {
+    "narasi_php_dinamis": {
+      "deskripsi": "Narasi 4 paragraf (Skala, Isu, Kelompok Rentan, Partisipasi Wilayah) dihitung murni via PHP, bukan AI.",
+      "diksi_dinamis": "Menggunakan helper label_kampung(), label_kelurahan(), label_wilayah(), dan nama_pemda."
+    },
+    "arsip_laporan_versioning": {
+      "deskripsi": "Tabel baru `laporan_ringkasan`. Laporan bisa dibekukan (snapshot) dan dibekukan ulang (versi baru) oleh Bappeda/Admin. Data disimpan dalam format JSON agar fleksibel.",
+      "guardrail": "Peringatan musrenbang diizinkan tetapi tetap bisa dibekukan (opsi Bappeda)."
+    },
+    "export_pdf_dan_print": {
+      "deskripsi": "Menggunakan library barryvdh/laravel-dompdf untuk cetak PDF rapi (A4) serta tombol Print Screen (browser) dengan CSS @media print yang dibersihkan dari navbar/sidebar."
+    },
+    "ui_koran": {
+      "deskripsi": "Bar chart 5 isu menggunakan palette grayscale (slate-600 s/d slate-200). Tooltip di-wrap otomatis agar tidak terpotong. Tombol aksi (Bekukan, PDF, Print) menggunakan ikon Lucide dan tema monokrom."
+    }
+  },
+  "arsitektur_usulan_tiered_insight": {
+    "tier_1_statistik_php": {
+      "deskripsi": "Fakta angka, chart, narasi 4 paragraf. (SELESAI & SEMPURNA).",
+      "status": "IMPLEMENTED"
+    },
+    "tier_2_deskriptif_ai_ringan": {
+      "deskripsi": "Peningkatan AI untuk insightDetail (tren multi-tahun, breakdown).",
+      "status": "PENDING"
+    },
+    "tier_3_strategis_ai_berat": {
+      "deskripsi": "Semantic clustering teks permasalahan, anomali detection, gap analysis RPJMD.",
+      "status": "PENDING (Target utama Fase 2)"
+    }
+  },
+  "catatan_penting_untuk_ai_berikutnya": [
+    "Method apiInsightGlobal() di DashboardEksekutifController sudah ditandai DEPRECATED dan tidak dipanggil UI.",
+    "Halaman ringkasan menggunakan method hitungDataRingkasan() yang mengembalikan array. Pastikan konsistensi tipe data (Array vs Object) jika ada penambahan data baru.",
+    "Route eksekutif.semua-isu sudah dipindah ke grup 8A (Eksekutif).",
+    "Gunakan perintah `composer require barryvdh/laravel-dompdf` jika melakukan deploy ulang."
+  ],
+  "immediate_next_steps": {
+    "status": "SIAP UNTUK FASE 2 (AI INSIGHT DETAIL)",
+    "langkah": [
+      "1. Bereskan fitur Arsip & PDF halaman ringkasan (SELESAI).",
+      "2. Lanjut ke halaman `insight-detail` (Ganti AI Palsu dengan AI Beneran menggunakan teks `permasalahan` dan RPJMD).",
+      "3. Implementasi data eksternal (BPS) jika diperlukan."
+    ]
+  }
+}

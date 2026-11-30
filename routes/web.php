@@ -441,11 +441,17 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     ->prefix('eksekutif')->name('eksekutif.')->group(function () {
     Route::get('/ringkasan', [DashboardEksekutifController::class, 'ringkasan'])->name('ringkasan');
     Route::get('/peta', [DashboardEksekutifController::class, 'peta'])->name('peta');
+    Route::get('/semua-isu', [DashboardEksekutifController::class, 'semuaIsu'])->name('semua-isu');
+    Route::get('/isu/{namaIsu}', [DashboardEksekutifController::class, 'detailIsu'])->name('detail-isu');
+    
     Route::get('/sla', [DashboardEksekutifController::class, 'sla'])->name('sla');
     Route::post('/sla/nudge/{id_skpd}', [DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');
     Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
     Route::get('/api/insight-global', [DashboardEksekutifController::class, 'apiInsightGlobal'])->name('api.insight-global');
     Route::get('/insight-detail', [DashboardEksekutifController::class, 'insightDetail'])->name('insight-detail');
+    Route::post('/ringkasan/bekukan', [DashboardEksekutifController::class, 'bekukanLaporan'])->name('ringkasan.bekukan');
+    Route::get('/ringkasan/cetak-pdf', [DashboardEksekutifController::class, 'cetakPdf'])->name('ringkasan.cetak-pdf');
+    Route::delete('/ringkasan/hapus-versi/{id}', [DashboardEksekutifController::class, 'hapusVersi'])->name('ringkasan.hapus-versi');
 });
 
 // ==========================================
@@ -459,8 +465,6 @@ Route::middleware(['auth', 'role:BAPPEDA,ADMIN', RequireTenant::class])
     Route::get('/analisis', [DashboardEksekutifController::class, 'analisis'])->name('analisis');
     Route::get('/analisis/perencanaan', [DashboardEksekutifController::class, 'analisisPerencanaan'])->name('analisis.perencanaan');
     Route::get('/analisis/kampung', [DashboardEksekutifController::class, 'analisisKampung'])->name('analisis.kampung');
-    Route::get('/semua-isu', [DashboardEksekutifController::class, 'semuaIsu'])->name('semua-isu');
-    Route::get('/isu/{namaIsu}', [DashboardEksekutifController::class, 'detailIsu'])->name('detail-isu');
     
     // Perbandingan & Cascading
     Route::get('/perbandingan-periode', [DashboardEksekutifController::class, 'perbandinganPeriode'])->name('perbandingan-periode');

@@ -13,6 +13,7 @@ use App\Models\PenerusanSkpd;
 use App\Models\User;
 use App\Models\Skpd;
 use App\Models\Notifikasi;
+use App\Models\LaporanRingkasan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,12 +21,77 @@ use Illuminate\Support\Facades\Cache;
 
 class DashboardEksekutifController extends Controller
 {
-    public function ringkasan()
+    // =========================================================================
+    // METHOD UTAMA HALAMAN RINGKASAN (Live & Arsip)
+    // =========================================================================
+    public function ringkasan(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
         
-        // 1. Definisikan Status per Kategori
+        // 1. Tangkap parameter tahun & versi dari URL
+        $tahunPilih = (int) $request->query('tahun', $tahunAktif);
+        $versiPilih = $request->query('versi'); 
+
+        // 2. Cek ketersediaan data arsip (Laporan yang sudah dibekukan)
+        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunPilih);
+            
+        if ($versiPilih) {
+            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        } else {
+            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+        }
+        
+        // List semua versi untuk dropdown
+        $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
+        
+        // Daftar tahun yang tersedia di database
+        $tahunTersedia = \App\Models\Usulan::where('tenant_id', $tenantId)
+            ->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        if (!$tahunTersedia->contains($tahunAktif)) { 
+            $tahunTersedia->push($tahunAktif); 
+        }
+
+        $isArsip = $arsip !== null;
+        
+        // 3. Ambil data (dari Arsip ATAU Hitung Live)
+        if ($isArsip) {
+            $data = $arsip->kpi_json;
+            $data['narasi'] = $arsip->narasi_json;
+            $data['tahunAktif'] = $tahunPilih;
+            $data['isArsip'] = true;
+            
+            // Pastikan data tabel lama tetap terbaca di view
+            $data['totalUsulan'] = $data['totalUsulan'] ?? 0;
+            $data['totalEstimasiWarga'] = $data['totalEstimasiWarga'] ?? 0;
+            $data['totalPaguDisetujui'] = $data['totalPaguDisetujui'] ?? 0;
+            // ... (data lain otomatis terbawa dari JSON)
+        } else {
+            $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
+            $data['tahunAktif'] = $tahunPilih;
+            $data['isArsip'] = false;
+        }
+
+        // 4. Ambil konfigurasi siklus (untuk cek tanggal musrenbang)
+        $konfigurasi = \App\Models\KonfigurasiSiklus::untukTahun($tahunPilih);
+
+        return view('operator.eksekutif.ringkasan', array_merge($data, [
+            'tahunTersedia' => $tahunTersedia,
+            'tahunPilih' => $tahunPilih,
+            'arsip' => $arsip,
+            'listVersi' => $listVersi,
+            'isArsip' => $isArsip,
+            'konfigurasi' => $konfigurasi,
+        ]));
+    }
+
+    // =========================================================================
+    // METHOD HITUNG DATA (Menggantikan logika lama, dipanggil oleh Live/PDF/Bekukan)
+    // =========================================================================
+    private function hitungDataRingkasan($tenantId, $tahunAktif)
+    {
+        // --- 1. LOGIKA LAMA ANDA (KPI CARDS & BREAKDOWN) ---
         $statusKel = [
             \App\Enums\StatusUsulan::USULAN_BARU->value,
             \App\Enums\StatusUsulan::DIVERIFIKASI->value,
@@ -34,14 +100,12 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA->value,
             \App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value,
         ];
-
         $statusKec = [
             \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
             \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
             \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value,
         ];
-
         $statusSkpd = [
             \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
             \App\Enums\StatusUsulan::DITINDAKLANJUTI->value,
@@ -53,37 +117,30 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DIARSIPKAN->value,
         ];
 
-        // 2. Rumus Estimasi (Demand) & Pagu (Approved)
         $rumusEstimasi = "(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)";
         $rumusPagu = "COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)";
 
-        // 3. Hitung Total Keseluruhan
-        $baseQuery = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
+        $baseQuery = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
         
         $totalUsulan = (clone $baseQuery)->count();
         $totalEstimasiWarga = (clone $baseQuery)->sum(DB::raw($rumusEstimasi));
         $totalPaguDisetujui = (clone $baseQuery)->sum(DB::raw($rumusPagu));
 
-        // 4. Hitung Breakdown Jumlah Usulan
         $countKel = (clone $baseQuery)->whereIn('status', $statusKel)->count();
         $countKec = (clone $baseQuery)->whereIn('status', $statusKec)->count();
         $countSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->count();
 
-        // 5. Hitung Breakdown Estimasi Warga (Rp)
         $estKel = (clone $baseQuery)->whereIn('status', $statusKel)->sum(DB::raw($rumusEstimasi));
         $estKec = (clone $baseQuery)->whereIn('status', $statusKec)->sum(DB::raw($rumusEstimasi));
         $estSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->sum(DB::raw($rumusEstimasi));
 
-        // 6. Hitung Breakdown Pagu Disetujui (Rp)
         $paguKel = (clone $baseQuery)->whereIn('status', $statusKel)->sum(DB::raw($rumusPagu));
         $paguKec = (clone $baseQuery)->whereIn('status', $statusKec)->sum(DB::raw($rumusPagu));
         $paguSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->sum(DB::raw($rumusPagu));
 
-        // 7. Hitung Persentase untuk Progress Bar
         $pctCountKel = $totalUsulan > 0 ? round(($countKel / $totalUsulan) * 100) : 0;
         $pctCountKec = $totalUsulan > 0 ? round(($countKec / $totalUsulan) * 100) : 0;
         $pctCountSkpd = $totalUsulan > 0 ? round(($countSkpd / $totalUsulan) * 100) : 0;
-        // Pastikan total 100% (karena pembulatan)
         if (($pctCountKel + $pctCountKec + $pctCountSkpd) !== 100 && $totalUsulan > 0) {
             $pctCountSkpd = 100 - $pctCountKel - $pctCountKec;
         }
@@ -101,9 +158,8 @@ class DashboardEksekutifController extends Controller
         if (($pctPaguKel + $pctPaguKec + $pctPaguSkpd) !== 100 && $totalPaguDisetujui > 0) {
             $pctPaguSkpd = 100 - $pctPaguKel - $pctPaguKec;
         }
-        
-        // 2. Top Isu
-        $topIsu = Usulan::where('tenant_id', $tenantId)
+
+        $topIsuQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
             ->select('nama_item_snapshot', DB::raw('count(*) as total'))
             ->whereNotNull('nama_item_snapshot')
@@ -112,21 +168,259 @@ class DashboardEksekutifController extends Controller
             ->take(5)
             ->get();
 
-        // Update compact() di bagian return view paling bawah
-        return view('operator.eksekutif.ringkasan', compact(
-            'tahunAktif', 'totalUsulan', 'totalEstimasiWarga', 'totalPaguDisetujui', 
-            'countKel', 'countKec', 'countSkpd', 
-            'estKel', 'estKec', 'estSkpd', 
-            'paguKel', 'paguKec', 'paguSkpd',
-            'pctCountKel', 'pctCountKec', 'pctCountSkpd',
-            'pctEstKel', 'pctEstKec', 'pctEstSkpd',
-            'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
-            'topIsu'
-        ));
+        $topIsu = $topIsuQuery->map(fn($i) => [
+            'nama_item_snapshot' => $i->nama_item_snapshot,
+            'total' => (int) $i->total
+        ])->toArray();
+
+        // --- 2. TAMBAHAN BARU: Data untuk narasi P1-P4 ---
+        $namaPemda = tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah';
+        $namaAplikasi = \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO';
+
+        $countWarga = (clone $baseQuery)->where(function($q) {
+            $q->where('sumber_usulan', \App\Enums\SumberUsulan::WARGA->value)->orWhereNull('sumber_usulan');
+        })->count();
+        $countOperator = $totalUsulan - $countWarga;
+        $pctWarga = $totalUsulan > 0 ? round(($countWarga / $totalUsulan) * 100, 1) : 0;
+        $pctOperator = $totalUsulan > 0 ? round(($countOperator / $totalUsulan) * 100, 1) : 0;
+
+        $persenTop5 = $totalUsulan > 0 ? round((collect($topIsu)->sum('total') / $totalUsulan) * 100, 1) : 0;
+
+        $khususRaw = (clone $baseQuery)->select([
+            DB::raw("COUNT(CASE WHEN sasaran_lansia THEN 1 END) as n_lansia"),
+            DB::raw("COUNT(CASE WHEN sasaran_perempuan THEN 1 END) as n_perempuan"),
+            DB::raw("COUNT(CASE WHEN sasaran_anak THEN 1 END) as n_anak"),
+            DB::raw("COUNT(CASE WHEN sasaran_difabel THEN 1 END) as n_difabel"),
+            DB::raw("COUNT(CASE WHEN sasaran_miskin THEN 1 END) as n_miskin"),
+            DB::raw("SUM(CASE WHEN sasaran_lansia THEN {$rumusEstimasi} ELSE 0 END) as est_lansia"),
+            DB::raw("SUM(CASE WHEN sasaran_perempuan THEN {$rumusEstimasi} ELSE 0 END) as est_perempuan"),
+            DB::raw("SUM(CASE WHEN sasaran_anak THEN {$rumusEstimasi} ELSE 0 END) as est_anak"),
+            DB::raw("SUM(CASE WHEN sasaran_difabel THEN {$rumusEstimasi} ELSE 0 END) as est_difabel"),
+            DB::raw("SUM(CASE WHEN sasaran_miskin THEN {$rumusEstimasi} ELSE 0 END) as est_miskin"),
+            DB::raw("SUM(CASE WHEN (sasaran_lansia OR sasaran_perempuan OR sasaran_anak OR sasaran_difabel OR sasaran_miskin) THEN {$rumusEstimasi} ELSE 0 END) as total_est_khusus"),
+            DB::raw("SUM(CASE WHEN (sasaran_lansia OR sasaran_perempuan OR sasaran_anak OR sasaran_difabel OR sasaran_miskin) THEN {$rumusPagu} ELSE 0 END) as total_pagu_khusus"),
+        ])->first();
+
+        $totalUsulanKhusus = (clone $baseQuery)->where(function($q) {
+            $q->where('sasaran_lansia', true)->orWhere('sasaran_perempuan', true)->orWhere('sasaran_anak', true)
+              ->orWhere('sasaran_difabel', true)->orWhere('sasaran_miskin', true);
+        })->count();
+        $pctKhusus = $totalUsulan > 0 ? round(($totalUsulanKhusus / $totalUsulan) * 100, 1) : 0;
+
+        $totalKampung = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KAMPUNG')->count();
+        $jmlKampungAktif = (clone $baseQuery)->whereNotNull('id_kampung')->distinct()->count('id_kampung');
+
+        $topKampung = (clone $baseQuery)->select('id_kampung', DB::raw('count(*) as total'))
+            ->whereNotNull('id_kampung')->groupBy('id_kampung')->orderByDesc('total')->take(5)
+            ->with('kampung:id,nama')->get()
+            ->map(fn($k) => ['nama' => $k->kampung?->nama ?? 'Tanpa Nama', 'total' => (int) $k->total])->toArray();
+
+        $topKecamatan = (clone $baseQuery)->whereNotNull('id_wilayah')
+            ->select('id_wilayah', DB::raw('count(*) as total'))
+            ->with('wilayah:id,nama,id_induk,level')->groupBy('id_wilayah')->get()
+            ->groupBy(fn($u) => $u->wilayah?->induk?->nama ?? 'Tidak Diketahui')
+            ->map(fn($group) => $group->sum('total'))->sortDesc()->take(3)
+            ->map(fn($total, $nama) => ['nama' => $nama, 'total' => (int) $total])->values()->toArray();
+
+        // --- 3. BANGUN NARASI ---
+        $narasi = $this->buildNarasiRingkasan([
+            'tahun' => $tahunAktif, 'namaPemda' => $namaPemda, 'namaAplikasi' => $namaAplikasi,
+            'totalUsulan' => $totalUsulan, 'totalEstimasiWarga' => $totalEstimasiWarga, 'totalPaguDisetujui' => $totalPaguDisetujui,
+            'pctWarga' => $pctWarga, 'pctOperator' => $pctOperator,
+            'pctKel' => $pctCountKel, 'pctKec' => $pctCountKec, 'pctSkpd' => $pctCountSkpd,
+            'topIsu' => $topIsu,
+            'persenTop5' => $persenTop5, 'totalUsulanKhusus' => $totalUsulanKhusus, 'pctKhusus' => $pctKhusus,
+            'khusus' => [
+                'lansia' => ['n' => (int) ($khususRaw->n_lansia ?? 0), 'est' => (float) ($khususRaw->est_lansia ?? 0)],
+                'perempuan' => ['n' => (int) ($khususRaw->n_perempuan ?? 0), 'est' => (float) ($khususRaw->est_perempuan ?? 0)],
+                'anak' => ['n' => (int) ($khususRaw->n_anak ?? 0), 'est' => (float) ($khususRaw->est_anak ?? 0)],
+                'difabel' => ['n' => (int) ($khususRaw->n_difabel ?? 0), 'est' => (float) ($khususRaw->est_difabel ?? 0)],
+                'miskin' => ['n' => (int) ($khususRaw->n_miskin ?? 0), 'est' => (float) ($khususRaw->est_miskin ?? 0)],
+            ],
+            'totalEstKhusus' => (float) ($khususRaw->total_est_khusus ?? 0), 'totalPaguKhusus' => (float) ($khususRaw->total_pagu_khusus ?? 0),
+            'totalKampung' => $totalKampung, 'jmlKampungAktif' => $jmlKampungAktif,
+            'topKampung' => $topKampung, 'topKecamatan' => $topKecamatan,
+        ]);
+
+        return compact(
+            'totalUsulan', 'totalEstimasiWarga', 'totalPaguDisetujui', 
+            'countKel', 'countKec', 'countSkpd', 'estKel', 'estKec', 'estSkpd', 
+            'paguKel', 'paguKec', 'paguSkpd', 'pctCountKel', 'pctCountKec', 'pctCountSkpd',
+            'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
+            'topIsu', 'narasi', 'namaPemda', 'namaAplikasi'
+        );
+    }
+
+    // =========================================================================
+    // METHOD AKSI: BEKUKAN LAPORAN
+    // =========================================================================
+    public function bekukanLaporan(Request $request)
+    {
+        if (!in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN])) abort(403);
+
+        $tenantId = auth()->user()->tenant_id;
+        $tahun = (int) $request->input('tahun');
+        $catatan = $request->input('catatan_versi', 'Laporan Final');
+
+        // Hitung data live terbaru
+        $data = $this->hitungDataRingkasan($tenantId, $tahun);
+
+        // Cari versi terakhir
+        $lastVersi = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->max('versi') ?? 0;
+        
+        \App\Models\LaporanRingkasan::create([
+            'tenant_id' => $tenantId,
+            'tahun_siklus' => $tahun,
+            'versi' => $lastVersi + 1,
+            'catatan_versi' => $catatan,
+            'narasi_json' => $data['narasi'],
+            'kpi_json' => array_diff_key($data, ['narasi' => '']), 
+            'dibekukan_oleh' => auth()->id(),
+        ]);
+
+        return redirect()->route('eksekutif.ringkasan', ['tahun' => $tahun])
+            ->with('sukses', "Laporan Tahun {$tahun} berhasil dibekukan (Versi " . ($lastVersi + 1) . ").");
+    }
+
+    // =========================================================================
+    // METHOD AKSI: HAPUS VERSI
+    // =========================================================================
+    public function hapusVersi($id)
+    {
+        if (!in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN])) abort(403);
+
+        $arsip = \App\Models\LaporanRingkasan::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
+        $tahun = $arsip->tahun_siklus;
+        
+        $arsip->delete();
+
+        return redirect()->route('eksekutif.ringkasan', ['tahun' => $tahun])
+            ->with('sukses', "Versi laporan berhasil dihapus.");
+    }
+
+    // =========================================================================
+    // METHOD AKSI: CETAK PDF
+    // =========================================================================
+    public function cetakPdf(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
+        $versi = $request->query('versi');
+
+        $arsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahun)
+            ->when($versi, fn($q) => $q->where('versi', $versi))
+            ->orderByDesc('versi')->first();
+
+        if ($arsip) {
+            $data = $arsip->kpi_json;
+            $data['narasi'] = $arsip->narasi_json;
+            $data['isArsip'] = true;
+            $data['arsip'] = $arsip;
+        } else {
+            $data = $this->hitungDataRingkasan($tenantId, $tahun);
+            $data['isArsip'] = false;
+            $data['arsip'] = null;
+        }
+
+        $data['tahunAktif'] = $tahun;
+        $data['namaPemda'] = tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah';
+        $data['namaAplikasi'] = \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO';
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.eksekutif.ringkasan-pdf', $data)
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->stream("Laporan-{$data['namaAplikasi']}-{$tahun}.pdf");
+    }
+
+    // =========================================================================
+    // METHOD HELPER: BANGUN NARASI
+    // =========================================================================
+    private function buildNarasiRingkasan(array $d): array
+    {
+        $rp = fn($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
+        $num = fn($n) => number_format((float) $n, 0, ',', '.');
+
+        $lblKampung = label_kampung(); $lblKampungLow = label_kampung_lower();
+        $lblKelurahanLow = label_kelurahan_lower(); $lblWilayahLow = label_wilayah_lower();
+        $app = $d['namaAplikasi'];
+
+        if ($d['totalUsulan'] === 0) {
+            return [
+                'p1' => "Pada Tahun Anggaran {$d['tahun']}, belum ada usulan yang tercatat masuk ke dalam sistem {$app}.",
+                'p2' => "Karena belum ada usulan, analisis isu dominan belum dapat dilakukan.",
+                'p3' => "Belum ada data untuk menganalisis sasaran khusus atau kelompok rentan pada tahun ini.",
+                'p4' => "Data partisipasi wilayah juga belum tersedia untuk dirangkum.",
+            ];
+        }
+
+        // P1
+        $p1 = "Pada Tahun Anggaran {$d['tahun']}, {$app} mencatat {$num($d['totalUsulan'])} usulan yang masuk dari seluruh wilayah. ";
+        $p1 .= "Sebanyak {$d['pctWarga']}% di antaranya merupakan aspirasi warga langsung, sedangkan {$d['pctOperator']}% berasal dari inisiatif operator {$lblKelurahanLow} dan {$lblWilayahLow}. ";
+        $p1 .= "Nilai estimasi biaya yang diminta masyarakat mencapai {$rp($d['totalEstimasiWarga'])}, sementara pagu yang telah disepakati dalam Musrenbang sebesar {$rp($d['totalPaguDisetujui'])}. ";
+        $p1 .= "Berdasarkan kewenangannya, {$d['pctKel']}% usulan berada di lingkup {$lblKelurahanLow}, {$d['pctKec']}% di {$lblWilayahLow}, dan {$d['pctSkpd']}% diteruskan ke SKPD.";
+
+        // P2
+        $isuCount = count($d['topIsu']);
+        if ($isuCount === 0) {
+            $p2 = "Belum ada data isu yang dapat dirangkum pada tahun ini.";
+        } else {
+            $kata = [1 => 'Satu', 2 => 'Dua', 3 => 'Tiga', 4 => 'Empat', 5 => 'Lima'];
+            $label = $kata[$isuCount] ?? $isuCount;
+            $isuLabels = [];
+            foreach ($d['topIsu'] as $idx => $i) {
+                $isuLabels[] = $idx === 0 ? "{$i['nama_item_snapshot']} sebanyak {$num($i['total'])} usulan" : "{$i['nama_item_snapshot']} ({$num($i['total'])})";
+            }
+            if (count($isuLabels) === 1) $daftarIsu = $isuLabels[0];
+            elseif (count($isuLabels) === 2) $daftarIsu = $isuLabels[0] . ' dan ' . $isuLabels[1];
+            else { $last = array_pop($isuLabels); $daftarIsu = implode(', ', $isuLabels) . ', dan ' . $last; }
+            $p2 = "{$label} isu dengan usulan terbanyak adalah {$daftarIsu}. Secara kolektif, isu-isu ini mencakup {$d['persenTop5']}% dari seluruh usulan yang diterima pada tahun ini.";
+        }
+
+        // P3
+        if ($d['totalUsulanKhusus'] === 0) {
+            $p3 = "Pada tahun ini belum tercatat usulan yang secara eksplisit menyasar kelompok rentan (lansia, perempuan, anak, difabel, atau masyarakat miskin).";
+        } else {
+            $k = $d['khusus'];
+            $p3 = "Dari seluruh usulan, {$num($d['totalUsulanKhusus'])} usulan ({$d['pctKhusus']}%) secara eksplisit menyasar minimal satu kelompok rentan. ";
+            $p3 .= "Rinciannya: Lansia {$num($k['lansia']['n'])} usulan dengan estimasi {$rp($k['lansia']['est'])}, ";
+            $p3 .= "Perempuan {$num($k['perempuan']['n'])} usulan ({$rp($k['perempuan']['est'])}), ";
+            $p3 .= "Anak {$num($k['anak']['n'])} usulan ({$rp($k['anak']['est'])}), ";
+            $p3 .= "Difabel {$num($k['difabel']['n'])} usulan ({$rp($k['difabel']['est'])}), ";
+            $p3 .= "dan Masyarakat Miskin {$num($k['miskin']['n'])} usulan ({$rp($k['miskin']['est'])}). ";
+            $p3 .= "Secara agregat, usulan yang menyasar kelompok rentan meminta estimasi sebesar {$rp($d['totalEstKhusus'])}, dengan pagu yang telah disetujui sebesar {$rp($d['totalPaguKhusus'])}. ";
+            $p3 .= "Perlu dicatat bahwa satu usulan dapat menyasar lebih dari satu kelompok, sehingga jumlah rincian tidak sama dengan total usulan kelompok rentan.";
+        }
+
+        // P4
+        $p4 = "Partisipasi wilayah tercatat dari {$num($d['jmlKampungAktif'])} {$lblKampungLow} dari total {$num($d['totalKampung'])} {$lblKampungLow} yang ada di wilayah ini. ";
+        if (count($d['topKampung']) > 0) {
+            $kampungLabels = [];
+            foreach ($d['topKampung'] as $idx => $k) {
+                $kampungLabels[] = $idx === 0 ? "{$k['nama']} dengan {$num($k['total'])} usulan" : "{$k['nama']} ({$num($k['total'])})";
+            }
+            if (count($kampungLabels) === 1) $daftarKampung = $kampungLabels[0];
+            elseif (count($kampungLabels) === 2) $daftarKampung = $kampungLabels[0] . ' dan ' . $kampungLabels[1];
+            else { $last = array_pop($kampungLabels); $daftarKampung = implode(', ', $kampungLabels) . ', diikuti ' . $last; }
+            $p4 .= "{$lblKampung} paling aktif adalah {$daftarKampung}. ";
+        }
+        if (count($d['topKecamatan']) > 0) {
+            $kecLabels = [];
+            foreach ($d['topKecamatan'] as $idx => $k) {
+                $kecLabels[] = $idx === 0 ? "{$k['nama']} mencatat {$num($k['total'])} usulan" : "{$k['nama']} ({$num($k['total'])})";
+            }
+            if (count($kecLabels) === 1) $daftarKec = $kecLabels[0];
+            elseif (count($kecLabels) === 2) $daftarKec = $kecLabels[0] . ' dan ' . $kecLabels[1];
+            else { $last = array_pop($kecLabels); $daftarKec = implode(', ', $kecLabels) . ', diikuti ' . $last; }
+            $p4 .= "Di tingkat {$lblWilayahLow}, {$daftarKec}.";
+        }
+
+        return ['p1' => $p1, 'p2' => $p2, 'p3' => $p3, 'p4' => rtrim($p4)];
     }
 
     public function apiInsightGlobal()
     {
+        // DEPRECATED: Method dipertahankan untuk arsip & basis Fase 2. Tidak dipanggil dari UI.
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
 
