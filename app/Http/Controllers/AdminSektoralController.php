@@ -8,6 +8,8 @@ use App\Models\SektoralDataset;
 use App\Models\SektoralSyncLog;
 use App\Models\SektoralNilai;
 use App\Models\SektoralIndikator;
+use App\Models\KategoriItem;
+use App\Models\SektoralKategoriMapping;
 use App\Jobs\SyncSatuDataJob;
 use App\Services\SatuDataService;
 use Illuminate\Support\Facades\Cache;
@@ -195,5 +197,88 @@ class AdminSektoralController extends Controller
         $values = $dataset->nilais->pluck('nilai')->toArray();
 
         return view('operator.bappeda.master.sektoral.dataset-detail', compact('dataset', 'years', 'values'));
+    }
+
+    // --- FITUR PEMETAAN MANUAL ---
+    public function mapping(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        
+        $tahunKamus = $request->input('tahun_kamus', function_exists('tahun_siklus_aktif') ? tahun_siklus_aktif() : date('Y'));
+
+        // 1. Query Kategori dengan Filter Pencarian
+        $query = KategoriItem::where('tenant_id', $tenantId)
+            ->where('tahun_kamus', $tahunKamus)
+            ->where('aktif', true);
+
+        if ($request->filled('search')) {
+            $query->where('nama_kategori', 'ilike', '%' . $request->search . '%');
+        }
+
+        $kategoris = $query->orderBy('nama_kategori')->paginate(20)->withQueryString();
+        
+        // 2. Ambil Data Mapping untuk Kategori di halaman ini
+        $kategoriIds = $kategoris->pluck('id');
+        $mappings = SektoralKategoriMapping::where('tenant_id', $tenantId)
+            ->where('tahun_kamus', $tahunKamus)
+            ->whereIn('id_kategori_item', $kategoriIds)
+            ->with('dataset')
+            ->get()
+            ->groupBy('id_kategori_item');
+
+        // 3. Ambil SEMUA kategori untuk opsi Tom Select di Filter
+        $allKategoris = KategoriItem::where('tenant_id', $tenantId)
+            ->where('tahun_kamus', $tahunKamus)
+            ->where('aktif', true)
+            ->orderBy('nama_kategori')
+            ->get(['id', 'nama_kategori']);
+
+        // 4. Ambil dataset untuk pilihan di Modal
+        $datasets = SektoralDataset::where('tenant_id', $tenantId)->orderBy('nama')->get();
+
+        // 5. Daftar tahun untuk filter
+        $tahunList = KategoriItem::where('tenant_id', $tenantId)->distinct()->orderBy('tahun_kamus', 'desc')->pluck('tahun_kamus');
+
+        // JIKA REQUEST AJAX, KEMBALIKAN HANYA TABELNYA
+        if ($request->ajax()) {
+            return response()->view('operator.bappeda.master.sektoral._mapping-table', compact('kategoris', 'mappings'))->header('X-TomSelect-Reinit', 'false');
+        }
+
+        return view('operator.bappeda.master.sektoral.mapping', compact('kategoris', 'mappings', 'datasets', 'tahunKamus', 'tahunList', 'allKategoris'));
+    }
+
+    public function simpanMapping(Request $request)
+    {
+        $request->validate([
+            'id_kategori_item' => 'required|exists:kategori_item,id',
+            'tahun_kamus' => 'required|integer',
+            'sektoral_dataset_id' => 'required|exists:sektoral_dataset,id',
+            'relevansi' => 'required|integer|min:0|max:100',
+            'catatan' => 'nullable|string'
+        ]);
+
+        SektoralKategoriMapping::updateOrCreate(
+            [
+                'tenant_id' => auth()->user()->tenant_id,
+                'tahun_kamus' => $request->tahun_kamus,
+                'id_kategori_item' => $request->id_kategori_item,
+                'sektoral_dataset_id' => $request->sektoral_dataset_id,
+            ],
+            [
+                'relevansi' => $request->relevansi,
+                'catatan' => $request->catatan,
+                'dibuat_oleh' => auth()->id(),
+            ]
+        );
+
+        return back()->with('sukses', 'Pemetaan dataset berhasil disimpan.');
+    }
+
+    public function hapusMapping($id)
+    {
+        $mapping = SektoralKategoriMapping::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
+        $mapping->delete();
+
+        return back()->with('sukses', 'Pemetaan dataset berhasil dihapus.');
     }
 }

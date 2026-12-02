@@ -84,6 +84,8 @@
         }
     </style>
 
+    @stack('styles')
+
     <script>
         (function() {
             const stored = localStorage.getItem('ayo-theme');
