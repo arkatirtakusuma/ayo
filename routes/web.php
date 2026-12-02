@@ -396,6 +396,21 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::delete('/{id}', [OperatorUserController::class, 'destroy'])->where('id', '[0-9]+')->name('destroy');
             Route::patch('/{id}/toggle', [OperatorUserController::class, 'toggleAktif'])->where('id', '[0-9]+')->name('toggle');
         });
+
+        Route::prefix('master/sektoral')->name('operator.bappeda.sektoral.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\AdminSektoralController::class, 'index'])->name('index');
+            Route::post('/tarik-opd', [\App\Http\Controllers\AdminSektoralController::class, 'tarikOpd'])->name('tarik-opd');
+            Route::post('/sync', [App\Http\Controllers\AdminSektoralController::class, 'syncOpd'])->name('sync');
+            Route::post('/cancel', [App\Http\Controllers\AdminSektoralController::class, 'batalkanSync'])->name('cancel');
+            Route::get('/run-worker', [App\Http\Controllers\AdminSektoralController::class, 'runWorker'])->name('run-worker');
+            Route::get('/progress', [\App\Http\Controllers\AdminSektoralController::class, 'checkProgress'])->name('progress');
+            Route::get('/log', [\App\Http\Controllers\AdminSektoralController::class, 'log'])->name('log');
+            Route::patch('/{id}/toggle', [\App\Http\Controllers\AdminSektoralController::class, 'togglePrioritas'])->name('toggle');
+            
+            // Route Dataset
+            Route::get('/opd/{opdId}/datasets', [\App\Http\Controllers\AdminSektoralController::class, 'datasets'])->name('datasets');
+            Route::get('/dataset/{dataset_id}', [\App\Http\Controllers\AdminSektoralController::class, 'datasetDetail'])->name('dataset-detail');
+        });
     });
 
     Route::post('/keluar', [OperatorAuthController::class, 'keluar'])->name('operator.keluar');
@@ -448,7 +463,7 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::post('/sla/nudge/{id_skpd}', [DashboardEksekutifController::class, 'nudge'])->name('sla.nudge');
     Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
     Route::get('/api/insight-global', [DashboardEksekutifController::class, 'apiInsightGlobal'])->name('api.insight-global');
-    Route::get('/insight-detail', [DashboardEksekutifController::class, 'insightDetail'])->name('insight-detail');
+    Route::get('/insight', [DashboardEksekutifController::class, 'tampilkanInsight'])->name('insight');
     Route::post('/ringkasan/bekukan', [DashboardEksekutifController::class, 'bekukanLaporan'])->name('ringkasan.bekukan');
     Route::get('/ringkasan/cetak-pdf', [DashboardEksekutifController::class, 'cetakPdf'])->name('ringkasan.cetak-pdf');
     Route::delete('/ringkasan/hapus-versi/{id}', [DashboardEksekutifController::class, 'hapusVersi'])->name('ringkasan.hapus-versi');

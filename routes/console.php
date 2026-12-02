@@ -26,3 +26,5 @@ Schedule::command('backup:run')
     ->dailyAt('02:30')
     ->timezone('Asia/Jakarta')
     ->description('Backup database harian ke disk lokal');
+
+Schedule::job(new \App\Jobs\SyncSatuDataJob)->weeklyOn(1, '02:00')->timezone('Asia/Jakarta');

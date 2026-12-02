@@ -52,16 +52,11 @@ https://generativelanguage.googleapis.com/v1beta/models?key=AIzaSyDLY6fJqCNYv8E-
 
 <select id="manual_kamus" data-searchable-select data-allow-empty="false" data-placeholder="Ketik untuk mencari kamus..." class="w-full">
 
-sudah beres, sekarang update dan tambahkan isi dari Master Ultra-Detailed Execution-State Capsule v16.2, yang memuat semua detail dari v2.2, v8.0, v9.0, v10, v10.1, v11, v.12, v.13, v.14, v15.1, v.16.2 dan pencapaian sampai dengan titik ini digabungkan secara LENGKAP DAN UTUH (seharusnya ukuran file lebih besar dari v16.2) TANPA DIPOTONG< TANPA PENGURANGAN dan tidak hanya mencatat apa yang sudah dibuat, tetapi juga mencatat keputusan arsitektur kunci, penambahan fitur2-fitur baru, struktur file, nama class, jebakan (bug) yang pernah terjadi, dll agar AI di chat baru tidak perlu mengulang kesalahan yang sama. lalu buat commit.
-
 Validasi JSON dengan: php -r "json_decode(file_get_contents('Master Ultra-Detailed Execution-State Capsule v17.4.json')); echo 'Valid JSON' . PHP_EOL;"
-
-sekarang masalah yang lain: kemantren minta perbaikan atas usulan kelurahan, dan kelurahan sudah memperbaiki, namun setelah dikirim perbaikan tidak ada notif di kemantren bahwa sudah diperbaiki dan minta verif ulang
 
 
 Visi:
 Terwujudnya Masyarakat Adil Makmur, Lestari dan Berkeadaban
-
 
 Misi:
 Mewujudkan Pembangunan Manusia yang Produktif, Berkualitas dan Berkepribadian, melalui Peningkatan Kualitas Pendidikan dan Akses Kesehatan
@@ -90,10 +85,7 @@ Meningkatnya infrastruktur perkotaan yang berkualitas, lingkungan hidup yang les
 Terciptanya tatanan sosial masyarakat yang stabil, aman dan tertib
 Meningkatnya kapasitas tata kelola pemerintahan
 
-Pelajari capsule tersebut, dan lanjutkan proyek AYO. Tugas anda membantu saya menyelesaikan proyek tersebut dengan kondisi: 1) Saya tidak tahu coding, maka pandu saya selengkap-lengkapnya dan sejelas-jelasnya atau buat script lengkap sekalian; 2) Diskusikan dulu langkah2 sebelum eksekusi coding;  3) anda bisa meminta saya untuk mengrimkan file yang anda butuhkan; 4) Jangan over-thinking ataupun over-engineering dan jangan membuat kesimpulan sendiri
-
-- analisis sasaran khusus bisa di drill down sampai kampung
-- fungsi SKPD perlu dibicarakan lagi
+Pelajari capsule tersebut, dan lanjutkan proyek AYO. Tugas anda membantu saya menyelesaikan proyek tersebut dengan kondisi: 1) Saya tidak tahu coding, maka pandu saya selengkap-lengkapnya dan sejelas-jelasnya atau buat script lengkap sekalian; 2) Diskusikan dulu langkah2 sebelum eksekusi coding; 3) anda bisa meminta saya untuk mengirimkan file yang anda butuhkan; 4) Jangan menebak-nebak, jangan over-thinking ataupun over-engineering dan jangan membuat kesimpulan sendiri. selalu diskusikan dulu dengan saya.
 
 
 

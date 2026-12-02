@@ -42,4 +42,10 @@ return [
         'chat_model' => env('GEMINI_CHAT_MODEL', 'gemini-flash-lite-latest'),
     ],
 
+    'satudata' => [
+        'base_url' => env('SATUDATA_BASE_URL', 'https://g.jogjakota.go.id/satu-data-public-api/1.0'),
+        'proxy_token' => env('SATUDATA_PROXY_TOKEN', 'kKeoIROMBnFihaUl03s6U0SoUBQhZDZJ'),
+        'timeout' => 90,
+    ],
+
 ];

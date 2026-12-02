@@ -11,40 +11,35 @@ class SektoralOpdSeeder extends Seeder
 {
     public function run(): void
     {
-        // Derive tenant dari wilayah (bukan Tenant::first())
-        $firstWilayah = Wilayah::withoutGlobalScopes()
-            ->where('level', 'KECAMATAN')
-            ->first();
-
-        if (!$firstWilayah) {
-            $this->command->error('❌ Tidak ada wilayah KECAMATAN. Isi master wilayah dulu.');
-            return;
-        }
-
-        $tenantId = $firstWilayah->tenant_id;
-        $tenant = Tenant::withoutGlobalScopes()->find($tenantId);
-
-        if (!$tenant) {
-            $this->command->error("❌ Tenant ID {$tenantId} tidak ditemukan.");
-            return;
-        }
-
-        app()->instance('tenant', $tenant);
-        $this->command->info("ℹ️  Menggunakan Tenant ID {$tenant->id}");
+        // Resolve tenant dengan cara yang aman (mengambil dari Wilayah pertama)
+        $tenantId = \App\Models\Wilayah::withoutGlobalScopes()->where('level', 'KECAMATAN')->first()->tenant_id;
 
         $opds = [
-            ['satudata_opd_id' => 1, 'nama' => 'Badan Pusat Statistik Kota Yogyakarta', 'is_prioritas' => true],
-            ['satudata_opd_id' => 2, 'nama' => 'Bappeda Kota Yogyakarta', 'is_prioritas' => true],
-            ['satudata_opd_id' => 3, 'nama' => 'Dinas Sosial Kota Yogyakarta', 'is_prioritas' => true],
+            [
+                'nama' => 'Badan Pusat Statistik Kota Yogyakarta',
+                'id_api_satudata' => 'DSWGhwYqszMW4QZKUHavwr-3AlHYUBjq14oDZzdvg5SoS3gj',
+                'is_prioritas' => true,
+            ],
+            [
+                'nama' => 'Bappeda Kota Yogyakarta',
+                'id_api_satudata' => 'J8KDNEipW5eCH-QkmcBXJdXvL1lTBjXTa6ZR-JUVVlkT5Xmd',
+                'is_prioritas' => true,
+            ],
+            [
+                'nama' => 'Dinas Sosial Kota Yogyakarta',
+                'id_api_satudata' => '8zGlKSuYbLKtLK8CwQSfscImisBoRmnoXIerFqLTkkSmj4d7',
+                'is_prioritas' => true,
+            ],
         ];
 
         foreach ($opds as $opd) {
-            SektoralOpd::updateOrCreate(
-                ['tenant_id' => $tenant->id, 'satudata_opd_id' => $opd['satudata_opd_id']],
-                array_merge($opd, ['tenant_id' => $tenant->id, 'diambil_pada' => now()])
+            \App\Models\SektoralOpd::updateOrCreate(
+                ['tenant_id' => $tenantId, 'nama' => $opd['nama']],
+                [
+                    'id_api_satudata' => $opd['id_api_satudata'],
+                    'is_prioritas' => $opd['is_prioritas'],
+                ]
             );
         }
-
-        $this->command->info('✅ SektoralOpdSeeder: ' . count($opds) . ' OPD dibuat.');
     }
 }

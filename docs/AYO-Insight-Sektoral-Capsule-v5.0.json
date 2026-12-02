@@ -1,0 +1,141 @@
+{
+  "execution_state_capsule": {
+    "version": "SEKTORAL-INTEGRATION-v5.0",
+    "generated_at": "2026-12-02",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "FASE 3 SELESAI (UI Admin Sektoral, Sinkronisasi Granular, Dataset Explorer). Siap masuk FASE 4 (UI Pemetaan Manual).",
+    "progress_percentage": "Fitur inti ~99.99%. Insight Sektoral: 50% (4 dari 8 fase).",
+    "purpose": "Capsule ini self-contained. AI baru bisa melanjutkan tanpa perlu capsule sebelumnya.",
+    "supersedes": "Capsule v4.0.",
+    "rules_for_next_ai": [
+      "JANGAN mengulang diskusi arsitektur — semua keputusan final ada di 'decisions_final'.",
+      "Langsung ke Fase 4 coding setelah menyapa user dan konfirmasi baca capsule.",
+      "User non-coder — panduan klik-demi-klik + copy-paste script lengkap.",
+      "JANGAN menebak. Jika butuh file, minta. Jika ada error, minta output lengkap.",
+      "Gunakan `php artisan make:*` untuk file baru, JANGAN buat manual.",
+      "Diskusikan dulu sebelum eksekusi coding. User minta tidak over-thinking/over-engineering."
+    ]
+  },
+  "project_context": {
+    "nama": "AYO - Aspirasi Yang Otentik",
+    "stack": "Laravel 11, PHP 8.3.35, PostgreSQL 18.6 + PostGIS + pgvector, Blade + Tailwind v4 + Alpine.js + Chart.js + Leaflet + Quill + Tom Select",
+    "ai_provider": "Google Gemini (embedding: gemini-embedding-001, chat: gemini-flash-lite-latest)",
+    "database_aktif": "Tenant ID 1 (Kota Yogyakarta), 14 kecamatan aktif",
+    "environment": "Lokal Laragon, APP_URL=http://ayo.test, QUEUE_CONNECTION=database"
+  },
+  "task_scope": {
+    "fitur": "Insight Sektoral — analisis korelasi usulan warga AYO vs indikator makro Satu Data Jogja",
+    "tujuan": "AI analitis sesungguhnya (korelasi temporal, anomali, ketimpangan wilayah, rekomendasi kebijakan)",
+    "sumber_data": "https://satudata.jogjakota.go.id/layanan-api (publik)",
+    "akses": "Grup route 8A (/eksekutif) — role: EKSEKUTIF, DPR, BAPPEDA, ADMIN",
+    "ui_entry": "Kartu ketiga di navigasi magazine ringkasan.blade.php",
+    "arsip": "Terintegrasi LaporanRingkasan dengan jenis_laporan='SEKTORAL'"
+  },
+  "decisions_final": {
+    "penyimpanan_data": "Cache lokal DB. Fetch berkala via queue job (async).",
+    "pemetaan": "Tabel sektoral_kategori_mapping, skor relevansi 0-100 per (id_kategori_item, sektoral_dataset_id).",
+    "id_api_satudata": "WAJIB pakai String Hash dari API, BUKAN ID lokal integer.",
+    "cakupan_tarik": "Kombinasi — semua OPD prioritas (is_prioritas=true).",
+    "queue_mode": "Async via SyncSatuDataJob (dari UI). CLI via SyncSatuData command langsung (sinkron).",
+    "cache_ai": "md5(updated_at_usulan | updated_at_mapping | tahun_kamus), TTL 30 hari.",
+    "progress_bar": "Menggunakan Cache key sync_progress_{tenantId} dengan status RUNNING, COMPLETED, FAILED, CANCELLED."
+  },
+  "phase_1_to_3_completed": {
+    "status": "SELESAI & TERVERIFIKASI",
+    "tanggal_selesai": "2026-12-02",
+    "models_and_migrations": [
+      "6 Migrations & Models (Opd, Dataset, Nilai, Indikator, Mapping, SyncLog)",
+      "SektoralNilai & SektoralIndikator TIDAK punya tenant_id (inherit via dataset)"
+    ],
+    "services_and_commands": [
+      "SatuDataService (getProdusenData, getDataset, getDatasetDetail)",
+      "SyncSatuData (Menerima param --opd, cek Cache CANCELLED, update progress %)",
+      "SyncSatuDataJob (Menerima param $opdId, memanggil command)",
+      "SektoralStatus & DumpSatuData (diagnostic)"
+    ],
+    "admin_ui": {
+      "controller": "AdminSektoralController",
+      "views": [
+        "index.blade.php (Tabel OPD, Tombol Tarik OPD, Progress Bar, Tombol Cancel)",
+        "log.blade.php (Riwayat sinkronisasi)",
+        "datasets.blade.php (Kartu grid daftar dataset per OPD)",
+        "dataset-detail.blade.php (Grafik Chart.js tren tahunan & Tabel sebaran kecamatan)"
+      ],
+      "routes": "prefix master/sektoral"
+    }
+  },
+  "bugs_encountered_and_fixed": [
+    {
+      "bug": "Class 'App\\Console\\Commands\\Cache' not found",
+      "fix": "Menambahkan `use Illuminate\\Support\\Facades\\Cache;` di file SyncSatuData.php"
+    },
+    {
+      "bug": "API Satu Data pakai string hash, bukan ID integer",
+      "fix": "Menambah kolom id_api_satudata string nullable di sektoral_opd & sektoral_dataset."
+    }
+  ],
+  "next_phases_plan": {
+    "fase_4_ui_pemetaan_manual": {
+      "estimasi": "45 menit",
+      "status": "SIAP DIMULAI — INI LANGKAH BERIKUTNYA",
+      "deliverable": [
+        "UI Pemetaan: Filter tahun_kamus, tabel kategori_item, per baris Tom Select multiple dataset + slider relevansi 0-100 + catatan.",
+        "Validasi unique(tenant_id, tahun_kamus, id_kategori_item, sektoral_dataset_id)",
+        "Badge warna relevansi (hijau ≥80, kuning 50-79, abu <50)",
+        "Update AdminSektoralController@mapping dan @simpanMapping",
+        "View master/sektoral/mapping.blade.php"
+      ]
+    },
+    "fase_5_controller_ai_analitis": {
+      "estimasi": "60 menit",
+      "deliverable": [
+        "DashboardEksekutifController::insightSektoral(Request)",
+        "AiMatchingService::analisisSektoral()",
+        "Query usulan vs nilai sektoral, prompt analitis, cache."
+      ]
+    },
+    "fase_6_view_insight_sektoral": {
+      "estimasi": "90 menit",
+      "deliverable": [
+        "resources/views/operator/eksekutif/insight-sektoral.blade.php (gaya koran)"
+      ]
+    },
+    "fase_7_link_ringkasan": {
+      "estimasi": "15 menit",
+      "deliverable": [
+        "Edit ringkasan.blade.php: grid-cols-1 md:grid-cols-2 -> md:grid-cols-3"
+      ]
+    },
+    "fase_8_arsip_pdf": {
+      "estimasi": "45 menit",
+      "deliverable": [
+        "Integrasi bekukanLaporan() dan cetakPdf() untuk jenis SEKTORAL."
+      ]
+    }
+  },
+  "wajib_diikuti_pattern_codebase": [
+    "Multi-tenant: trait App\\Models\\Concerns\\BelongsToTenant, JANGAN App\\Traits.",
+    "resolveTenantId(): app('tenant')->id dulu, fallback auth()->user()->tenant_id.",
+    "Untuk query inspeksi/debug: withoutGlobalScopes() atau bind tenant dulu.",
+    "AI response: pembersihan markdown preg_replace('/```json/i','',$res) lalu preg_replace('/```/','',$res) sebelum json_decode.",
+    "Route statis SEBELUM route dinamis.",
+    "Tahun siklus: SELALU tahun_siklus_aktif().",
+    "PDF: pakai $wilayah eksplisit dari controller, JANGAN $user->wilayah.",
+    "checkbox: $request->boolean('field').",
+    "Alpine: function namaManager() di <script>, JANGAN objek inline di x-data.",
+    "Tom Select: dropdownParent 'body' untuk modal.",
+    "Chart.js: X-axis angka 1..N, nama di tooltip.",
+    "Flash: <x-alert> autoDismiss 6s. session('error') render manual."
+  ],
+  "next_action_for_new_ai": {
+    "langkah_1": "Baca capsule ini.",
+    "langkah_2": "Sapa user: 'Fase 3 selesai & terverifikasi. Lanjut Fase 4 (UI Pemetaan Manual Kategori vs Dataset)?'",
+    "langkah_3": "Diskusikan dulu 1-2 menit: konfirmasi apakah user butuh file referensi tambahan untuk UI mapping (seperti gaya Tom Select di kategori.blade.php).",
+    "langkah_4": "Jika user setuju: tulis kode Fase 4 per file.",
+    "langkah_5": "Berhenti, minta user jalankan + kirim output. Verifikasi sebelum Fase 5."
+  },
+  "catatan_keamanan": [
+    "GEMINI_API_KEY dan SATUDATA token terekspos di chat. Rotate setelah proyek selesai.",
+    "JANGAN commit .env ke Git."
+  ]
+}

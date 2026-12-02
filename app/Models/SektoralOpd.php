@@ -13,7 +13,7 @@ class SektoralOpd extends Model
     protected $table = 'sektoral_opd';
 
     protected $fillable = [
-        'tenant_id', 'satudata_opd_id', 'nama', 'is_prioritas', 'diambil_pada',
+        'tenant_id', 'satudata_opd_id', 'nama', 'id_api_satudata', 'is_prioritas', 'diambil_pada',
     ];
 
     protected $casts = [

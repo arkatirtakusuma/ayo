@@ -82,7 +82,7 @@ class DashboardEksekutifController extends Controller
             'arsip' => $arsip,
             'listVersi' => $listVersi,
             'isArsip' => $isArsip,
-            'konfigurasi' => $konfigurasi,
+            'jenisLaporan' => 'RINGKASAN', // Tambahkan ini
         ]));
     }
 
@@ -261,25 +261,79 @@ class DashboardEksekutifController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $tahun = (int) $request->input('tahun');
         $catatan = $request->input('catatan_versi', 'Laporan Final');
+        $jenis = $request->input('jenis_laporan', 'RINGKASAN');
+        $namaIsu = $request->input('nama_isu'); // Ambil nama isu dari form
 
-        // Hitung data live terbaru
-        $data = $this->hitungDataRingkasan($tenantId, $tahun);
+        $narasi = [];
+        $kpi = [];
 
-        // Cari versi terakhir
-        $lastVersi = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->max('versi') ?? 0;
+        // Hitung data secara langsung (On-the-fly)
+        if ($jenis === 'RINGKASAN') {
+            $data = $this->hitungDataRingkasan($tenantId, $tahun);
+            $narasi = $data['narasi'] ?? [];
+            $kpi = array_diff_key($data, ['narasi' => '']);
+        } 
+        elseif ($jenis === 'SEMUA_ISU') {
+            $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->count();
+            $semuaIsuQuery = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)
+                ->select('nama_item_snapshot', DB::raw('count(*) as total'))
+                ->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->get();
+            
+            $kpi = [
+                'data' => $semuaIsuQuery->map(fn($i) => ['nama' => $i->nama_item_snapshot, 'total' => (int) $i->total])->toArray(),
+                'total_usulan' => $totalUsulan
+            ];
+        } 
+        elseif (str_starts_with($jenis, 'ISU_') && $namaIsu) {
+            // ✅ TAMBAHKAN 'usulan.' DI SINI
+            $queryIsu = Usulan::where('usulan.tenant_id', $tenantId)->where('usulan.tahun_siklus', $tahun)->where('usulan.nama_item_snapshot', $namaIsu);
+            $totalIsu = $queryIsu->count();
+            
+            $sebaranWilayahData = $queryIsu->join('wilayah', 'usulan.id_wilayah', '=', 'wilayah.id')
+                ->leftJoin('wilayah as induk', 'wilayah.id_induk', '=', 'induk.id')
+                ->select('wilayah.nama as nama_wilayah', 'induk.nama as nama_induk', DB::raw('count(*) as total'))
+                ->groupBy('wilayah.id', 'wilayah.nama', 'induk.nama')->orderByDesc('total')->get()
+                ->map(function($item) use ($totalIsu) { 
+                    return [ 
+                        'total' => $item->total,
+                        'persen' => $totalIsu > 0 ? round(($item->total / $totalIsu) * 100, 1) : 0,
+                        'wilayah' => [
+                            'nama' => $item->nama_wilayah ?? '-',
+                            'induk' => ['nama' => $item->nama_induk ?? '-']
+                        ]
+                    ]; 
+                })->toArray();
+            
+            $kpi = [
+                'total_isu' => $totalIsu,
+                'sebaran_wilayah' => $sebaranWilayahData,
+                'nama_isu' => $namaIsu // Simpan nama isu ke dalam JSON arsip
+            ];
+        } 
+        else {
+            // Fallback untuk Insight Detail
+            $cacheKey = "exec_insight_{$jenis}_{$tenantId}_{$tahun}";
+            $cachedData = Cache::get($cacheKey);
+            $data = $cachedData ? array_merge($cachedData['data'], ['narasi' => $cachedData['data']['insight']]) : [];
+            $narasi = $data['narasi'] ?? [];
+            $kpi = array_diff_key($data, ['narasi' => '', 'insight' => '']);
+        }
+
+        $lastVersi = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahun)->where('jenis_laporan', $jenis)->max('versi') ?? 0;
         
         \App\Models\LaporanRingkasan::create([
             'tenant_id' => $tenantId,
             'tahun_siklus' => $tahun,
+            'jenis_laporan' => $jenis,
             'versi' => $lastVersi + 1,
             'catatan_versi' => $catatan,
-            'narasi_json' => $data['narasi'],
-            'kpi_json' => array_diff_key($data, ['narasi' => '']), 
+            'narasi_json' => $narasi,
+            'kpi_json' => $kpi,
             'dibekukan_oleh' => auth()->id(),
         ]);
 
-        return redirect()->route('eksekutif.ringkasan', ['tahun' => $tahun])
-            ->with('sukses', "Laporan Tahun {$tahun} berhasil dibekukan (Versi " . ($lastVersi + 1) . ").");
+        return redirect()->back()->with('sukses', "Laporan berhasil dibekukan (Versi " . ($lastVersi + 1) . ").");
     }
 
     // =========================================================================
@@ -290,12 +344,10 @@ class DashboardEksekutifController extends Controller
         if (!in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN])) abort(403);
 
         $arsip = \App\Models\LaporanRingkasan::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
-        $tahun = $arsip->tahun_siklus;
-        
         $arsip->delete();
 
-        return redirect()->route('eksekutif.ringkasan', ['tahun' => $tahun])
-            ->with('sukses', "Versi laporan berhasil dihapus.");
+        // Cukup gunakan back() agar kembali ke halaman sebelumnya
+        return redirect()->back()->with('sukses', "Versi laporan berhasil dihapus.");
     }
 
     // =========================================================================
@@ -306,31 +358,47 @@ class DashboardEksekutifController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
         $versi = $request->query('versi');
+        $jenis = $request->query('jenis', 'RINGKASAN'); // <-- TAMBAHKAN INI
 
         $arsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
-            ->where('tahun_siklus', $tahun)
-            ->when($versi, fn($q) => $q->where('versi', $versi))
-            ->orderByDesc('versi')->first();
+            ->where('tahun_siklus', $tahun)->where('jenis_laporan', $jenis)
+            ->when($versi, fn($q) => $q->where('versi', $versi))->orderByDesc('versi')->first();
 
         if ($arsip) {
             $data = $arsip->kpi_json;
             $data['narasi'] = $arsip->narasi_json;
-            $data['isArsip'] = true;
-            $data['arsip'] = $arsip;
+            $data['isArsip'] = true; $data['arsip'] = $arsip;
         } else {
-            $data = $this->hitungDataRingkasan($tenantId, $tahun);
-            $data['isArsip'] = false;
-            $data['arsip'] = null;
+            if ($jenis === 'RINGKASAN') {
+                $data = $this->hitungDataRingkasan($tenantId, $tahun);
+            } elseif ($jenis === 'SEMUA_ISU' || str_starts_with($jenis, 'ISU_')) {
+                $data = Cache::get("exec_{$jenis}_{$tenantId}_{$tahun}") ?: ['sebaran_wilayah' => [], 'total_isu' => 0];
+                $data['nama_isu'] = urldecode($request->query('nama_isu', 'Isu'));
+            } else {
+                $cacheKey = "exec_insight_{$jenis}_{$tenantId}_{$tahun}";
+                $cachedData = Cache::get($cacheKey);
+                $data = $cachedData ? array_merge($cachedData['data'], ['narasi' => $cachedData['data']['insight']]) : [];
+            }
+            $data['isArsip'] = false; $data['arsip'] = null;
         }
 
         $data['tahunAktif'] = $tahun;
         $data['namaPemda'] = tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah';
         $data['namaAplikasi'] = \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO';
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('operator.eksekutif.ringkasan-pdf', $data)
-            ->setPaper('a4', 'portrait');
+        // Pilih view berdasarkan jenis
+        if ($jenis === 'RINGKASAN') {
+            $viewName = 'operator.eksekutif.ringkasan-pdf';
+        } elseif ($jenis === 'SEMUA_ISU') {
+            $viewName = 'operator.eksekutif.semua-isu-pdf';
+        } elseif (str_starts_with($jenis, 'ISU_')) {
+            $viewName = 'operator.eksekutif.detail-isu-pdf';
+        } else {
+            $viewName = 'operator.eksekutif.insight-detail-pdf';
+        }
 
-        return $pdf->stream("Laporan-{$data['namaAplikasi']}-{$tahun}.pdf");
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView($viewName, $data)->setPaper('a4', 'portrait');
+        return $pdf->stream("Laporan-{$jenis}-{$tahun}.pdf");
     }
 
     // =========================================================================
@@ -494,119 +562,181 @@ class DashboardEksekutifController extends Controller
         return response()->json(['status' => 'success', 'data' => $paragraphs, 'cached' => false]);
     }
 
-    public function insightDetail()
+    public function tampilkanInsight(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
-
-        // 1. SMART CACHE: Cek Fingerprint
-        $lastUsulanUpdate = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
-        $lastKonsepUpdate = KonsepKelurahan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
-        $fingerprint = md5($lastUsulanUpdate . '|' . $lastKonsepUpdate . '|' . $tahunAktif);
         
-        $cacheKey = "exec_insight_detail_{$tenantId}_{$tahunAktif}";
-        $cachedData = Cache::get($cacheKey);
+        $jenis = $request->query('jenis', 'DETAIL'); // Default DETAIL
+        $tahunPilih = (int) $request->query('tahun', $tahunAktif);
+        $versiPilih = $request->query('versi'); 
 
-        if ($cachedData && isset($cachedData['fingerprint']) && $cachedData['fingerprint'] === $fingerprint) {
-            return view('operator.eksekutif.insight-detail', [
-                'tahunAktif' => $tahunAktif,
-                'insight' => $cachedData['data'],
-                'isCached' => true
-            ]);
+        // 1. Cek Ketersediaan Arsip
+        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunPilih)->where('jenis_laporan', $jenis);
+            
+        if ($versiPilih) {
+            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        } else {
+            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+        }
+        
+        $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
+        $tahunTersedia = \App\Models\Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        if (!$tahunTersedia->contains($tahunAktif)) { $tahunTersedia->push($tahunAktif); }
+
+        $isArsip = $arsip !== null;
+        $namaPemda = tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah';
+        $namaAplikasi = \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO';
+
+        // 2. Jika Arsip Ada, Tampilkan dari JSON
+        if ($isArsip) {
+            $data = $arsip->kpi_json;
+            $data['insight'] = $arsip->narasi_json;
+            // Pastikan data array tetap terbaca di view
+            $data['topKampung'] = $data['topKampung'] ?? [];
+            $data['gapData'] = $data['gapData'] ?? [];
+            $data['klasterData'] = $data['klasterData'] ?? [];
+            $data['totalUsulan'] = $data['totalUsulan'] ?? 0;
+            $data['countWarga'] = $data['countWarga'] ?? 0;
+            $data['countOperator'] = $data['countOperator'] ?? 0;
+            
+            return view('operator.eksekutif.insight-detail', array_merge($data, [
+                'tahunAktif' => $tahunPilih, 'tahunPilih' => $tahunPilih, 'tahunTersedia' => $tahunTersedia,
+                'jenisLaporan' => $jenis, 'isArsip' => true, 'arsip' => $arsip, 'listVersi' => $listVersi,
+                'namaPemda' => $namaPemda, 'namaAplikasi' => $namaAplikasi,
+            ]));
         }
 
-        // 2. JIKA DATA BERUBAH, KUMPULKAN DATA UNTUK AI
-        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
-        
-        // Warga vs Operator (Inisiatif)
-        $countWarga = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+        // 3. Jika Live, Generate AI
+        $cacheKey = "exec_insight_{$jenis}_{$tenantId}_{$tahunPilih}";
+        $cachedData = Cache::get($cacheKey);
+        $fingerprint = md5(Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->max('updated_at') . '|' . $tahunPilih);
+
+        if ($cachedData && $cachedData['fingerprint'] === $fingerprint) {
+            return view('operator.eksekutif.insight-detail', array_merge($cachedData['data'], [
+                'tahunAktif' => $tahunPilih, 'tahunPilih' => $tahunPilih, 'tahunTersedia' => $tahunTersedia,
+                'jenisLaporan' => $jenis, 'isArsip' => false, 'arsip' => null, 'listVersi' => collect(),
+                'namaPemda' => $namaPemda, 'namaAplikasi' => $namaAplikasi,
+            ]));
+        }
+
+        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->count();
+        $countWarga = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)
             ->where(function($q) { $q->where('sumber_usulan', \App\Enums\SumberUsulan::WARGA->value)->orWhereNull('sumber_usulan'); })->count();
         $countOperator = $totalUsulan - $countWarga;
-        $pctWarga = $totalUsulan > 0 ? round(($countWarga / $totalUsulan) * 100, 1) : 0;
-        $pctOperator = $totalUsulan > 0 ? round(($countOperator / $totalUsulan) * 100, 1) : 0;
 
-        // Top Kampung
-        $topKampung = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+        $topKampungQuery = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)
             ->select('id_kampung', DB::raw('count(*) as total'))
-            ->whereNotNull('id_kampung')
-            ->groupBy('id_kampung')
-            ->orderByDesc('total')
-            ->take(3)
-            ->with('kampung:id,nama')
-            ->get();
-        $namaKampung = $topKampung->map(fn($k) => ($k->kampung?->nama ?? 'Tanpa Kampung') . " ({$k->total} usulan)")->implode(', ');
+            ->whereNotNull('id_kampung')->groupBy('id_kampung')->orderByDesc('total')->take(3)
+            ->with('kampung:id,nama')->get();
+        $topKampung = $topKampungQuery->map(fn($k) => ['nama' => $k->kampung?->nama ?? 'N/A', 'total' => (int) $k->total])->toArray();
 
-        // Top Kategori
-        $topKategori = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
-            ->select('id_kategori_item', DB::raw('count(*) as total'))
-            ->whereNotNull('id_kategori_item')
-            ->groupBy('id_kategori_item')
-            ->orderByDesc('total')
-            ->take(3)
-            ->with('kategoriItem:id,nama_kategori')
-            ->get();
-        $namaKategori = $topKategori->map(fn($k) => ($k->kategoriItem?->nama_kategori ?? 'Umum') . " ({$k->total} usulan)")->implode(', ');
+        $gapData = VisiMisi::where('tenant_id', $tenantId)
+            ->where('level', 'SASARAN')->where('tahun_mulai', '<=', $tahunPilih)->where('tahun_akhir', '>=', $tahunPilih)
+            ->withCount(['aiUsulans' => function($q) use ($tenantId, $tahunPilih) {
+                $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih);
+            }])->orderByDesc('ai_usulans_count')->take(5)->get()
+            ->map(fn($s) => ['nama' => $s->nama, 'total' => $s->ai_usulans_count])->toArray();
 
-        $avgRelevansi = EvaluasiRelevansi::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->avg('skor_relevansi') ?? 0;
-        $kampungAsal = KonsepKampung::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->where('ai_skor_kualitas', '<', 60)->count();
+        $samples = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)
+            ->whereNotNull('permasalahan')->where('permasalahan', '!=', '')
+            ->inRandomOrder()->take(25)->pluck('permasalahan');
+        $maskedSamples = $samples->map(fn($text) => $this->maskPii($text))->toArray();
 
-        // 3. GENERATE AI (Hanya jika cache kosong / data berubah)
+        $insight = null;
+        $klasterData = [];
+
         try {
-            $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah (Bappeda). Tuliskan Analisis Insight Eksekutif Detail berdasarkan data Musrenbang Tahun {$tahunAktif} berikut:\n";
-            $prompt .= "- Total Usulan: {$totalUsulan}.\n";
-            $prompt .= "- Komposisi Sumber: {$pctWarga}% Aspirasi Warga asli, {$pctOperator}% Inisiatif Operator (Kelurahan/Kecamatan).\n";
-            $prompt .= "- Top 3 Kampung Paling Aktif: {$namaKampung}.\n";
-            $prompt .= "- Top 3 Kategori/Isu Terbanyak: {$namaKategori}.\n";
-            $prompt .= "- Skor Kualitas Perencanaan (AI): " . round($avgRelevansi, 1) . "%.\n";
-            $prompt .= "- Jumlah Kampung dengan isian asal-asalan (kualitas < 60): {$kampungAsal} kampung.\n\n";
+            $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah. Tugas Anda melakukan analisis mendalam berdasarkan data Musrenbang Tahun {$tahunPilih}.\n\n";
+            $prompt .= "DATA 1 (Gap RPJMD): " . json_encode($gapData) . "\n";
+            $prompt .= "DATA 2 (Top Kampung): " . json_encode($topKampung) . "\n";
+            $prompt .= "DATA 3 (Sampel Teks Warga):\n- " . implode("\n- ", $maskedSamples) . "\n\n";
+            $prompt .= "TUGAS ANDA:\n";
+            $prompt .= "1. Dari DATA 3, lakukan 'Semantic Clustering'. Kelompokkan menjadi maksimal 4 klaster masalah utama. Kembalikan dalam format JSON Array: [{\"nama\": \"Klaster Jalan\", \"jumlah\": 10, \"deskripsi\": \"...\"}].\n";
+            $prompt .= "2. Tulis narasi 'summary' (2 paragraf) yang menyoroti pola dari klaster tersebut.\n";
+            $prompt .= "3. Tulis narasi 'gap_narasi' (1 paragraf) menganalisis ketimpangan antara usulan warga dengan Sasaran RPJMD (DATA 1).\n";
+            $prompt .= "4. Tulis narasi 'anomali_narasi' (1 paragraf) menganalisis kampung yang jumlah usulannya tidak wajar (DATA 2).\n";
+            $prompt .= "5. Berikan 3 poin 'rekomendasi' strategis.\n\n";
+            $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN DENGAN STRUKTUR:\n";
+            $prompt .= "{\n  \"klaster\": [{\"nama\": \"...\", \"jumlah\": 10, \"deskripsi\": \"...\"}],\n  \"summary\": \"...\",\n  \"gap_narasi\": \"...\",\n  \"anomali_narasi\": \"...\",\n  \"rekomendasi\": [\"...\", \"...\", \"...\"]\n}";
 
-            $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI DENGAN STRUKTUR SEPERTI INI:\n";
-            $prompt .= "{\n";
-            $prompt .= "  \"summary\": \"Tulis ringkasan eksekutif 2-3 paragraf. Pisahkan dengan \\n\\n. Soroti partisipasi total dan pergeseran isu utama.\",\n";
-            $prompt .= "  \"partisipasi\": \"Tulis 1 paragraf analisis mendalam tentang perbandingan usulan warga vs operator. Berikan pendapat Anda apakah kualitas usulan warga lebih substansial dibanding usulan rutin operator.\",\n";
-            $prompt .= "  \"kampung_watchlist\": \"Tulis 1 paragraf yang menyoroti kampung-kampung paling aktif atau kampung dengan kualitas isian yang buruk berdasarkan data.\",\n";
-            $prompt .= "  \"rekomendasi\": [\n";
-            $prompt .= "     \"Poin rekomendasi strategis 1 untuk Kepala Daerah.\",\n";
-            $prompt .= "     \"Poin rekomendasi strategis 2.\",\n";
-            $prompt .= "     \"Poin rekomendasi strategis 3.\"\n";
-            $prompt .= "  ]\n";
-            $prompt .= "}\n";
-
-            $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
+            $res = $this->generateInsightBerat($prompt);
             $resClean = preg_replace('/```json/i', '', $res);
             $resClean = preg_replace('/```/', '', $resClean);
-            $insight = json_decode(trim($resClean), true);
+            $data = json_decode(trim($resClean), true);
 
-            if (!is_array($insight) || !isset($insight['summary'])) {
-                throw new \Exception('Format JSON dari AI tidak valid.');
+            if (is_array($data) && isset($data['summary'])) {
+                $insight = $data;
+                $klasterData = $data['klaster'] ?? [];
+            } else {
+                throw new \Exception('Format JSON AI tidak valid.');
             }
-
         } catch (\Throwable $e) {
             \Log::error('Gagal generate insight detail: ' . $e->getMessage());
-            // Fallback data jika AI error
             $insight = [
-                'summary' => "Berdasarkan data Musrenbang {$tahunAktif}, terkumpul {$totalUsulan} usulan. Data dianalisis lebih lanjut untuk melihat keseimbangan partisipasi warga.",
-                'partisipasi' => "Terdapat {$pctWarga}% usulan murni dari warga dan {$pctOperator}% merupakan inisiatif operator. Diperlukan sinergi agar inisiatif operator tetap mendukung kebutuhan dasar warga.",
-                'kampung_watchlist' => "Kampung paling aktif: {$namaKampung}. Terdapat {$kampungAsal} kampung dengan isian yang perlu dibenahi.",
-                'rekomendasi' => [
-                    "Lakukan pembinaan teknis (bimtek) kepada operator kampung untuk meningkatkan kualitas usulan.",
-                    "Sinkronisasikan usulan warga dengan program prioritas OPD.",
-                    "Alokasikan pagu anggaran yang proporsional berdasarkan tingkat partisipasi warga."
-                ]
+                'summary' => "Berdasarkan data Musrenbang {$tahunPilih}, terkumpul {$totalUsulan} usulan. Analisis mendalam sedang diproses.",
+                'gap_narasi' => "Data ketimpangan RPJMD belum dapat dianalisis saat ini.",
+                'anomali_narasi' => "Data anomali kampung belum dapat dianalisis saat ini.",
+                'rekomendasi' => ["Lakukan pembinaan operator.", "Sinkronisasi dengan OPD.", "Alokasikan anggaran proporsional."]
             ];
+            $klasterData = [['nama' => 'Data Belum Tersedia', 'jumlah' => 1, 'deskripsi' => '-']];
         }
 
-        // 4. Simpan ke Cache (30 hari)
-        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'data' => $insight], now()->addDays(30));
+        $viewData = [
+            'insight' => $insight, 'totalUsulan' => $totalUsulan, 'countWarga' => $countWarga,
+            'countOperator' => $countOperator, 'topKampung' => $topKampung, 'gapData' => $gapData,
+            'klasterData' => $klasterData
+        ];
 
-        return view('operator.eksekutif.insight-detail', [
-            'tahunAktif' => $tahunAktif,
-            'insight' => $insight,
-            'isCached' => false,
-            'totalUsulan' => $totalUsulan,
-            'countWarga' => $countWarga,
-            'countOperator' => $countOperator
-        ]);
+        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'data' => $viewData], now()->addDays(30));
+
+        return view('operator.eksekutif.insight-detail', array_merge($viewData, [
+            'tahunAktif' => $tahunPilih, 'tahunPilih' => $tahunPilih, 'tahunTersedia' => $tahunTersedia,
+            'jenisLaporan' => $jenis, 'isArsip' => false, 'arsip' => null, 'listVersi' => collect(),
+            'namaPemda' => $namaPemda, 'namaAplikasi' => $namaAplikasi,
+        ]));
+    }
+
+    // Helper Masking PII
+    private function maskPii($text)
+    {
+        // Sembunyikan No HP (08xx, +628xx)
+        $text = preg_replace('/(\+62|62|0)8[0-9]{7,11}/', '[HP]', $text);
+        // Sembunyikan NIK (16 digit angka)
+        $text = preg_replace('/\b\d{16}\b/', '[NIK]', $text);
+        // Sembunyikan Email
+        $text = preg_replace('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', '[EMAIL]', $text);
+        // Sembunyikan Nama dengan gelar (Pak/Bu/Sdr/Bapak/Ibu)
+        $text = preg_replace('/\b(Bapak|Ibu|Pak|Bu|Sdr|Saudara|Mas|Mbak)\s+[A-Z][a-z]+/i', '$1 [NAMA]', $text);
+        
+        return $text;
+    }
+
+    // Helper AI dengan Limit Token Lebih Besar (Untuk Insight Detail)
+    private function generateInsightBerat(string $prompt): string
+    {
+        $apiKey = config('services.gemini.api_key');
+        if (empty($apiKey)) return '';
+        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::timeout(60)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => [
+                        'temperature' => 0.3, // Rendah agar analisis konsisten
+                        'maxOutputTokens' => 1500, // Naikkan limit token
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+            if (!$response->successful()) return '';
+            return trim($response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '');
+        } catch (\Throwable $e) {
+            \Log::warning('generateInsightBerat error: ' . $e->getMessage());
+            return '';
+        }
     }
 
     public function peta()
@@ -888,25 +1018,164 @@ class DashboardEksekutifController extends Controller
         ));
     }
 
-    public function semuaIsu()
+    public function semuaIsu(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
-        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
-        $semuaIsu = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->select('nama_item_snapshot', DB::raw('count(*) as total'))->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->paginate(25);
-        return view('operator.eksekutif.semua-isu', compact('semuaIsu', 'tahunAktif', 'totalUsulan'));
+        
+        $jenis = 'SEMUA_ISU';
+        $tahunPilih = (int) $request->query('tahun', $tahunAktif);
+        $versiPilih = $request->query('versi'); 
+
+        // 1. Cek Ketersediaan Arsip
+        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunPilih)->where('jenis_laporan', $jenis);
+            
+        if ($versiPilih) {
+            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        } else {
+            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+        }
+        
+        $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
+        $tahunTersedia = \App\Models\Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        if (!$tahunTersedia->contains($tahunAktif)) { $tahunTersedia->push($tahunAktif); }
+
+        $isArsip = $arsip !== null;
+
+        // 2. Logika Ambil Data
+        if ($isArsip) {
+            $semuaIsu = $arsip->kpi_json; // Array dari JSON
+            $totalUsulan = $semuaIsu['total_usulan'] ?? 0;
+            $semuaIsu = $semuaIsu['data'] ?? [];
+            
+            // Paginasi manual untuk array
+            $page = $request->get('page', 1);
+            $perPage = 25;
+            $offset = ($page - 1) * $perPage;
+            $semuaIsu = new \Illuminate\Pagination\LengthAwarePaginator(
+                array_slice($semuaIsu, $offset, $perPage),
+                count($semuaIsu), $perPage, $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->count();
+            
+            $semuaIsuQuery = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)
+                ->select('nama_item_snapshot', DB::raw('count(*) as total'))
+                ->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->get();
+                
+            // Cache data mentah (tanpa paginasi) untuk keperluan arsip
+            $rawData = $semuaIsuQuery->map(fn($i) => ['nama' => $i->nama_item_snapshot, 'total' => (int) $i->total])->toArray();
+            Cache::put("exec_{$jenis}_{$tenantId}_{$tahunPilih}", [
+                'data' => $rawData,
+                'total_usulan' => $totalUsulan
+            ], now()->addDays(30));
+
+            // Paginasi
+            $page = $request->get('page', 1);
+            $perPage = 25;
+            $offset = ($page - 1) * $perPage;
+            $semuaIsu = new \Illuminate\Pagination\LengthAwarePaginator(
+                array_slice($rawData, $offset, $perPage),
+                count($rawData), $perPage, $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+            
+            // Ubah item paginator menjadi object agar view seragam
+            $semuaIsu->getCollection()->transform(fn($item) => (object) $item);
+        }
+
+        if ($isArsip) {
+            $semuaIsu->getCollection()->transform(fn($item) => (object) $item);
+        }
+
+        return view('operator.eksekutif.semua-isu', [
+            'tahunAktif' => $tahunPilih,
+            'tahunPilih' => $tahunPilih,
+            'tahunTersedia' => $tahunTersedia,
+            'jenisLaporan' => $jenis,
+            'isArsip' => $isArsip,
+            'arsip' => $arsip,
+            'listVersi' => $listVersi,
+            'semuaIsu' => $semuaIsu,
+            'totalUsulan' => $totalUsulan,
+            'namaPemda' => tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah',
+            'namaAplikasi' => \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO',
+        ]);
     }
 
-    public function detailIsu($namaIsu)
+    public function detailIsu(Request $request, $namaIsu)
     {
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
         $namaIsu = urldecode($namaIsu);
-        $queryIsu = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->where('nama_item_snapshot', $namaIsu);
-        $totalIsu = $queryIsu->count();
-        $sebaranWilayah = $queryIsu->select('id_wilayah', DB::raw('count(*) as total'))->with(['wilayah', 'wilayah.induk'])->groupBy('id_wilayah')->orderByDesc('total')->get()
-            ->map(function($item) use ($totalIsu) { $item->persen = $totalIsu > 0 ? round(($item->total / $totalIsu) * 100, 1) : 0; return $item; });
-        return view('operator.eksekutif.detail-isu', compact('namaIsu', 'tahunAktif', 'totalIsu', 'sebaranWilayah'));
+        
+        // Buat jenis laporan dinamis, misal: ISU_PENINGKATAN_JALAN
+        $jenisLaporan = 'ISU_' . substr(strtoupper(\Illuminate\Support\Str::slug($namaIsu, '_')), 0, 40);
+
+        $tahunPilih = (int) $request->query('tahun', $tahunAktif);
+        $versiPilih = $request->query('versi'); 
+
+        // 1. Cek Ketersediaan Arsip
+        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunPilih)->where('jenis_laporan', $jenisLaporan);
+            
+        if ($versiPilih) {
+            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        } else {
+            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+        }
+        
+        $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
+        $tahunTersedia = Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        if (!$tahunTersedia->contains($tahunAktif)) { $tahunTersedia->push($tahunAktif); }
+
+        $isArsip = $arsip !== null;
+
+        // 2. Ambil Data
+        if ($isArsip) {
+            $data = $arsip->kpi_json;
+            $totalIsu = $data['total_isu'] ?? 0;
+            $sebaranWilayah = collect($data['sebaran_wilayah'] ?? [])->map(fn($item) => (object) $item);
+        } else {
+            $queryIsu = Usulan::where('usulan.tenant_id', $tenantId)->where('usulan.tahun_siklus', $tahunPilih)->where('usulan.nama_item_snapshot', $namaIsu);
+            $totalIsu = $queryIsu->count();
+            
+            // Menggunakan JOIN agar relasi wilayah dan induk pasti terbaca
+            $sebaranWilayahData = $queryIsu->join('wilayah', 'usulan.id_wilayah', '=', 'wilayah.id')
+                ->leftJoin('wilayah as induk', 'wilayah.id_induk', '=', 'induk.id')
+                ->select('wilayah.nama as nama_wilayah', 'induk.nama as nama_induk', DB::raw('count(*) as total'))
+                ->groupBy('wilayah.id', 'wilayah.nama', 'induk.nama')
+                ->orderByDesc('total')->get()
+                ->map(function($item) use ($totalIsu) { 
+                    return [ 
+                        'total' => $item->total,
+                        'persen' => $totalIsu > 0 ? round(($item->total / $totalIsu) * 100, 1) : 0,
+                        'wilayah' => [
+                            'nama' => $item->nama_wilayah ?? '-',
+                            'induk' => ['nama' => $item->nama_induk ?? '-']
+                        ]
+                    ]; 
+                });
+            
+            // Simpan ke cache untuk keperluan Bekukan
+            Cache::put("exec_{$jenisLaporan}_{$tenantId}_{$tahunPilih}", [
+                'total_isu' => $totalIsu,
+                'sebaran_wilayah' => $sebaranWilayahData->toArray()
+            ], now()->addDays(30));
+
+            // Ubah ke object HANYA untuk dikirim ke view web
+            $sebaranWilayah = $sebaranWilayahData->map(fn($item) => (object) $item);
+        }
+
+        return view('operator.eksekutif.detail-isu', [
+            'tahunAktif' => $tahunPilih, 'tahunPilih' => $tahunPilih, 'tahunTersedia' => $tahunTersedia,
+            'jenisLaporan' => $jenisLaporan, 'isArsip' => $isArsip, 'arsip' => $arsip, 'listVersi' => $listVersi,
+            'namaIsu' => $namaIsu, 'totalIsu' => $totalIsu, 'sebaranWilayah' => $sebaranWilayah,
+            'namaPemda' => tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah',
+            'namaAplikasi' => \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO',
+        ]);
     }
 
     public function perbandinganPeriode()

@@ -449,6 +449,9 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::get('/wilayah-profile', [DashboardEksekutifController::class, 'getWilayahProfile'])->name('wilayah-profile');
     Route::get('/api/insight-global', [DashboardEksekutifController::class, 'apiInsightGlobal'])->name('api.insight-global');
     Route::get('/insight-detail', [DashboardEksekutifController::class, 'insightDetail'])->name('insight-detail');
+    Route::post('/ringkasan/bekukan', [DashboardEksekutifController::class, 'bekukanLaporan'])->name('ringkasan.bekukan');
+    Route::get('/ringkasan/cetak-pdf', [DashboardEksekutifController::class, 'cetakPdf'])->name('ringkasan.cetak-pdf');
+    Route::delete('/ringkasan/hapus-versi/{id}', [DashboardEksekutifController::class, 'hapusVersi'])->name('ringkasan.hapus-versi');
 });
 
 // ==========================================
