@@ -471,6 +471,8 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::post('/ringkasan/bekukan', [DashboardEksekutifController::class, 'bekukanLaporan'])->name('ringkasan.bekukan');
     Route::get('/ringkasan/cetak-pdf', [DashboardEksekutifController::class, 'cetakPdf'])->name('ringkasan.cetak-pdf');
     Route::delete('/ringkasan/hapus-versi/{id}', [DashboardEksekutifController::class, 'hapusVersi'])->name('ringkasan.hapus-versi');
+
+    Route::get('/insight-sektoral', [DashboardEksekutifController::class, 'insightSektoral'])->name('insight-sektoral');
 });
 
 // ==========================================

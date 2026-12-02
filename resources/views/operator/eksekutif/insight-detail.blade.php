@@ -285,4 +285,17 @@
         });
     </script>
     @endpush
+    {{-- TOMBOL BACK TO TOP KHUSUS HALAMAN RINGKASAN --}}
+    <div x-data="{ show: false }" 
+         @scroll.window="show = (window.scrollY > 300)"
+         x-show="show"
+         x-transition.opacity
+         class="fixed bottom-8 right-8 z-50 no-print"
+         style="display: none;">
+        <button @click="window.scrollTo({ top: 0, behavior: 'smooth' })" 
+                class="bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-transform hover:-translate-y-1"
+                title="Kembali ke atas">
+            <i data-lucide="arrow-up" class="w-6 h-6"></i>
+        </button>
+    </div>
 </x-layouts.operator>

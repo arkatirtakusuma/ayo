@@ -262,7 +262,28 @@
                                         Jelajahi daftar lengkap aspirasi masyarakat berdasarkan kategori isu dan sebaran wilayah.
                                     </p>
                                 </a>
+                            </div>
 
+                            {{-- KARTU 3: INSIGHT SEKTORAL (Gaya Koran, Full Width di bawah) --}}
+                            <div class="mt-8 border-t-4 border-slate-900 dark:border-white pt-6">
+                                <a href="{{ route('eksekutif.insight-sektoral') }}" class="group block">
+                                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                                        <div>
+                                            <p class="text-xs font-bold tracking-widest text-slate-500 uppercase mb-1">Analisis Lanjutan</p>
+                                            <h2 class="font-serif text-3xl font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors">
+                                                Insight Sektoral →
+                                            </h2>
+                                            <p class="text-lg font-serif italic text-slate-600 dark:text-slate-400 mt-2 max-w-3xl">
+                                                Telaah korelasi cerdas antara usulan warga dengan indikator makro (Kemiskinan, Gini, IPM, TPT) dari Satu Data Jogja.
+                                            </p>
+                                        </div>
+                                        <div class="flex-shrink-0 mt-4 md:mt-0">
+                                            <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-900 text-white dark:bg-white dark:text-slate-900 group-hover:scale-110 transition-transform">
+                                                <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </a>
                             </div>
 
                             <p class="mt-4 text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
@@ -279,7 +300,7 @@
                             </h2>
                             
                             <ol class="space-y-4">
-                                @foreach($topIsu as $index => $isu)
+                                @foreach(($topIsu ?? []) as $index => $isu)
                                     <li class="flex gap-4 items-start">
                                         <span class="text-3xl font-black font-serif text-slate-300 dark:text-slate-700 leading-none">
                                             {{ $index + 1 }}
@@ -328,7 +349,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const rawTopIsu = @json($topIsu);
+            const rawTopIsu = @json($topIsu ?? []);
             
             const labels = rawTopIsu.map((_, index) => index + 1);
             const dataTotal = rawTopIsu.map(item => item.total);
@@ -404,4 +425,17 @@
         });
     </script>
     @endpush
+    {{-- TOMBOL BACK TO TOP KHUSUS HALAMAN RINGKASAN --}}
+    <div x-data="{ show: false }" 
+         @scroll.window="show = (window.scrollY > 300)"
+         x-show="show"
+         x-transition.opacity
+         class="fixed bottom-8 right-8 z-50 no-print"
+         style="display: none;">
+        <button @click="window.scrollTo({ top: 0, behavior: 'smooth' })" 
+                class="bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-transform hover:-translate-y-1"
+                title="Kembali ke atas">
+            <i data-lucide="arrow-up" class="w-6 h-6"></i>
+        </button>
+    </div>
 </x-layouts.operator>

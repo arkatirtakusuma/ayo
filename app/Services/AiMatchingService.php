@@ -546,4 +546,46 @@ class AiMatchingService
     {
         return $this->embedding->modelName();
     }
+
+    /**
+     * Analisis Sektoral menggunakan Gemini (Fase 5)
+     */
+    public function analisisSektoral(string $prompt): string
+    {
+        $apiKey = config('services.gemini.api_key');
+        if (empty($apiKey)) {
+            Log::warning('analisisSektoral: GEMINI_API_KEY kosong di config.');
+            return '';
+        }
+
+        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
+
+        try {
+            $response = Http::timeout(90)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                    'contents' => [[
+                        'parts' => [['text' => $prompt]],
+                    ]],
+                    'generationConfig' => [
+                        'temperature' => 0.3,
+                        'maxOutputTokens' => 3000, // Token besar untuk analisis panjang
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('analisisSektoral HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
+                return '';
+            }
+
+            $json = $response->json();
+            $teks = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
+
+            return $teks ? trim($teks) : '';
+        } catch (\Throwable $e) {
+            Log::warning('analisisSektoral exception: ' . $e->getMessage());
+            return '';
+        }
+    }
 }

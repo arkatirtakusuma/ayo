@@ -10,26 +10,60 @@
     td { font-size: 12px; }
     .center { text-align: center; }
 </style>
-</head><body>
-    <h1>INDEKS ISU PRIORITAS WARGA</h1>
-    <p class="sub">{{ $namaPemda }} — Tahun Anggaran {{ $tahunAktif }}</p>
-    
-    <table>
-        <thead>
-            <tr>
-                <th class="center" style="width: 50px;">Rank</th>
-                <th>Nama Isu / Kategori</th>
-                <th class="center" style="width: 100px;">Jumlah Usulan</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($data['data'] ?? [] as $index => $isu)
-            <tr>
-                <td class="center" style="font-weight: bold;">{{ $index + 1 }}</td>
-                <td>{{ $isu['nama'] }}</td>
-                <td class="center">{{ number_format($isu['total']) }}</td>
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
-</body></html>
+</head>
+    @php
+    $rowsPdf = [];
+    if (isset($data) && is_array($data)) {
+        $rowsPdf = $data;
+    } elseif (isset($listIsu) && is_array($listIsu)) {
+        $rowsPdf = $listIsu;
+    }
+
+    $rowsPdf = [];
+    if (isset($data) && is_array($data)) {
+        $rowsPdf = $data;
+    } elseif (isset($listIsu) && is_array($listIsu)) {
+        $rowsPdf = $listIsu;
+    }
+
+    $totalPenyebut = (int) ($total_usulan ?? array_sum(array_map(
+        fn($row) => (int) (is_array($row) ? ($row['total'] ?? 0) : ($row->total ?? 0)),
+        $rowsPdf
+    )))
+    @endphp
+
+    <body>
+        <h1>INDEKS ISU PRIORITAS WARGA</h1>
+        <p class="sub">{{ $namaPemda }} — Tahun Anggaran {{ $tahunAktif }}</p>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th class="center" style="width: 50px;">Rank</th>
+                    <th>Nama Isu / Kategori</th>
+                    <th class="center" style="width: 100px;">Jumlah Usulan</th>
+                    <th class="center" style="width: 90px;">Proporsi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($rowsPdf as $index => $isu)
+                    @php
+                        $namaIsu = is_array($isu) ? ($isu['nama'] ?? '-') : ($isu->nama ?? '-');
+                        $jumlahIsu = (int) (is_array($isu) ? ($isu['total'] ?? 0) : ($isu->total ?? 0));
+                        $persen = $totalPenyebut > 0 ? round(($jumlahIsu / $totalPenyebut) * 100, 1) : 0;
+                    @endphp
+                    <tr>
+                        <td class="center" style="font-weight: bold;">{{ $index + 1 }}</td>
+                        <td>{{ $namaIsu }}</td>
+                        <td class="center">{{ number_format($jumlahIsu) }}</td>
+                        <td class="center">{{ $persen }}%</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="center"><em>Tidak ada data isu untuk tahun ini.</em></td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </body>
+</html>

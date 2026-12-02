@@ -1,0 +1,85 @@
+{
+  "execution_state_capsule": {
+    "version": "SEKTORAL-INTEGRATION-v8.0",
+    "generated_at": "2026-12-03",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "FASE 8 SELESAI (Arsip, PDF, UI Koran, Back to Top). PROYEK 100% SELESAI.",
+    "progress_percentage": "Fitur inti ~99.99%. Insight Sektoral: 100% (8 dari 8 fase).",
+    "purpose": "Capsule self-contained. Berisi status final proyek dan panduan pemeliharaan.",
+    "supersedes": "Capsule v7.0.",
+    "rules_for_next_ai": [
+      "Proyek telah selesai. AI baru bertugas untuk pemeliharaan (maintenance) atau pengembangan fitur baru di masa depan.",
+      "JANGAN mengubah arsitektur inti kecuali diminta secara eksplisit oleh user.",
+      "User non-coder — panduan klik-demi-klik + copy-paste script lengkap.",
+      "JANGAN menebak. Jika butuh file, minta. Jika ada error, minta output lengkap."
+    ]
+  },
+  "project_context": {
+    "nama": "AYO - Aspirasi Yang Otentik",
+    "stack": "Laravel 11, PHP 8.3.35, PostgreSQL 18.6 + PostGIS + pgvector, Blade + Tailwind v4 + Alpine.js + Chart.js + Tom Select",
+    "ai_provider": "Google Gemini (embedding: gemini-embedding-001, chat: gemini-flash-lite-latest)",
+    "database_aktif": "Tenant ID 1 (Kota Yogyakarta), 14 kecamatan aktif",
+    "environment": "Lokal Laragon, APP_URL=http://ayo.test, QUEUE_CONNECTION=database"
+  },
+  "task_scope": {
+    "fitur": "Insight Sektoral — analisis korelasi usulan warga AYO vs indikator makro Satu Data Jogja",
+    "tujuan": "AI analitis sesungguhnya (korelasi temporal, anomali, ketimpangan wilayah, rekomendasi kebijakan)",
+    "akses": "Grup route 8A (/eksekutif) — role: EKSEKUTIF, DPR, BAPPEDA, ADMIN"
+  },
+  "decisions_final": {
+    "penyimpanan_data": "Cache lokal DB. Fetch berkala via queue job (async).",
+    "pemetaan": "Tabel sektoral_kategori_mapping, skor relevansi 0-100.",
+    "id_api_satudata": "WAJIB pakai String Hash dari API.",
+    "queue_worker_mode": "TANPA terminal .bat. Menggunakan `app()->terminating()` dan route `/run-worker` yang dipicu AJAX.",
+    "cancel_logic": "Tombol Cancel memanggil `Cache::forget($cacheKey)`.",
+    "sync_status_tracking": "Kolom `diambil_pada` di tabel `sektoral_opd`.",
+    "arsip_pdf_mode": "Menggunakan HTML Form standar untuk hapus versi (bukan AJAX). PDF Sektoral TIDAK menyertakan grafik Chart.js (hanya teks & tabel) karena DomPDF tidak mendukung JS.",
+    "back_to_top": "Ditambahkan di layout `operator.blade.php` menggunakan Alpine.js."
+  },
+  "completed_features": {
+    "phase_1_to_7": "Sync Satu Data, UI Admin Sektoral (AJAX), Pemetaan Manual, AI Controller, View Koran, Link Ringkasan.",
+    "phase_8_archive_pdf": [
+      "Controller: `generateDataSektoral` dibuat private untuk dipakai ulang. Perbaikan fallback variabel arsip lama ($namaAplikasi, $pctCountKel).",
+      "UI: Tombol Back to Top (pojok kanan bawah) di semua halaman eksekutif.",
+      "UI: Kotak 'Anomali Data' dipindah ke kolom kiri, 'Rekomendasi' ke kolom kanan (sidebar).",
+      "PDF: File `insight-sektoral-pdf.blade.php` dibuat tanpa grafik, desain hitam-putih rapi."
+    ]
+  },
+  "bugs_encountered_and_fixed": [
+    {
+      "bug": "Undefined variable $namaAplikasi / $pctCountKel saat membuka arsip lama",
+      "fix": "Di method `ringkasan()`, tambahkan `$liveData = $this->hitungDataRingkasan(...)` sebagai baseline. Gabungkan dengan `array_merge($liveData, $kpiRaw)`. Definisikan `$namaAplikasi` secara eksplisit sebelum return view."
+    },
+    {
+      "bug": "TypeError: Cannot access offset of type string on string (pada $anomali['wilayah'])",
+      "fix": "Di `generateDataSektoral()`, tambahkan loop sanitasi: jika `anomali` berupa string, ubah menjadi array asosiatif (`['tahun'=>..., 'wilayah'=>'Global', ...]`)."
+    },
+    {
+      "bug": "MethodNotAllowedHttpException (GET) saat hapus versi di Insight Sektoral",
+      "fix": "Eksperimen AJAX dibatalkan. Dikembalikan ke HTML Form standar (`method=POST`, `@method('DELETE')`). Masalah teratasi setelah `php artisan optimize:clear` dan hard refresh browser."
+    },
+    {
+      "bug": "PDF error: Undefined variable $tahunPilih",
+      "fix": "Di `cetakPdf()`, variabel yang dilempar ke view adalah `$tahunAktif`. Di view PDF, ganti `$tahunPilih` menjadi `$tahunAktif`."
+    }
+  ],
+  "wajib_diikuti_pattern_codebase": [
+    "Multi-tenant: trait App\\Models\\Concerns\\BelongsToTenant.",
+    "resolveTenantId(): app('tenant')->id dulu, fallback auth()->user()->tenant_id.",
+    "AI response: pembersihan markdown preg_replace('/```json/i','',$res) lalu preg_replace('/```/','',$res) sebelum json_decode.",
+    "Route statis SEBELUM route dinamis.",
+    "Tahun siklus: SELALU tahun_siklus_aktif().",
+    "PDF: pakai $wilayah eksplisit dari controller, JANGAN $user->wilayah.",
+    "Alpine: function namaManager() di <script>, JANGAN objek inline di x-data.",
+    "Flash: <x-alert> autoDismiss 6s."
+  ],
+  "next_action_for_new_ai": {
+    "langkah_1": "Baca capsule ini.",
+    "langkah_2": "Sapa user: 'Selamat! Proyek Insight Sektoral telah 100% selesai. Ada yang ingin dikembangkan atau dipelihara lagi?'",
+    "langkah_3": "Jika user ingin perubahan, diskusikan dulu sebelum eksekusi coding."
+  },
+  "catatan_keamanan": [
+    "GEMINI_API_KEY dan SATUDATA token terekspos di chat. Rotate setelah proyek selesai.",
+    "JANGAN commit .env ke Git."
+  ]
+}

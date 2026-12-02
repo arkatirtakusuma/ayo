@@ -28,53 +28,95 @@ class DashboardEksekutifController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $tahunAktif = tahun_siklus_aktif();
-        
+
         // 1. Tangkap parameter tahun & versi dari URL
         $tahunPilih = (int) $request->query('tahun', $tahunAktif);
-        $versiPilih = $request->query('versi'); 
+        $versiPilih = $request->query('versi');
 
         // 2. Cek ketersediaan data arsip (Laporan yang sudah dibekukan)
         $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunPilih);
-            
+
         if ($versiPilih) {
             $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
         } else {
             $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
         }
-        
+
         // List semua versi untuk dropdown
-        $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
-        
+        $listVersi = (clone $queryArsip)
+            ->orderByDesc('versi')
+            ->get(['versi', 'catatan_versi', 'created_at']);
+
         // Daftar tahun yang tersedia di database
         $tahunTersedia = \App\Models\Usulan::where('tenant_id', $tenantId)
-            ->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
-        if (!$tahunTersedia->contains($tahunAktif)) { 
-            $tahunTersedia->push($tahunAktif); 
+            ->distinct()
+            ->orderByDesc('tahun_siklus')
+            ->pluck('tahun_siklus');
+
+        if (!$tahunTersedia->contains($tahunAktif)) {
+            $tahunTersedia->push($tahunAktif);
         }
 
         $isArsip = $arsip !== null;
-        
-        // 3. Ambil data (dari Arsip ATAU Hitung Live)
+
+        // 3. Selalu siapkan data live sebagai baseline/fallback aman
+        $liveData = $this->hitungDataRingkasan($tenantId, $tahunPilih);
+
         if ($isArsip) {
-            $data = $arsip->kpi_json;
-            $data['narasi'] = $arsip->narasi_json;
-            $data['tahunAktif'] = $tahunPilih;
-            $data['isArsip'] = true;
-            
-            // Pastikan data tabel lama tetap terbaca di view
+            $kpiRaw = is_string($arsip->kpi_json)
+                ? (json_decode($arsip->kpi_json, true) ?? [])
+                : (array) ($arsip->kpi_json ?? []);
+
+            $narasiRaw = is_string($arsip->narasi_json)
+                ? (json_decode($arsip->narasi_json, true) ?? [])
+                : (array) ($arsip->narasi_json ?? []);
+
+            // Gabungkan baseline live dengan nilai arsip yang tidak null
+            $data = array_merge($liveData, array_filter($kpiRaw, fn($v) => $v !== null));
+
+            // Pastikan narasi P1-P4 terisi (fallback ke narasi live jika kosong/null)
+            $narasiDefault = [
+                'p1' => $liveData['narasi']['p1'] ?? '',
+                'p2' => $liveData['narasi']['p2'] ?? '',
+                'p3' => $liveData['narasi']['p3'] ?? '',
+                'p4' => $liveData['narasi']['p4'] ?? '',
+            ];
+            $narasiBersih = array_filter($narasiRaw, fn($v) => $v !== null && $v !== '');
+            $data['narasi'] = array_merge($narasiDefault, $narasiBersih);
+
+            // Pastikan angka utama, array topIsu, dan seluruh persentase aman
             $data['totalUsulan'] = $data['totalUsulan'] ?? 0;
             $data['totalEstimasiWarga'] = $data['totalEstimasiWarga'] ?? 0;
             $data['totalPaguDisetujui'] = $data['totalPaguDisetujui'] ?? 0;
-            // ... (data lain otomatis terbawa dari JSON)
+            $data['topIsu'] = is_array($data['topIsu'] ?? null) ? $data['topIsu'] : [];
+
+            foreach ([
+                'pctCountKel', 'pctCountKec', 'pctCountSkpd',
+                'pctEstKel', 'pctEstKec', 'pctEstSkpd',
+                'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
+            ] as $pctKey) {
+                $data[$pctKey] = isset($data[$pctKey]) ? (float) $data[$pctKey] : 0;
+            }
         } else {
-            $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
-            $data['tahunAktif'] = $tahunPilih;
-            $data['isArsip'] = false;
+            $data = $liveData;
+            $data['narasi'] = array_merge([
+                'p1' => '',
+                'p2' => '',
+                'p3' => '',
+                'p4' => '',
+            ], (array) ($data['narasi'] ?? []));
+            $data['topIsu'] = is_array($data['topIsu'] ?? null) ? $data['topIsu'] : [];
         }
+
+        $data['tahunAktif'] = $tahunPilih;
+        $data['isArsip'] = $isArsip;
 
         // 4. Ambil konfigurasi siklus (untuk cek tanggal musrenbang)
         $konfigurasi = \App\Models\KonfigurasiSiklus::untukTahun($tahunPilih);
+
+        $namaPemda = $data['namaPemda'] ?? (tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah');
+        $namaAplikasi = $data['namaAplikasi'] ?? (\App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO');
 
         return view('operator.eksekutif.ringkasan', array_merge($data, [
             'tahunTersedia' => $tahunTersedia,
@@ -82,7 +124,10 @@ class DashboardEksekutifController extends Controller
             'arsip' => $arsip,
             'listVersi' => $listVersi,
             'isArsip' => $isArsip,
-            'jenisLaporan' => 'RINGKASAN', // Tambahkan ini
+            'jenisLaporan' => 'RINGKASAN',
+            'konfigurasi' => $konfigurasi,
+            'namaPemda' => $namaPemda,
+            'namaAplikasi' => $namaAplikasi,
         ]));
     }
 
@@ -310,6 +355,12 @@ class DashboardEksekutifController extends Controller
                 'nama_isu' => $namaIsu // Simpan nama isu ke dalam JSON arsip
             ];
         } 
+        elseif ($jenis === 'SEKTORAL') {
+            $dataSektoral = $this->generateDataSektoral($tenantId, $tahun);
+            $narasi = $dataSektoral['insight'];
+            unset($dataSektoral['insight']);
+            $kpi = $dataSektoral;
+        }
         else {
             // Fallback untuk Insight Detail
             $cacheKey = "exec_insight_{$jenis}_{$tenantId}_{$tahun}";
@@ -358,45 +409,222 @@ class DashboardEksekutifController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $tahun = (int) $request->query('tahun', tahun_siklus_aktif());
         $versi = $request->query('versi');
-        $jenis = $request->query('jenis', 'RINGKASAN'); // <-- TAMBAHKAN INI
+        $jenis = $request->query('jenis', 'RINGKASAN');
 
+        // 1. Cari data arsip berdasarkan tenant, tahun, jenis laporan, dan versi (jika ada)
         $arsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
-            ->where('tahun_siklus', $tahun)->where('jenis_laporan', $jenis)
-            ->when($versi, fn($q) => $q->where('versi', $versi))->orderByDesc('versi')->first();
+            ->where('tahun_siklus', $tahun)
+            ->where('jenis_laporan', $jenis)
+            ->when($versi, fn($q) => $q->where('versi', $versi))
+            ->orderByDesc('versi')
+            ->first();
+
+        $data = [];
 
         if ($arsip) {
-            $data = $arsip->kpi_json;
-            $data['narasi'] = $arsip->narasi_json;
-            $data['isArsip'] = true; $data['arsip'] = $arsip;
+            // Safe decode untuk kpi_json dan narasi_json
+            $kpi = is_string($arsip->kpi_json)
+                ? (json_decode($arsip->kpi_json, true) ?? [])
+                : (array) ($arsip->kpi_json ?? []);
+
+            $narasi = is_string($arsip->narasi_json)
+                ? (json_decode($arsip->narasi_json, true) ?? [])
+                : (array) ($arsip->narasi_json ?? []);
+
+            $data = $kpi;
+            $data['narasi'] = $narasi;
+
+            // --- HANDLER SPESIFIK ARSIP PER JENIS ---
+            if ($jenis === 'SEMUA_ISU') {
+                $rows = null;
+
+                // Periksa beberapa variasi key yang mungkin tersimpan pada kpi_json
+                foreach (['data', 'items', 'isu', 'semua_isu'] as $key) {
+                    if (!empty($kpi[$key]) && is_array($kpi[$key])) {
+                        $rows = $kpi[$key];
+                        break;
+                    }
+                }
+
+                // Jika kpi_json langsung berupa array list numerik
+                if ($rows === null && array_is_list($kpi) && !empty($kpi)) {
+                    $rows = $kpi;
+                }
+
+                // Normalisasi struktur tiap baris menjadi 'nama' dan 'total'
+                if (is_array($rows) && !empty($rows)) {
+                    $rows = array_values(array_map(function ($item) {
+                        $arr = (array) $item;
+                        return [
+                            'nama' => $arr['nama'] ?? $arr['nama_item_snapshot'] ?? $arr['kategori'] ?? '-',
+                            'total' => (int) ($arr['total'] ?? $arr['jumlah'] ?? 0),
+                        ];
+                    }, $rows));
+                }
+
+                // Fallback query database jika di arsip kpi_json data isinya kosong
+                if (empty($rows)) {
+                    $rows = \App\Models\Usulan::where('tenant_id', $tenantId)
+                        ->where('tahun_siklus', $tahun)
+                        ->whereNotNull('nama_item_snapshot')
+                        ->select('nama_item_snapshot', \DB::raw('count(*) as total'))
+                        ->groupBy('nama_item_snapshot')
+                        ->orderByDesc('total')
+                        ->get()
+                        ->map(fn($i) => [
+                            'nama' => $i->nama_item_snapshot,
+                            'total' => (int) $i->total,
+                        ])
+                        ->toArray();
+                }
+
+                $data['data'] = $rows;
+                $data['total_usulan'] = $kpi['total_usulan'] ?? array_sum(array_column($rows, 'total'));
+
+            } elseif (str_starts_with($jenis, 'ISU_')) {
+                $data['nama_isu'] = $kpi['nama_isu'] ?? urldecode((string) $request->query('nama_isu', 'Isu'));
+                $data['total_isu'] = $kpi['total_isu'] ?? 0;
+                $data['sebaran_wilayah'] = $kpi['sebaran_wilayah'] ?? [];
+
+            } elseif ($jenis === 'SEKTORAL') {
+                $fallbackSektoral = $this->generateDataSektoral($tenantId, $tahun);
+
+                $data['insight'] = array_merge([
+                    'analisis_korelasi' => '',
+                    'ketimpangan_wilayah' => '',
+                    'anomali' => [],
+                    'rekomendasi' => [],
+                ], !empty($narasi) ? $narasi : (array) ($fallbackSektoral['insight'] ?? []));
+
+                $data['usulanPerKategori'] = $kpi['usulanPerKategori'] ?? ($fallbackSektoral['usulanPerKategori'] ?? []);
+                $data['sektoralData'] = $kpi['sektoralData'] ?? ($fallbackSektoral['sektoralData'] ?? []);
+                $data['mappings'] = $kpi['mappings'] ?? ($fallbackSektoral['mappings'] ?? []);
+            }
+
+            $data['isArsip'] = true;
+            $data['arsip'] = $arsip;
+
         } else {
+            // --- MODE LIVE (NON-ARSIP) ---
             if ($jenis === 'RINGKASAN') {
                 $data = $this->hitungDataRingkasan($tenantId, $tahun);
-            } elseif ($jenis === 'SEMUA_ISU' || str_starts_with($jenis, 'ISU_')) {
-                $data = Cache::get("exec_{$jenis}_{$tenantId}_{$tahun}") ?: ['sebaran_wilayah' => [], 'total_isu' => 0];
-                $data['nama_isu'] = urldecode($request->query('nama_isu', 'Isu'));
+
+            } elseif ($jenis === 'SEMUA_ISU') {
+                $cached = \Cache::get("exec_{$jenis}_{$tenantId}_{$tahun}");
+                $rows = is_array($cached['data'] ?? null) ? $cached['data'] : null;
+
+                if (!is_array($rows) || empty($rows)) {
+                    $rows = \App\Models\Usulan::where('tenant_id', $tenantId)
+                        ->where('tahun_siklus', $tahun)
+                        ->whereNotNull('nama_item_snapshot')
+                        ->select('nama_item_snapshot', \DB::raw('count(*) as total'))
+                        ->groupBy('nama_item_snapshot')
+                        ->orderByDesc('total')
+                        ->get()
+                        ->map(fn($i) => [
+                            'nama' => $i->nama_item_snapshot,
+                            'total' => (int) $i->total,
+                        ])
+                        ->toArray();
+                }
+
+                $data = is_array($cached) ? $cached : [];
+                $data['data'] = $rows;
+                $data['total_usulan'] = $data['total_usulan'] ?? \App\Models\Usulan::where('tenant_id', $tenantId)
+                    ->where('tahun_siklus', $tahun)
+                    ->count();
+
+            } elseif (str_starts_with($jenis, 'ISU_')) {
+                $cached = \Cache::get("exec_{$jenis}_{$tenantId}_{$tahun}");
+                $namaIsu = urldecode((string) $request->query('nama_isu', $cached['nama_isu'] ?? 'Isu'));
+
+                $data = is_array($cached) ? $cached : [];
+
+                if (empty($data['sebaran_wilayah']) && $namaIsu !== 'Isu') {
+                    $baseIsuQuery = \App\Models\Usulan::query()
+                        ->where('usulan.tenant_id', $tenantId)
+                        ->where('usulan.tahun_siklus', $tahun)
+                        ->where('usulan.nama_item_snapshot', $namaIsu);
+
+                    $totalIsu = (clone $baseIsuQuery)->count();
+                    $sebaranWilayahData = (clone $baseIsuQuery)
+                        ->leftJoin('wilayah', 'usulan.id_wilayah', '=', 'wilayah.id')
+                        ->leftJoin('wilayah as induk', 'wilayah.id_induk', '=', 'induk.id')
+                        ->select(
+                            'wilayah.nama as nama_wilayah',
+                            'induk.nama as nama_induk',
+                            \DB::raw('count(*) as total')
+                        )
+                        ->groupBy('wilayah.id', 'wilayah.nama', 'induk.nama')
+                        ->orderByDesc('total')
+                        ->get()
+                        ->map(function ($item) use ($totalIsu) {
+                            return [
+                                'total' => (int) $item->total,
+                                'persen' => $totalIsu > 0 ? round(($item->total / $totalIsu) * 100, 1) : 0,
+                                'wilayah' => [
+                                    'nama' => $item->nama_wilayah ?? '-',
+                                    'induk' => ['nama' => $item->nama_induk ?? '-'],
+                                ],
+                            ];
+                        })
+                        ->toArray();
+
+                    $data['total_isu'] = $totalIsu;
+                    $data['sebaran_wilayah'] = $sebaranWilayahData;
+                } else {
+                    $data['total_isu'] = $data['total_isu'] ?? 0;
+                    $data['sebaran_wilayah'] = $data['sebaran_wilayah'] ?? [];
+                }
+
+                $data['nama_isu'] = $namaIsu;
+
+            } elseif ($jenis === 'SEKTORAL') {
+                $dataSektoral = $this->generateDataSektoral($tenantId, $tahun);
+                $data = array_merge($dataSektoral, [
+                    'insight' => array_merge([
+                        'analisis_korelasi' => '',
+                        'ketimpangan_wilayah' => '',
+                        'anomali' => [],
+                        'rekomendasi' => [],
+                    ], (array) ($dataSektoral['insight'] ?? [])),
+                    'usulanPerKategori' => $dataSektoral['usulanPerKategori'] ?? [],
+                    'sektoralData' => $dataSektoral['sektoralData'] ?? [],
+                    'mappings' => $dataSektoral['mappings'] ?? [],
+                ]);
+
             } else {
                 $cacheKey = "exec_insight_{$jenis}_{$tenantId}_{$tahun}";
-                $cachedData = Cache::get($cacheKey);
-                $data = $cachedData ? array_merge($cachedData['data'], ['narasi' => $cachedData['data']['insight']]) : [];
+                $cachedData = \Cache::get($cacheKey);
+                $detailData = is_array($cachedData['data'] ?? null) ? $cachedData['data'] : [];
+                $data = array_merge($detailData, [
+                    'narasi' => $detailData['insight'] ?? [],
+                ]);
             }
-            $data['isArsip'] = false; $data['arsip'] = null;
+
+            $data['isArsip'] = false;
+            $data['arsip'] = null;
         }
 
+        // Informasi metadata umum
         $data['tahunAktif'] = $tahun;
         $data['namaPemda'] = tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah';
         $data['namaAplikasi'] = \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO';
 
-        // Pilih view berdasarkan jenis
+        // 2. Tentukan nama template view PDF
         if ($jenis === 'RINGKASAN') {
             $viewName = 'operator.eksekutif.ringkasan-pdf';
         } elseif ($jenis === 'SEMUA_ISU') {
             $viewName = 'operator.eksekutif.semua-isu-pdf';
         } elseif (str_starts_with($jenis, 'ISU_')) {
             $viewName = 'operator.eksekutif.detail-isu-pdf';
+        } elseif ($jenis === 'SEKTORAL') {
+            $viewName = 'operator.eksekutif.insight-sektoral-pdf';
         } else {
             $viewName = 'operator.eksekutif.insight-detail-pdf';
         }
 
+        // 3. Render dan Stream PDF
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView($viewName, $data)->setPaper('a4', 'portrait');
         return $pdf->stream("Laporan-{$jenis}-{$tahun}.pdf");
     }
@@ -1377,5 +1605,156 @@ class DashboardEksekutifController extends Controller
             'totalUsulan', 'totalAnggaran', 'totalUsulanKhusus', 'sasaranStats',
             'kecamatans', 'kelurahans', 'kampungs'
         ));
+    }
+
+    private function generateDataSektoral($tenantId, $tahunPilih)
+    {
+        $lastUsulanUpdate = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->max('updated_at');
+        $lastMappingUpdate = \App\Models\SektoralKategoriMapping::where('tenant_id', $tenantId)->where('tahun_kamus', $tahunPilih)->max('updated_at');
+        $fingerprint = md5($lastUsulanUpdate . '|' . $lastMappingUpdate . '|' . $tahunPilih);
+        $cacheKey = "exec_sektoral_{$tenantId}_{$tahunPilih}";
+
+        $cachedData = Cache::get($cacheKey);
+        if ($cachedData && $cachedData['fingerprint'] === $fingerprint) {
+            return $cachedData['data'];
+        }
+
+        // Query Data A
+        $usulanPerKategori = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->whereNotNull('id_kategori_item')
+            ->select('id_kategori_item', DB::raw('count(*) as total'))->groupBy('id_kategori_item')
+            ->with('kategoriItem:id,nama_kategori')->get()
+            ->map(fn($u) => ['kategori' => $u->kategoriItem->nama_kategori ?? 'Lainnya', 'total' => $u->total])->toArray();
+
+        // Query Data B
+        $datasetsSeed = \App\Models\SektoralDataset::where('tenant_id', $tenantId)->whereNull('id_api_satudata')
+            ->with(['nilais' => fn($q) => $q->orderBy('tahun'), 'indikators.wilayah'])->get();
+        $sektoralData = [];
+        foreach ($datasetsSeed as $ds) {
+            $sektoralData[] = [
+                'dataset' => $ds->nama, 'satuan' => $ds->satuan,
+                'nilai_tahunan' => $ds->nilais->map(fn($n) => ['tahun' => $n->tahun, 'nilai' => $n->nilai])->toArray(),
+                'indikator_wilayah' => $ds->indikators->map(fn($ind) => ['wilayah' => $ind->wilayah->nama ?? '-', 'tahun' => $ind->tahun, 'nilai' => $ind->nilai])->toArray()
+            ];
+        }
+
+        // Query Data C
+        $mappingsRaw = \App\Models\SektoralKategoriMapping::where('tenant_id', $tenantId)->where('tahun_kamus', $tahunPilih)->get();
+        $kategoris = KategoriItem::whereIn('id', $mappingsRaw->pluck('id_kategori_item'))->pluck('nama_kategori', 'id');
+        $datasets = \App\Models\SektoralDataset::whereIn('id', $mappingsRaw->pluck('sektoral_dataset_id'))->pluck('nama', 'id');
+        $mappings = $mappingsRaw->map(fn($m) => ['kategori' => $kategoris[$m->id_kategori_item] ?? 'Lainnya', 'dataset' => $datasets[$m->sektoral_dataset_id] ?? 'Lainnya', 'relevansi' => $m->relevansi, 'catatan' => $m->catatan])->toArray();
+
+        // Prompt AI
+        $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah...\n"; // (Gunakan prompt lengkap dari kode Anda sebelumnya)
+        $prompt .= "Tahun: {$tahunPilih}\n";
+        $prompt .= "Data A (Usulan): " . json_encode($usulanPerKategori) . "\n";
+        $prompt .= "Data B (Sektoral): " . json_encode($sektoralData) . "\n";
+        $prompt .= "Data C (Mapping): " . json_encode($mappings) . "\n";
+        $prompt .= "ATURAN: KEMBALIKAN HANYA JSON: {\"analisis_korelasi\": \"...\", \"anomali\": [...], \"ketimpangan_wilayah\": \"...\", \"rekomendasi\": [...]}";
+
+        try {
+            $res = app(\App\Services\AiMatchingService::class)->analisisSektoral($prompt);
+            $resClean = preg_replace('/```json/i', '', $res);
+            $resClean = preg_replace('/```/', '', $resClean);
+            $insight = json_decode(trim($resClean), true);
+
+            if (is_string($insight)) {
+                $insight = json_decode($insight, true) ?? [];
+            }
+            if (!is_array($insight) || !isset($insight['analisis_korelasi'])) {
+                throw new \Exception('JSON invalid');
+            }
+
+            // =========================================================
+            // PENGAMAN: PAKSA ANOMALI MENJADI ARRAY OBJECT
+            // =========================================================
+            if (isset($insight['anomali']) && is_array($insight['anomali'])) {
+                foreach ($insight['anomali'] as $k => $v) {
+                    // Jika AI mengembalikan string, kita bungkus jadi array
+                    if (is_string($v)) {
+                        $insight['anomali'][$k] = [
+                            'tahun' => $tahunPilih,
+                            'wilayah' => 'Global',
+                            'fenomena' => $v,
+                            'hipotesis' => '-'
+                        ];
+                    }
+                }
+            } else {
+                $insight['anomali'] = [];
+            }
+
+            // PENGAMAN: PAKSA REKOMENDASI MENJADI ARRAY STRING
+            if (isset($insight['rekomendasi']) && is_array($insight['rekomendasi'])) {
+                foreach ($insight['rekomendasi'] as $k => $v) {
+                    if (!is_string($v)) {
+                        $insight['rekomendasi'][$k] = json_encode($v);
+                    }
+                }
+            } else {
+                $insight['rekomendasi'] = [];
+            }
+            // =========================================================
+
+        } catch (\Throwable $e) {
+            $insight = [
+                'analisis_korelasi' => 'Gagal menghubungi AI atau format data tidak valid.',
+                'anomali' => [], 
+                'ketimpangan_wilayah' => 'Data belum memadai.', 
+                'rekomendasi' => ['Tinjau ulang data.']
+            ];
+        }
+
+        $viewData = compact('insight', 'usulanPerKategori', 'sektoralData', 'mappings');
+        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'data' => $viewData], now()->addDays(30));
+        return $viewData;
+    }
+
+    public function insightSektoral(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+        $jenis = 'SEKTORAL';
+        $tahunPilih = (int) $request->query('tahun', $tahunAktif);
+        $versiPilih = $request->query('versi');
+
+        // 1. Cek Ketersediaan Arsip
+        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunPilih)->where('jenis_laporan', $jenis);
+            
+        if ($versiPilih) {
+            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        } else {
+            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+        }
+        
+        $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
+        $tahunTersedia = Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
+        if (!$tahunTersedia->contains($tahunAktif)) { $tahunTersedia->push($tahunAktif); }
+
+        $isArsip = $arsip !== null;
+        $viewData = [];
+
+        // 2. Jika Arsip Ada, Tampilkan dari JSON
+        if ($isArsip) {
+            $viewData['insight'] = $arsip->narasi_json;
+            $viewData['usulanPerKategori'] = $arsip->kpi_json['usulanPerKategori'] ?? [];
+            $viewData['sektoralData'] = $arsip->kpi_json['sektoralData'] ?? [];
+            $viewData['mappings'] = $arsip->kpi_json['mappings'] ?? [];
+        } else {
+            // Jika Live, Generate AI
+            $viewData = $this->generateDataSektoral($tenantId, $tahunPilih);
+        }
+
+        return view('operator.eksekutif.insight-sektoral', array_merge($viewData, [
+            'tahunAktif' => $tahunPilih,
+            'tahunPilih' => $tahunPilih,
+            'namaPemda' => tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah',
+            'namaAplikasi' => \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO',
+            'isArsip' => $isArsip,
+            'arsip' => $arsip,
+            'listVersi' => $listVersi,
+            'tahunTersedia' => $tahunTersedia,
+            'jenisLaporan' => $jenis
+        ]));
     }
 }
