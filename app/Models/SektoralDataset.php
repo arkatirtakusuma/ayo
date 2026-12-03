@@ -17,6 +17,7 @@ class SektoralDataset extends Model
         'tenant_id', 'satudata_dataset_id', 'sektoral_opd_id',
         'nama', 'id_api_satudata', 'bidang_urusan_nama', 'satuan', 'definisi',
         'is_prioritas', 'diambil_pada',
+        'sumber', 'sumber_keterangan_default',
     ];
 
     protected $casts = [

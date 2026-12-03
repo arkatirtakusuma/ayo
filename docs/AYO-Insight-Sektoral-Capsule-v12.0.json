@@ -1,0 +1,274 @@
+{
+  "execution_state_capsule": {
+    "version": "SEKTORAL-INTEGRATION-v12.0",
+    "generated_at": "2026-12-03",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "FASE 9 & 10 SELESAI. FASE 11 SEDANG BERJALAN (Backend 100% terverifikasi; View sudah ditulis tapi BELUM diuji end-to-end browser).",
+    "progress_percentage": "Insight Sektoral Core: 100%. Manajemen Indikator: 70% (Fase 10 selesai, Fase 11 backend+view siap, E2E test belum, Fase 12 belum).",
+    "purpose": "Capsule self-contained. AI baru WAJIB membaca ini lalu LANGSUNG melanjutkan Fase 11 dari titik 'menunggu verifikasi E2E browser', TIDAK mengulang coding backend.",
+    "supersedes": "Capsule v11.0 (dan semua versi sebelum v11.0).",
+    "rules_for_next_ai": [
+      "JANGAN mengulang diskusi arsitektur — semua keputusan final ada di 'decisions_final'.",
+      "JANGAN menulis ulang Routes/Controller Fase 11 — sudah terverifikasi OK. Kalau butuh file, MINTA user kirim.",
+      "User non-coder — panduan klik-demi-klik + copy-paste script lengkap. Diskusi dulu sebelum eksekusi coding.",
+      "JANGAN menebak. Jika butuh file, minta. Jika ada error, minta output lengkap.",
+      "PENTING: Saat menambah kolom baru ke tabel, WAJIB cek & update `$fillable` di Model terkait.",
+      "PENTING: Di Git Bash (MINGW64), `php artisan tinker --execute=` pakai petik satu ('...') di luar dan petik dua (\"...\") di dalam. Untuk iterasi route, gunakan `$r->methods()` (plural, return array) BUKAN `$r->getMethod()` (tidak ada di Laravel 11).",
+      "PENTING: `php artisan route:list | grep X` GAGAL di MINGW64 ('stdout is not a tty'). Gunakan `php artisan tinker --execute=...` untuk verifikasi route.",
+      "Form hapus: HTML Form standar (POST + @method('DELETE')) + confirm(). JANGAN AJAX fetch.",
+      "Setiap milestone = berhenti, minta user verifikasi, baru lanjut."
+    ]
+  },
+  "project_context": {
+    "nama": "AYO - Aspirasi Yang Otentik",
+    "stack": "Laravel 11, PHP 8.3.35, PostgreSQL 18.6 + PostGIS + pgvector, Blade + Tailwind v4 + Alpine.js + Chart.js + Tom Select",
+    "ai_provider": "Google Gemini (chat: gemini-flash-lite-latest)",
+    "database_aktif": "Tenant ID 1 (Kota Yogyakarta), 14 kecamatan aktif",
+    "environment": "Lokal Laragon, Git Bash (MINGW64) Windows, APP_URL=http://ayo.test"
+  },
+  "task_scope": {
+    "fitur_aktif": "Sistem Manajemen Indikator (Dataset Lokal & Input Data Manual)",
+    "tujuan": [
+      "Mengatasi API Satu Data Jogja yang sering kosong/tidak lengkap.",
+      "Memungkinkan Bappeda membuat dataset kustom langsung di AYO.",
+      "Memungkinkan input nilai tahunan dan nilai per-kecamatan secara manual beserta metadata sumbernya."
+    ]
+  },
+  "decisions_final": {
+    "manual_override_rule": "Data MANUAL selalu menang. Saat AI menganalisis, jika ada data manual untuk tahun/wilayah tertentu, abaikan data API untuk tahun/wilayah tersebut. Saat sinkronisasi API berjalan, jangan timpa data yang sumbernya MANUAL. (Sudah diterapkan di SyncSatuData.php Fase 9.)",
+    "manual_override_input_baru": "Di Fase 11 simpanNilaiManual/simpanIndikatorManual: jika user input MANUAL untuk (dataset, tahun[, wilayah]) yang sudah ada API-nya, API otomatis dihapus dan diganti MANUAL. Jika sudah ada MANUAL untuk kombinasi itu, TOLAK dengan error 'sudah ada, gunakan Edit'.",
+    "dataset_lokal": "Dataset buatan Bappeda disimpan di tabel sektoral_dataset dengan id_api_satudata=NULL, satudata_dataset_id=NULL, sumber='LOKAL', sektoral_opd_id=NULL (LINTAS OPD).",
+    "metadata_sumber": "sumber_keterangan (string, nullable) untuk asal data manual; sumber_keterangan_default (string, nullable) di sektoral_dataset untuk pre-fill form input manual.",
+    "penanda_ui": "Dataset API = badge [API] hijau, Dataset LOKAL = badge [LOKAL] ungu, Data MANUAL = badge [Manual] kuning/amber.",
+    "ai_prompt_handling": "Prompt AI harus menyertakan sumber data. Format: '- Kemiskinan (2024): 6.8% (Sumber: BPS Kota Yogyakarta)'.",
+    "safety_hapus_dataset_lokal": "Hapus DIBLOKIR jika dataset masih punya nilais/indikators/mappings. BUKAN cascade-delete. Pesan error jelas ke user.",
+    "edit_dataset_lokal": "Hanya mengubah nama/satuan/definisi/sumber_keterangan_default. Kolom id_api_satudata/satudata_dataset_id/sektoral_opd_id/sumber TIDAK disentuh saat edit.",
+    "edit_data_manual": "Di Fase 11: hanya nilai & sumber_keterangan yang bisa diedit. Tahun & wilayah (id_wilayah) DIKUNCI. Untuk ganti tahun/wilayah: hapus lalu input ulang.",
+    "badge_legacy": "Dataset dengan sumber='API' tapi id_api_satudata=NULL tetap tampil badge [API] (tidak ada badge ketiga).",
+    "satu_vs_dua_tombol": "Dua tombol terpisah: '+ Nilai Tahunan' di section chart, '+ Nilai Kecamatan' di section tabel wilayah. BUKAN satu tombol dengan dropdown tipe.",
+    "layout_tabel_nilai": "Chart tahunan dipertahankan, lalu TAMBAH tabel nilai tahunan di bawahnya (Tahun, Nilai, Sumber, Aksi). Tabel wilayah existing ditambah kolom Tahun, Sumber, Aksi."
+  },
+  "phase_9_and_10_completed": {
+    "status": "SELESAI & TERVERIFIKASI",
+    "ringkasan": [
+      "Fase 9: Anti-Timpa API vs Manual berhasil diuji E2E (nilai manual 99999 tidak tertimpa API).",
+      "Fase 10: UI CRUD Dataset Lokal selesai (Migration, Model, Controller, Views, Routes).",
+      "Bug UrlGenerationException di tombol 'Kembali' dataset-detail.blade.php diperbaiki via if($dataset->sumber === 'LOKAL').",
+      "Halaman index.blade.php sudah punya tombol ungu 'Dataset Lokal AYO'.",
+      "Halaman _datasets-table.blade.php sudah punya badge [API] hijau & [LOKAL] ungu."
+    ],
+    "database_schema_updates_sebelum_fase_11": {
+      "sektoral_dataset": [
+        "sumber (string, default 'API') — ADA",
+        "sumber_keterangan_default (string, nullable) — ADA",
+        "sektoral_opd_id (bigint, FK) — NULLABLE"
+      ],
+      "sektoral_nilai": [
+        "sumber_data (string, default 'API') — ADA",
+        "sumber_keterangan (string, nullable) — ADA"
+      ],
+      "sektoral_indikator": [
+        "sumber_data (string, default 'API') — ADA",
+        "sumber_keterangan (string, nullable) — ADA"
+      ]
+    },
+    "models_fillable_verified": {
+      "SektoralNilai": "['sektoral_dataset_id','tahun','nilai','nilai_teks','id_wilayah','sumber_data','sumber_keterangan']",
+      "SektoralIndikator": "['sektoral_dataset_id','nama','id_wilayah','tahun','nilai','nilai_teks','sumber_data','sumber_keterangan']",
+      "SektoralDataset": "['tenant_id','satudata_dataset_id','sektoral_opd_id','nama','id_api_satudata','bidang_urusan_nama','satuan','definisi','is_prioritas','diambil_pada','sumber','sumber_keterangan_default']"
+    }
+  },
+  "phase_11_progress": {
+    "status": "SEDANG BERJALAN — Backend 100% terverifikasi, View sudah ditulis, E2E BELUM diuji",
+    "selesai_dan_terverifikasi": [
+      {
+        "langkah": "1. Routes (3 baris baru)",
+        "file": "routes/web.php",
+        "detail": "Disisipkan TEPAT SETELAH route 'dataset-lokal.hapus' dan SEBELUM route 'dataset-detail' (statis sebelum dinamis).",
+        "route_terdaftar": [
+          "POST operator/bappeda/master/sektoral/dataset/{dataset_id}/nilai-manual => operator.bappeda.sektoral.nilai-manual.simpan",
+          "POST operator/bappeda/master/sektoral/dataset/{dataset_id}/indikator-manual => operator.bappeda.sektoral.indikator-manual.simpan",
+          "DELETE operator/bappeda/master/sektoral/dataset/{dataset_id}/data-manual/{tipe}/{id} => operator.bappeda.sektoral.data-manual.hapus"
+        ],
+        "verifikasi": "OK via tinker, 3 route muncul, 3 method OK"
+      },
+      {
+        "langkah": "2. Controller method datasetDetail() DIUPDATE",
+        "file": "app/Http/Controllers/AdminSektoralController.php",
+        "detail": "Sekarang eager-load nilais (orderBy tahun), indikators (orderBy tahun lalu id_wilayah), indikators.wilayah. Passing $kecamatans (Wilayah level KECAMATAN tenant aktif, kolom id & nama) dan $isLokal ($dataset->sumber === 'LOKAL')."
+      },
+      {
+        "langkah": "2b. Controller 3 method baru",
+        "file": "app/Http/Controllers/AdminSektoralController.php",
+        "detail": "Disisipkan TEPAT SETELAH datasetDetail(), SEBELUM mapping().",
+        "methods": {
+          "simpanNilaiManual(Request $request, $dataset_id)": {
+            "validasi": "id (nullable|integer), tahun (required|integer|min:1900|max:2100), nilai (required|numeric), sumber_keterangan (nullable|string|max:255)",
+            "mode_edit": "Jika $request->filled('id'), cari SektoralNilai WHERE sektoral_dataset_id=dataset.id AND sumber_data='MANUAL'. Update hanya nilai & sumber_keterangan.",
+            "mode_create": "Cek existing (dataset, tahun, id_wilayah=NULL). Jika ada & sumber_data='MANUAL' → error. Jika ada & sumber_data='API' → delete (override). Lalu create MANUAL.",
+            "sumber_data": "Selalu 'MANUAL' saat create."
+          },
+          "simpanIndikatorManual(Request $request, $dataset_id)": {
+            "validasi": "id (nullable), tahun (required|1900-2100), nilai (required|numeric), id_wilayah (required|exists:wilayah,id), sumber_keterangan (nullable|max:255)",
+            "mode_edit": "Sama seperti nilai, hanya update nilai & sumber_keterangan.",
+            "mode_create": "Cek existing (dataset, tahun, id_wilayah). Override API dengan delete. Set nama=$dataset->nama juga.",
+            "sumber_data": "Selalu 'MANUAL' saat create."
+          },
+          "hapusDataManual($dataset_id, $tipe, $id)": {
+            "tipe": "'nilai' atau 'indikator' (selain itu error)",
+            "safety": "Hanya menghapus baris dengan sumber_data='MANUAL'. Baris API tidak bisa dihapus via method ini."
+          }
+        }
+      },
+      {
+        "langkah": "3. Verifikasi route & method",
+        "metode": "php artisan tinker --execute dengan $r->methods() (plural)",
+        "hasil": "3 route muncul, 3 method method_exists=OK. PASSED."
+      },
+      {
+        "langkah": "4. View dataset-detail.blade.php DIGANTI TOTAL",
+        "file": "resources/views/operator/bappeda/master/sektoral/dataset-detail.blade.php",
+        "detail": "Kode lengkap sudah diberikan ke user dan sudah di-paste+save. TAPI BELUM ada konfirmasi user apakah file berhasil di-save / view bisa dirender.",
+        "struktur_view_saat_ini": [
+          "Wrapper <div x-data=\"detailDatasetManager()\"> di dalam <x-layouts.operator>.",
+          "Header: judul dataset + tombol Kembali (kondisional if($isLokal) ke dataset-lokal, else ke datasets).",
+          "Grid 2/3 + 1/3. KIRI: Card Chart + Card Tabel Nilai Tahunan + Card Tabel Indikator Kecamatan. KANAN: Card Metadata (Sumber Dataset, Satuan, Sumber Default, ID API).",
+          "Card Chart: judul 'Tren Tahunan', tombol '+ Nilai Tahunan' (hijau, @click openNilaiCreate()), canvas trendChart, dan tabel di bawahnya (Tahun|Nilai|Sumber|Aksi). Aksi Edit/Hapus HANYA muncul jika $n->sumber_data === 'MANUAL'.",
+          "Card Tabel Kecamatan: judul 'Sebaran Wilayah', tombol '+ Nilai Kecamatan', tabel (Kecamatan|Tahun|Nilai|Sumber|Aksi). Aksi Edit/Hapus HANYA jika $ind->sumber_data === 'MANUAL'.",
+          "Modal Nilai Tahunan: x-show='showNilaiModal', form POST ke route nilai-manual.simpan. Field: hidden id, tahun (readonly saat edit), nilai, sumber_keterangan (pre-fill $dataset->sumber_keterangan_default).",
+          "Modal Indikator: x-show='showIndikatorModal', form POST ke route indikator-manual.simpan. Field: hidden id, select id_wilayah (disabled+hidden input saat edit), tahun (readonly saat edit), nilai, sumber_keterangan.",
+          "Semua badge: API=hijau (bg-emerald-100 text-emerald-800), Manual=amber/kuning (bg-amber-100 text-amber-800). Dataset Lokal=ungu (bg-purple-100 text-purple-800).",
+          "Form Hapus: HTML <form method=POST action=...> dengan @csrf & @method('DELETE'), onsubmit='return confirm(...)'. BUKAN AJAX.",
+          "Script: function detailDatasetManager() return { showNilaiModal, nilaiMode, nilaiForm, showIndikatorModal, indikatorMode, indikatorForm, openNilaiCreate, openNilaiEdit(data), closeNilai, openIndikatorCreate, openIndikatorEdit(data), closeIndikator }. Data Edit dipassing via @js([...]) dari Blade ke @click handler.",
+          "Chart.js: existing, tetap line chart dengan years/values dari $dataset->nilais (via controller)."
+        ],
+        "catatan_penting": "Modal pakai `style=\"display:none\"` sebagai fallback x-cloak. @click.away closeNilai/closeIndikator untuk tutup modal saat klik backdrop."
+      }
+    ],
+    "belum_dilakukan": [
+      {
+        "langkah": "5. Verifikasi end-to-end browser",
+        "status": "BELUM DIJALANKAN OLEH USER",
+        "skenario_test": {
+          "A_dataset_API": [
+            "Buka /operator/bappeda/master/sektoral → klik BPS → klik salah satu dataset.",
+            "Cek: tabel nilai tahunan + tabel kecamatan tampil dengan badge hijau [API].",
+            "Cek: TIDAK ada tombol Edit/Hapus di baris API.",
+            "Klik '+ Nilai Tahunan' → modal muncul, isi Tahun=2024, Nilai=9999, Sumber='Test Manual' → Submit.",
+            "Cek: baris 2024 nilai 9999 muncul dengan badge kuning [Manual]. Tombol Edit & Hapus muncul.",
+            "Jika sebelumnya ada baris API tahun 2024, baris itu HILANG (override)."
+          ],
+          "B_edit_dan_hapus": [
+            "Klik Edit di baris manual → modal ter-prefill, tahun readonly. Ubah nilai jadi 8888 → Submit.",
+            "Cek: nilai berubah, badge tetap Manual.",
+            "Klik Hapus → konfirmasi → baris hilang."
+          ],
+          "C_input_kecamatan": [
+            "Klik '+ Nilai Kecamatan' → pilih Kecamatan + Tahun + Nilai → Submit.",
+            "Cek: baris baru dengan badge Manual muncul di tabel kecamatan.",
+            "Klik Edit → kecamatan disabled → ubah nilai → Submit."
+          ],
+          "D_tolak_duplikat": [
+            "Klik '+ Nilai Tahunan' dengan tahun yang sudah ada MANUAL → Submit.",
+            "Cek: flash error 'Data nilai manual untuk tahun X sudah ada. Gunakan tombol Edit.'"
+          ],
+          "E_dataset_LOKAL": [
+            "Buka /operator/bappeda/master/sektoral/dataset-lokal → klik salah satu dataset LOKAL.",
+            "Cek: tombol '+ Nilai Tahunan' & '+ Nilai Kecamatan' ada, sumber_keterangan di modal ter-prefill dari sumber_keterangan_default dataset."
+          ]
+        },
+        "yang_harus_dilaporkan_user": [
+          "Status per skenario (A/B/C/D/E) ✅ atau ❌ + deskripsi error.",
+          "Screenshot atau output JS console kalau modal tidak muncul / tombol tidak berfungsi.",
+          "Output Laravel error kalau submit gagal."
+        ]
+      },
+      {
+        "langkah": "6. Laporan ke AI (belum)",
+        "status": "Menunggu user jalankan Langkah 5"
+      }
+    ]
+  },
+  "phase_11_risiko_teridentifikasi": {
+    "catatan": "Hal-hal yang mungkin bermasalah saat E2E test, ANTISIPASI sebelum user jalankan:",
+    "risiko": [
+      {
+        "risiko": "Alpine detailDatasetManager() tidak ter-load",
+        "gejala": "Klik '+ Nilai Tahunan' tidak membuka modal.",
+        "penyebab_kemungkinan": "Script @push('scripts') tidak dirender karena layout operator tidak punya @stack('scripts'), atau ada konflik nama fungsi dengan view lain.",
+        "mitigasi": "Cek F12 Console. Kalau error 'detailDatasetManager is not defined', cek layout operator apakah render @stack('scripts')."
+      },
+      {
+        "risiko": "Modal muncul tapi langsung hilang / tidak bisa diklik",
+        "gejala": "Backdrop hitam muncul tapi form tidak responsif.",
+        "penyebab_kemungkinan": "x-cloak belum terdefinisi di CSS, atau modal tidak di dalam x-data scope.",
+        "mitigasi": "Cek sudah ada CSS [x-cloak]{display:none!important} di layout."
+      },
+      {
+        "risiko": "@js() Blade helper error di versi Laravel tertentu",
+        "gejala": "Error 500 saat render view, atau data Edit kosong.",
+        "mitigasi": "Kalau error, ganti @js([...]) dengan {{ json_encode([...]) }} (tapi harus hati-hati escaping quotes)."
+      },
+      {
+        "risiko": "Hapus via form HTML method DELETE tidak trigger karena route param salah",
+        "gejala": "Klik Hapus → 404 atau method not allowed.",
+        "mitigasi": "Cek route name operator.bappeda.sektoral.data-manual.hapus param urut (dataset_id, tipe, id)."
+      },
+      {
+        "risiko": "Select id_wilayah ganda (disabled + hidden input) kirim 2 nilai, ambil yang disabled (null)",
+        "gejala": "Submit edit indikator → error 'id_wilayah required'.",
+        "mitigasi": "Kode sudah pakai template x-if (bukan x-show) untuk hidden input, jadi saat mode edit disabled select tidak kirim value, hidden input yang kirim. Kalau bermasalah, ubah disabled → x-bind:disabled jadi bind read-only logic."
+      }
+    ]
+  },
+  "blueprint_fase_12_remaining": {
+    "fase_12_integrasi_ai_final": {
+      "estimasi": "30 menit",
+      "status": "BELUM DIMULAI — tunggu Fase 11 selesai E2E",
+      "langkah_eksekusi": [
+        "1. Update DashboardEksekutifController::generateDataSektoral().",
+        "2. Query data: prioritaskan MANUAL. Jika (dataset, tahun) atau (dataset, tahun, wilayah) sudah ada di manual, ABAIKAN API untuk kombinasi itu.",
+        "3. Prompt AI: format '- Kemiskinan (2024): 6.8% (Sumber: BPS Kota Yogyakarta)' — sertakan sumber_data & sumber_keterangan.",
+        "4. Testing E2E: Input manual → Analisis AI → Cetak PDF."
+      ]
+    }
+  },
+  "files_terkait_fase_11": {
+    "routes_web": "routes/web.php (3 route baru di grup operator.bappeda.sektoral)",
+    "controller": "app/Http/Controllers/AdminSektoralController.php (datasetDetail diupdate, +3 method baru)",
+    "view": "resources/views/operator/bappeda/master/sektoral/dataset-detail.blade.php (diganti total)",
+    "model_verified": [
+      "app/Models/SektoralNilai.php (fillable OK, casts decimal:4)",
+      "app/Models/SektoralIndikator.php (fillable OK, casts decimal:4)"
+    ],
+    "reference_layout": "<x-layouts.operator activeMenu=\"sektoral\"> (dipakai di view, wajib punya @stack('scripts') untuk Chart.js & Alpine)"
+  },
+  "next_action_for_new_ai": {
+    "langkah_1": "Baca capsule ini.",
+    "langkah_2": "Sapa user: 'Capsule v12.0 terbaca. Fase 11 backend terverifikasi (3 route + 3 method OK), view sudah ditulis. Tinggal verifikasi E2E browser. Apakah Anda sudah jalankan skenario A-E di langkah 5?'",
+    "langkah_3": "Jika user BILANG belum jalankan: arahkan buka browser & eksekusi 5 skenario A-E. Pandu klik-demi-klik. Minta laporan status per skenario + screenshot/error kalau ada.",
+    "langkah_4": "Jika user BILANG sudah jalankan & semua PASS: konfirmasi singkat, lalu lanjut ke Fase 12 (Integrasi AI Final). Minta file DashboardEksekutifController.php + AiMatchingService.php kalau belum dikirim.",
+    "langkah_5": "Jika user LAPOR BUG: baca output/error lengkap. Cek section 'phase_11_risiko_teridentifikasi' dulu — mungkin sudah diantisipasi. Jika bug baru, minta file terkait, diskusikan dulu sebelum patch.",
+    "langkah_6": "JANGAN menumpuk kode. Setiap fix = 1 file + panduan verifikasi. Berhenti, minta output."
+  },
+  "wajib_diikuti_pattern_codebase": [
+    "Multi-tenant: trait App\\Models\\Concerns\\BelongsToTenant.",
+    "resolveTenantId(): app('tenant')->id dulu, fallback auth()->user()->tenant_id.",
+    "AI response: pembersihan markdown preg_replace('/```json/i','',$res) sebelum json_decode.",
+    "Route statis SEBELUM route dinamis (sudah dilakukan di Fase 11).",
+    "Tahun siklus: SELALU tahun_siklus_aktif().",
+    "PDF: pakai $wilayah eksplisit dari controller.",
+    "Alpine: function namaManager() di <script>, JANGAN objek inline di x-data.",
+    "Flash: <x-alert> autoDismiss 6s.",
+    "Setiap kali migration menambah kolom, WAJIB cek & update $fillable Model terkait.",
+    "Verifikasi E2E wajib sebelum menyatakan fase selesai.",
+    "Form hapus: HTML Form standar (POST + @method('DELETE')) + confirm(). JANGAN AJAX fetch.",
+    "AJAX table re-render: event delegation di container (handleContainerClick) — Alpine @click di tombol dalam tabel tidak survive innerHTML replace.",
+    "MINGW64: jangan pakai `route:list | grep`, jangan pakai heredoc untuk tinker. Pakai tinker --execute dengan quotes yang benar."
+  ],
+  "catatan_keamanan": [
+    "GEMINI_API_KEY dan SATUDATA token terekspos di chat. Rotate setelah proyek selesai.",
+    "JANGAN commit .env ke Git.",
+    "Jangan kirim .env atau credential ke chat AI."
+  ]
+}

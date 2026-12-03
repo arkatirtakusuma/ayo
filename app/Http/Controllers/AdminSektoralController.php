@@ -184,19 +184,288 @@ class AdminSektoralController extends Controller
         return view('operator.bappeda.master.sektoral.datasets', compact('opd', 'datasets', 'allDatasets'));
     }
 
+    // --- FITUR BARU: DATASET LOKAL (Lintas OPD) ---
+    public function datasetLokal(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+
+        $query = SektoralDataset::where('tenant_id', $tenantId)->where('sumber', 'LOKAL');
+
+        if ($request->filled('search')) {
+            $query->where('nama', 'ilike', '%' . $request->search . '%');
+        }
+
+        $datasets = $query->withCount('nilais')->orderBy('nama')->paginate(20)->withQueryString();
+
+        $allDatasets = SektoralDataset::where('tenant_id', $tenantId)
+            ->where('sumber', 'LOKAL')
+            ->orderBy('nama')->get(['id', 'nama']);
+
+        if ($request->ajax()) {
+            return response()->view('operator.bappeda.master.sektoral._dataset-lokal-table', compact('datasets'))
+                ->header('X-TomSelect-Reinit', 'false');
+        }
+
+        return view('operator.bappeda.master.sektoral.dataset-lokal', compact('datasets', 'allDatasets'));
+    }
+
+    public function simpanDatasetLokal(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+
+        $validated = $request->validate([
+            'id' => 'nullable|integer',
+            'nama' => 'required|string|max:500',
+            'satuan' => 'nullable|string|max:255',
+            'definisi' => 'nullable|string|max:1000',
+            'sumber_keterangan_default' => 'nullable|string|max:255',
+        ]);
+
+        $payload = [
+            'nama' => $validated['nama'],
+            'satuan' => $validated['satuan'] ?? null,
+            'definisi' => $validated['definisi'] ?? null,
+            'sumber_keterangan_default' => $validated['sumber_keterangan_default'] ?? null,
+        ];
+
+        if ($request->filled('id')) {
+            // Mode EDIT: hanya boleh untuk dataset LOKAL
+            $dataset = SektoralDataset::where('tenant_id', $tenantId)
+                ->where('sumber', 'LOKAL')
+                ->findOrFail($validated['id']);
+            $dataset->update($payload);
+            return back()->with('sukses', 'Dataset lokal berhasil diperbarui.');
+        }
+
+        // Mode CREATE
+        SektoralDataset::create(array_merge($payload, [
+            'tenant_id' => $tenantId,
+            'sektoral_opd_id' => null,
+            'satudata_dataset_id' => null,
+            'id_api_satudata' => null,
+            'sumber' => 'LOKAL',
+        ]));
+
+        return back()->with('sukses', 'Dataset lokal berhasil dibuat.');
+    }
+
+    public function hapusDatasetLokal($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+
+        $dataset = SektoralDataset::where('tenant_id', $tenantId)
+            ->where('sumber', 'LOKAL')
+            ->withCount(['nilais', 'indikators', 'mappings'])
+            ->findOrFail($id);
+
+        if ($dataset->nilais_count > 0 || $dataset->indikators_count > 0 || $dataset->mappings_count > 0) {
+            return back()->with('error', 'Dataset tidak bisa dihapus karena masih memiliki data nilai, indikator, atau pemetaan terkait. Hapus data tersebut terlebih dahulu.');
+        }
+
+        $nama = $dataset->nama;
+        $dataset->delete();
+
+        return back()->with('sukses', "Dataset lokal '{$nama}' berhasil dihapus.");
+    }
+
     // --- FITUR BARU: DETAIL DATASET ---
     public function datasetDetail($dataset_id)
     {
         $tenantId = auth()->user()->tenant_id;
         $dataset = SektoralDataset::where('tenant_id', $tenantId)
-            ->with(['nilais', 'indikators.wilayah'])
+            ->with([
+                'nilais' => fn($q) => $q->tampil()->orderBy('tahun'),
+                'indikators' => fn($q) => $q->tampil()->orderBy('tahun')->orderBy('id_wilayah'),
+                'indikators.wilayah',
+            ])
             ->findOrFail($dataset_id);
 
-        // Siapkan data untuk Chart.js
         $years = $dataset->nilais->pluck('tahun')->toArray();
         $values = $dataset->nilais->pluck('nilai')->toArray();
 
-        return view('operator.bappeda.master.sektoral.dataset-detail', compact('dataset', 'years', 'values'));
+        // Fase 11: data kecamatan untuk dropdown input manual + flag LOKAL
+        $kecamatans = \App\Models\Wilayah::withoutGlobalScopes()
+            ->where('tenant_id', $tenantId)
+            ->where('level', 'KECAMATAN')
+            ->orderBy('nama')
+            ->get(['id', 'nama']);
+
+        $isLokal = $dataset->sumber === 'LOKAL';
+
+        return view('operator.bappeda.master.sektoral.dataset-detail', compact(
+            'dataset', 'years', 'values', 'kecamatans', 'isLokal'
+        ));
+    }
+
+    // --- FASE 11: INPUT DATA MANUAL ---
+
+    public function simpanNilaiManual(Request $request, $dataset_id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $dataset = SektoralDataset::where('tenant_id', $tenantId)->findOrFail($dataset_id);
+
+        $validated = $request->validate([
+            'id' => 'nullable|integer',
+            'tahun' => 'required|integer|min:1900|max:2100',
+            'nilai' => 'required|numeric',
+            'sumber_keterangan' => 'nullable|string|max:255',
+        ]);
+
+        // MODE EDIT: hanya baris MANUAL yang boleh diedit.
+        if ($request->filled('id')) {
+            $nilai = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                ->where('sumber_data', 'MANUAL')
+                ->findOrFail($validated['id']);
+            $nilai->update([
+                'nilai' => $validated['nilai'],
+                'sumber_keterangan' => $validated['sumber_keterangan'] ?? null,
+            ]);
+            return back()->with('sukses', 'Data nilai manual berhasil diperbarui.');
+        }
+
+        // MODE CREATE: cek duplikat MANUAL dulu (di_override_at diabaikan, karena MANUAL selalu di_override_at=null).
+        $existingManual = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+            ->where('tahun', $validated['tahun'])
+            ->whereNull('id_wilayah')
+            ->where('sumber_data', 'MANUAL')
+            ->whereNull('di_override_at')
+            ->first();
+
+        if ($existingManual) {
+            return back()->with('error', "Data nilai manual untuk tahun {$validated['tahun']} sudah ada. Gunakan tombol Edit untuk mengubahnya.");
+        }
+
+        // Manual Override: sembunyikan baris API (soft-hide, bukan delete fisik).
+        SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+            ->where('tahun', $validated['tahun'])
+            ->whereNull('id_wilayah')
+            ->where('sumber_data', 'API')
+            ->whereNull('di_override_at')
+            ->update(['di_override_at' => now()]);
+
+        SektoralNilai::create([
+            'sektoral_dataset_id' => $dataset->id,
+            'tahun' => $validated['tahun'],
+            'nilai' => $validated['nilai'],
+            'id_wilayah' => null,
+            'sumber_data' => 'MANUAL',
+            'sumber_keterangan' => $validated['sumber_keterangan'] ?? null,
+        ]);
+
+        return back()->with('sukses', 'Data nilai manual berhasil ditambahkan.');
+    }
+
+    public function simpanIndikatorManual(Request $request, $dataset_id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $dataset = SektoralDataset::where('tenant_id', $tenantId)->findOrFail($dataset_id);
+
+        $validated = $request->validate([
+            'id' => 'nullable|integer',
+            'tahun' => 'required|integer|min:1900|max:2100',
+            'nilai' => 'required|numeric',
+            'id_wilayah' => 'required|exists:wilayah,id',
+            'sumber_keterangan' => 'nullable|string|max:255',
+        ]);
+
+        // MODE EDIT: hanya baris MANUAL yang boleh diedit.
+        if ($request->filled('id')) {
+            $ind = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+                ->where('sumber_data', 'MANUAL')
+                ->findOrFail($validated['id']);
+            $ind->update([
+                'nilai' => $validated['nilai'],
+                'sumber_keterangan' => $validated['sumber_keterangan'] ?? null,
+            ]);
+            return back()->with('sukses', 'Data indikator manual berhasil diperbarui.');
+        }
+
+        // MODE CREATE: cek duplikat MANUAL dulu.
+        $existingManual = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+            ->where('tahun', $validated['tahun'])
+            ->where('id_wilayah', $validated['id_wilayah'])
+            ->where('sumber_data', 'MANUAL')
+            ->whereNull('di_override_at')
+            ->first();
+
+        if ($existingManual) {
+            return back()->with('error', "Data manual untuk tahun {$validated['tahun']} & kecamatan tersebut sudah ada. Gunakan tombol Edit.");
+        }
+
+        // Manual Override: sembunyikan baris API (soft-hide).
+        SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+            ->where('tahun', $validated['tahun'])
+            ->where('id_wilayah', $validated['id_wilayah'])
+            ->where('sumber_data', 'API')
+            ->whereNull('di_override_at')
+            ->update(['di_override_at' => now()]);
+
+        SektoralIndikator::create([
+            'sektoral_dataset_id' => $dataset->id,
+            'nama' => $dataset->nama,
+            'id_wilayah' => $validated['id_wilayah'],
+            'tahun' => $validated['tahun'],
+            'nilai' => $validated['nilai'],
+            'sumber_data' => 'MANUAL',
+            'sumber_keterangan' => $validated['sumber_keterangan'] ?? null,
+        ]);
+
+        return back()->with('sukses', 'Data indikator manual berhasil ditambahkan.');
+    }
+
+    public function hapusDataManual($dataset_id, $tipe, $id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $dataset = SektoralDataset::where('tenant_id', $tenantId)->findOrFail($dataset_id);
+
+        if ($tipe === 'nilai') {
+            $row = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                ->where('sumber_data', 'MANUAL')
+                ->findOrFail($id);
+
+            $tahun = $row->tahun;
+            $idWilayah = $row->id_wilayah; // selalu null untuk tahunan
+            $row->delete();
+
+            // Restore baris API yang tadinya di-override manual (jika ada).
+            $restore = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                ->where('tahun', $tahun)
+                ->where('sumber_data', 'API')
+                ->whereNotNull('di_override_at');
+
+            if ($idWilayah === null) {
+                $restore->whereNull('id_wilayah');
+            } else {
+                $restore->where('id_wilayah', $idWilayah);
+            }
+
+            $restore->update(['di_override_at' => null]);
+
+            return back()->with('sukses', "Data nilai manual tahun {$tahun} berhasil dihapus. Data API (jika ada) telah dikembalikan.");
+        }
+
+        if ($tipe === 'indikator') {
+            $row = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+                ->where('sumber_data', 'MANUAL')
+                ->findOrFail($id);
+
+            $tahun = $row->tahun;
+            $idWilayah = $row->id_wilayah;
+            $row->delete();
+
+            // Restore baris API yang tadinya di-override manual (jika ada).
+            $restore = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+                ->where('tahun', $tahun)
+                ->where('id_wilayah', $idWilayah)
+                ->where('sumber_data', 'API')
+                ->whereNotNull('di_override_at');
+
+            $restore->update(['di_override_at' => null]);
+
+            return back()->with('sukses', "Data indikator manual tahun {$tahun} berhasil dihapus. Data API (jika ada) telah dikembalikan.");
+        }
+
+        return back()->with('error', 'Tipe data tidak valid.');
     }
 
     // --- FITUR PEMETAAN MANUAL ---

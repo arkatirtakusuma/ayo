@@ -503,7 +503,7 @@
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
 
                     {{-- MENU ACCORDION PENGATURAN --}}
-                    <div x-data="{ openSetting: {{ $activeMenu === 'setting' || $activeMenu === 'pagu' || $activeMenu === 'setting-email' ? 'true' : 'false' }} }" class="space-y-0.5">
+                    <div x-data="{ openSetting: {{ $activeMenu === 'setting' || $activeMenu === 'pagu' || $activeMenu === 'setting-email' || $activeMenu === 'umum' || $activeMenu === 'sektoral' ? 'true' : 'false' }} }" class="space-y-0.5">
                         <button @click="openSetting = !openSetting" 
                                 class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                             <div class="flex items-center gap-2.5">
@@ -526,11 +526,8 @@
                             <a href="{{ route('setting.umum.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'umum' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
                                 Pengaturan Umum
                             </a>
-                            {{-- Contoh jika Anda menggunakan link biasa --}}
-                            <a href="{{ route('operator.bappeda.sektoral.index') }}" 
-                            class="flex items-center gap-3 px-4 py-2 text-sm font-medium rounded-lg {{ request()->routeIs('operator.bappeda.sektoral.*') ? 'bg-primary-600 text-white' : 'text-slate-400 hover:bg-white/5' }}">
-                            <i data-lucide="database" class="w-5 h-5"></i>
-                            Integrasi Sektoral
+                            <a href="{{ route('operator.bappeda.sektoral.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'sektoral' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                                Integrasi Sektoral
                             </a>
                         </div>
                     </div>

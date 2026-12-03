@@ -50,7 +50,6 @@ class SyncSatuData extends Command
             $opdQuery = SektoralOpd::where('tenant_id', $tenantId);
             
             if ($opdOption === 'all') {
-                // OPSI A: --opd=all = hanya OPD prioritas
                 $opdQuery->where('is_prioritas', true);
             } else {
                 $opdIds = explode(',', $opdOption);
@@ -72,9 +71,11 @@ class SyncSatuData extends Command
 
             $totalDataset = 0;
             $totalNilai = 0;
+            $totalNilaiDilewati = 0;
+            $totalIndikator = 0;
+            $totalIndikatorDilewati = 0;
 
             foreach ($opds as $index => $opd) {
-                // Cek apakah dibatalkan oleh user (Pengecekan per OPD)
                 $currentCache = Cache::get($cacheKey);
                 if ($currentCache && $currentCache['status'] === 'CANCELLED') {
                     $this->warn('Sinkronisasi dibatalkan oleh pengguna.');
@@ -83,7 +84,7 @@ class SyncSatuData extends Command
                         'pesan' => 'Dibatalkan oleh pengguna.',
                         'selesai_pada' => now(),
                     ]);
-                    Cache::forget($cacheKey); // Hapus memori agar UI kembali normal
+                    Cache::forget($cacheKey);
                     return 0;
                 }
 
@@ -109,7 +110,6 @@ class SyncSatuData extends Command
                 $datasets = $datasetsApi['data'] ?? $datasetsApi;
 
                 foreach ($datasets as $ds) {
-                    // Cek apakah dibatalkan oleh user (Pengecekan per Dataset agar responsif)
                     $currentCache = Cache::get($cacheKey);
                     if ($currentCache && $currentCache['status'] === 'CANCELLED') {
                         $this->warn('Sinkronisasi dibatalkan oleh pengguna saat memproses dataset.');
@@ -118,10 +118,12 @@ class SyncSatuData extends Command
                             'pesan' => 'Dibatalkan oleh pengguna.',
                             'selesai_pada' => now(),
                         ]);
-                        Cache::forget($cacheKey); // Hapus memori agar UI kembali normal
+                        Cache::forget($cacheKey);
                         return 0;
                     }
 
+                    // Dataset: hanya menyentuh baris dengan id_api_satudata = $ds['id'] (non-null).
+                    // Dataset LOKAL punya id_api_satudata = NULL, jadi tidak akan match → aman.
                     $dataset = SektoralDataset::updateOrCreate(
                         ['tenant_id' => $tenantId, 'id_api_satudata' => $ds['id']],
                         [
@@ -129,6 +131,7 @@ class SyncSatuData extends Command
                             'nama' => $ds['nama'] ?? $ds['name'] ?? 'Tanpa Nama',
                             'definisi' => $ds['definisi'] ?? $ds['definition'] ?? null,
                             'satuan' => $ds['satuan'] ?? $ds['unit'] ?? null,
+                            'sumber' => 'API',
                         ]
                     );
                     $totalDataset++;
@@ -141,15 +144,63 @@ class SyncSatuData extends Command
 
                         $detail = $detailApi['data'] ?? $detailApi;
                         $yearValues = $detail['year_values'] ?? $detail['nilai'] ?? [];
+
                         foreach ($yearValues as $yv) {
                             $tahunNilai = $yv['tahun'] ?? $yv['year'] ?? null;
                             if (!$tahunNilai) continue;
 
-                            SektoralNilai::updateOrCreate(
-                                ['sektoral_dataset_id' => $dataset->id, 'tahun' => $tahunNilai],
-                                ['nilai' => $yv['nilai_numerik'] ?? $yv['value'] ?? 0]
-                            );
-                            $totalNilai++;
+                            $nilaiBaru = $yv['nilai_numerik'] ?? $yv['value'] ?? 0;
+
+                            // Cek eksplisit: apakah ada baris MANUAL untuk (dataset, tahun, wilayah=NULL)?
+                            $adaManual = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                                ->where('tahun', $tahunNilai)
+                                ->whereNull('id_wilayah')
+                                ->where('sumber_data', 'MANUAL')
+                                ->exists();
+
+                            // Cek baris API existing (apapun status di_override_at-nya).
+                            $apiRow = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                                ->where('tahun', $tahunNilai)
+                                ->whereNull('id_wilayah')
+                                ->where('sumber_data', 'API')
+                                ->first();
+
+                            if ($adaManual) {
+                                // MANUAL menang. Tapi tetap update API tersembunyi (opsi ii),
+                                // agar saat MANUAL dihapus, versi terbaru API yang muncul.
+                                if ($apiRow) {
+                                    $apiRow->update(['nilai' => $nilaiBaru]);
+                                } else {
+                                    // Edge case Y: MANUAL ada, API belum ada → buat baris API tersembunyi.
+                                    SektoralNilai::create([
+                                        'sektoral_dataset_id' => $dataset->id,
+                                        'tahun'               => $tahunNilai,
+                                        'nilai'               => $nilaiBaru,
+                                        'id_wilayah'          => null,
+                                        'sumber_data'         => 'API',
+                                        'di_override_at'      => now(),
+                                    ]);
+                                }
+                                $totalNilaiDilewati++;
+                            } else {
+                                // Tidak ada MANUAL → perilaku API normal.
+                                if ($apiRow) {
+                                    $apiRow->update([
+                                        'nilai'          => $nilaiBaru,
+                                        'di_override_at' => null, // pastikan visible
+                                    ]);
+                                    $totalNilai++;
+                                } else {
+                                    SektoralNilai::create([
+                                        'sektoral_dataset_id' => $dataset->id,
+                                        'tahun'               => $tahunNilai,
+                                        'nilai'               => $nilaiBaru,
+                                        'id_wilayah'          => null,
+                                        'sumber_data'         => 'API',
+                                    ]);
+                                    $totalNilai++;
+                                }
+                            }
                         }
 
                         $indikators = $detail['indikator'] ?? [];
@@ -164,33 +215,75 @@ class SyncSatuData extends Command
                                 ->first();
 
                             if ($wilayah) {
-                                SektoralIndikator::updateOrCreate(
-                                    [
-                                        'sektoral_dataset_id' => $dataset->id,
-                                        'id_wilayah' => $wilayah->id,
-                                        'tahun' => $detail['tahun'] ?? date('Y'),
-                                    ],
-                                    ['nilai' => $ind['nilai'] ?? $ind['value'] ?? 0]
-                                );
+                                $tahunIndikator = $detail['tahun'] ?? date('Y');
+                                $nilaiBaru = $ind['nilai'] ?? $ind['value'] ?? 0;
+
+                                $adaManual = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+                                    ->where('id_wilayah', $wilayah->id)
+                                    ->where('tahun', $tahunIndikator)
+                                    ->where('sumber_data', 'MANUAL')
+                                    ->exists();
+
+                                $apiRow = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
+                                    ->where('id_wilayah', $wilayah->id)
+                                    ->where('tahun', $tahunIndikator)
+                                    ->where('sumber_data', 'API')
+                                    ->first();
+
+                                if ($adaManual) {
+                                    if ($apiRow) {
+                                        $apiRow->update(['nilai' => $nilaiBaru]);
+                                    } else {
+                                        SektoralIndikator::create([
+                                            'sektoral_dataset_id' => $dataset->id,
+                                            'id_wilayah'          => $wilayah->id,
+                                            'tahun'               => $tahunIndikator,
+                                            'nilai'               => $nilaiBaru,
+                                            'sumber_data'         => 'API',
+                                            'di_override_at'      => now(),
+                                        ]);
+                                    }
+                                    $totalIndikatorDilewati++;
+                                } else {
+                                    if ($apiRow) {
+                                        $apiRow->update([
+                                            'nilai'          => $nilaiBaru,
+                                            'di_override_at' => null,
+                                        ]);
+                                        $totalIndikator++;
+                                    } else {
+                                        SektoralIndikator::create([
+                                            'sektoral_dataset_id' => $dataset->id,
+                                            'id_wilayah'          => $wilayah->id,
+                                            'tahun'               => $tahunIndikator,
+                                            'nilai'               => $nilaiBaru,
+                                            'sumber_data'         => 'API',
+                                        ]);
+                                        $totalIndikator++;
+                                    }
+                                }
                             }
                         }
                     }
                 }
                 
-                // Tandai SKPD ini sudah selesai disinkronisasi
                 $opd->update(['diambil_pada' => now()]);
             }
 
             Cache::put($cacheKey, ['status' => 'COMPLETED', 'percentage' => 100, 'message' => 'Sinkronisasi Selesai.'], now()->addHours(2));
 
+            $ringkasan = "Berhasil. Dataset: {$totalDataset}, "
+                . "Nilai ditulis: {$totalNilai}, Nilai manual dilewati: {$totalNilaiDilewati}, "
+                . "Indikator ditulis: {$totalIndikator}, Indikator manual dilewati: {$totalIndikatorDilewati}";
+
             $log->update([
                 'status' => 'SUCCESS',
-                'pesan' => "Berhasil. Dataset: {$totalDataset}, Nilai: {$totalNilai}",
+                'pesan' => $ringkasan,
                 'selesai_pada' => now(),
                 'durasi_ms' => (int) $startTime->diffInMilliseconds(now()),
             ]);
 
-            $this->info("Selesai! Total Dataset: {$totalDataset}, Total Nilai: {$totalNilai}");
+            $this->info("Selesai! {$ringkasan}");
         } catch (\Throwable $e) {
             Cache::put($cacheKey, ['status' => 'FAILED', 'percentage' => 0, 'message' => $e->getMessage()], now()->addHours(2));
             

@@ -14,6 +14,9 @@
                 <a href="{{ route('operator.bappeda.sektoral.mapping') }}" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
                     <i data-lucide="git-merge" class="w-4 h-4"></i> Pemetaan Manual
                 </a>
+                <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
+                    <i data-lucide="database" class="w-4 h-4"></i> Dataset Lokal AYO
+                </a>
                 <form method="POST" action="{{ route('operator.bappeda.sektoral.tarik-opd') }}" class="m-0">
                     @csrf
                     <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">

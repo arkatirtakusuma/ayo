@@ -12,8 +12,19 @@
             @forelse($datasets as $ds)
                 <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                     <td class="py-3 px-4">
-                        <div class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $ds->nama }}</div>
-                        <div class="text-[10px] text-slate-500 font-mono mt-1">{{ $ds->id_api_satudata ?? 'Seed / Lokal' }}</div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            @if($ds->sumber === 'LOKAL')
+                                <span class="px-2 py-0.5 bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400 text-[10px] font-bold rounded">
+                                    LOKAL
+                                </span>
+                            @else
+                                <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 text-[10px] font-bold rounded">
+                                    API
+                                </span>
+                            @endif
+                            <span class="text-sm font-bold text-slate-800 dark:text-slate-200">{{ $ds->nama }}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 font-mono mt-1">{{ $ds->id_api_satudata ?? 'Tanpa ID API' }}</div>
                     </td>
                     <td class="py-3 px-4 text-center text-sm text-slate-600 dark:text-slate-400">
                         {{ $ds->satuan ?? '-' }}
