@@ -150,31 +150,30 @@ class SyncSatuData extends Command
                             if (!$tahunNilai) continue;
 
                             $nilaiBaru = $yv['nilai_numerik'] ?? $yv['value'] ?? 0;
+                            $kategori = $yv['kategori'] ?? $yv['label'] ?? $yv['nama_kategori'] ?? null;
 
-                            // Cek eksplisit: apakah ada baris MANUAL untuk (dataset, tahun, wilayah=NULL)?
                             $adaManual = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
                                 ->where('tahun', $tahunNilai)
+                                ->where('kategori', $kategori)
                                 ->whereNull('id_wilayah')
                                 ->where('sumber_data', 'MANUAL')
                                 ->exists();
 
-                            // Cek baris API existing (apapun status di_override_at-nya).
                             $apiRow = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
                                 ->where('tahun', $tahunNilai)
+                                ->where('kategori', $kategori)
                                 ->whereNull('id_wilayah')
                                 ->where('sumber_data', 'API')
                                 ->first();
 
                             if ($adaManual) {
-                                // MANUAL menang. Tapi tetap update API tersembunyi (opsi ii),
-                                // agar saat MANUAL dihapus, versi terbaru API yang muncul.
                                 if ($apiRow) {
                                     $apiRow->update(['nilai' => $nilaiBaru]);
                                 } else {
-                                    // Edge case Y: MANUAL ada, API belum ada → buat baris API tersembunyi.
                                     SektoralNilai::create([
                                         'sektoral_dataset_id' => $dataset->id,
                                         'tahun'               => $tahunNilai,
+                                        'kategori'            => $kategori,
                                         'nilai'               => $nilaiBaru,
                                         'id_wilayah'          => null,
                                         'sumber_data'         => 'API',
@@ -183,17 +182,17 @@ class SyncSatuData extends Command
                                 }
                                 $totalNilaiDilewati++;
                             } else {
-                                // Tidak ada MANUAL → perilaku API normal.
                                 if ($apiRow) {
                                     $apiRow->update([
                                         'nilai'          => $nilaiBaru,
-                                        'di_override_at' => null, // pastikan visible
+                                        'di_override_at' => null,
                                     ]);
                                     $totalNilai++;
                                 } else {
                                     SektoralNilai::create([
                                         'sektoral_dataset_id' => $dataset->id,
                                         'tahun'               => $tahunNilai,
+                                        'kategori'            => $kategori,
                                         'nilai'               => $nilaiBaru,
                                         'id_wilayah'          => null,
                                         'sumber_data'         => 'API',

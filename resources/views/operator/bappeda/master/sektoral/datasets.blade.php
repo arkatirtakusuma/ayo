@@ -6,11 +6,11 @@
             <div>
                 <div class="flex items-center gap-2 mb-2">
                     <a href="{{ route('operator.bappeda.sektoral.index') }}" class="text-sm font-semibold text-primary-600 hover:underline flex items-center gap-1">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar OPD
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Produsen Data
                     </a>
                 </div>
                 <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Dataset: {{ $opd->nama }}</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar dataset yang ditarik dari Satu Data Jogja untuk OPD ini.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar dataset yang ditarik dari Satu Data untuk produsen data ini.</p>
             </div>
         </div>
 
@@ -133,5 +133,27 @@
             }
         }
     </script>
+    @if(session('trigger_worker'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,17,21,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;';
+            overlay.innerHTML = '<div style="text-align:center;color:#fff;font-family:system-ui,sans-serif;">' +
+                '<div style="width:48px;height:48px;border:4px solid #fff;border-top-color:transparent;border-radius:50%;margin:0 auto 16px;animation:ayoSpin 0.8s linear infinite;"></div>' +
+                '<div style="font-size:16px;font-weight:600;">Memproses sync...</div>' +
+                '<div style="font-size:13px;color:#cbd5e1;margin-top:4px;">Mohon tunggu, jangan tutup halaman.</div>' +
+                '</div>' +
+                '<style>@keyframes ayoSpin{to{transform:rotate(360deg)}}</style>';
+            document.body.appendChild(overlay);
+
+            fetch('{{ route('operator.bappeda.sektoral.run-worker') }}', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function (r) { return r.json(); })
+            .then(function () { window.location.href = window.location.href.split('#')[0]; })
+            .catch(function () { window.location.reload(); });
+        });
+    </script>
+    @endif
     @endpush
 </x-layouts.operator>

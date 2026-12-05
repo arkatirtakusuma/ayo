@@ -59,9 +59,58 @@
 
 <x-layouts.operator title="Laporan Eksekutif — AYO" active-menu="eksekutif">
 
+    {{-- FLOATING ALERT (TOAST) --}}
+    @if(session('sukses'))
+    <div x-data="{ show: true }" 
+         x-show="show" 
+         x-init="setTimeout(() => show = false, 6000)" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 -translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed top-20 left-0 right-0 md:left-64 z-[100] flex justify-center px-6 no-print" 
+         style="display: none;">
+        <div class="w-full max-w-7xl flex items-center justify-between gap-3 bg-emerald-600 text-white px-6 py-4 rounded-lg shadow-2xl">
+            <div class="flex items-center gap-3">
+                <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm font-bold">{{ session('sukses') }}</span>
+            </div>
+            <button @click="show = false" class="hover:text-emerald-200 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+    @endif
+
+    @if(session('error'))
+    <div x-data="{ show: true }" 
+         x-show="show" 
+         x-init="setTimeout(() => show = false, 6000)" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 -translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed top-20 left-0 right-0 md:left-64 z-[100] flex justify-center px-6 no-print" 
+         style="display: none;">
+        <div class="w-full max-w-7xl flex items-center justify-between gap-3 bg-red-600 text-white px-6 py-4 rounded-lg shadow-2xl">
+            <div class="flex items-center gap-3">
+                <i data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0"></i>
+                <span class="text-sm font-bold">{{ session('error') }}</span>
+            </div>
+            <button @click="show = false" class="hover:text-red-200 transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+    @endif
+
     {{-- Background koran: agak kecoklatan di light mode, hitam pekat di dark mode --}}
     <div class="bg-[#f4f1ea] dark:bg-[#121212] min-h-screen py-8 px-4 sm:px-6">
-        
+
         <div class="max-w-7xl mx-auto bg-white dark:bg-[#1a1a1a] border border-slate-300 dark:border-slate-800 shadow-2xl">
 
             {{-- ================= PANEL KONTROL (Khusus BAPPEDA/ADMIN) ================= --}}
@@ -69,6 +118,7 @@
                 :tahunPilih="$tahunPilih" :tahunTersedia="$tahunTersedia" 
                 jenisLaporan="RINGKASAN" :isArsip="$isArsip" :arsip="$arsip" 
                 :listVersi="$listVersi" 
+                :showRegenerate="true"
             />
 
             {{-- ================= MASTHEAD (Header Koran) ================= --}}
@@ -230,10 +280,6 @@
                                 <p class="mb-4">{{ $narasi['p4'] }}</p>
                             </div>
                             
-                            @if(session('sukses'))
-                                <div class="mt-4 p-3 bg-green-100 text-green-800 text-sm font-bold text-center border border-green-300">{{ session('sukses') }}</div>
-                            @endif
-
                             {{-- Navigasi Magazine Style (2 Kolom) --}}
                             <div class="mt-10 pt-8 border-t-2 border-slate-900 dark:border-slate-300 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
                                 

@@ -414,11 +414,14 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/dataset-lokal', [App\Http\Controllers\AdminSektoralController::class, 'datasetLokal'])->name('dataset-lokal');
             Route::post('/dataset-lokal/simpan', [App\Http\Controllers\AdminSektoralController::class, 'simpanDatasetLokal'])->name('dataset-lokal.simpan');
             Route::delete('/dataset-lokal/{id}', [App\Http\Controllers\AdminSektoralController::class, 'hapusDatasetLokal'])->name('dataset-lokal.hapus');
+            Route::post('/dataset/{dataset_id}/sync', [\App\Http\Controllers\AdminSektoralController::class, 'syncDataset'])->name('dataset.sync');
 
             // Route Input Data Manual (Fase 11)
             Route::post('/dataset/{dataset_id}/nilai-manual', [\App\Http\Controllers\AdminSektoralController::class, 'simpanNilaiManual'])->name('nilai-manual.simpan');
             Route::post('/dataset/{dataset_id}/indikator-manual', [\App\Http\Controllers\AdminSektoralController::class, 'simpanIndikatorManual'])->name('indikator-manual.simpan');
             Route::delete('/dataset/{dataset_id}/data-manual/{tipe}/{id}', [\App\Http\Controllers\AdminSektoralController::class, 'hapusDataManual'])->name('data-manual.hapus');
+            Route::post('/dataset/{dataset_id}/edit-metadata', [\App\Http\Controllers\AdminSektoralController::class, 'editMetadata'])->name('edit-metadata.simpan');
+
             
             Route::get('/dataset/{dataset_id}', [\App\Http\Controllers\AdminSektoralController::class, 'datasetDetail'])->name('dataset-detail');
 

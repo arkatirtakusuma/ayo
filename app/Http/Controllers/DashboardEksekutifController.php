@@ -34,19 +34,28 @@ class DashboardEksekutifController extends Controller
         $versiPilih = $request->query('versi');
 
         // 2. Cek ketersediaan data arsip (Laporan yang sudah dibekukan)
-        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
-            ->where('tahun_siklus', $tahunPilih);
+        $liveMode = $request->query('live') == 1; // Cek parameter live
 
-        if ($versiPilih) {
-            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunPilih)
+            ->where('jenis_laporan', 'RINGKASAN');
+
+        if ($liveMode) {
+            $arsip = null; // Paksa mode Live, abaikan arsip
         } else {
-            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+            if ($versiPilih) {
+                $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+            } else {
+                $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+            }
         }
 
         // List semua versi untuk dropdown
+        // TAMBAHKAN ->unique('versi') SEBAGAI PENGAMAN JIKA ADA DATA GANDA
         $listVersi = (clone $queryArsip)
             ->orderByDesc('versi')
-            ->get(['versi', 'catatan_versi', 'created_at']);
+            ->get(['versi', 'catatan_versi', 'created_at'])
+            ->unique('versi');
 
         // Daftar tahun yang tersedia di database
         $tahunTersedia = \App\Models\Usulan::where('tenant_id', $tenantId)
@@ -1607,106 +1616,158 @@ class DashboardEksekutifController extends Controller
         ));
     }
 
-    private function generateDataSektoral($tenantId, $tahunPilih)
+    private function generateDataSektoral($tenantId, $tahun)
     {
-        $lastUsulanUpdate = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->max('updated_at');
-        $lastMappingUpdate = \App\Models\SektoralKategoriMapping::where('tenant_id', $tenantId)->where('tahun_kamus', $tahunPilih)->max('updated_at');
-        $fingerprint = md5($lastUsulanUpdate . '|' . $lastMappingUpdate . '|' . $tahunPilih);
-        $cacheKey = "exec_sektoral_{$tenantId}_{$tahunPilih}";
+        $cacheKey = "ai_sektoral_{$tenantId}_{$tahun}";
+        $fingerprint = md5(
+            \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->max('updated_at') . 
+            \App\Models\SektoralKategoriMapping::where('tenant_id', $tenantId)->max('updated_at') . 
+            $tahun
+        );
 
-        $cachedData = Cache::get($cacheKey);
+        $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
         if ($cachedData && $cachedData['fingerprint'] === $fingerprint) {
             return $cachedData['data'];
         }
 
-        // Query Data A
-        $usulanPerKategori = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunPilih)->whereNotNull('id_kategori_item')
-            ->select('id_kategori_item', DB::raw('count(*) as total'))->groupBy('id_kategori_item')
-            ->with('kategoriItem:id,nama_kategori')->get()
-            ->map(fn($u) => ['kategori' => $u->kategoriItem->nama_kategori ?? 'Lainnya', 'total' => $u->total])->toArray();
+        // 1. Query A: Usulan Warga per Kategori
+        $usulanPerKategori = \App\Models\Usulan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahun)
+            ->whereNotNull('id_kategori_item')
+            ->select('id_kategori_item', \Illuminate\Support\Facades\DB::raw('count(*) as total'))
+            ->groupBy('id_kategori_item')
+            ->with('kategoriItem:id,nama_kategori')
+            ->get();
 
-        // Query Data B
-        $datasetsSeed = \App\Models\SektoralDataset::where('tenant_id', $tenantId)->whereNull('id_api_satudata')
-            ->with(['nilais' => fn($q) => $q->orderBy('tahun'), 'indikators.wilayah'])->get();
-        $sektoralData = [];
-        foreach ($datasetsSeed as $ds) {
-            $sektoralData[] = [
-                'dataset' => $ds->nama, 'satuan' => $ds->satuan,
-                'nilai_tahunan' => $ds->nilais->map(fn($n) => ['tahun' => $n->tahun, 'nilai' => $n->nilai])->toArray(),
-                'indikator_wilayah' => $ds->indikators->map(fn($ind) => ['wilayah' => $ind->wilayah->nama ?? '-', 'tahun' => $ind->tahun, 'nilai' => $ind->nilai])->toArray()
-            ];
+        // 2. Query B: Data Sektoral (PRIORITASKAN MANUAL)
+        // Hanya ambil nilai yang BELUM di-override (di_override_at = null)
+        $sektoralData = \App\Models\SektoralDataset::where('tenant_id', $tenantId)
+            ->with([
+                'nilais' => function($q) {
+                    $q->whereNull('di_override_at')->orderBy('tahun');
+                },
+                'indikators' => function($q) {
+                    $q->whereNull('di_override_at')->orderBy('tahun')->with('wilayah:id,nama');
+                },
+                'opd:id,nama'
+            ])
+            ->where(function($q) use ($usulanPerKategori) {
+                // Hanya tarik dataset yang relevan dengan usulan warga ATAU dataset unggulan (seed/prioritas)
+                $q->whereHas('mappings', function($m) use ($usulanPerKategori) {
+                    $m->whereIn('id_kategori_item', $usulanPerKategori->pluck('id_kategori_item'));
+                })->orWhereNull('id_api_satudata'); // Sertakan dataset Lokal/Seed
+            })
+            ->get();
+
+        // 3. Query C: Mapping
+        $mappings = \App\Models\SektoralKategoriMapping::where('tenant_id', $tenantId)
+            ->whereIn('id_kategori_item', $usulanPerKategori->pluck('id_kategori_item'))
+            ->with(['kategoriItem:id,nama_kategori', 'dataset:id,nama,satuan'])
+            ->get();
+
+        // 4. Susun Data Teks untuk AI (Prompt Context)
+        $dataTeksUsulan = "";
+        foreach ($usulanPerKategori as $u) {
+            $dataTeksUsulan .= "- Kategori: " . ($u->kategoriItem->nama_kategori ?? 'Lainnya') . " | Total Usulan Warga: {$u->total}\n";
         }
 
-        // Query Data C
-        $mappingsRaw = \App\Models\SektoralKategoriMapping::where('tenant_id', $tenantId)->where('tahun_kamus', $tahunPilih)->get();
-        $kategoris = KategoriItem::whereIn('id', $mappingsRaw->pluck('id_kategori_item'))->pluck('nama_kategori', 'id');
-        $datasets = \App\Models\SektoralDataset::whereIn('id', $mappingsRaw->pluck('sektoral_dataset_id'))->pluck('nama', 'id');
-        $mappings = $mappingsRaw->map(fn($m) => ['kategori' => $kategoris[$m->id_kategori_item] ?? 'Lainnya', 'dataset' => $datasets[$m->sektoral_dataset_id] ?? 'Lainnya', 'relevansi' => $m->relevansi, 'catatan' => $m->catatan])->toArray();
+        $dataTeksSektoral = "";
+        foreach ($sektoralData as $ds) {
+            $dataTeksSektoral .= "Dataset: {$ds->nama} ({$ds->satuan})\n";
+            
+            foreach ($ds->nilais as $n) {
+                // Format: Tahun 2024 [Kategori] : 6.8 (Sumber: BPS)
+                $kat = $n->kategori ? " [{$n->kategori}]" : "";
+                $sum = $n->sumber_keterangan ? " (Sumber: {$n->sumber_keterangan})" : " (Sumber: " . ($n->sumber_data === 'MANUAL' ? 'Manual' : 'API') . ")";
+                $dataTeksSektoral .= "  - Tahun {$n->tahun}{$kat}: {$n->nilai}{$sum}\n";
+            }
 
-        // Prompt AI
-        $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah...\n"; // (Gunakan prompt lengkap dari kode Anda sebelumnya)
-        $prompt .= "Tahun: {$tahunPilih}\n";
-        $prompt .= "Data A (Usulan): " . json_encode($usulanPerKategori) . "\n";
-        $prompt .= "Data B (Sektoral): " . json_encode($sektoralData) . "\n";
-        $prompt .= "Data C (Mapping): " . json_encode($mappings) . "\n";
-        $prompt .= "ATURAN: KEMBALIKAN HANYA JSON: {\"analisis_korelasi\": \"...\", \"anomali\": [...], \"ketimpangan_wilayah\": \"...\", \"rekomendasi\": [...]}";
+            foreach ($ds->indikators as $ind) {
+                // Format: Tahun 2024 - Kemantren Mantrijeron : 7.2 (Sumber: BPS)
+                $sum = $ind->sumber_keterangan ? " (Sumber: {$ind->sumber_keterangan})" : " (Sumber: " . ($ind->sumber_data === 'MANUAL' ? 'Manual' : 'API') . ")";
+                $dataTeksSektoral .= "  - Tahun {$ind->tahun} - Kec. {$ind->wilayah->nama}: {$ind->nilai}{$sum}\n";
+            }
+            $dataTeksSektoral .= "\n";
+        }
 
+        $dataTeksMapping = "";
+        foreach ($mappings as $m) {
+            $dataTeksMapping .= "- Kategori '{$m->kategoriItem->nama_kategori}' berkorelasi dengan Dataset '{$m->dataset->nama}' (Relevansi: {$m->relevansi}%)\n";
+        }
+
+        // 5. Bangun Prompt AI
+        $prompt = "Anda adalah Analis Data Perencanaan Pembangunan Daerah yang cerdas dan teliti.\n";
+        $prompt .= "Tugas Anda adalah menemukan KORELASI, ANOMALI, KETIMPANGAN WILAYAH, dan memberikan REKOMENDASI kebijakan berdasarkan data usulan warga dan data indikator makro berikut.\n\n";
+
+        $prompt .= "=== DATA A: USULAN WARGA (Tahun {$tahun}) ===\n";
+        $prompt .= $dataTeksUsulan ?: "Tidak ada usulan warga.";
+        $prompt .= "\n\n";
+
+        $prompt .= "=== DATA B: INDIKATOR MAKRO & SEKTORAL ===\n";
+        $prompt .= $dataTeksSektoral ?: "Tidak ada data indikator.";
+        $prompt .= "\n\n";
+
+        $prompt .= "=== DATA C: PEMETAAN RELEVANSI ===\n";
+        $prompt .= $dataTeksMapping ?: "Belum ada pemetaan.";
+        $prompt .= "\n\n";
+
+        $prompt .= "PANDUAN ANALISIS:\n";
+        $prompt .= "1. Perhatikan 'Kategori' pada Data B. Bandingkan tren antar kategori (misal: jika PDRB Pertanian naik tapi usulan warga soal irigasi juga naik, sebutkan korelasinya).\n";
+        $prompt .= "2. Jika melihat '(Sumber: Manual)' atau nama instansi spesifik, anggap data tersebut VALID dan PRIORITAS UTAMA dibanding data API biasa.\n";
+        $prompt .= "3. Cari wilayah (kecamatan) dengan angka ekstrem (tertinggi/terendah) pada Data B, lalu hubungkan dengan jumlah usulan warga di wilayah tersebut (jika ada).\n";
+        $prompt .= "4. JIKA DATA TIDAK CUKUP untuk menyimpulkan sesuatu, katakan 'Data belum memadai'. JANGAN BERHALUSINASI.\n\n";
+
+        $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN DENGAN STRUKTUR BERIKUT:\n";
+        $prompt .= "{\n";
+        $prompt .= "  \"analisis_umum\": \"Narasi 2-3 paragraf...\",\n";
+        $prompt .= "  \"analisis_ekonomi\": \"Narasi korelasi usulan warga dengan data ekonomi/PDRB/TPT...\",\n";
+        $prompt .= "  \"analisis_sosial\": \"Narasi korelasi usulan warga dengan data kemiskinan/IPM/kesehatan...\",\n";
+        $prompt .= "  \"analisis_budaya\": \"Narasi korelasi usulan warga dengan data pendidikan/kebudayaan...\",\n";
+        $prompt .= "  \"analisis_lingkungan\": \"Narasi korelasi usulan warga dengan data lingkungan/infrastruktur...\",\n";
+        $prompt .= "  \"anomali\": [ {\"tahun\": \"2024\", \"wilayah\": \"Mantrijeron\", \"fenomena\": \"...\", \"hipotesis\": \"...\", \"rekomendasi_anomali\": \"...\"} ],\n";
+        $prompt .= "  \"ketimpangan_wilayah\": \"Narasi...\",\n";
+        $prompt .= "  \"rekomendasi_utama\": [\"Poin 1\", \"Poin 2\", \"Poin 3\"]\n";
+        $prompt .= "}";
+
+        // 6. Panggil AI
         try {
-            $res = app(\App\Services\AiMatchingService::class)->analisisSektoral($prompt);
+            $aiService = app(\App\Services\AiMatchingService::class);
+            $res = $aiService->analisisSektoral($prompt);
             $resClean = preg_replace('/```json/i', '', $res);
             $resClean = preg_replace('/```/', '', $resClean);
             $insight = json_decode(trim($resClean), true);
 
-            if (is_string($insight)) {
-                $insight = json_decode($insight, true) ?? [];
+            if (!is_array($insight)) {
+                throw new \Exception('Format JSON dari AI tidak valid.');
             }
-            if (!is_array($insight) || !isset($insight['analisis_korelasi'])) {
-                throw new \Exception('JSON invalid');
-            }
-
-            // =========================================================
-            // PENGAMAN: PAKSA ANOMALI MENJADI ARRAY OBJECT
-            // =========================================================
-            if (isset($insight['anomali']) && is_array($insight['anomali'])) {
-                foreach ($insight['anomali'] as $k => $v) {
-                    // Jika AI mengembalikan string, kita bungkus jadi array
-                    if (is_string($v)) {
-                        $insight['anomali'][$k] = [
-                            'tahun' => $tahunPilih,
-                            'wilayah' => 'Global',
-                            'fenomena' => $v,
-                            'hipotesis' => '-'
-                        ];
-                    }
-                }
-            } else {
-                $insight['anomali'] = [];
-            }
-
-            // PENGAMAN: PAKSA REKOMENDASI MENJADI ARRAY STRING
-            if (isset($insight['rekomendasi']) && is_array($insight['rekomendasi'])) {
-                foreach ($insight['rekomendasi'] as $k => $v) {
-                    if (!is_string($v)) {
-                        $insight['rekomendasi'][$k] = json_encode($v);
-                    }
-                }
-            } else {
-                $insight['rekomendasi'] = [];
-            }
-            // =========================================================
-
         } catch (\Throwable $e) {
+            \Log::error('Gagal generate insight sektoral: ' . $e->getMessage());
+            // Fallback Graceful
             $insight = [
-                'analisis_korelasi' => 'Gagal menghubungi AI atau format data tidak valid.',
-                'anomali' => [], 
-                'ketimpangan_wilayah' => 'Data belum memadai.', 
-                'rekomendasi' => ['Tinjau ulang data.']
+                'analisis_umum' => "Analisis AI tidak dapat dimuat saat ini. Silakan coba beberapa saat lagi.",
+                'analisis_ekonomi' => "Data belum memadai.",
+                'analisis_sosial' => "Data belum memadai.",
+                'analisis_budaya' => "Data belum memadai.",
+                'analisis_lingkungan' => "Data belum memadai.",
+                'anomali' => [],
+                'ketimpangan_wilayah' => "Data ketimpangan belum dapat dianalisis.",
+                'rekomendasi_utama' => ["Lakukan pengecekan manual pada data indikator.", "Pastikan koneksi ke AI Server stabil."]
             ];
         }
 
-        $viewData = compact('insight', 'usulanPerKategori', 'sektoralData', 'mappings');
-        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'data' => $viewData], now()->addDays(30));
-        return $viewData;
+        $result = [
+            'insight' => $insight,
+            'usulanPerKategori' => $usulanPerKategori->toArray(),
+            'sektoralData' => $sektoralData->toArray(),
+            'mappings' => $mappings->toArray(),
+        ];
+
+        \Illuminate\Support\Facades\Cache::put($cacheKey, [
+            'fingerprint' => $fingerprint,
+            'data' => $result
+        ], now()->addDays(30));
+
+        return $result;
     }
 
     public function insightSektoral(Request $request)
@@ -1717,16 +1778,24 @@ class DashboardEksekutifController extends Controller
         $tahunPilih = (int) $request->query('tahun', $tahunAktif);
         $versiPilih = $request->query('versi');
 
-        // 1. Cek Ketersediaan Arsip
+        // 1. Cek Ketersediaan Arsip (Tambah parameter 'live' untuk memaksa mode Live)
+        $liveMode = $request->query('live') == 1;
+        
+        // Definisikan query arsip di luar IF agar bisa dipakai untuk $listVersi
         $queryArsip = \App\Models\LaporanRingkasan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunPilih)->where('jenis_laporan', $jenis);
             
-        if ($versiPilih) {
-            $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+        if ($liveMode) {
+            $arsip = null; // Paksa mode Live, abaikan arsip
         } else {
-            $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+            if ($versiPilih) {
+                $arsip = (clone $queryArsip)->where('versi', $versiPilih)->first();
+            } else {
+                $arsip = (clone $queryArsip)->orderByDesc('versi')->first();
+            }
         }
         
+        // Ambil list versi untuk dropdown (tetap butuh $queryArsip)
         $listVersi = (clone $queryArsip)->orderByDesc('versi')->get(['versi', 'catatan_versi', 'created_at']);
         $tahunTersedia = Usulan::where('tenant_id', $tenantId)->distinct()->orderByDesc('tahun_siklus')->pluck('tahun_siklus');
         if (!$tahunTersedia->contains($tahunAktif)) { $tahunTersedia->push($tahunAktif); }
@@ -1741,8 +1810,9 @@ class DashboardEksekutifController extends Controller
             $viewData['sektoralData'] = $arsip->kpi_json['sektoralData'] ?? [];
             $viewData['mappings'] = $arsip->kpi_json['mappings'] ?? [];
         } else {
-            // Jika Live, Generate AI
-            $viewData = $this->generateDataSektoral($tenantId, $tahunPilih);
+            // Jika Live, Generate AI (Cek apakah user minta refresh)
+            $forceRefresh = $request->query('refresh') == 1;
+            $viewData = $this->generateDataSektoral($tenantId, $tahunPilih, $forceRefresh);
         }
 
         return view('operator.eksekutif.insight-sektoral', array_merge($viewData, [

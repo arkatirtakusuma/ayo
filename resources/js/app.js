@@ -30,7 +30,7 @@ import {
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
-    Trophy, GitMerge, Heart, HeartHandshake, PieChart, 
+    Trophy, GitMerge, Heart, HeartHandshake, PieChart, Database, DatabaseCheck,
     // Utility
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
@@ -52,7 +52,7 @@ const icons = {
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
-    Trophy, GitMerge, Heart, HeartHandshake, PieChart,
+    Trophy, GitMerge, Heart, HeartHandshake, PieChart, Database, DatabaseCheck,
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
     ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
 };

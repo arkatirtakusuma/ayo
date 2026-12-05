@@ -4,8 +4,8 @@
         {{-- HEADER --}}
         <div class="mb-6 grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
             <div>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Integrasi Satu Data Jogja</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Sinkronisasi indikator makro (Kemiskinan, IPM, TPT, dll) ke dalam database AYO.</p>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Dataset Sektoral</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Sinkronisasi dataset + indikator portal Satu Data dan Dataset Lokal</p>
             </div>
             <div class="flex flex-wrap items-center justify-start xl:justify-end gap-2">
                 <a href="{{ route('operator.bappeda.sektoral.log') }}" class="inline-flex items-center gap-2 rounded-lg bg-white dark:bg-[#16171C] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-50 px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
@@ -34,6 +34,40 @@
             </div>
         </div>
 
+        {{-- BATCH 3: Card Total Dataset --}}
+        <div class="mb-4 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Total Produsen Data</h3>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">{{ number_format($totalOpd, 0, ',', '.') }}</span>
+                        <span class="text-sm text-slate-500">produsen data</span>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Total Dataset</h3>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">{{ number_format($totalDatasets, 0, ',', '.') }}</span>
+                        <span class="text-sm text-slate-500">dataset</span>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">API Satu Data</h3>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">{{ number_format($totalApi, 0, ',', '.') }} API</span>
+                        <span class="text-sm text-slate-500">dataset</span>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Dataset Lokal</h3>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">{{ number_format($totalLokal, 0, ',', '.') }} Lokal</span>
+                        <span class="text-sm text-slate-500">dataset</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         @if (session('sukses'))
             <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>
         @endif
@@ -49,7 +83,7 @@
             <div>
                 <h3 class="text-lg font-bold text-emerald-800 dark:text-emerald-400">Sinkronisasi Berhasil!</h3>
                 <p class="text-sm text-emerald-700 dark:text-emerald-300 mt-1">
-                    Berhasil menarik data dari <strong>{{ $totalPrioritas }} SKPD Prioritas</strong> (dari total {{ $totalOpd }} SKPD).<br>
+                    Berhasil menarik data dari <strong>{{ $totalPrioritas }} produsen data prioritas</strong> (dari total {{ $totalOpd }} SKPD).<br>
                     <span class="text-xs opacity-80">Terakhir disinkronisasi: {{ $lastSyncTime }}</span>
                 </p>
             </div>
@@ -79,9 +113,9 @@
         <form @submit.prevent="fetchTable()" class="mb-4 flex flex-col sm:flex-row gap-3 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-4 items-end">
             
             <div class="flex-1 w-full">
-                <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Cari SKPD / OPD</label>
+                <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Cari Produsen Data</label>
                 <select name="search" id="filter-skpd" x-ref="filterSkpd" class="w-full text-sm">
-                    <option value="">-- Semua SKPD --</option>
+                    <option value="">-- Semua produsen data... --</option>
                     @foreach($allOpds as $opd)
                         <option value="{{ $opd->nama }}" {{ request('search') == $opd->nama ? 'selected' : '' }}>{{ $opd->nama }}</option>
                     @endforeach
@@ -90,20 +124,22 @@
 
             <div class="w-full sm:w-64">
                 <label class="block text-xs font-bold text-slate-500 uppercase mb-2">Status Prioritas</label>
-                <select name="status" x-ref="filterStatus" @change="fetchTable" class="w-full text-sm rounded-lg border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white px-3 py-2">
-                    <option value="">Semua Status</option>
-                    <option value="prioritas" {{ request('status') == 'prioritas' ? 'selected' : '' }}>Prioritas</option>
-                    <option value="non-prioritas" {{ request('status') == 'non-prioritas' ? 'selected' : '' }}>Non-Prioritas</option>
-                </select>
+                <div class="border border-slate-300 dark:border-white/5 rounded-xl p-1">
+                    <select name="status" x-ref="filterStatus" @change="fetchTable" class="w-full text-sm rounded-lg border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white px-3 py-2">
+                        <option value="">Semua Status</option>
+                        <option value="prioritas" {{ request('status') == 'prioritas' ? 'selected' : '' }}>Prioritas</option>
+                        <option value="non-prioritas" {{ request('status') == 'non-prioritas' ? 'selected' : '' }}>Non-Prioritas</option>
+                    </select>
+                </div>
             </div>
 
             <div class="flex gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                <button type="button" @click="resetFilter" class="w-full sm:w-auto text-center px-4 py-2 bg-slate-100 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-200 transition">Reset</button>
+                <button type="button" @click="resetFilter" class="w-full sm:w-auto text-center px-4 py-3 bg-slate-100 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-200 transition">Reset</button>
             </div>
         </form>
 
         {{-- WADAH TABEL AJAX --}}
-        <div id="ajax-table-container" x-ref="tableContainer" @click="handlePaginationClick($event)" class="transition-opacity duration-300">
+        <div id="ajax-table-container" x-ref="tableContainer" @click="handleContainerClick($event)" class="transition-opacity duration-300">
             @include('operator.bappeda.master.sektoral._table')
         </div>
     </div>
@@ -130,7 +166,7 @@
                             new TomSelect(this.$refs.filterSkpd, {
                                 create: false,
                                 sortField: { field: "text", direction: "asc" },
-                                placeholder: "Ketik untuk mencari SKPD...",
+                                placeholder: "Ketik untuk mencari produsen data...",
                                 onChange: () => {
                                     this.fetchTable(); 
                                 }
@@ -190,13 +226,71 @@
                     });
                 },
 
-                // Fungsi menangani klik pagination (Next/Prev/Angka) via AJAX
-                handlePaginationClick(e) {
+                // Fungsi menangani klik di dalam tabel (Pagination & Tombol Prioritas)
+                handleContainerClick(e) {
+                    // 1. Cek jika yang diklik adalah link pagination
                     const link = e.target.closest('a');
-                    // Hanya cegat jika yang diklik adalah link pagination (mengandung 'page=')
                     if (link && link.href && link.href.includes('page=')) {
-                        e.preventDefault(); // <--- Cegat hanya link pagination
+                        e.preventDefault(); 
                         this.fetchTable(link.href);
+                        return;
+                    }
+
+                    // 2. Cek jika yang diklik adalah tombol Toggle Prioritas
+                    const btn = e.target.closest('button[data-action="toggle-priority"]');
+                    if (btn) {
+                        e.preventDefault();
+                        this.togglePriority(btn);
+                    }
+                },
+
+                // Fungsi AJAX untuk Toggle Prioritas
+                async togglePriority(btn) {
+                    const url = btn.dataset.url;
+                    const originalText = btn.innerHTML;
+                    
+                    // Efek Loading
+                    btn.disabled = true;
+                    btn.innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin inline"></i>';
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+
+                    try {
+                        const response = await fetch(url, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (data.success) {
+                            const row = btn.closest('tr');
+                            const badgeCell = row.children[1]; // Kolom ke-2 (Status Prioritas)
+                            
+                            if (data.is_prioritas) {
+                                // Ubah Badge jadi Prioritas
+                                badgeCell.innerHTML = '<span class="px-2 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 text-[10px] font-bold rounded-full uppercase tracking-widest">Prioritas</span>';
+                                // Ubah Tombol
+                                btn.innerHTML = 'Batal Prioritas';
+                                btn.className = 'text-[10px] font-semibold px-2 py-1 rounded border border-amber-300 text-amber-600 hover:bg-amber-50';
+                            } else {
+                                // Ubah Badge jadi Non-Prioritas
+                                badgeCell.innerHTML = '<span class="px-2 py-1 bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-400 text-[10px] font-bold rounded-full uppercase tracking-widest">Non-Prioritas</span>';
+                                // Ubah Tombol
+                                btn.innerHTML = 'Set Prioritas';
+                                btn.className = 'text-[10px] font-semibold px-2 py-1 rounded border border-primary-300 text-primary-600 hover:bg-primary-50';
+                            }
+                        } else {
+                            btn.innerHTML = originalText;
+                        }
+                    } catch (error) {
+                        console.error('Error toggling priority:', error);
+                        btn.innerHTML = originalText;
+                    } finally {
+                        btn.disabled = false;
                     }
                 },
 

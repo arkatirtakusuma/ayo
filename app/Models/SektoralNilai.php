@@ -10,8 +10,8 @@ class SektoralNilai extends Model
     protected $table = 'sektoral_nilai';
 
     protected $fillable = [
-        'sektoral_dataset_id', 'tahun', 'nilai', 'nilai_teks', 'id_wilayah',
-        'sumber_data', 'sumber_keterangan', 'di_override_at',
+        'sektoral_dataset_id', 'tahun', 'kategori', 'nilai', 'nilai_teks', 'id_wilayah',
+        'sumber_data', 'sumber_keterangan',
     ];
 
     protected $casts = [

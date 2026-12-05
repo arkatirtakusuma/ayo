@@ -526,9 +526,6 @@
                             <a href="{{ route('setting.umum.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'umum' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
                                 Pengaturan Umum
                             </a>
-                            <a href="{{ route('operator.bappeda.sektoral.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'sektoral' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
-                                Integrasi Sektoral
-                            </a>
                         </div>
                     </div>
 
@@ -569,6 +566,11 @@
                     <a href="{{ route('operator.bappeda.visi-misi.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'visi-misi' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
                         <i data-lucide="target" class="w-4 h-4 flex-shrink-0"></i>
                         <span class="sidebar-label">Visi & Misi</span>
+                    </a>
+
+                    <a href="{{ route('operator.bappeda.sektoral.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'sektoral' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">
+                        <i data-lucide="database-check" class="w-4 h-4 flex-shrink-0"></i>
+                        <span class="sidebar-label">Dataset Sektoral</span>
                     </a>
 
                     <a href="{{ route('operator.bappeda.user.index') }}" class="sidebar-nav-link flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {{ $activeMenu === 'role' ? 'bg-primary-500/20 text-white dark:bg-primary-500/10 dark:text-primary-400' : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white' }}">

@@ -1,0 +1,56 @@
+{
+  "execution_state_capsule": {
+    "version": "SEKTORAL-INTEGRATION-v14.0-FINAL",
+    "generated_at": "2026-12-04",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "FASE 12 SELESAI (100%). SELURUH PROYEK SEKTORAL TUNTAS.",
+    "progress_percentage": "Insight Sektoral Core: 100%. Manajemen Indikator: 100%. Integrasi AI: 100%.",
+    "purpose": "Capsule self-contained. Menandai selesainya seluruh fase. Berisi blueprint untuk fitur masa depan (Analisis Tematik Bebas).",
+    "supersedes": "Capsule v13.0 (dan semua versi sebelumnya).",
+    "rules_for_next_ai": [
+      "JANGAN mengulang diskusi arsitektur — semua keputusan final ada di 'decisions_final'.",
+      "User non-coder — panduan klik-demi-klik + copy-paste script lengkap.",
+      "JANGAN menebak. Jika butuh file, minta. Jika ada error, minta output lengkap.",
+      "PENTING: Patuhi aturan 'Manual Override'. Data MANUAL selalu menang. API disembunyikan (di_override_at).",
+      "PENTING: Di Git Bash (MINGW64), gunakan petik satu di luar dan petik dua di dalam untuk tinker. Gunakan `php artisan optimize:clear` setiap kali mengubah config/controller."
+    ]
+  },
+  "project_context": {
+    "nama": "AYO - Aspirasi Yang Otentik",
+    "stack": "Laravel 11, PHP 8.3.35, PostgreSQL 18.6, Blade + Tailwind v4 + Alpine.js + Tom Select",
+    "ai_provider": "Google Gemini (gemini-flash-lite-latest)",
+    "environment": "Lokal Laragon, Git Bash (MINGW64) Windows."
+  },
+  "decisions_final": {
+    "manual_override_logic": "Data MANUAL menang. Input manual menghapus/menyembunyikan API. Hapus MANUAL merestore API terbaru.",
+    "sync_logic": "Sync API tidak menimpa MANUAL. Jika ada MANUAL, API baru dibuat tersembunyi (di_override_at).",
+    "ai_prompt_handling": "AI dilarang berhalusinasi. Wajib menyertakan sumber data (Manual/API) di narasi. Output wajib JSON murni.",
+    "ai_analysis_structure": "Analisis dibagi 5 bagian: Analisis Umum (tanpa judul, dropcap), Pilar Ekonomi, Pilar Sosial, Pilar Budaya, Pilar Lingkungan.",
+    "anomali_logic": "AI wajib mendeteksi Anomali Cross-Dataset (kontradiksi antar indikator) dan Mismatch (isu vs usulan).",
+    "ui_standard": "Tanpa grafik di laporan AI. Layout full-width untuk pilar. Tombol aksi grayscale (Print, PDF, Bekukan, Refresh AI)."
+  },
+  "database_schema_updates": {
+    "sektoral_nilai": ["di_override_at (timestamp, nullable)"],
+    "sektoral_indikator": ["di_override_at (timestamp, nullable)"]
+  },
+  "phase_12_completed": {
+    "status": "SELESAI & TERVERIFIKASI",
+    "ringkasan": [
+      "Controller: Update `generateDataSektoral` dengan prompt 5 pilar dan deteksi anomali mendalam.",
+      "Controller: Tambah logika `forceRefresh` (tombol Refresh AI) dan `liveMode` (tombol Mode Live).",
+      "View: Hapus Chart.js, ubah layout jadi vertikal full-width, terapkan Dropcap, tambah sub-bab 4 Pilar.",
+      "View: Desain ulang kotak Anomali untuk menampilkan Fenomena, Hipotesis, dan Rekomendasi Spesifik.",
+      "Panel Kontrol: Rapikan tombol (Mode Live, Refresh AI, Print, PDF, Rekap) dalam satu baris (flex)."
+    ]
+  },
+  "blueprint_future_fase_13": {
+    "nama_fitur": "Halaman Analisis Tematik Bebas",
+    "status": "BELUM DIMULAI (Sesuai diskusi, dikerjakan setelah proyek sektoral ini selesai)",
+    "deskripsi": "Halaman terpisah di mana user bisa mengetik tema bebas (misal: 'Dampak Banjir'). AI akan menganalisis seluruh database (Usulan + Sektoral) berdasarkan tema tersebut.",
+    "fitur_tambahan": "Tombol 'Simpan Riwayat' agar hasil analisis tematik bisa disimpan ke database."
+  },
+  "catatan_keamanan": [
+    "GEMINI_API_KEY dan SATUDATA token terekspos di chat. Rotate setelah proyek selesai.",
+    "JANGAN commit .env ke Git."
+  ]
+}

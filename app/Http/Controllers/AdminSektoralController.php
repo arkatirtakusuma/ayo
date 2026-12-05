@@ -19,9 +19,9 @@ class AdminSektoralController extends Controller
     public function index(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
-        
+
         $allOpds = SektoralOpd::where('tenant_id', $tenantId)->orderBy('nama')->get(['id', 'nama']);
-        $query = SektoralOpd::where('tenant_id', $tenantId);
+        $query = SektoralOpd::where('tenant_id', $tenantId)->withCount('datasets');
 
         if ($request->filled('search')) {
             $query->where('nama', 'ilike', '%' . $request->search . '%');
@@ -31,7 +31,7 @@ class AdminSektoralController extends Controller
         }
 
         $opds = $query->orderBy('nama')->paginate(20)->withQueryString();
-        
+
         // JIKA REQUEST ADALAH AJAX, KEMBALIKAN HANYA TABELNYA SAJA
         if ($request->ajax()) {
             return response()->view('operator.bappeda.master.sektoral._table', compact('opds'))->header('X-TomSelect-Reinit', 'false');
@@ -42,13 +42,19 @@ class AdminSektoralController extends Controller
         $lastSync = SektoralSyncLog::where('tenant_id', $tenantId)->where('status', 'SUCCESS')->latest()->first();
         $lastSyncTime = $lastSync ? $lastSync->created_at->format('d M Y, H:i') : 'Belum pernah';
 
+        // BATCH 3: Statistik dataset tenant
+        $totalDatasets = SektoralDataset::where('tenant_id', $tenantId)->count();
+        $totalLokal = SektoralDataset::where('tenant_id', $tenantId)->where('sumber', 'LOKAL')->count();
+        $totalApi = $totalDatasets - $totalLokal;
+
         $cacheKey = "sync_progress_{$tenantId}";
         $progress = Cache::get($cacheKey, [
             'status' => 'IDLE', 'percentage' => 0, 'message' => 'Siap disinkronisasi.'
         ]);
 
         return view('operator.bappeda.master.sektoral.index', compact(
-            'opds', 'allOpds', 'progress', 'totalOpd', 'totalPrioritas', 'lastSyncTime'
+            'opds', 'allOpds', 'progress', 'totalOpd', 'totalPrioritas', 'lastSyncTime',
+            'totalDatasets', 'totalApi', 'totalLokal'
         ));
     }
 
@@ -135,6 +141,15 @@ class AdminSektoralController extends Controller
     {
         $opd = SektoralOpd::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
         $opd->update(['is_prioritas' => ! $opd->is_prioritas]);
+
+        // Jika request via AJAX, kembalikan JSON agar UI bisa diupdate tanpa reload
+        if (request()->ajax() || request()->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'is_prioritas' => $opd->is_prioritas
+            ]);
+        }
+
         return back()->with('sukses', 'Status prioritas OPD berhasil diubah.');
     }
 
@@ -283,17 +298,19 @@ class AdminSektoralController extends Controller
         $years = $dataset->nilais->pluck('tahun')->toArray();
         $values = $dataset->nilais->pluck('nilai')->toArray();
 
-        // Fase 11: data kecamatan untuk dropdown input manual + flag LOKAL
         $kecamatans = \App\Models\Wilayah::withoutGlobalScopes()
             ->where('tenant_id', $tenantId)
             ->where('level', 'KECAMATAN')
             ->orderBy('nama')
             ->get(['id', 'nama']);
 
+        // Ambil daftar kategori unik untuk datalist di form
+        $kategoris = $dataset->nilais->pluck('kategori')->filter()->unique()->values()->toArray();
+        
         $isLokal = $dataset->sumber === 'LOKAL';
 
         return view('operator.bappeda.master.sektoral.dataset-detail', compact(
-            'dataset', 'years', 'values', 'kecamatans', 'isLokal'
+            'dataset', 'years', 'values', 'kecamatans', 'isLokal', 'kategoris'
         ));
     }
 
@@ -307,37 +324,44 @@ class AdminSektoralController extends Controller
         $validated = $request->validate([
             'id' => 'nullable|integer',
             'tahun' => 'required|integer|min:1900|max:2100',
+            'kategori' => 'nullable|string|max:255',
             'nilai' => 'required|numeric',
             'sumber_keterangan' => 'nullable|string|max:255',
         ]);
 
-        // MODE EDIT: hanya baris MANUAL yang boleh diedit.
+        $kategori = $validated['kategori'] ?? null;
+
+        // MODE EDIT
         if ($request->filled('id')) {
             $nilai = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
                 ->where('sumber_data', 'MANUAL')
                 ->findOrFail($validated['id']);
             $nilai->update([
                 'nilai' => $validated['nilai'],
+                'kategori' => $kategori,
                 'sumber_keterangan' => $validated['sumber_keterangan'] ?? null,
             ]);
             return back()->with('sukses', 'Data nilai manual berhasil diperbarui.');
         }
 
-        // MODE CREATE: cek duplikat MANUAL dulu (di_override_at diabaikan, karena MANUAL selalu di_override_at=null).
+        // MODE CREATE: cek duplikat MANUAL (berdasarkan tahun DAN kategori)
         $existingManual = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
             ->where('tahun', $validated['tahun'])
+            ->where('kategori', $kategori)
             ->whereNull('id_wilayah')
             ->where('sumber_data', 'MANUAL')
             ->whereNull('di_override_at')
             ->first();
 
         if ($existingManual) {
-            return back()->with('error', "Data nilai manual untuk tahun {$validated['tahun']} sudah ada. Gunakan tombol Edit untuk mengubahnya.");
+            $katTeks = $kategori ? " kategori '{$kategori}'" : "";
+            return back()->with('error', "Data nilai manual untuk tahun {$validated['tahun']}{$katTeks} sudah ada. Gunakan tombol Edit.");
         }
 
-        // Manual Override: sembunyikan baris API (soft-hide, bukan delete fisik).
+        // Manual Override: sembunyikan baris API yang sesuai (tahun DAN kategori yang sama)
         SektoralNilai::where('sektoral_dataset_id', $dataset->id)
             ->where('tahun', $validated['tahun'])
+            ->where('kategori', $kategori)
             ->whereNull('id_wilayah')
             ->where('sumber_data', 'API')
             ->whereNull('di_override_at')
@@ -346,6 +370,7 @@ class AdminSektoralController extends Controller
         SektoralNilai::create([
             'sektoral_dataset_id' => $dataset->id,
             'tahun' => $validated['tahun'],
+            'kategori' => $kategori,
             'nilai' => $validated['nilai'],
             'id_wilayah' => null,
             'sumber_data' => 'MANUAL',
@@ -424,12 +449,14 @@ class AdminSektoralController extends Controller
                 ->findOrFail($id);
 
             $tahun = $row->tahun;
-            $idWilayah = $row->id_wilayah; // selalu null untuk tahunan
+            $kategori = $row->kategori;
+            $idWilayah = $row->id_wilayah;
             $row->delete();
 
-            // Restore baris API yang tadinya di-override manual (jika ada).
+            // Restore baris API yang tadinya di-override manual
             $restore = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
                 ->where('tahun', $tahun)
+                ->where('kategori', $kategori)
                 ->where('sumber_data', 'API')
                 ->whereNotNull('di_override_at');
 
@@ -441,7 +468,8 @@ class AdminSektoralController extends Controller
 
             $restore->update(['di_override_at' => null]);
 
-            return back()->with('sukses', "Data nilai manual tahun {$tahun} berhasil dihapus. Data API (jika ada) telah dikembalikan.");
+            $katTeks = $kategori ? " kategori '{$kategori}'" : "";
+            return back()->with('sukses', "Data nilai manual tahun {$tahun}{$katTeks} berhasil dihapus. Data API (jika ada) telah dikembalikan.");
         }
 
         if ($tipe === 'indikator') {
@@ -466,6 +494,49 @@ class AdminSektoralController extends Controller
         }
 
         return back()->with('error', 'Tipe data tidak valid.');
+    }
+
+    // --- SYNC PER DATASET ---
+    public function syncDataset($dataset_id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $dataset = SektoralDataset::where('tenant_id', $tenantId)->findOrFail($dataset_id);
+
+        if ($dataset->sumber === 'LOKAL' || !$dataset->id_api_satudata) {
+            return back()->with('error', 'Dataset Lokal tidak bisa di-sync dari API. Hanya dataset API yang bisa di-sync.');
+        }
+
+        \App\Jobs\SyncSingleDatasetJob::dispatch($dataset->id);
+
+        return back()->with([
+            'sukses' => "Sync dataset '{$dataset->nama}' sedang diproses. Jangan tutup halaman ini.",
+            'trigger_worker' => true,
+        ]);
+    }
+
+    // --- FASE 11.5C: EDIT METADATA ---
+    public function editMetadata(Request $request, $dataset_id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $dataset = SektoralDataset::where('tenant_id', $tenantId)->findOrFail($dataset_id);
+
+        $rules = [
+            'satuan' => 'nullable|string|max:255',
+            'definisi' => 'nullable|string|max:1000',
+            'sumber_keterangan_default' => 'nullable|string|max:255',
+            'konsep' => 'nullable|string',
+            'interpretasi' => 'nullable|string',
+        ];
+
+        // Nama hanya bisa diedit untuk dataset LOKAL. Untuk API, nama datang dari server.
+        if ($dataset->sumber === 'LOKAL') {
+            $rules['nama'] = 'required|string|max:500';
+        }
+
+        $validated = $request->validate($rules);
+        $dataset->update($validated);
+
+        return back()->with('sukses', 'Metadata dataset berhasil diperbarui.');
     }
 
     // --- FITUR PEMETAAN MANUAL ---

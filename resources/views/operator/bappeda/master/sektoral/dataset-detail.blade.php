@@ -2,8 +2,7 @@
     @php $defaultSumber = $dataset->sumber_keterangan_default ?? ''; @endphp
 
     <div x-data="detailDatasetManager()">
-        
-        {{-- ✅ 1. TAMBAHKAN FLASH MESSAGE DI SINI --}}
+
         @if (session('sukses'))
             <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>
         @endif
@@ -12,20 +11,38 @@
         @endif
 
         {{-- HEADER --}}
-        <div class="mb-6 flex items-center justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{{ $dataset->nama }}</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">{{ $dataset->definisi ?? '' }}</p>
-            </div>
-            @if($isLokal)
-                <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Dataset Lokal
-                </a>
-            @else
-                <a href="{{ route('operator.bappeda.sektoral.datasets', $dataset->sektoral_opd_id) }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
-                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar OPD
-                </a>
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{{ $dataset->nama }}</h1>
+            
+            {{-- Konsep dipindah ke bawah judul --}}
+            @if($dataset->konsep)
+                <p class="text-sm text-slate-600 dark:text-slate-400 mt-2 whitespace-pre-line leading-relaxed">{{ $dataset->konsep }}</p>
             @endif
+
+            {{-- Tombol-tombol dipindah ke bawah konsep --}}
+            <div class="flex flex-wrap items-center gap-2 mt-4">
+                <button type="button" @click="openMetadata()" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
+                    <i data-lucide="settings-2" class="w-4 h-4"></i> Edit Metadata
+                </button>
+
+                @if(!$isLokal && $dataset->id_api_satudata)
+                    <form method="POST" action="{{ route('operator.bappeda.sektoral.dataset.sync', $dataset->id) }}" onsubmit="return confirm('Sync dataset ini dari API Satu Data? Data manual tidak akan tertimpa.')" class="inline">
+                        @csrf
+                        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sync dari API
+                        </button>
+                    </form>
+                @endif
+                @if($isLokal)
+                    <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Dataset Lokal
+                    </a>
+                @else
+                    <a href="{{ route('operator.bappeda.sektoral.datasets', $dataset->sektoral_opd_id) }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Dataset
+                    </a>
+                @endif
+            </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -50,11 +67,12 @@
                     </div>
 
                     {{-- Tabel Nilai Tahunan --}}
-                    <div class="border-t border-slate-200 dark:border-white/5">
+                    <div class="border-t border-slate-200 dark:border-white/5 overflow-x-auto">
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 dark:bg-white/[0.02] border-b border-slate-200 dark:border-white/5">
                                     <th class="py-2 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Tahun</th>
+                                    <th class="py-2 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Kategori</th>
                                     <th class="py-2 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-right">Nilai</th>
                                     <th class="py-2 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Sumber</th>
                                     <th class="py-2 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-right">Aksi</th>
@@ -63,7 +81,8 @@
                             <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                                 @forelse($dataset->nilais as $n)
                                     <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                                        <td class="py-2 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300">{{ $n->tahun }}</td>
+                                        <td class="py-2 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $n->tahun }}</td>
+                                        <td class="py-2 px-4 text-sm text-slate-600 dark:text-slate-400">{{ $n->kategori ?? '—' }}</td>
                                         <td class="py-2 px-4 text-sm font-bold text-right text-primary-600">{{ (float) $n->nilai }}</td>
                                         <td class="py-2 px-4">
                                             @if($n->sumber_data === 'MANUAL')
@@ -75,14 +94,18 @@
                                                 <span class="block text-xs text-slate-500 mt-0.5">{{ $n->sumber_keterangan }}</span>
                                             @endif
                                         </td>
-                                        <td class="py-2 px-4 text-right">
+                                        <td class="py-2 px-4 text-right whitespace-nowrap">
                                             @if($n->sumber_data === 'MANUAL')
-                                                <div class="inline-flex gap-1">
-                                                    <button type="button" @click="openNilaiEdit(@js(['id' => $n->id, 'tahun' => $n->tahun, 'nilai' => (float) $n->nilai, 'sumber_keterangan' => $n->sumber_keterangan ?? '']))" class="text-xs font-semibold text-primary-600 hover:underline">Edit</button>
-                                                    <form method="POST" action="{{ route('operator.bappeda.sektoral.data-manual.hapus', [$dataset->id, 'nilai', $n->id]) }}" onsubmit="return confirm('Hapus nilai manual tahun {{ $n->tahun }}?')" class="inline">
+                                                <div class="inline-flex gap-1.5">
+                                                    <button type="button" @click="openNilaiEdit(@js(['id' => $n->id, 'tahun' => $n->tahun, 'kategori' => $n->kategori ?? '', 'nilai' => (float) $n->nilai, 'sumber_keterangan' => $n->sumber_keterangan ?? '']))" class="p-1.5 rounded-lg bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-500/20 transition-colors" title="Edit Data">
+                                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                                    </button>
+                                                    <form method="POST" action="{{ route('operator.bappeda.sektoral.data-manual.hapus', [$dataset->id, 'nilai', $n->id]) }}" onsubmit="return confirm('Hapus nilai manual ini?')" class="inline">
                                                         @csrf
                                                         @method('DELETE')
-                                                        <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
+                                                        <button type="submit" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 transition-colors" title="Hapus Data">
+                                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                        </button>
                                                     </form>
                                                 </div>
                                             @endif
@@ -90,7 +113,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="py-6 text-center text-slate-500 italic text-sm">Belum ada data nilai tahunan.</td>
+                                        <td colspan="5" class="py-6 text-center text-slate-500 italic text-sm">Belum ada data nilai tahunan.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -136,7 +159,7 @@
                                         @if($ind->sumber_data === 'MANUAL')
                                             <div class="inline-flex gap-1">
                                                 <button type="button" @click="openIndikatorEdit(@js(['id' => $ind->id, 'tahun' => $ind->tahun, 'nilai' => (float) $ind->nilai, 'id_wilayah' => $ind->id_wilayah, 'sumber_keterangan' => $ind->sumber_keterangan ?? '']))" class="text-xs font-semibold text-primary-600 hover:underline">Edit</button>
-                                                <form method="POST" action="{{ route('operator.bappeda.sektoral.data-manual.hapus', [$dataset->id, 'indikator', $ind->id]) }}" onsubmit="return confirm('Hapus data manual kecamatan {{ $ind->wilayah->nama ?? '-' }} tahun {{ $ind->tahun }}?')" class="inline">
+                                                <form method="POST" action="{{ route('operator.bappeda.sektoral.data-manual.hapus', [$dataset->id, 'indikator', $ind->id]) }}" onsubmit="return confirm('Hapus data manual kecamatan ini?')" class="inline">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
@@ -161,7 +184,7 @@
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 border-b border-slate-100 dark:border-white/5 pb-2">Metadata</h3>
                     <dl class="space-y-4">
                         <div>
-                            <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Sumber Dataset</dt>
+                            <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Asal Dataset</dt>
                             <dd class="mt-1">
                                 @if($dataset->sumber === 'LOKAL')
                                     <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-100 text-purple-800">Lokal</span>
@@ -175,9 +198,22 @@
                             <dd class="text-sm font-semibold text-slate-900 dark:text-white mt-1">{{ $dataset->satuan ?? '-' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Sumber Default</dt>
+                            <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Sumber Data</dt>
                             <dd class="text-sm text-slate-600 dark:text-slate-400 mt-1">{{ $dataset->sumber_keterangan_default ?? '—' }}</dd>
                         </div>
+                        {{-- Definisi dipindah ke sini --}}
+                        @if($dataset->definisi)
+                        <div>
+                            <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Definisi</dt>
+                            <dd class="text-sm text-slate-600 dark:text-slate-400 mt-1 whitespace-pre-line leading-relaxed">{{ $dataset->definisi }}</dd>
+                        </div>
+                        @endif
+                        @if($dataset->interpretasi)
+                        <div>
+                            <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Interpretasi</dt>
+                            <dd class="text-sm text-slate-600 dark:text-slate-400 mt-1 whitespace-pre-line">{{ $dataset->interpretasi }}</dd>
+                        </div>
+                        @endif
                         <div>
                             <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">ID API Satu Data</dt>
                             <dd class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1 break-all">{{ $dataset->id_api_satudata ?? '-' }}</dd>
@@ -199,8 +235,17 @@
                     <div class="p-5 space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tahun</label>
-                            {{-- ✅ 3. PERBAIKAN STYLE FIELD --}}
                             <input type="number" name="tahun" x-model="nilaiForm.tahun" :readonly="nilaiMode === 'edit'" required min="1900" max="2100" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500 transition-colors disabled:bg-slate-100 dark:disabled:bg-white/5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sub Kategori (Opsional)</label>
+                            <select name="kategori" x-ref="kategoriSelect" class="w-full">
+                                <option value="">— Tanpa Sub Kategori —</option>
+                                @foreach($kategoris as $kat)
+                                    <option value="{{ $kat }}">{{ $kat }}</option>
+                                @endforeach
+                            </select>
+                            <p class="text-[10px] text-slate-500 mt-1">Ketik untuk mencari, atau ketik nama baru lalu tekan Enter.</p>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nilai</label>
@@ -231,7 +276,6 @@
                     <div class="p-5 space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Kecamatan</label>
-                            {{-- ✅ 2. TOM SELECT INISIALISASI --}}
                             <select name="id_wilayah" x-ref="kecamatanSelect" :disabled="indikatorMode === 'edit'" required class="w-full">
                                 <option value="">— Pilih Kecamatan —</option>
                                 @foreach($kecamatans as $kec)
@@ -262,18 +306,65 @@
                 </form>
             </div>
         </div>
+
+        {{-- ============ MODAL Edit Metadata ============ --}}
+        <div x-show="showMetadataModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" style="display:none">
+            <div @click.away="closeMetadata()" class="bg-white dark:bg-[#16171C] rounded-xl shadow-2xl w-full max-w-lg border border-slate-200 dark:border-white/10 max-h-[90vh] overflow-y-auto">
+                <form method="POST" action="{{ route('operator.bappeda.sektoral.edit-metadata.simpan', $dataset->id) }}">
+                    @csrf
+                    <div class="p-5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] sticky top-0 z-10">
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit Metadata Dataset</h3>
+                    </div>
+                    <div class="p-5 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nama Dataset @if($isLokal)<span class="text-red-500">*</span>@endif</label>
+                            @if($isLokal)
+                                <input type="text" name="nama" value="{{ $dataset->nama }}" required maxlength="500" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">
+                            @else
+                                <input type="text" value="{{ $dataset->nama }}" disabled class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-500 text-sm cursor-not-allowed">
+                                <p class="text-[10px] text-slate-500 mt-1">Nama dataset API tidak bisa diedit (sumber dari Satu Data Jogja).</p>
+                            @endif
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Satuan</label>
+                            <input type="text" name="satuan" value="{{ $dataset->satuan }}" maxlength="255" placeholder="Contoh: %, Jiwa, Rupiah" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Definisi</label>
+                            <textarea name="definisi" rows="3" maxlength="1000" placeholder="Penjelasan singkat tentang dataset" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">{{ $dataset->definisi }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sumber Keterangan Default</label>
+                            <input type="text" name="sumber_keterangan_default" value="{{ $dataset->sumber_keterangan_default }}" maxlength="255" placeholder="Contoh: BPS Kota Yogyakarta" class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">
+                            <p class="text-[10px] text-slate-500 mt-1">Otomatis mengisi kolom Sumber saat input data manual.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Konsep</label>
+                            <textarea name="konsep" rows="4" placeholder="Definisi konseptual / metodologi pengukuran" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">{{ $dataset->konsep }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Interpretasi</label>
+                            <textarea name="interpretasi" rows="4" placeholder="Cara membaca / menafsirkan nilai dataset" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">{{ $dataset->interpretasi }}</textarea>
+                        </div>
+                    </div>
+                    <div class="p-5 border-t border-slate-200 dark:border-white/10 flex justify-end gap-2 sticky bottom-0 bg-white dark:bg-[#16171C]">
+                        <button type="button" @click="closeMetadata()" class="rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">Batal</button>
+                        <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-bold text-white transition">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     @push('styles')
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
     <style>
         .ts-dropdown { z-index: 99999 !important; }
-        /* Menyeragamkan Tom Select dengan input lainnya */
         .ts-wrapper .ts-control {
             min-height: 44px;
             border-radius: 0.5rem;
             padding: 0.5rem 0.75rem;
-            border-color: #cbd5e1; /* slate-300 */
+            border-color: #cbd5e1;
             background-color: #fff;
         }
         .dark .ts-wrapper .ts-control {
@@ -282,7 +373,7 @@
             color: #fff;
         }
         .ts-wrapper.focus .ts-control {
-            border-color: #6366f1 !important; /* primary-500 */
+            border-color: #6366f1 !important;
             box-shadow: 0 0 0 1px #6366f1 !important;
         }
     </style>
@@ -296,16 +387,22 @@
             return {
                 showNilaiModal: false,
                 nilaiMode: 'create',
-                nilaiForm: { id: null, tahun: {{ date('Y') }}, nilai: '', sumber_keterangan: @js($defaultSumber) },
+                nilaiForm: { id: null, tahun: {{ date('Y') }}, kategori: '', nilai: '', sumber_keterangan: @js($defaultSumber) },
 
                 showIndikatorModal: false,
                 indikatorMode: 'create',
                 indikatorForm: { id: null, tahun: {{ date('Y') }}, nilai: '', id_wilayah: '', sumber_keterangan: @js($defaultSumber) },
 
+                showMetadataModal: false,
+                openMetadata() { this.showMetadataModal = true; },
+                closeMetadata() { this.showMetadataModal = false; },
+
                 tomSelectKecamatan: null,
+                tomSelectKategori: null,
 
                 init() {
                     this.$nextTick(() => {
+                        // Init TomSelect Kecamatan
                         if (this.$refs.kecamatanSelect && typeof TomSelect !== 'undefined') {
                             this.tomSelectKecamatan = new TomSelect(this.$refs.kecamatanSelect, {
                                 create: false,
@@ -317,18 +414,49 @@
                                 }
                             });
                         }
+
+                        // Init TomSelect Sub Kategori
+                        if (this.$refs.kategoriSelect && typeof TomSelect !== 'undefined') {
+                            this.tomSelectKategori = new TomSelect(this.$refs.kategoriSelect, {
+                                create: true, // Izinkan user mengetik kategori baru
+                                createOnBlur: true,
+                                sortField: { field: "text", direction: "asc" },
+                                placeholder: "— Tanpa Sub Kategori —",
+                                dropdownParent: 'body',
+                                onChange: (value) => {
+                                    this.nilaiForm.kategori = value;
+                                }
+                            });
+                        }
                     });
                 },
 
                 openNilaiCreate() {
                     this.nilaiMode = 'create';
-                    this.nilaiForm = { id: null, tahun: {{ date('Y') }}, nilai: '', sumber_keterangan: @js($defaultSumber) };
+                    this.nilaiForm = { id: null, tahun: {{ date('Y') }}, kategori: '', nilai: '', sumber_keterangan: @js($defaultSumber) };
                     this.showNilaiModal = true;
+                    this.$nextTick(() => {
+                        if (this.tomSelectKategori) this.tomSelectKategori.clear();
+                    });
                 },
                 openNilaiEdit(data) {
                     this.nilaiMode = 'edit';
-                    this.nilaiForm = { id: data.id, tahun: data.tahun, nilai: data.nilai, sumber_keterangan: data.sumber_keterangan || '' };
+                    this.nilaiForm = { id: data.id, tahun: data.tahun, kategori: data.kategori || '', nilai: data.nilai, sumber_keterangan: data.sumber_keterangan || '' };
                     this.showNilaiModal = true;
+                    this.$nextTick(() => {
+                        if (this.tomSelectKategori) {
+                            // Jika data.kategori kosong, clear. Jika ada, set value-nya.
+                            if (data.kategori) {
+                                // Jika kategori belum ada di list (misal data lama dari API), tambahkan dulu ke options
+                                if (!this.tomSelectKategori.options[data.kategori]) {
+                                    this.tomSelectKategori.addOption({ value: data.kategori, text: data.kategori });
+                                }
+                                this.tomSelectKategori.setValue(data.kategori);
+                            } else {
+                                this.tomSelectKategori.clear();
+                            }
+                        }
+                    });
                 },
                 closeNilai() { this.showNilaiModal = false; },
 
@@ -359,35 +487,82 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            const years = @json($years);
-            const values = @json($values);
-            if (years.length > 0) {
+            const rawNilais = @json($dataset->nilais);
+            
+            if (rawNilais.length > 0) {
+                // Ekstrak tahun unik dan urutkan
+                const uniqueYears = [...new Set(rawNilais.map(n => parseInt(n.tahun)))].sort((a,b) => a - b);
+                // Ekstrak kategori unik
+                const uniqueKategoris = [...new Set(rawNilais.map(n => n.kategori || 'Utama'))];
+
+                const colors = ['#4f46e5', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
+                let datasets = [];
+
+                uniqueKategoris.forEach((kat, index) => {
+                    let dataPerYear = uniqueYears.map(yr => {
+                        let found = rawNilais.find(n => parseInt(n.tahun) === yr && (n.kategori || 'Utama') === kat);
+                        return found ? found.nilai : null;
+                    });
+                    
+                    datasets.push({
+                        label: kat,
+                        data: dataPerYear,
+                        borderColor: colors[index % colors.length],
+                        backgroundColor: colors[index % colors.length] + '20', // Tambah opacity hex
+                        borderWidth: 2,
+                        fill: uniqueKategoris.length === 1, // Hanya isi background jika 1 garis
+                        tension: 0.3,
+                        pointBackgroundColor: colors[index % colors.length],
+                        pointRadius: 4,
+                        spanGaps: true
+                    });
+                });
+
                 const ctx = document.getElementById('trendChart').getContext('2d');
                 new Chart(ctx, {
                     type: 'line',
                     data: {
-                        labels: years,
-                        datasets: [{
-                            label: '{{ $dataset->satuan ?? "Nilai" }}',
-                            data: values,
-                            borderColor: '#4f46e5',
-                            backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                            borderWidth: 2,
-                            fill: true,
-                            tension: 0.3,
-                            pointBackgroundColor: '#4f46e5',
-                            pointRadius: 4,
-                        }]
+                        labels: uniqueYears,
+                        datasets: datasets
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
-                        scales: { y: { beginAtZero: true } }
+                        plugins: { 
+                            legend: { 
+                                display: uniqueKategoris.length > 1, // Sembunyikan legenda jika hanya 1 garis
+                                position: 'bottom'
+                            } 
+                        },
+                        scales: { 
+                            y: { beginAtZero: false } // Biarkan Chart.js menentukan skala terbaik
+                        }
                     }
                 });
             }
         });
     </script>
+    @if(session('trigger_worker'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,17,21,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;';
+            overlay.innerHTML = '<div style="text-align:center;color:#fff;font-family:system-ui,sans-serif;">' +
+                '<div style="width:48px;height:48px;border:4px solid #fff;border-top-color:transparent;border-radius:50%;margin:0 auto 16px;animation:ayoSpin 0.8s linear infinite;"></div>' +
+                '<div style="font-size:16px;font-weight:600;">Memproses sync...</div>' +
+                '<div style="font-size:13px;color:#cbd5e1;margin-top:4px;">Mohon tunggu, jangan tutup halaman.</div>' +
+                '</div>' +
+                '<style>@keyframes ayoSpin{to{transform:rotate(360deg)}}</style>';
+            document.body.appendChild(overlay);
+
+            fetch('{{ route('operator.bappeda.sektoral.run-worker') }}', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function (r) { return r.json(); })
+            .then(function () { window.location.reload(); })
+            .catch(function () { window.location.reload(); });
+        });
+    </script>
+    @endif
     @endpush
 </x-layouts.operator>

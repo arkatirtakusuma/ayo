@@ -41,9 +41,19 @@
                         @endif
                     </td>
                     <td class="py-3 px-4 text-center">
-                        <a href="{{ route('operator.bappeda.sektoral.dataset-detail', $ds->id) }}" class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-500/20 transition">
-                            <i data-lucide="bar-chart-2" class="w-3 h-3"></i> Detail
-                        </a>
+                        <div class="inline-flex gap-1.5">
+                            <a href="{{ route('operator.bappeda.sektoral.dataset-detail', $ds->id) }}" class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-primary-50 text-primary-700 hover:bg-primary-100 dark:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-500/20 transition">
+                                <i data-lucide="bar-chart-2" class="w-3 h-3"></i> Detail
+                            </a>
+                            @if($ds->id_api_satudata)
+                                <form method="POST" action="{{ route('operator.bappeda.sektoral.dataset.sync', $ds->id) }}" onsubmit="return confirm('Sync dataset \'{{ addslashes($ds->nama) }}\' dari API Satu Data? Data manual tidak akan tertimpa.')" class="inline">
+                                    @csrf
+                                    <button type="submit" class="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:hover:bg-emerald-500/20 transition" title="Sync dari API">
+                                        <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sync
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @empty

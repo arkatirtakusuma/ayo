@@ -15,7 +15,8 @@ class SektoralDataset extends Model
 
     protected $fillable = [
         'tenant_id', 'satudata_dataset_id', 'sektoral_opd_id',
-        'nama', 'id_api_satudata', 'bidang_urusan_nama', 'satuan', 'definisi',
+        'nama', 'id_api_satudata', 'bidang_urusan_nama', 'satuan',
+        'definisi', 'konsep', 'interpretasi',
         'is_prioritas', 'diambil_pada',
         'sumber', 'sumber_keterangan_default',
     ];

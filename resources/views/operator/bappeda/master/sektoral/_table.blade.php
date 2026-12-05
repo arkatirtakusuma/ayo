@@ -2,8 +2,9 @@
     <table class="w-full text-left border-collapse">
         <thead>
             <tr class="border-b border-slate-200 dark:border-white/5 bg-slate-50 dark:bg-white/[0.02]">
-                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Nama OPD</th>
+                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest">Produsen Data</th>
                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-center">Status Prioritas</th>
+                <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-center">Jumlah Dataset</th>
                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-center">Status Sync</th>
                 <th class="py-3 px-4 text-xs font-bold text-slate-500 uppercase tracking-widest text-center w-48">Aksi</th>
             </tr>
@@ -25,6 +26,11 @@
                         @endif
                     </td>
                     <td class="py-3 px-4 text-center">
+                        <a href="{{ route('operator.bappeda.sektoral.datasets', $opd->id) }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400 hover:bg-primary-100 dark:hover:bg-primary-500/20 transition text-xs font-bold">
+                            {{ number_format($opd->datasets_count ?? 0, 0, ',', '.') }} dataset
+                        </a>
+                    </td>
+                    <td class="py-3 px-4 text-center">
                         @if($opd->diambil_pada)
                             <span class="text-[10px] text-emerald-600 font-semibold">
                                 <i data-lucide="check" class="w-3 h-3 inline"></i> 
@@ -36,12 +42,12 @@
                     </td>
                     <td class="py-3 px-4 text-center">
                         <div class="flex items-center justify-center gap-2">
-                            <form method="POST" action="{{ route('operator.bappeda.sektoral.toggle', $opd->id) }}">
-                                @csrf @method('PATCH')
-                                <button type="submit" class="text-[10px] font-semibold px-2 py-1 rounded border {{ $opd->is_prioritas ? 'border-amber-300 text-amber-600 hover:bg-amber-50' : 'border-primary-300 text-primary-600 hover:bg-primary-50' }}">
-                                    {{ $opd->is_prioritas ? 'Batal Prioritas' : 'Set Prioritas' }}
-                                </button>
-                            </form>
+                            <button type="button" 
+                                    data-action="toggle-priority" 
+                                    data-url="{{ route('operator.bappeda.sektoral.toggle', $opd->id) }}"
+                                    class="text-[10px] font-semibold px-2 py-1 rounded border {{ $opd->is_prioritas ? 'border-amber-300 text-amber-600 hover:bg-amber-50' : 'border-primary-300 text-primary-600 hover:bg-primary-50' }}">
+                                {{ $opd->is_prioritas ? 'Batal Prioritas' : 'Set Prioritas' }}
+                            </button>
                             
                             @if($opd->id_api_satudata)
                             <form method="POST" action="{{ route('operator.bappeda.sektoral.sync') }}" class="m-0">
@@ -57,7 +63,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="py-10 text-center text-slate-500 italic">Tidak ada data OPD yang cocok dengan filter.</td>
+                    <td colspan="5" class="py-10 text-center text-slate-500 italic">Tidak ada data produsen data yang cocok dengan filter.</td>
                 </tr>
             @endforelse
         </tbody>

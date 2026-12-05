@@ -97,7 +97,7 @@
                             Catatan: {{ $arsip->catatan_versi }}
                         </span>
                         <span class="text-[10px] font-normal tracking-normal text-slate-500 dark:text-slate-400 block normal-case">
-                            Dibekukan: {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY HH:mm:ss') }} WIB
+                            Diarsipkan: {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY HH:mm:ss') }} WIB
                         </span>
                     </div>
                 @endif
@@ -169,7 +169,8 @@
             {{-- Footer --}}
             <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
                 <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
-                    &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics - Laporan Internal {{ $namaPemda }}
+                    Laporan Internal Pemerintah {{ $namaPemda }}<br>
+                    &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics
                 </p>
             </div>
         </div>
