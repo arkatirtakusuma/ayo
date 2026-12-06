@@ -1,15 +1,14 @@
-<x-layouts.operator title="Integrasi BPS — AYO" activeMenu="sektoral">
-    <div x-data="bpsManager({{ json_encode($selectedTableIds) }})">
-
-        {{-- HEADER --}}
+<x-layouts.operator title="Integrasi BPS Statis — AYO" activeMenu="sektoral">
+    <div x-data="staticBpsManager()">
+        {{-- HEADER & TAB --}}
         <div class="mb-6">
-            <div class="flex items-center gap-2 mb-2">
+            <div class="flex items-center gap-2 mb-4">
                 <a href="{{ route('operator.bappeda.sektoral.index') }}" class="text-sm font-semibold text-primary-600 hover:underline flex items-center gap-1">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Sinkronisasi
                 </a>
             </div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Integrasi BPS WebAPI</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Domain BPS: <span class="font-mono font-bold text-primary-600">{{ $domainCode }}</span> — Tarik data tabel statis dari Badan Pusat Statistik.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pilih sumber data yang ingin ditarik ke dalam AYO.</p>
         </div>
 
         {{-- TAB NAVIGASI --}}
@@ -29,62 +28,53 @@
             <x-alert type="error" class="mb-4" title="Gagal">{{ session('error') }}</x-alert>
         @endif
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            {{-- KIRI: Daftar tabel BPS yang sudah dipilih --}}
-            <div class="lg:col-span-2">
-                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden">
-                    <div class="p-4 border-b border-slate-200 dark:border-white/5 flex justify-between items-center">
-                        <h2 class="text-sm font-bold text-slate-900 dark:text-white">Tabel BPS yang Sudah Dipilih</h2>
-                        <span class="text-xs text-slate-500">{{ $mappings->total() }} tabel</span>
-                    </div>
-                    <div id="ajax-table-container" x-ref="tableContainer" @click="handlePaginationClick($event)" class="transition-opacity duration-300">
-                        @include('operator.bappeda.master.sektoral._bps-table')
-                    </div>
+        {{-- KONTEN UTAMA (FULL WIDTH) --}}
+        <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden w-full">
+            <div class="p-4 border-b border-slate-200 dark:border-white/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Tabel Statis BPS</h2>
+                    <p class="text-xs text-slate-500 mt-1">Data tabel statis (Excel) yang sudah dipilih dan di-sinkronisasi.</p>
                 </div>
+                <button @click="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 py-2 rounded-lg transition flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Tambah Tabel BPS
+                </button>
             </div>
+            
+            <div id="ajax-table-container" x-ref="tableContainer" @click="handlePaginationClick($event)" class="transition-opacity duration-300">
+                @include('operator.bappeda.master.sektoral._bps-table')
+            </div>
+        </div>
 
-            {{-- KANAN: Daftar 142 tabel BPS yang tersedia --}}
-            <div class="lg:col-span-1">
-                <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden sticky top-24">
-                    <div class="p-4 border-b border-slate-200 dark:border-white/5">
-                        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-4">Tabel BPS Tersedia</h2>
-                        {{-- Dropdown Filter Subjek (Tom Select) --}}
-                        <select x-ref="subjectSelect" class="w-full text-sm"></select>
-                        <input type="text" x-model="searchTabel" placeholder="Cari judul tabel..." class="w-full h-10 px-3 mb-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm mt-3">
+        {{-- MODAL TAMBAH TABEL STATIS --}}
+        <div x-show="isModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" style="display: none;">
+            <div @click.away="isModalOpen = false" class="bg-white dark:bg-[#16171C] rounded-xl shadow-2xl w-full max-w-lg border border-slate-200 dark:border-white/10">
+                <form method="POST" action="{{ route('operator.bappeda.sektoral.bps.simpan') }}">
+                    @csrf
+                    <input type="hidden" name="subject_id" id="input-subject-id">
+                    <input type="hidden" name="subject_name" id="input-subject-name">
+                    <input type="hidden" name="table_id" id="input-table-id">
+                    <input type="hidden" name="table_title" id="input-table-title">
+
+                    <div class="p-5 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02]">
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tambah Tabel Statis</h3>
+                        <p class="text-xs text-slate-500 mt-1">Cari judul tabel BPS yang ingin ditarik datanya (format Excel).</p>
                     </div>
-                    <div class="max-h-[70vh] overflow-y-auto" x-show="!isLoadingTables">
-                        <template x-if="filteredTables.length === 0">
-                            <div class="p-4 text-center text-sm text-slate-500 italic">
-                                <template x-if="isLoadingTables"><span>Memuat...</span></template>
-                                <template x-if="!isLoadingTables"><span>Tidak ada tabel cocok.</span></template>
-                            </div>
-                        </template>
-                        <template x-for="t in filteredTables" :key="t.table_id">
-                            <div class="p-3 border-b border-slate-100 dark:border-white/5 hover:bg-slate-50 dark:hover:bg-white/5 transition">
-                                <p class="text-xs font-bold text-slate-800 dark:text-slate-200 leading-snug" x-text="t.title"></p>
-                                <p class="text-[10px] text-slate-500 mt-1" x-text="t.subj"></p>
-                                <div class="flex justify-between items-center mt-2">
-                                    <span class="text-[10px] text-slate-400" x-text="'ID: ' + t.table_id"></span>
-                                    <form method="POST" action="{{ route('operator.bappeda.sektoral.bps.simpan') }}" class="inline">
-                                        @csrf
-                                        <input type="hidden" name="subject_id" :value="t.subj_id">
-                                        <input type="hidden" name="subject_name" :value="t.subj">
-                                        <input type="hidden" name="table_id" :value="t.table_id">
-                                        <input type="hidden" name="table_title" :value="t.title">
-                                        <button type="submit" class="text-[10px] font-bold px-2 py-1 rounded bg-primary-600 hover:bg-primary-700 text-white transition">
-                                            + Pilih
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </template>
+                    
+                    <div class="p-6 space-y-5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Cari Tabel BPS <span class="text-red-500">*</span></label>
+                            <select id="pilih-tabel-statis" class="w-full text-sm"></select>
+                            <p class="text-[10px] text-slate-500 mt-2">Ketik judul tabel (misal: Kemiskinan, IPM) untuk mencari.</p>
+                        </div>
                     </div>
-                    <div x-show="isLoadingTables" class="p-6 text-center">
-                        <div class="w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                        <p class="text-xs text-slate-500 mt-2">Memuat 142 tabel BPS...</p>
+                    
+                    <div class="p-5 border-t border-slate-200 dark:border-white/10 flex justify-end gap-2 bg-slate-50 dark:bg-white/[0.02]">
+                        <button type="button" @click="isModalOpen = false" class="px-5 py-2.5 bg-white dark:bg-transparent border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg transition" :disabled="!isSelected">
+                            Simpan Tabel
+                        </button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>
@@ -92,92 +82,94 @@
     @push('styles')
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
     <style>
-        .ts-wrapper .ts-control { min-height: 40px; border-radius: 0.5rem; border-color: #cbd5e1; }
+        .ts-wrapper .ts-control { min-height: 44px; border-radius: 0.5rem; border-color: #cbd5e1; background-color: #fff; }
         .dark .ts-wrapper .ts-control { border-color: rgba(255,255,255,0.1); background-color: #0F1115; color: #fff; }
+        .ts-dropdown { z-index: 99999 !important; }
     </style>
     @endpush
-    
+
     @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
-        function bpsManager(selectedTableIds = []) {
-            return {
-                isLoadingTables: false,
-                searchTabel: '',
-                selectedSubject: '',
-                tables: [],
-                selectedTableIds: selectedTableIds,
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('staticBpsManager', () => ({
+                isModalOpen: false,
+                isSelected: false,
+                tsTable: null,
+                allTables: [],
+                selectedTableIds: @json($selectedTableIds ?? []),
                 isFetching: false,
-                tsSubject: null, // Variabel untuk menyimpan instance Tom Select
 
-                init() {
-                    this.$nextTick(() => {
-                        // Inisialisasi Tom Select untuk Filter Subjek
-                        if (this.$refs.subjectSelect && typeof TomSelect !== 'undefined') {
-                            this.tsSubject = new TomSelect(this.$refs.subjectSelect, {
-                                create: false,
-                                sortField: { field: "text", direction: "asc" },
-                                placeholder: "Semua Subjek...",
-                                onChange: (value) => {
-                                    this.selectedSubject = value;
-                                }
-                            });
-                        }
-                    });
-                    this.loadAvailableTables();
+                async init() {
+                    // Tarik semua tabel BPS statis saat halaman dimuat
+                    await this.loadTables();
                 },
 
-                async loadAvailableTables() {
-                    this.isLoadingTables = true;
+                async loadTables() {
                     try {
                         const res = await fetch('{{ route('operator.bappeda.sektoral.bps.available-tables') }}');
                         const data = await res.json();
-                        this.tables = data.data || [];
-                        
-                        // Setelah data masuk, isi opsi ke Tom Select
-                        if (this.tsSubject) {
-                            // Tambahkan opsi default "Semua Subjek"
-                            this.tsSubject.addOption({ value: '', text: 'Semua Subjek' });
-                            
-                            // Tambahkan opsi dari data unik subjek
-                            this.uniqueSubjects.forEach(subj => {
-                                this.tsSubject.addOption({ value: subj, text: subj });
-                            });
-                            
-                            // Set nilai awal (kosong)
-                            this.tsSubject.setValue('');
-                        }
-
+                        this.allTables = data.data || [];
                     } catch (e) {
-                        console.error('Gagal load tabel BPS:', e);
-                    } finally {
-                        this.isLoadingTables = false;
+                        console.error('Gagal load tabel statis BPS:', e);
                     }
                 },
 
-                // Ambil daftar subjek unik dari tabel yang tersedia
-                get uniqueSubjects() {
-                    const subjects = this.tables.map(t => t.subj).filter(Boolean);
-                    return [...new Set(subjects)].sort();
+                async openModal() {
+                    this.isModalOpen = true;
+                    this.isSelected = false;
+                    
+                    // Pastikan data tabel sudah terunduh
+                    if (this.allTables.length === 0) {
+                        await this.loadTables();
+                    }
+                    
+                    // Gunakan $nextTick agar Tom Select langsung muncul tanpa jeda
+                    this.$nextTick(() => {
+                        this.initTomSelect();
+                    });
                 },
 
-                get filteredTables() {
-                    return this.tables.filter(t => {
-                        // 1. Sembunyikan jika sudah dipilih
-                        if (this.selectedTableIds.includes(String(t.table_id))) {
-                            return false;
-                        }
-                        // 2. Filter berdasarkan Subjek
-                        if (this.selectedSubject && t.subj !== this.selectedSubject) {
-                            return false;
-                        }
-                        // 3. Filter berdasarkan Pencarian Teks
-                        if (this.searchTabel) {
-                            const q = this.searchTabel.toLowerCase();
-                            return (t.title || '').toLowerCase().includes(q) || (t.subj || '').toLowerCase().includes(q);
-                        }
-                        return true;
-                    });
+                initTomSelect() {
+                    // Hancurkan instance lama jika ada, agar data selalu fresh
+                    if (this.tsTable) {
+                        this.tsTable.destroy();
+                        this.tsTable = null;
+                    }
+
+                    if (document.getElementById('pilih-tabel-statis') && typeof TomSelect !== 'undefined') {
+                        
+                        // Filter tabel yang sudah dipilih agar tidak muncul lagi
+                        const availableOptions = this.allTables
+                            .filter(t => !this.selectedTableIds.includes(String(t.table_id)))
+                            .map(t => ({
+                                value: String(t.table_id),
+                                text: t.title,
+                                subj_id: t.subj_id,
+                                subj: t.subj
+                            }));
+
+                        this.tsTable = new TomSelect('#pilih-tabel-statis', {
+                            create: false,
+                            placeholder: 'Ketik judul tabel...',
+                            dropdownParent: 'body',
+                            maxOptions: null,
+                            options: availableOptions,
+                            items: [],
+                            onChange: (value) => {
+                                const item = this.tsTable.options[value];
+                                if (item) {
+                                    document.getElementById('input-table-id').value = value;
+                                    document.getElementById('input-table-title').value = item.text;
+                                    document.getElementById('input-subject-id').value = item.subj_id;
+                                    document.getElementById('input-subject-name').value = item.subj;
+                                    this.isSelected = true;
+                                } else {
+                                    this.isSelected = false;
+                                }
+                            }
+                        });
+                    }
                 },
 
                 fetchTable(url = null) {
@@ -206,8 +198,8 @@
                         this.fetchTable(link.href);
                     }
                 }
-            }
-        }
+            }));
+        });
     </script>
     @endpush
 </x-layouts.operator>
