@@ -1,5 +1,5 @@
 <x-layouts.operator title="Integrasi BPS — AYO" activeMenu="sektoral">
-    <div x-data="bpsManager()">
+    <div x-data="bpsManager({{ json_encode($selectedTableIds) }})">
 
         {{-- HEADER --}}
         <div class="mb-6">
@@ -10,6 +10,16 @@
             </div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Integrasi BPS WebAPI</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Domain BPS: <span class="font-mono font-bold text-primary-600">{{ $domainCode }}</span> — Tarik data tabel statis dari Badan Pusat Statistik.</p>
+        </div>
+
+        {{-- TAB NAVIGASI --}}
+        <div class="flex border-b border-slate-200 dark:border-slate-700 mb-6">
+            <a href="{{ route('operator.bappeda.sektoral.bps.index') }}" class="px-6 py-3 text-sm font-bold text-primary-600 border-b-2 border-primary-600 bg-primary-50 dark:bg-primary-500/10">
+                Tabel Statis (Excel)
+            </a>
+            <a href="{{ route('operator.bappeda.sektoral.bps-dinamis.index') }}" class="px-6 py-3 text-sm font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 transition">
+                Tabel Dinamis (JSON)
+            </a>
         </div>
 
         @if (session('sukses'))
@@ -38,8 +48,10 @@
             <div class="lg:col-span-1">
                 <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl overflow-hidden sticky top-24">
                     <div class="p-4 border-b border-slate-200 dark:border-white/5">
-                        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-2">Tabel BPS Tersedia</h2>
-                        <input type="text" x-model="searchTabel" placeholder="Cari judul tabel..." class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm">
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white mb-4">Tabel BPS Tersedia</h2>
+                        {{-- Dropdown Filter Subjek (Tom Select) --}}
+                        <select x-ref="subjectSelect" class="w-full text-sm"></select>
+                        <input type="text" x-model="searchTabel" placeholder="Cari judul tabel..." class="w-full h-10 px-3 mb-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm mt-3">
                     </div>
                     <div class="max-h-[70vh] overflow-y-auto" x-show="!isLoadingTables">
                         <template x-if="filteredTables.length === 0">
@@ -77,16 +89,41 @@
         </div>
     </div>
 
+    @push('styles')
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <style>
+        .ts-wrapper .ts-control { min-height: 40px; border-radius: 0.5rem; border-color: #cbd5e1; }
+        .dark .ts-wrapper .ts-control { border-color: rgba(255,255,255,0.1); background-color: #0F1115; color: #fff; }
+    </style>
+    @endpush
+    
     @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <script>
-        function bpsManager() {
+        function bpsManager(selectedTableIds = []) {
             return {
                 isLoadingTables: false,
                 searchTabel: '',
+                selectedSubject: '',
                 tables: [],
+                selectedTableIds: selectedTableIds,
                 isFetching: false,
+                tsSubject: null, // Variabel untuk menyimpan instance Tom Select
 
                 init() {
+                    this.$nextTick(() => {
+                        // Inisialisasi Tom Select untuk Filter Subjek
+                        if (this.$refs.subjectSelect && typeof TomSelect !== 'undefined') {
+                            this.tsSubject = new TomSelect(this.$refs.subjectSelect, {
+                                create: false,
+                                sortField: { field: "text", direction: "asc" },
+                                placeholder: "Semua Subjek...",
+                                onChange: (value) => {
+                                    this.selectedSubject = value;
+                                }
+                            });
+                        }
+                    });
                     this.loadAvailableTables();
                 },
 
@@ -96,6 +133,21 @@
                         const res = await fetch('{{ route('operator.bappeda.sektoral.bps.available-tables') }}');
                         const data = await res.json();
                         this.tables = data.data || [];
+                        
+                        // Setelah data masuk, isi opsi ke Tom Select
+                        if (this.tsSubject) {
+                            // Tambahkan opsi default "Semua Subjek"
+                            this.tsSubject.addOption({ value: '', text: 'Semua Subjek' });
+                            
+                            // Tambahkan opsi dari data unik subjek
+                            this.uniqueSubjects.forEach(subj => {
+                                this.tsSubject.addOption({ value: subj, text: subj });
+                            });
+                            
+                            // Set nilai awal (kosong)
+                            this.tsSubject.setValue('');
+                        }
+
                     } catch (e) {
                         console.error('Gagal load tabel BPS:', e);
                     } finally {
@@ -103,10 +155,29 @@
                     }
                 },
 
+                // Ambil daftar subjek unik dari tabel yang tersedia
+                get uniqueSubjects() {
+                    const subjects = this.tables.map(t => t.subj).filter(Boolean);
+                    return [...new Set(subjects)].sort();
+                },
+
                 get filteredTables() {
-                    if (!this.searchTabel) return this.tables;
-                    const q = this.searchTabel.toLowerCase();
-                    return this.tables.filter(t => (t.title || '').toLowerCase().includes(q) || (t.subj || '').toLowerCase().includes(q));
+                    return this.tables.filter(t => {
+                        // 1. Sembunyikan jika sudah dipilih
+                        if (this.selectedTableIds.includes(String(t.table_id))) {
+                            return false;
+                        }
+                        // 2. Filter berdasarkan Subjek
+                        if (this.selectedSubject && t.subj !== this.selectedSubject) {
+                            return false;
+                        }
+                        // 3. Filter berdasarkan Pencarian Teks
+                        if (this.searchTabel) {
+                            const q = this.searchTabel.toLowerCase();
+                            return (t.title || '').toLowerCase().includes(q) || (t.subj || '').toLowerCase().includes(q);
+                        }
+                        return true;
+                    });
                 },
 
                 fetchTable(url = null) {

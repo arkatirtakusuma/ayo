@@ -20,11 +20,9 @@
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Daftar Riwayat
                 </a>
                 <div class="flex gap-2">
-                    {{-- Aksi Cetak & PDF --}}
                     <button onclick="window.print()" class="text-[10px] sm:text-xs font-bold uppercase tracking-widest border border-slate-900 dark:border-slate-300 text-slate-900 dark:text-slate-300 px-3 py-1.5 hover:bg-slate-900 hover:text-white transition flex items-center gap-1.5 whitespace-nowrap">
                         <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
                     </button>
-                    {{-- Tombol Refresh (Hanya Owner) --}}
                     @if($isOwner)
                         <form method="POST" action="{{ route('eksekutif.analisis-tematik.refresh', $riwayat->id) }}" class="inline" onsubmit="return confirm('Proses ulang analisis ini dengan AI? Hasil lama akan ditimpa.')">
                             @csrf
@@ -53,6 +51,7 @@
             </header>
 
             <div class="p-6 md:p-10">
+                {{-- GRID KONTEN UTAMA --}}
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-4">
                     
                     {{-- KIRI: Konten Utama --}}
@@ -132,7 +131,7 @@
                             </ul>
 
                             {{-- TAUTAN 5 ANALISIS LAIN --}}
-                            <div class="pt-6 border-t border-slate-300 dark:border-slate-700">
+                            <div class="mt-8 pt-6 border-t border-slate-300 dark:border-slate-700">
                                 <h3 class="font-serif text-lg font-bold text-slate-900 dark:text-white mb-4 uppercase">Analisis Lainnya</h3>
                                 <ul class="space-y-3">
                                     @foreach($analisisTerkait as $terkait)
@@ -157,7 +156,114 @@
                         </div>
                     </div>
                 </div>
-            </div>
+
+                {{-- TABEL DATA MENTAH (Full Width di bawah) --}}
+                <div x-data="{ open: false }" class="mt-12 pt-6 border-t-4 border-double border-slate-900 dark:border-slate-300">
+                    <button type="button" @click="open = !open" class="flex items-center justify-between w-full text-left group mb-6">
+                        <h2 class="font-serif text-3xl font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition uppercase tracking-wide">Tabel Data Pendukung</h2>
+                        <i data-lucide="chevron-down" class="w-8 h-8 text-slate-500 transition-transform duration-300" :class="open ? 'rotate-180' : ''"></i>
+                    </button>
+                    
+                    <div x-show="open" x-collapse class="space-y-10">
+                        {{-- TABEL A: USULAN WARGA --}}
+                        <div class="mb-6">
+                            <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-4">Data A: Usulan Warga per Kategori (Top 10)</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-left border-collapse border border-slate-300 dark:border-slate-700">
+                                    <thead class="bg-slate-200 dark:bg-slate-800">
+                                        <tr>
+                                            <th class="px-4 py-3 border border-slate-300 dark:border-slate-700 font-serif">Kategori Item</th>
+                                            <th class="px-4 py-3 border border-slate-300 dark:border-slate-700 text-right font-serif w-32">Jumlah Usulan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse(($riwayat->hasil_json['data_usulan'] ?? []) as $u)
+                                        <tr class="hover:bg-white dark:hover:bg-black/20">
+                                            <td class="px-4 py-3 border border-slate-300 dark:border-slate-700">{{ $u['nama_item_snapshot'] }}</td>
+                                            <td class="px-4 py-3 border border-slate-300 dark:border-slate-700 text-right font-bold">{{ $u['total'] }}</td>
+                                        </tr>
+                                        @empty
+                                        <tr>
+                                            <td colspan="2" class="px-4 py-3 border border-slate-300 dark:border-slate-700 text-center italic text-slate-500">Data usulan tidak tersedia.</td>
+                                        </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {{-- TABEL B: DATASET YANG DIGUNAKAN (Dipindah dari Sidebar) --}}
+                        <div class="mb-6">
+                            <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-4">Data B: Daftar Dataset yang Digunakan AI</h4>
+                            <ul class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                @forelse(($riwayat->hasil_json['datasets_used'] ?? []) as $ds)
+                                    <li class="flex justify-between items-start gap-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-black/20 p-3 rounded-lg">
+                                        <div class="flex-1">
+                                            <p class="text-sm font-serif text-slate-800 dark:text-slate-200 leading-snug">{{ $ds['nama'] }}</p>
+                                            <p class="text-[10px] text-slate-500 mt-1">{{ $ds['jumlah_data'] }} baris data tahunan</p>
+                                        </div>
+                                        <span class="flex-shrink-0 mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider 
+                                            {{ $ds['sumber'] === 'BPS' ? 'bg-blue-100 text-blue-700' : ($ds['sumber'] === 'LOKAL' ? 'bg-purple-100 text-purple-700' : 'bg-emerald-100 text-emerald-700') }}">
+                                            {{ $ds['sumber'] }}
+                                        </span>
+                                    </li>
+                                @empty
+                                    <li class="text-xs text-slate-500 italic col-span-2">Tidak ada data sektoral yang digunakan.</li>
+                                @endforelse
+                            </ul>
+                        </div>
+
+                        {{-- TABEL C: DATA SEKTORAL --}}
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-4">Data C: Nilai Indikator Makro</h4>
+                            <div class="overflow-x-auto border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-sm text-left border-collapse table-fixed">
+                                    <thead class="bg-slate-200 dark:bg-slate-800">
+                                        <tr>
+                                            <th class="px-4 py-3 border border-slate-300 dark:border-slate-700 font-serif w-[25%]">Dataset</th>
+                                            <th class="px-4 py-3 border border-slate-300 dark:border-slate-700 font-serif text-center w-[10%]">Satuan</th>
+                                            <th class="px-4 py-3 border border-slate-300 dark:border-slate-700 font-serif w-[65%]">Data Tahunan (Kategori & Sumber)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white dark:bg-[#1a1a1a]">
+                                        @forelse(($riwayat->hasil_json['data_sektoral'] ?? []) as $sd)
+                                        <tr class="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                                            <td class="px-4 py-4 border border-slate-300 dark:border-slate-700 font-bold align-top break-words text-slate-800 dark:text-slate-200">
+                                                {{ $sd['nama'] }}
+                                            </td>
+                                            <td class="px-4 py-4 border border-slate-300 dark:border-slate-700 text-center align-top text-slate-600 dark:text-slate-400">
+                                                {{ $sd['satuan'] ?? '-' }}
+                                            </td>
+                                            <td class="px-4 py-3 border border-slate-300 dark:border-slate-700 text-xs align-top">
+                                                <div class="max-h-40 overflow-y-auto space-y-2 pr-2">
+                                                    @php $hasData = false; @endphp
+                                                    @foreach(($sd['nilais'] ?? []) as $n)
+                                                        @if($n['nilai'] == 0 || $n['nilai'] === null) @continue @endif
+                                                        @php 
+                                                            $hasData = true;
+                                                            $kat = !empty($n['kategori']) ? "<span class='text-primary-600 font-bold'>[{$n['kategori']}]</span> " : "";
+                                                            $src = !empty($n['sumber_keterangan']) ? " <span class='text-slate-400 italic'>({$n['sumber_keterangan']})</span>" : "";
+                                                        @endphp
+                                                        <div class="whitespace-nowrap">{!! $kat !!} {{ $n['tahun'] }}: <span class="font-semibold">{{ $n['nilai'] }}</span> {!! $src !!}</div>
+                                                    @endforeach
+                                                    @if(!$hasData)
+                                                        <span class="text-slate-400 italic">Belum ada data valid</span>
+                                                    @endif
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        @empty
+                                        <tr>
+                                            <td colspan="3" class="px-4 py-3 border border-slate-300 dark:border-slate-700 text-center italic text-slate-500">Data sektoral tidak tersedia.</td>
+                                        </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> {{-- END p-6 md:p-10 --}}
 
             {{-- FOOTER --}}
             <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">

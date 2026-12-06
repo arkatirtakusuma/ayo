@@ -1673,14 +1673,13 @@ class DashboardEksekutifController extends Controller
 
         $dataTeksSektoral = "";
         foreach ($sektoralData as $ds) {
-            // Sertakan Konsep & Interpretasi agar AI paham konteks satuan
             $konsepText = $ds->konsep ? " (Konsep: {$ds->konsep})" : "";
             $interpText = $ds->interpretasi ? " (Interpretasi: {$ds->interpretasi})" : "";
             
             $dataTeksSektoral .= "Dataset: {$ds->nama} [{$ds->satuan}]{$konsepText}{$interpText}\n";
             
             foreach ($ds->nilais as $n) {
-                // Format: Tahun 2024 [Kategori] : 6.8 (Sumber: BPS)
+                if ($n->nilai === null || (float) $n->nilai == 0) continue; // <-- FILTER NILAI 0
                 $kat = $n->kategori ? " [{$n->kategori}]" : "";
                 $sum = $n->sumber_keterangan 
                     ? " (Sumber: {$n->sumber_keterangan})" 
@@ -1689,6 +1688,7 @@ class DashboardEksekutifController extends Controller
             }
 
             foreach ($ds->indikators as $ind) {
+                if ($ind->nilai === null || (float) $ind->nilai == 0) continue; // <-- FILTER NILAI 0
                 $sum = $ind->sumber_keterangan 
                     ? " (Sumber: {$ind->sumber_keterangan})" 
                     : " (Sumber: " . ($ind->sumber_data === 'MANUAL' ? 'Manual' : ($ind->sumber_data === 'BPS' ? 'BPS' : 'API')) . ")";
@@ -1990,12 +1990,13 @@ class DashboardEksekutifController extends Controller
             ->select('nama_item_snapshot', DB::raw('count(*) as total'))
             ->groupBy('nama_item_snapshot')->orderByDesc('total')->take(5)->get();
 
+        // Hanya ambil dataset yang punya nilai > 0 agar tidak menarik dataset kosong
         $sektoralData = \App\Models\SektoralDataset::where('tenant_id', $tenantId)
             ->with(['nilais' => fn($q) => $q->whereNull('di_override_at')->orderBy('tahun')])
-            ->where(function($q) {
-                $q->whereNull('id_api_satudata')->orWhereHas('nilais', fn($n) => $n->whereNull('di_override_at'));
+            ->whereHas('nilais', function($q) {
+                $q->whereNull('di_override_at')->where('nilai', '>', 0);
             })
-            ->take(15)->get();
+            ->take(20)->get();
 
         $dataTeksUsulan = $topKategori->map(fn($u) => "- Kategori: {$u->nama_item_snapshot} | Total: {$u->total} usulan")->implode("\n");
         $dataTeksSpesifik = $usulanSpesifik->isEmpty() ? "Tidak ada usulan yang secara eksplisit menyebut kata '{$tema}'." 
@@ -2003,7 +2004,6 @@ class DashboardEksekutifController extends Controller
 
         $dataTeksSektoral = "";
         foreach ($sektoralData as $ds) {
-            // Sertakan Konsep & Interpretasi
             $konsepText = $ds->konsep ? " (Konsep: {$ds->konsep})" : "";
             $interpText = $ds->interpretasi ? " (Interpretasi: {$ds->interpretasi})" : "";
             
@@ -2011,6 +2011,7 @@ class DashboardEksekutifController extends Controller
             $dataTeksSektoral .= "Dataset {$sumberLabel}: {$ds->nama} [{$ds->satuan}]{$konsepText}{$interpText}\n";
             
             foreach ($ds->nilais as $n) {
+                if ($n->nilai === null || (float) $n->nilai == 0) continue; // <-- FILTER NILAI 0
                 $kat = $n->kategori ? " [{$n->kategori}]" : "";
                 $src = $n->sumber_keterangan 
                     ? " (Sumber: {$n->sumber_keterangan})" 
@@ -2047,10 +2048,26 @@ class DashboardEksekutifController extends Controller
             $anomali = $data['anomali'] ?? [];
             unset($data['anomali']); // Pisahkan anomali dari hasil utama
 
+            // Kumpulkan info dataset yang dipakai
+            $datasetsUsed = $sektoralData->map(fn($ds) => [
+                'nama' => $ds->nama,
+                'sumber' => $ds->sumber,
+                'jumlah_data' => $ds->nilais->count(),
+            ])->toArray();
+            
+            $data['datasets_used'] = $datasetsUsed;
+
+            // Simpan data mentah untuk "Tabel Data Pendukung"
+            $data['data_usulan'] = $topKategori->toArray();
+            $data['data_sektoral'] = $sektoralData->toArray();
+
             return ['hasil' => $data, 'anomali' => $anomali];
         } catch (\Throwable $e) {
             \Log::error('Gagal analisis tematik: ' . $e->getMessage());
-            return ['error' => 'Gagal memproses AI. Silakan coba lagi.'];
+            $pesan = str_contains($e->getMessage(), 'JSON') 
+                ? 'Server AI sedang sibuk (High Demand). Silakan coba 1-2 menit lagi.' 
+                : 'Gagal memproses AI: ' . $e->getMessage();
+            return ['error' => $pesan];
         }
     }
 }

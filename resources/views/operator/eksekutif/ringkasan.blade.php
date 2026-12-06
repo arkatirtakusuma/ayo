@@ -320,7 +320,7 @@
                                                 Insight Sektoral →
                                             </h2>
                                             <p class="text-lg font-serif italic text-slate-600 dark:text-slate-400 mt-2 max-w-3xl">
-                                                Telaah korelasi cerdas antara usulan warga dengan indikator makro (Kemiskinan, Gini, IPM, TPT) dari Satu Data Jogja.
+                                                Telaah korelasi cerdas antara usulan warga dengan indikator makro Pembangunan.
                                             </p>
                                         </div>
                                         <div class="flex-shrink-0 mt-4 md:mt-0">
@@ -339,7 +339,7 @@
                                     <h2 class="font-serif text-3xl font-bold text-slate-900 dark:text-white">
                                         Analisis Tematik AI
                                     </h2>
-                                    <p class="text-sm font-serif italic text-slate-600 dark:text-slate-400 mt-1">
+                                    <p class="text-lg font-serif italic text-slate-600 dark:text-slate-400 mt-2 max-w-3xl">
                                         Ketik tema bebas di bawah ini (misal: "Dampak Banjir", "Kesejahteraan Lansia").
                                     </p>
                                 </div>
@@ -353,16 +353,12 @@
                                     </button>
                                 </form>
 
-                                <div class="mt-4 text-right">
-                                    <a href="{{ route('eksekutif.analisis-tematik') }}" class="inline-flex items-center gap-1 text-xs font-bold text-primary-600 hover:underline">
-                                        Lihat Daftar Riwayat Analisis &rarr;
+                                <div class="mt-4 text-center">
+                                    <a href="{{ route('eksekutif.analisis-tematik') }}" class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:underline">
+                                        Lihat Daftar Semua Analisis &rarr;
                                     </a>
                                 </div>
                             </div>
-
-                            <p class="mt-4 text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
-                                Disusun otomatis dari basis data {{ $namaAplikasi }}.
-                            </p>
                         </div>
                     </div>
 
@@ -410,6 +406,9 @@
             
             {{-- Footer Koran --}}
             <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
+                <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
+                    Disusun otomatis dari basis data {{ $namaAplikasi }}.
+                </p>
                 <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
                     Laporan Internal Pemerintah {{ $namaPemda }}<br>
                     &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics

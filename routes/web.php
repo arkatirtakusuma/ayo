@@ -435,6 +435,13 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/bps/simpan', [\App\Http\Controllers\AdminSektoralController::class, 'bpsSimpan'])->name('bps.simpan');
             Route::post('/bps/{mappingId}/sync', [\App\Http\Controllers\AdminSektoralController::class, 'bpsSync'])->name('bps.sync');
             Route::delete('/bps/{mappingId}', [\App\Http\Controllers\AdminSektoralController::class, 'bpsHapus'])->name('bps.hapus');
+
+            // Fase 15: BPS Dinamis
+            Route::get('/bps-dinamis', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisIndex'])->name('bps-dinamis.index');
+            Route::get('/bps-dinamis/ajax-variables', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisAjaxVariables'])->name('bps-dinamis.ajax-variables');
+            Route::post('/bps-dinamis/simpan', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisSimpan'])->name('bps-dinamis.simpan');
+            Route::post('/bps-dinamis/{id}/sync', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisSync'])->name('bps-dinamis.sync');
+            Route::delete('/bps-dinamis/{id}', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisHapus'])->name('bps-dinamis.hapus');
         });
     });
 

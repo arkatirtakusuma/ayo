@@ -559,33 +559,53 @@ class AiMatchingService
         }
 
         $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
+        $maxRetries = 3;
+        $attempt = 0;
 
-        try {
-            $response = Http::timeout(90)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                    'contents' => [[
-                        'parts' => [['text' => $prompt]],
-                    ]],
-                    'generationConfig' => [
-                        'temperature' => 0.3,
-                        'maxOutputTokens' => 3000, // Token besar untuk analisis panjang
-                        'responseMimeType' => 'application/json',
-                    ],
-                ]);
+        while ($attempt < $maxRetries) {
+            $attempt++;
+            try {
+                $response = Http::timeout(90)
+                    ->withHeaders(['Content-Type' => 'application/json'])
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                        'contents' => [[
+                            'parts' => [['text' => $prompt]],
+                        ]],
+                        'generationConfig' => [
+                            'temperature' => 0.3,
+                            'maxOutputTokens' => 4000,
+                            'responseMimeType' => 'application/json',
+                        ],
+                    ]);
 
-            if (! $response->successful()) {
+                // Jika sukses, langsung kembalikan
+                if ($response->successful()) {
+                    $json = $response->json();
+                    $teks = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
+                    return $teks ? trim($teks) : '';
+                }
+
+                // Jika 503 (Server sibuk) atau 429 (Rate limit), coba lagi
+                if (in_array($response->status(), [503, 429, 500])) {
+                    Log::warning("analisisSektoral attempt {$attempt}: HTTP " . $response->status() . ". Retrying in " . (2 * $attempt) . "s...");
+                    sleep(2 * $attempt); // Exponential backoff: 2s, 4s, 6s
+                    continue;
+                }
+
+                // Error lain yang tidak bisa di-retry (401, 400, dll)
                 Log::warning('analisisSektoral HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
                 return '';
+
+            } catch (\Throwable $e) {
+                Log::warning("analisisSektoral attempt {$attempt} exception: " . $e->getMessage());
+                if ($attempt >= $maxRetries) {
+                    return '';
+                }
+                sleep(2 * $attempt);
             }
-
-            $json = $response->json();
-            $teks = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
-
-            return $teks ? trim($teks) : '';
-        } catch (\Throwable $e) {
-            Log::warning('analisisSektoral exception: ' . $e->getMessage());
-            return '';
         }
+
+        Log::error("analisisSektoral: Gagal setelah {$maxRetries} percobaan.");
+        return '';
     }
 }

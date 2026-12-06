@@ -652,12 +652,18 @@ class AdminSektoralController extends Controller
 
         $mappings = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
 
+        // AMBIL DAFTAR ID TABEL YANG SUDAH DIPILIH
+        $selectedTableIds = \App\Models\BpsDatasetMapping::where('tenant_id', $tenantId)
+            ->pluck('table_id')
+            ->map(fn($id) => (string) $id) // Pastikan string agar cocok dengan JS
+            ->toArray();
+
         if ($request->ajax()) {
             return response()->view('operator.bappeda.master.sektoral._bps-table', compact('mappings'))
                 ->header('X-TomSelect-Reinit', 'false');
         }
 
-        return view('operator.bappeda.master.sektoral.bps', compact('mappings', 'domainCode'));
+        return view('operator.bappeda.master.sektoral.bps', compact('mappings', 'domainCode', 'selectedTableIds'));
     }
 
     /**
@@ -912,5 +918,160 @@ class AdminSektoralController extends Controller
         });
 
         return back()->with('sukses', 'Dataset BPS beserta datanya berhasil dihapus.');
+    }
+
+    // =========================================================================
+    // FASE 15: BPS DYNAMIC TABLE (JSON)
+    // =========================================================================
+
+    public function bpsDinamisIndex()
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $mappings = \App\Models\BpsDynamicMapping::where('tenant_id', $tenantId)->with('dataset')->orderByDesc('created_at')->get();
+        
+        return view('operator.bappeda.master.sektoral.bps-dinamis', compact('mappings'));
+    }
+
+    public function bpsDinamisAjaxVariables(\App\Services\BpsApiService $service)
+    {
+        $tenant = \App\Models\Tenant::find(auth()->user()->tenant_id);
+        if (!$tenant->bps_domain_code) {
+            return response()->json(['error' => 'Kode domain BPS belum diatur.'], 400);
+        }
+
+        $variables = $service->getAllVariables($tenant->bps_domain_code);
+        
+        // Format untuk kebutuhan Tom Select: { value: var_id, text: "title (sub_name)" }
+        $formatted = array_map(function($v) {
+            return [
+                'value' => (string) $v['var_id'],
+                'text' => $v['title'] . ' (' . ($v['sub_name'] ?? '-') . ')',
+                'title' => $v['title']
+            ];
+        }, $variables);
+
+        return response()->json(['data' => $formatted]);
+    }
+
+    public function bpsDinamisSimpan(Request $request)
+    {
+        $request->validate([
+            'var_id' => 'required|string|max:50',
+            'nama_indikator' => 'required|string|max:255',
+        ]);
+
+        $tenantId = auth()->user()->tenant_id;
+        $tenant = \App\Models\Tenant::find($tenantId);
+
+        // Cek duplikat
+        $exists = \App\Models\BpsDynamicMapping::where('tenant_id', $tenantId)
+            ->where('var_id', $request->var_id)->exists();
+
+        if ($exists) {
+            return back()->with('error', 'Variabel ID ini sudah pernah ditambahkan.');
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $tenantId, $tenant) {
+            $dataset = SektoralDataset::create([
+                'tenant_id' => $tenantId,
+                'sumber' => 'BPS',
+                'nama' => $request->nama_indikator,
+                'definisi' => 'Data dari BPS WebAPI Tabel Dinamis (JSON).',
+            ]);
+
+            \App\Models\BpsDynamicMapping::create([
+                'tenant_id' => $tenantId,
+                'sektoral_dataset_id' => $dataset->id,
+                'nama_indikator' => $request->nama_indikator,
+                'var_id' => $request->var_id,
+                'domain_code' => $tenant->bps_domain_code,
+            ]);
+        });
+
+        return back()->with('sukses', 'Variabel dinamis berhasil ditambahkan. Silakan klik Sync.');
+    }
+
+    public function bpsDinamisSync($id, \App\Services\BpsApiService $service)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $mapping = \App\Models\BpsDynamicMapping::where('tenant_id', $tenantId)->findOrFail($id);
+        $dataset = $mapping->dataset;
+
+        // 1. Dapatkan daftar tahun (th_id)
+        $periods = $service->getPeriods($mapping->domain_code, $mapping->var_id);
+        if (empty($periods)) {
+            return back()->with('error', 'Tidak ada periode (tahun) yang ditemukan untuk variabel ini.');
+        }
+
+        $totalDitarik = 0;
+        $totalDilewati = 0;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($periods, $service, $mapping, $dataset, &$totalDitarik, &$totalDilewati) {
+            foreach ($periods as $period) {
+                // Pengaman: pastikan formatnya array dan punya th_id
+                if (!is_array($period) || !isset($period['th_id'])) {
+                    continue;
+                }
+                
+                $thId = (string) $period['th_id'];
+                
+                // 2. Tarik data JSON untuk tahun ini
+                $data = $service->getDynamicData($mapping->domain_code, $mapping->var_id, $thId);
+                
+                foreach ($data as $item) {
+                    $tahun = (int) $item['tahun'];
+                    $kategori = $item['kategori'];
+                    $nilai = $item['nilai'];
+
+                    // 3. Cek Anti-Timpa MANUAL
+                    $adaManual = \App\Models\SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                        ->where('tahun', $tahun)
+                        ->where('kategori', $kategori)
+                        ->whereNull('id_wilayah')
+                        ->where('sumber_data', 'MANUAL')
+                        ->exists();
+
+                    if ($adaManual) {
+                        $totalDilewati++;
+                        continue;
+                    }
+
+                    // 4. Simpan/Update
+                    \App\Models\SektoralNilai::updateOrCreate(
+                        [
+                            'sektoral_dataset_id' => $dataset->id,
+                            'tahun' => $tahun,
+                            'kategori' => $kategori,
+                            'id_wilayah' => null,
+                            'sumber_data' => 'BPS',
+                        ],
+                        [
+                            'nilai' => $nilai,
+                            'di_override_at' => null,
+                        ]
+                    );
+                    $totalDitarik++;
+                }
+            }
+        });
+
+        $mapping->update(['last_synced_at' => now()]);
+
+        return back()->with('sukses', "Sync BPS Dinamis selesai. Nilai ditarik: {$totalDitarik}, dilewati (MANUAL): {$totalDilewati}.");
+    }
+
+    public function bpsDinamisHapus($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $mapping = \App\Models\BpsDynamicMapping::where('tenant_id', $tenantId)->findOrFail($id);
+        
+        \Illuminate\Support\Facades\DB::transaction(function () use ($mapping) {
+            $mapping->delete();
+            if ($mapping->dataset) {
+                $mapping->dataset->delete();
+            }
+        });
+
+        return back()->with('sukses', 'Variabel dinamis dan dataset terkait berhasil dihapus.');
     }
 }

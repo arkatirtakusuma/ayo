@@ -12,18 +12,18 @@
                     <i data-lucide="history" class="w-4 h-4"></i> Log
                 </a>
                 <a href="{{ route('operator.bappeda.sektoral.mapping') }}" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
-                    <i data-lucide="git-merge" class="w-4 h-4"></i> Pemetaan Manual
+                    <i data-lucide="git-merge" class="w-4 h-4"></i> Mapping
                 </a>
                 <a href="{{ route('operator.bappeda.sektoral.bps.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
                     <i data-lucide="download-cloud" class="w-4 h-4"></i> Integrasi BPS
                 </a>
                 <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
-                    <i data-lucide="database" class="w-4 h-4"></i> Dataset Lokal AYO
+                    <i data-lucide="database" class="w-4 h-4"></i> Dataset Lokal
                 </a>
                 <form method="POST" action="{{ route('operator.bappeda.sektoral.tarik-opd') }}" class="m-0">
                     @csrf
                     <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
-                        <i data-lucide="download-cloud" class="w-4 h-4"></i> Tarik Daftar OPD
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i> Sync Produsen Data
                     </button>
                 </form>
                 <form method="POST" action="{{ route('operator.bappeda.sektoral.sync') }}" class="m-0">
@@ -31,7 +31,7 @@
                     <input type="hidden" name="opd_id" value="all">
                     <button type="submit" :disabled="progress.status === 'RUNNING'" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
                         <i data-lucide="refresh-cw" class="w-4 h-4" :class="progress.status === 'RUNNING' ? 'animate-spin' : ''"></i> 
-                        Sync Prioritas
+                        Sync Dataset Prioritas
                     </button>
                 </form>
             </div>

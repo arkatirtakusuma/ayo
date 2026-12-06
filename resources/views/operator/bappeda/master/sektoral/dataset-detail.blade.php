@@ -63,7 +63,7 @@
                             </button>
                         </div>
                         @if(count($years) > 0)
-                            <div class="relative h-72 w-full">
+                            <div id="chart-wrapper" class="relative w-full transition-all duration-300" style="height: 288px;">
                                 <canvas id="trendChart"></canvas>
                             </div>
                         @else
@@ -508,7 +508,19 @@
                 // Ekstrak kategori unik
                 const uniqueKategoris = [...new Set(rawNilais.map(n => n.kategori || 'Utama'))];
 
-                const colors = ['#4f46e5', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
+                // --- LOGIKA TINGGI DINAMIS BERDASARKAN JUMLAH LEGEND ---
+                const wrapper = document.getElementById('chart-wrapper');
+                if (uniqueKategoris.length > 1) {
+                    // Base height 300px, tambahkan 35px untuk setiap baris legend
+                    // (Jika teks legend sangat panjang, 35px cukup untuk 1 baris. Jika melipat, mungkin butuh lebih)
+                    const extraHeight = uniqueKategoris.length * 35;
+                    wrapper.style.height = (300 + extraHeight) + 'px';
+                } else {
+                    wrapper.style.height = '288px'; // Tinggi default jika hanya 1 kategori
+                }
+                // --------------------------------------------------------
+
+                const colors = ['#4f46e5', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b', '#14b8a6', '#f43f5e', '#84cc16', '#a855f7'];
                 let datasets = [];
 
                 uniqueKategoris.forEach((kat, index) => {
@@ -521,9 +533,9 @@
                         label: kat,
                         data: dataPerYear,
                         borderColor: colors[index % colors.length],
-                        backgroundColor: colors[index % colors.length] + '20', // Tambah opacity hex
+                        backgroundColor: colors[index % colors.length] + '20',
                         borderWidth: 2,
-                        fill: uniqueKategoris.length === 1, // Hanya isi background jika 1 garis
+                        fill: uniqueKategoris.length === 1,
                         tension: 0.3,
                         pointBackgroundColor: colors[index % colors.length],
                         pointRadius: 4,
@@ -543,12 +555,21 @@
                         maintainAspectRatio: false,
                         plugins: { 
                             legend: { 
-                                display: uniqueKategoris.length > 1, // Sembunyikan legenda jika hanya 1 garis
-                                position: 'bottom'
+                                display: uniqueKategoris.length > 1,
+                                position: 'bottom',
+                                labels: {
+                                    boxWidth: 10, // Perkecil ukuran kotak warna
+                                    usePointStyle: true, // Gunakan titik agar lebih hemat tempat
+                                    padding: 15,
+                                    font: {
+                                        size: 10, // Perkecil ukuran font legend
+                                        family: "'Plus Jakarta Sans', sans-serif"
+                                    }
+                                }
                             } 
                         },
                         scales: { 
-                            y: { beginAtZero: false } // Biarkan Chart.js menentukan skala terbaik
+                            y: { beginAtZero: false } 
                         }
                     }
                 });
