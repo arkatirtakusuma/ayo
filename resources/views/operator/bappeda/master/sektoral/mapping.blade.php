@@ -105,7 +105,9 @@
                                 <select name="sektoral_dataset_id" x-ref="datasetSelect" class="w-full" required>
                                     <option value="">-- Cari Dataset --</option>
                                     @foreach($datasets as $ds)
-                                        <option value="{{ $ds->id }}">{{ $ds->nama }}</option>
+                                        <option value="{{ $ds->id }}" data-sumber="{{ $ds->sumber }}">
+                                            {{ $ds->nama }}
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
@@ -181,7 +183,32 @@
                                 create: false,
                                 sortField: { field: "text", direction: "asc" },
                                 placeholder: "Ketik untuk mencari dataset...",
-                                dropdownParent: 'body'
+                                dropdownParent: 'body',
+                                render: {
+                                    option: function(data, escape) {
+                                        // Ambil data-sumber dari elemen option asli
+                                        const originalOption = document.querySelector(`option[value="${data.value}"]`);
+                                        const sumber = originalOption ? originalOption.getAttribute('data-sumber') : 'API';
+                                        
+                                        let badgeClass = sumber === 'LOKAL' 
+                                            ? 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400' 
+                                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400';
+                                        
+                                        let badgeText = sumber === 'LOKAL' ? 'LOKAL' : 'API';
+
+                                        return `<div class="flex items-center justify-between py-1">
+                                                    <span>${escape(data.text)}</span>
+                                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeClass}">${badgeText}</span>
+                                                </div>`;
+                                    },
+                                    item: function(data, escape) {
+                                        // Tampilan saat item dipilih (di dalam kotak input)
+                                        const originalOption = document.querySelector(`option[value="${data.value}"]`);
+                                        const sumber = originalOption ? originalOption.getAttribute('data-sumber') : 'API';
+                                        let badgeText = sumber === 'LOKAL' ? '[Lokal]' : '[API]';
+                                        return `<div>${escape(data.text)} <span class="text-xs text-slate-400">${badgeText}</span></div>`;
+                                    }
+                                }
                             });
                         } else {
                             this.tomSelectInstance.clear();

@@ -4,16 +4,11 @@ user: mr.tirtakusuma@gmail.com
 pass: #aRKa@171717*
 TOKEN: vWUtc3kpKXndXDqxo4XC
 
-name: Budi Kecamatan
-email: kec@test.local
-Password: password123
+API BPS untuk AYO
+mr.tirtakusuma@gmail.com
+5ba6ea9a9eceeb4ea9540a964000680f7d353dfb7b796057002d743268325c80
 
 admin@test.local | password123
-
-AYO-YOG-2026-7B43B
-
-// DAFTAR WARGA:
-NIK: 3471000000000099
 
 // PERINTAH UNTUK CARI KODE OTP
 tail -5 storage/logs/laravel.log

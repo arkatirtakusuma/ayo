@@ -9,10 +9,13 @@
             </div>
             <div class="flex flex-wrap items-center justify-start xl:justify-end gap-2">
                 <a href="{{ route('operator.bappeda.sektoral.log') }}" class="inline-flex items-center gap-2 rounded-lg bg-white dark:bg-[#16171C] border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-50 px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
-                    <i data-lucide="history" class="w-4 h-4"></i> Lihat Log
+                    <i data-lucide="history" class="w-4 h-4"></i> Log
                 </a>
                 <a href="{{ route('operator.bappeda.sektoral.mapping') }}" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
                     <i data-lucide="git-merge" class="w-4 h-4"></i> Pemetaan Manual
+                </a>
+                <a href="{{ route('operator.bappeda.sektoral.bps.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
+                    <i data-lucide="download-cloud" class="w-4 h-4"></i> Integrasi BPS
                 </a>
                 <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
                     <i data-lucide="database" class="w-4 h-4"></i> Dataset Lokal AYO

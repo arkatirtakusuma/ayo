@@ -1673,7 +1673,11 @@ class DashboardEksekutifController extends Controller
 
         $dataTeksSektoral = "";
         foreach ($sektoralData as $ds) {
-            $dataTeksSektoral .= "Dataset: {$ds->nama} ({$ds->satuan})\n";
+            // Sertakan Konsep & Interpretasi agar AI paham konteks satuan
+            $konsepText = $ds->konsep ? " (Konsep: {$ds->konsep})" : "";
+            $interpText = $ds->interpretasi ? " (Interpretasi: {$ds->interpretasi})" : "";
+            
+            $dataTeksSektoral .= "Dataset: {$ds->nama} [{$ds->satuan}]{$konsepText}{$interpText}\n";
             
             foreach ($ds->nilais as $n) {
                 // Format: Tahun 2024 [Kategori] : 6.8 (Sumber: BPS)
@@ -1683,7 +1687,6 @@ class DashboardEksekutifController extends Controller
             }
 
             foreach ($ds->indikators as $ind) {
-                // Format: Tahun 2024 - Kemantren Mantrijeron : 7.2 (Sumber: BPS)
                 $sum = $ind->sumber_keterangan ? " (Sumber: {$ind->sumber_keterangan})" : " (Sumber: " . ($ind->sumber_data === 'MANUAL' ? 'Manual' : 'API') . ")";
                 $dataTeksSektoral .= "  - Tahun {$ind->tahun} - Kec. {$ind->wilayah->nama}: {$ind->nilai}{$sum}\n";
             }
@@ -1712,6 +1715,7 @@ class DashboardEksekutifController extends Controller
         $prompt .= "\n\n";
 
         $prompt .= "PANDUAN ANALISIS:\n";
+        $prompt .= "0. PERHATIKAN BAIK-BAIK teks '(Konsep: ...)' dan '(Interpretasi: ...)' pada setiap Dataset. Gunakan informasi tersebut untuk memahami satuan nilai (misal: apakah angkanya ribuan, jutaan, atau persen). JANGAN salah menafsirkan skala angka.\n";
         $prompt .= "1. Perhatikan 'Kategori' pada Data B. Bandingkan tren antar kategori (misal: jika PDRB Pertanian naik tapi usulan warga soal irigasi juga naik, sebutkan korelasinya).\n";
         $prompt .= "2. Jika melihat '(Sumber: Manual)' atau nama instansi spesifik, anggap data tersebut VALID dan PRIORITAS UTAMA dibanding data API biasa.\n";
         $prompt .= "3. Cari wilayah (kecamatan) dengan angka ekstrem (tertinggi/terendah) pada Data B, lalu hubungkan dengan jumlah usulan warga di wilayah tersebut (jika ada).\n";
@@ -1826,5 +1830,220 @@ class DashboardEksekutifController extends Controller
             'tahunTersedia' => $tahunTersedia,
             'jenisLaporan' => $jenis
         ]));
+    }
+
+    // =========================================================================
+    // FASE 13: ANALISIS TEMATIK BEBAS
+    // =========================================================================
+
+    public function analisisTematik(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        
+        $query = \App\Models\AnalisisTematikRiwayat::where('tenant_id', $tenantId)->with('user');
+
+        // Filter Tema (Exact Match)
+        if ($request->filled('search_tema')) {
+            $query->where('judul_tema', $request->search_tema);
+        }
+        
+        // Filter Pembuat
+        if ($request->filled('search_user')) {
+            $query->where('id_user', $request->search_user);
+        }
+
+        $riwayats = $query->orderByDesc('created_at')->paginate(12)->withQueryString();
+
+        // Jika AJAX, kembalikan partial view
+        if ($request->ajax()) {
+            return response()->view('operator.eksekutif._analisis-tematik-table', compact('riwayats'));
+        }
+
+        return view('operator.eksekutif.analisis-tematik', compact('riwayats'));
+    }
+
+    public function filterOptionsTematik()
+    {
+        try {
+            $tenantId = auth()->user()->tenant_id;
+            
+            $temas = \App\Models\AnalisisTematikRiwayat::where('tenant_id', $tenantId)
+                ->distinct()->pluck('judul_tema')->toArray();
+                
+            // Ambil ID user yang punya riwayat, lalu ambil nama user-nya
+            $userIds = \App\Models\AnalisisTematikRiwayat::where('tenant_id', $tenantId)
+                ->distinct()->pluck('id_user')->toArray();
+                
+            $users = \App\Models\User::whereIn('id', $userIds)
+                ->get(['id', 'name'])
+                ->toArray();
+
+            return response()->json([
+                'temas' => $temas,
+                'users' => $users,
+            ]);
+        } catch (\Throwable $e) {
+            \Log::error('Gagal load filter options: ' . $e->getMessage());
+            // Mengembalikan array kosong alih-alih error 500 agar JS tidak crash
+            return response()->json([
+                'temas' => [],
+                'users' => [],
+                'error_debug' => $e->getMessage()
+            ]);
+        }
+    }
+
+    public function viewAnalisisTematik($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $riwayat = \App\Models\AnalisisTematikRiwayat::where('tenant_id', $tenantId)->with('user')->findOrFail($id);
+        
+        // Ambil 5 analisis lain (selain yang sedang dilihat)
+        $analisisTerkait = \App\Models\AnalisisTematikRiwayat::where('tenant_id', $tenantId)
+            ->where('id', '!=', $id)
+            ->orderByDesc('created_at')
+            ->take(5)
+            ->get();
+
+        $isOwner = auth()->id() === $riwayat->id_user;
+        $tahunAktif = tahun_siklus_aktif();
+
+        return view('operator.eksekutif.analisis-tematik-view', compact('riwayat', 'analisisTerkait', 'isOwner', 'tahunAktif'));
+    }
+
+    public function prosesAnalisisTematik(Request $request)
+    {
+        $request->validate(['tema' => 'required|string|max:255']);
+        $tema = $request->input('tema');
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+
+        $hasilAi = $this->generateAiTematik($tema, $tenantId, $tahunAktif);
+        
+        if (isset($hasilAi['error'])) {
+            return back()->with('error', $hasilAi['error']);
+        }
+
+        $riwayat = \App\Models\AnalisisTematikRiwayat::create([
+            'tenant_id' => $tenantId,
+            'id_user' => auth()->id(),
+            'judul_tema' => $tema,
+            'hasil_json' => $hasilAi['hasil'],
+            'anomali_json' => $hasilAi['anomali'],
+        ]);
+
+        return redirect()->route('eksekutif.analisis-tematik.view', $riwayat->id)->with('sukses', "Analisis untuk tema '{$tema}' berhasil dibuat.");
+    }
+
+    public function refreshAnalisisTematik($id)
+    {
+        $riwayat = \App\Models\AnalisisTematikRiwayat::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
+        
+        if (auth()->id() !== $riwayat->id_user) {
+            return back()->with('error', 'Hanya pembuat analisis yang dapat me-refresh hasil.');
+        }
+
+        $tema = $riwayat->judul_tema;
+        $tenantId = auth()->user()->tenant_id;
+        $tahunAktif = tahun_siklus_aktif();
+
+        $hasilAi = $this->generateAiTematik($tema, $tenantId, $tahunAktif);
+
+        if (isset($hasilAi['error'])) {
+            return back()->with('error', $hasilAi['error']);
+        }
+
+        $riwayat->update([
+            'hasil_json' => $hasilAi['hasil'],
+            'anomali_json' => $hasilAi['anomali'],
+        ]);
+
+        return back()->with('sukses', "Analisis untuk tema '{$tema}' berhasil di-refresh.");
+    }
+
+    public function hapusRiwayatTematik($id)
+    {
+        $riwayat = \App\Models\AnalisisTematikRiwayat::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
+        
+        if (auth()->id() !== $riwayat->id_user) {
+            return back()->with('error', 'Hanya pembuat analisis yang dapat menghapus riwayat.');
+        }
+        
+        $riwayat->delete();
+        return redirect()->route('eksekutif.analisis-tematik')->with('sukses', 'Riwayat analisis berhasil dihapus.');
+    }
+
+    // Helper AI Tematik
+    private function generateAiTematik($tema, $tenantId, $tahunAktif)
+    {
+        $totalUsulan = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
+        $topKategori = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+            ->select('nama_item_snapshot', DB::raw('count(*) as total'))
+            ->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->take(10)->get();
+
+        $usulanSpesifik = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)
+            ->where('permasalahan', 'ilike', '%' . $tema . '%')
+            ->select('nama_item_snapshot', DB::raw('count(*) as total'))
+            ->groupBy('nama_item_snapshot')->orderByDesc('total')->take(5)->get();
+
+        $sektoralData = \App\Models\SektoralDataset::where('tenant_id', $tenantId)
+            ->with(['nilais' => fn($q) => $q->whereNull('di_override_at')->orderBy('tahun')])
+            ->where(function($q) {
+                $q->whereNull('id_api_satudata')->orWhereHas('nilais', fn($n) => $n->whereNull('di_override_at'));
+            })
+            ->take(15)->get();
+
+        $dataTeksUsulan = $topKategori->map(fn($u) => "- Kategori: {$u->nama_item_snapshot} | Total: {$u->total} usulan")->implode("\n");
+        $dataTeksSpesifik = $usulanSpesifik->isEmpty() ? "Tidak ada usulan yang secara eksplisit menyebut kata '{$tema}'." 
+            : $usulanSpesifik->map(fn($u) => "- {$u->nama_item_snapshot}: {$u->total} usulan")->implode("\n");
+
+        $dataTeksSektoral = "";
+        foreach ($sektoralData as $ds) {
+            // Sertakan Konsep & Interpretasi
+            $konsepText = $ds->konsep ? " (Konsep: {$ds->konsep})" : "";
+            $interpText = $ds->interpretasi ? " (Interpretasi: {$ds->interpretasi})" : "";
+            
+            $dataTeksSektoral .= "Dataset: {$ds->nama} [{$ds->satuan}]{$konsepText}{$interpText}\n";
+            
+            foreach ($ds->nilais as $n) {
+                $kat = $n->kategori ? " [{$n->kategori}]" : "";
+                $src = $n->sumber_keterangan ? " (Sumber: {$n->sumber_keterangan})" : "";
+                $dataTeksSektoral .= "  - {$n->tahun}{$kat}: {$n->nilai}{$src}\n";
+            }
+        }
+
+        $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah. Lakukan analisis tematik mendalam berdasarkan TEMA: \"{$tema}\".\n\n";
+        $prompt .= "0. PERHATIKAN BAIK-BAIK teks '(Konsep: ...)' dan '(Interpretasi: ...)' pada setiap Dataset. Gunakan informasi tersebut untuk memahami satuan nilai dengan benar.\n";
+        $prompt .= "=== DATA USULAN WARGA (Top 10) ===\n{$dataTeksUsulan}\n\n";
+        $prompt .= "=== USULAN SPESIFIK TERKAIT TEMA ===\n{$dataTeksSpesifik}\n\n";
+        $prompt .= "=== DATA SEKTORAL (Manual/API) ===\n{$dataTeksSektoral}\n\n";
+        $prompt .= "TUGAS: Buat analisis komprehensif dengan sub-bahasan. Deteksi juga anomali (fenomena tak wajar). Kembalikan HANYA JSON MURNI:\n";
+        $prompt .= "{\n";
+        $prompt .= "  \"ringkasan_eksekutif\": \"2 paragraf...\",\n";
+        $prompt .= "  \"sub_bahasan\": [ {\"judul\": \"...\", \"narasi\": \"...\"} ],\n";
+        $prompt .= "  \"rekomendasi\": [\"...\"],\n";
+        $prompt .= "  \"catatan_data\": \"...\",\n";
+        $prompt .= "  \"anomali\": [ {\"tahun\": \"2024\", \"wilayah\": \"Mantrijeron\", \"fenomena\": \"...\", \"hipotesis\": \"...\", \"rekomendasi_anomali\": \"...\"} ]\n";
+        $prompt .= "}";
+
+        try {
+            $aiService = app(\App\Services\AiMatchingService::class);
+            $res = $aiService->analisisSektoral($prompt);
+            $resClean = preg_replace('/```json/i', '', $res);
+            $resClean = preg_replace('/```/', '', $resClean);
+            $data = json_decode(trim($resClean), true);
+
+            if (!is_array($data) || !isset($data['ringkasan_eksekutif'])) {
+                throw new \Exception('Format JSON AI tidak valid.');
+            }
+            
+            $anomali = $data['anomali'] ?? [];
+            unset($data['anomali']); // Pisahkan anomali dari hasil utama
+
+            return ['hasil' => $data, 'anomali' => $anomali];
+        } catch (\Throwable $e) {
+            \Log::error('Gagal analisis tematik: ' . $e->getMessage());
+            return ['error' => 'Gagal memproses AI. Silakan coba lagi.'];
+        }
     }
 }

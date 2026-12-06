@@ -234,6 +234,8 @@ class AdminSektoralController extends Controller
             'satuan' => 'nullable|string|max:255',
             'definisi' => 'nullable|string|max:1000',
             'sumber_keterangan_default' => 'nullable|string|max:255',
+            'konsep' => 'nullable|string',
+            'interpretasi' => 'nullable|string',
         ]);
 
         $payload = [
@@ -241,6 +243,8 @@ class AdminSektoralController extends Controller
             'satuan' => $validated['satuan'] ?? null,
             'definisi' => $validated['definisi'] ?? null,
             'sumber_keterangan_default' => $validated['sumber_keterangan_default'] ?? null,
+            'konsep' => $validated['konsep'] ?? null,
+            'interpretasi' => $validated['interpretasi'] ?? null,
         ];
 
         if ($request->filled('id')) {
@@ -289,13 +293,17 @@ class AdminSektoralController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $dataset = SektoralDataset::where('tenant_id', $tenantId)
             ->with([
-                'nilais' => fn($q) => $q->tampil()->orderBy('tahun'),
-                'indikators' => fn($q) => $q->tampil()->orderBy('tahun')->orderBy('id_wilayah'),
+                // Urutkan nilai: Tahun Terbaru (DESC), lalu Kategori (ASC). 
+                // Null kategori (data API biasa) diletakkan paling atas atau bawah sesuai selera, 
+                // di sini kita taruh yang ada kategorinya dulu.
+                'nilais' => fn($q) => $q->orderByDesc('tahun')->orderBy('kategori'),
+                'indikators' => fn($q) => $q->orderByDesc('tahun')->orderBy('id_wilayah'),
                 'indikators.wilayah',
             ])
             ->findOrFail($dataset_id);
 
-        $years = $dataset->nilais->pluck('tahun')->toArray();
+        // ... sisa kode di bawahnya biarkan sama ...
+        $years = $dataset->nilais->pluck('tahun')->unique()->sortDesc()->values()->toArray(); // Untuk chart, urutkan dari terlama ke terbaru
         $values = $dataset->nilais->pluck('nilai')->toArray();
 
         $kecamatans = \App\Models\Wilayah::withoutGlobalScopes()
@@ -304,7 +312,6 @@ class AdminSektoralController extends Controller
             ->orderBy('nama')
             ->get(['id', 'nama']);
 
-        // Ambil daftar kategori unik untuk datalist di form
         $kategoris = $dataset->nilais->pluck('kategori')->filter()->unique()->values()->toArray();
         
         $isLokal = $dataset->sumber === 'LOKAL';
@@ -555,7 +562,8 @@ class AdminSektoralController extends Controller
             $query->where('nama_kategori', 'ilike', '%' . $request->search . '%');
         }
 
-        $kategoris = $query->orderBy('nama_kategori')->paginate(20)->withQueryString();
+        // Ubah urutan menjadi berdasarkan ID (ASC) agar konsisten dengan input data
+        $kategoris = $query->orderBy('id', 'asc')->paginate(20)->withQueryString();
         
         // 2. Ambil Data Mapping untuk Kategori di halaman ini
         $kategoriIds = $kategoris->pluck('id');
@@ -574,7 +582,7 @@ class AdminSektoralController extends Controller
             ->get(['id', 'nama_kategori']);
 
         // 4. Ambil dataset untuk pilihan di Modal
-        $datasets = SektoralDataset::where('tenant_id', $tenantId)->orderBy('nama')->get();
+        $datasets = SektoralDataset::where('tenant_id', $tenantId)->orderBy('nama')->get(['id', 'nama', 'sumber']);
 
         // 5. Daftar tahun untuk filter
         $tahunList = KategoriItem::where('tenant_id', $tenantId)->distinct()->orderBy('tahun_kamus', 'desc')->pluck('tahun_kamus');
@@ -620,5 +628,286 @@ class AdminSektoralController extends Controller
         $mapping->delete();
 
         return back()->with('sukses', 'Pemetaan dataset berhasil dihapus.');
+    }
+
+    // =========================================================================
+    // FASE 14: INTEGRASI BPS
+    // =========================================================================
+
+    public function bpsIndex(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $tenant = \App\Models\Tenant::find($tenantId);
+        $domainCode = $tenant->bps_domain_code;
+
+        if (!$domainCode) {
+            return back()->with('error', 'Kode domain BPS untuk tenant ini belum diatur. Hubungi Super Admin.');
+        }
+
+        $query = \App\Models\BpsDatasetMapping::where('tenant_id', $tenantId)->with('dataset');
+
+        if ($request->filled('search')) {
+            $query->where('table_title', 'ilike', '%' . $request->search . '%');
+        }
+
+        $mappings = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
+
+        if ($request->ajax()) {
+            return response()->view('operator.bappeda.master.sektoral._bps-table', compact('mappings'))
+                ->header('X-TomSelect-Reinit', 'false');
+        }
+
+        return view('operator.bappeda.master.sektoral.bps', compact('mappings', 'domainCode'));
+    }
+
+    /**
+     * Endpoint AJAX: Kembalikan daftar semua tabel statis BPS untuk domain tenant.
+     */
+    public function bpsAvailableTables(\App\Services\BpsApiService $service)
+    {
+        $tenant = \App\Models\Tenant::find(auth()->user()->tenant_id);
+        if (!$tenant->bps_domain_code) {
+            return response()->json(['error' => 'Kode domain BPS belum diatur.'], 400);
+        }
+
+        $tables = $service->getAllStaticTables($tenant->bps_domain_code);
+        return response()->json(['data' => $tables]);
+    }
+
+    public function bpsSimpan(Request $request)
+    {
+        $request->validate([
+            'subject_id' => 'required',
+            'subject_name' => 'required|string',
+            'table_id' => 'required',
+            'table_title' => 'required|string',
+        ]);
+
+        $tenantId = auth()->user()->tenant_id;
+        $tenant = \App\Models\Tenant::find($tenantId);
+
+        if (!$tenant->bps_domain_code) {
+            return back()->with('error', 'Kode domain BPS belum diatur.');
+        }
+
+        // Cek duplikat: apakah tabel BPS ini sudah dipilih?
+        $exists = \App\Models\BpsDatasetMapping::where('tenant_id', $tenantId)
+            ->where('domain_code', $tenant->bps_domain_code)
+            ->where('table_id', $request->table_id)
+            ->exists();
+
+        if ($exists) {
+            return back()->with('error', "Tabel BPS '{$request->table_title}' sudah pernah ditambahkan sebelumnya.");
+        }
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $tenantId, $tenant) {
+            // 1. Buat dataset baru dengan sumber BPS
+            $dataset = SektoralDataset::create([
+                'tenant_id' => $tenantId,
+                'sektoral_opd_id' => null,
+                'satudata_dataset_id' => null,
+                'id_api_satudata' => null,
+                'sumber' => 'BPS',
+                'nama' => $request->table_title,
+                'satuan' => null,
+                'definisi' => 'Dataset dari BPS WebAPI. Subjek: ' . $request->subject_name,
+            ]);
+
+            // 2. Buat mapping
+            \App\Models\BpsDatasetMapping::create([
+                'tenant_id' => $tenantId,
+                'sektoral_dataset_id' => $dataset->id,
+                'domain_code' => $tenant->bps_domain_code,
+                'subject_id' => (string) $request->subject_id,
+                'subject_name' => $request->subject_name,
+                'table_id' => (string) $request->table_id,
+                'table_title' => $request->table_title,
+                'table_type' => 'dynamic',
+            ]);
+        });
+
+        return back()->with('sukses', "Dataset BPS '{$request->table_title}' berhasil ditambahkan. Klik Sync untuk menarik datanya.");
+    }
+
+    public function bpsSync($mappingId, \App\Services\BpsApiService $service)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $mapping = \App\Models\BpsDatasetMapping::where('tenant_id', $tenantId)->findOrFail($mappingId);
+        $dataset = $mapping->dataset;
+
+        if (!$dataset) {
+            return back()->with('error', 'Dataset terkait tidak ditemukan.');
+        }
+
+        // Ambil metadata tabel dari daftar statis (untuk dapat URL excel)
+        $tenant = \App\Models\Tenant::find($tenantId);
+        $allTables = $service->getAllStaticTables($tenant->bps_domain_code);
+        $tableMeta = collect($allTables)->firstWhere('table_id', (int) $mapping->table_id);
+
+        if (!$tableMeta || empty($tableMeta['excel'])) {
+            return back()->with('error', 'URL Excel untuk tabel ini tidak ditemukan di API BPS.');
+        }
+
+        // Download Excel
+        $excelContent = $service->downloadExcel($tableMeta['excel']);
+        if (!$excelContent) {
+            return back()->with('error', 'Gagal mengunduh file Excel dari BPS.');
+        }
+
+        // Simpan ke temp file & parse
+        $tmpPath = storage_path('app/tmp_bps_' . $mapping->id . '.xlsx');
+        file_put_contents($tmpPath, $excelContent);
+
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($tmpPath);
+            $reader->setReadDataOnly(true);
+            $spreadsheet = $reader->load($tmpPath);
+            $sheet = $spreadsheet->getActiveSheet();
+            $rows = $sheet->toArray(null, true, true, false);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('BPS Excel parse error: ' . $e->getMessage());
+            @unlink($tmpPath);
+            return back()->with('error', 'Gagal parse file Excel: ' . $e->getMessage());
+        }
+
+        @unlink($tmpPath);
+
+        if (empty($rows)) {
+            return back()->with('error', 'File Excel kosong.');
+        }
+
+        // Deteksi baris header tahun (baris yang mengandung 2+ angka 4 digit yang valid: 2000-2100)
+        $headerRowIndex = null;
+        $tahunKolom = []; // [kolomIndex => tahun]
+        foreach ($rows as $rowIdx => $row) {
+            if ($rowIdx > 15) break; // Hanya cek 15 baris pertama
+            $thCandidates = [];
+            foreach ($row as $colIdx => $cell) {
+                $val = trim((string) $cell);
+                if (preg_match('/^(20\d{2})$/u', $val, $m)) {
+                    $th = (int) $m[1];
+                    if ($th >= 2000 && $th <= 2100) {
+                        $thCandidates[$colIdx] = $th;
+                    }
+                }
+            }
+            if (count($thCandidates) >= 2) {
+                $headerRowIndex = $rowIdx;
+                $tahunKolom = $thCandidates;
+                break;
+            }
+        }
+
+        if ($headerRowIndex === null) {
+            return back()->with('error', 'Tidak dapat mendeteksi baris header tahun di Excel. Format tidak standar.');
+        }
+
+        $totalDitarik = 0;
+        $totalDilewati = 0;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($rows, $headerRowIndex, $tahunKolom, $dataset, &$totalDitarik, &$totalDilewati) {
+            // Iterasi baris data (setelah header)
+            for ($i = $headerRowIndex + 1; $i < count($rows); $i++) {
+                $row = $rows[$i];
+                if (empty($row)) continue;
+
+                // Cari label kategori di kolom-kolom awal (indeks < kolom tahun pertama)
+                $firstTahunCol = min(array_keys($tahunKolom));
+                $labelParts = [];
+                for ($c = 0; $c < $firstTahunCol; $c++) {
+                    $v = trim((string) ($row[$c] ?? ''));
+                    if ($v !== '' && !preg_match('/^\d+([.,]\d+)?$/', $v)) {
+                        $labelParts[] = $v;
+                    }
+                }
+                $kategori = !empty($labelParts) ? implode(' - ', $labelParts) : null;
+
+                // Iterasi kolom tahun
+                foreach ($tahunKolom as $colIdx => $tahun) {
+                    $nilaiRaw = $row[$colIdx] ?? null;
+                    if ($nilaiRaw === null || trim((string) $nilaiRaw) === '') continue;
+
+                    $nilai = null;
+
+                    // Jika data dari Excel sudah berupa angka (bukan string), langsung ambil
+                    if (is_numeric($nilaiRaw)) {
+                        $nilai = (float) $nilaiRaw;
+                    } else {
+                        // Jika berupa string, bersihkan secara cerdas
+                        $str = trim((string) $nilaiRaw);
+                        
+                        // Cek format: apakah pakai koma desimal (misal "6,26") atau titik desimal (misal "6.26")
+                        if (str_contains($str, ',') && str_contains($str, '.')) {
+                            // Format Indonesia: 1.234,56 -> hapus titik, ganti koma jadi titik
+                            $str = str_replace('.', '', $str);
+                            $str = str_replace(',', '.', $str);
+                        } elseif (str_contains($str, ',')) {
+                            // Kemungkinan koma desimal: 6,26 -> ganti koma jadi titik
+                            // Tapi jika 1,234 (ribuan) ini ambigu, kita asumsikan desimal jika hanya 1 koma.
+                            $str = str_replace(',', '.', $str);
+                        }
+                        // Jika hanya ada titik (misal 6.26), biarkan saja karena PHP float menggunakan titik desimal.
+
+                        // Hapus karakter non-numerik kecuali titik dan minus
+                        $str = preg_replace('/[^0-9\.\-]/', '', $str);
+                        
+                        if (is_numeric($str)) {
+                            $nilai = (float) $str;
+                        }
+                    }
+
+                    if ($nilai === null) continue;
+
+                    // Anti-timpa: cek manual
+                    $adaManual = \App\Models\SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                        ->where('tahun', $tahun)
+                        ->where('kategori', $kategori)
+                        ->whereNull('id_wilayah')
+                        ->where('sumber_data', 'MANUAL')
+                        ->exists();
+
+                    if ($adaManual) {
+                        $totalDilewati++;
+                        continue;
+                    }
+
+                    \App\Models\SektoralNilai::updateOrCreate(
+                        [
+                            'sektoral_dataset_id' => $dataset->id,
+                            'tahun' => $tahun,
+                            'kategori' => $kategori,
+                            'id_wilayah' => null,
+                            'sumber_data' => 'BPS',
+                        ],
+                        [
+                            'nilai' => $nilai,
+                            'di_override_at' => null,
+                        ]
+                    );
+                    $totalDitarik++;
+                }
+            }
+        });
+
+        $mapping->update(['last_synced_at' => now()]);
+
+        return back()->with('sukses', "Sync BPS selesai. Nilai ditarik: {$totalDitarik}, dilewati karena MANUAL: {$totalDilewati}.");
+    }
+
+    public function bpsHapus($mappingId)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $mapping = \App\Models\BpsDatasetMapping::where('tenant_id', $tenantId)->findOrFail($mappingId);
+        $dataset = $mapping->dataset;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($mapping, $dataset) {
+            $mapping->delete();
+            if ($dataset) {
+                // Hapus dataset beserta nilai & indikatornya (cascade via FK)
+                $dataset->delete();
+            }
+        });
+
+        return back()->with('sukses', 'Dataset BPS beserta datanya berhasil dihapus.');
     }
 }

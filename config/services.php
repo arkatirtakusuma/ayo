@@ -47,5 +47,10 @@ return [
         'proxy_token' => env('SATUDATA_PROXY_TOKEN', 'kKeoIROMBnFihaUl03s6U0SoUBQhZDZJ'),
         'timeout' => 90,
     ],
+    'bps' => [
+        'api_key' => env('BPS_API_KEY'),
+        'base_url' => env('BPS_BASE_URL', 'https://webapi.bps.go.id/v1/api'),
+        'timeout' => 60,
+    ],
 
 ];

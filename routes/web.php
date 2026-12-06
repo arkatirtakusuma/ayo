@@ -428,6 +428,13 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/mapping', [App\Http\Controllers\AdminSektoralController::class, 'mapping'])->name('mapping');
             Route::post('/mapping/simpan', [App\Http\Controllers\AdminSektoralController::class, 'simpanMapping'])->name('mapping.simpan');
             Route::delete('/mapping/{id}', [App\Http\Controllers\AdminSektoralController::class, 'hapusMapping'])->name('mapping.hapus');
+
+            // Fase 14: Integrasi BPS
+            Route::get('/bps', [\App\Http\Controllers\AdminSektoralController::class, 'bpsIndex'])->name('bps.index');
+            Route::get('/bps/available-tables', [\App\Http\Controllers\AdminSektoralController::class, 'bpsAvailableTables'])->name('bps.available-tables');
+            Route::post('/bps/simpan', [\App\Http\Controllers\AdminSektoralController::class, 'bpsSimpan'])->name('bps.simpan');
+            Route::post('/bps/{mappingId}/sync', [\App\Http\Controllers\AdminSektoralController::class, 'bpsSync'])->name('bps.sync');
+            Route::delete('/bps/{mappingId}', [\App\Http\Controllers\AdminSektoralController::class, 'bpsHapus'])->name('bps.hapus');
         });
     });
 
@@ -487,6 +494,14 @@ Route::middleware(['auth', 'role:EKSEKUTIF,DPR,BAPPEDA,ADMIN', RequireTenant::cl
     Route::delete('/ringkasan/hapus-versi/{id}', [DashboardEksekutifController::class, 'hapusVersi'])->name('ringkasan.hapus-versi');
 
     Route::get('/insight-sektoral', [DashboardEksekutifController::class, 'insightSektoral'])->name('insight-sektoral');
+
+    // Fase 13: Analisis Tematik Bebas
+    Route::get('/analisis-tematik', [DashboardEksekutifController::class, 'analisisTematik'])->name('analisis-tematik');
+    Route::get('/analisis-tematik/filter-options', [DashboardEksekutifController::class, 'filterOptionsTematik'])->name('analisis-tematik.filter-options');
+    Route::get('/analisis-tematik/{id}', [DashboardEksekutifController::class, 'viewAnalisisTematik'])->name('analisis-tematik.view');
+    Route::post('/analisis-tematik/proses', [DashboardEksekutifController::class, 'prosesAnalisisTematik'])->name('analisis-tematik.proses');
+    Route::post('/analisis-tematik/{id}/refresh', [DashboardEksekutifController::class, 'refreshAnalisisTematik'])->name('analisis-tematik.refresh');
+    Route::delete('/analisis-tematik/{id}', [DashboardEksekutifController::class, 'hapusRiwayatTematik'])->name('analisis-tematik.hapus');
 });
 
 // ==========================================

@@ -332,6 +332,34 @@
                                 </a>
                             </div>
 
+                            {{-- KARTU 4: FORM ANALISIS TEMATIK BEBAS --}}
+                            <div class="mt-8 border-t-4 border-slate-900 dark:border-white pt-6">
+                                <div class="mb-4">
+                                    <p class="text-xs font-bold tracking-widest text-slate-500 uppercase mb-1">Eksplorasi Bebas</p>
+                                    <h2 class="font-serif text-3xl font-bold text-slate-900 dark:text-white">
+                                        Analisis Tematik AI
+                                    </h2>
+                                    <p class="text-sm font-serif italic text-slate-600 dark:text-slate-400 mt-1">
+                                        Ketik tema bebas di bawah ini (misal: "Dampak Banjir", "Kesejahteraan Lansia").
+                                    </p>
+                                </div>
+                                
+                                <form method="POST" action="{{ route('eksekutif.analisis-tematik.proses') }}" class="flex flex-col sm:flex-row gap-3">
+                                    @csrf
+                                    <input type="text" name="tema" required maxlength="255" placeholder="Ketik tema analisis..."
+                                        class="flex-1 h-12 px-4 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500">
+                                    <button type="submit" class="h-12 px-6 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white text-sm font-bold transition whitespace-nowrap">
+                                        Proses AI &rarr;
+                                    </button>
+                                </form>
+
+                                <div class="mt-4 text-right">
+                                    <a href="{{ route('eksekutif.analisis-tematik') }}" class="inline-flex items-center gap-1 text-xs font-bold text-primary-600 hover:underline">
+                                        Lihat Daftar Riwayat Analisis &rarr;
+                                    </a>
+                                </div>
+                            </div>
+
                             <p class="mt-4 text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
                                 Disusun otomatis dari basis data {{ $namaAplikasi }}.
                             </p>

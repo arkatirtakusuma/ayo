@@ -33,9 +33,14 @@
                         </button>
                     </form>
                 @endif
+                
                 @if($isLokal)
                     <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
                         <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Dataset Lokal
+                    </a>
+                @elseif($dataset->sumber === 'BPS')
+                    <a href="{{ route('operator.bappeda.sektoral.bps.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Integrasi BPS
                     </a>
                 @else
                     <a href="{{ route('operator.bappeda.sektoral.datasets', $dataset->sektoral_opd_id) }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
@@ -83,10 +88,12 @@
                                     <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                                         <td class="py-2 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ $n->tahun }}</td>
                                         <td class="py-2 px-4 text-sm text-slate-600 dark:text-slate-400">{{ $n->kategori ?? '—' }}</td>
-                                        <td class="py-2 px-4 text-sm font-bold text-right text-primary-600">{{ (float) $n->nilai }}</td>
+                                        <td class="py-2 px-4 text-sm font-bold text-right text-primary-600">{{ number_format((float) $n->nilai, 2, ',', '.') }}</td>
                                         <td class="py-2 px-4">
                                             @if($n->sumber_data === 'MANUAL')
                                                 <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">Manual</span>
+                                            @elseif($n->sumber_data === 'BPS')
+                                                <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-800">BPS</span>
                                             @else
                                                 <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">API</span>
                                             @endif
@@ -144,10 +151,12 @@
                                 <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                                     <td class="py-2 px-4 text-sm font-semibold text-slate-700 dark:text-slate-300">{{ $ind->wilayah->nama ?? '-' }}</td>
                                     <td class="py-2 px-4 text-sm text-slate-600 dark:text-slate-400">{{ $ind->tahun ?? '-' }}</td>
-                                    <td class="py-2 px-4 text-sm font-bold text-right text-primary-600">{{ (float) $ind->nilai }}</td>
+                                    <td class="py-2 px-4 text-sm font-bold text-right text-primary-600">{{ number_format((float) $ind->nilai, 2, ',', '.') }}</td>
                                     <td class="py-2 px-4">
                                         @if($ind->sumber_data === 'MANUAL')
                                             <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">Manual</span>
+                                        @elseif($ind->sumber_data === 'BPS')
+                                            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-800">BPS</span>
                                         @else
                                             <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">API</span>
                                         @endif
@@ -188,6 +197,8 @@
                             <dd class="mt-1">
                                 @if($dataset->sumber === 'LOKAL')
                                     <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-100 text-purple-800">Lokal</span>
+                                @elseif($dataset->sumber === 'BPS')
+                                    <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-100 text-blue-800">BPS</span>
                                 @else
                                     <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">API</span>
                                 @endif
@@ -214,10 +225,12 @@
                             <dd class="text-sm text-slate-600 dark:text-slate-400 mt-1 whitespace-pre-line">{{ $dataset->interpretasi }}</dd>
                         </div>
                         @endif
+                        @if($dataset->sumber !== 'BPS')
                         <div>
                             <dt class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">ID API Satu Data</dt>
                             <dd class="text-xs font-mono text-slate-600 dark:text-slate-400 mt-1 break-all">{{ $dataset->id_api_satudata ?? '-' }}</dd>
                         </div>
+                        @endif
                     </dl>
                 </div>
             </div>

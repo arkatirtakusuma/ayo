@@ -78,7 +78,7 @@
                                    class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500 transition-colors">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sumber Default (Opsional)</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sumber Data</label>
                             <input type="text" name="sumber_keterangan_default" x-model="formData.sumber_keterangan_default" maxlength="255"
                                    placeholder="Contoh: BPS Kota Yogyakarta"
                                    class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500 transition-colors">
@@ -86,10 +86,20 @@
                     </div>
 
                     <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Konsep (Opsional)</label>
+                        <textarea name="konsep" x-model="formData.konsep" rows="3" placeholder="Definisi konseptual / metodologi pengukuran" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500"></textarea>
+                    </div>
+
+                    <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Definisi (Opsional)</label>
                         <textarea name="definisi" x-model="formData.definisi" rows="3" maxlength="1000"
                                   placeholder="Penjelasan singkat tentang dataset ini..."
                                   class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500 transition-colors"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Interpretasi (Opsional)</label>
+                        <textarea name="interpretasi" x-model="formData.interpretasi" rows="3" placeholder="Cara membaca / menafsirkan nilai dataset" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500"></textarea>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-white/10 mt-4">
@@ -121,6 +131,8 @@
                     satuan: '',
                     definisi: '',
                     sumber_keterangan_default: '',
+                    konsep: '',
+                    interpretasi: '',
                 },
 
                 init() {
@@ -137,7 +149,7 @@
                 },
 
                 openCreate() {
-                    this.formData = { id: null, nama: '', satuan: '', definisi: '', sumber_keterangan_default: '' };
+                    this.formData = { id: null, nama: '', satuan: '', definisi: '', sumber_keterangan_default: '', konsep: '', interpretasi: '' };
                     this.isModalOpen = true;
                 },
 
@@ -148,6 +160,8 @@
                         satuan: data.satuan || '',
                         definisi: data.definisi || '',
                         sumber_keterangan_default: data.sumber_keterangan_default || '',
+                        konsep: data.konsep || '',
+                        interpretasi: data.interpretasi || '',
                     };
                     this.isModalOpen = true;
                 },
@@ -173,6 +187,8 @@
                             satuan: btn.dataset.satuan,
                             definisi: btn.dataset.definisi,
                             sumber_keterangan_default: btn.dataset.sumberKeteranganDefault,
+                            konsep: btn.dataset.konsep,
+                            interpretasi: btn.dataset.interpretasi,
                         });
                     }
                 },
