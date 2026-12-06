@@ -190,11 +190,16 @@
                                         const originalOption = document.querySelector(`option[value="${data.value}"]`);
                                         const sumber = originalOption ? originalOption.getAttribute('data-sumber') : 'API';
                                         
-                                        let badgeClass = sumber === 'LOKAL' 
-                                            ? 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400' 
-                                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400';
-                                        
-                                        let badgeText = sumber === 'LOKAL' ? 'LOKAL' : 'API';
+                                        let badgeClass = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400';
+                                        let badgeText = 'API';
+
+                                        if (sumber === 'LOKAL') {
+                                            badgeClass = 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-400';
+                                            badgeText = 'LOKAL';
+                                        } else if (sumber === 'BPS') {
+                                            badgeClass = 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400';
+                                            badgeText = 'BPS';
+                                        }
 
                                         return `<div class="flex items-center justify-between py-1">
                                                     <span>${escape(data.text)}</span>
@@ -205,7 +210,11 @@
                                         // Tampilan saat item dipilih (di dalam kotak input)
                                         const originalOption = document.querySelector(`option[value="${data.value}"]`);
                                         const sumber = originalOption ? originalOption.getAttribute('data-sumber') : 'API';
-                                        let badgeText = sumber === 'LOKAL' ? '[Lokal]' : '[API]';
+                                        
+                                        let badgeText = '[API]';
+                                        if (sumber === 'LOKAL') badgeText = '[Lokal]';
+                                        else if (sumber === 'BPS') badgeText = '[BPS]';
+
                                         return `<div>${escape(data.text)} <span class="text-xs text-slate-400">${badgeText}</span></div>`;
                                     }
                                 }

@@ -702,6 +702,7 @@ class AdminSektoralController extends Controller
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $tenantId, $tenant) {
             // 1. Buat dataset baru dengan sumber BPS
+            // 1. Buat dataset baru dengan sumber BPS
             $dataset = SektoralDataset::create([
                 'tenant_id' => $tenantId,
                 'sektoral_opd_id' => null,
@@ -711,6 +712,8 @@ class AdminSektoralController extends Controller
                 'nama' => $request->table_title,
                 'satuan' => null,
                 'definisi' => 'Dataset dari BPS WebAPI. Subjek: ' . $request->subject_name,
+                'konsep' => 'Data dari BPS WebAPI (Badan Pusat Statistik). Subjek: ' . $request->subject_name . '. Tabel: ' . $request->table_title . '. Nilai diambil dari file Excel resmi BPS.',
+                'interpretasi' => 'Nilai mengikuti definisi dan metodologi BPS. Lihat file Excel asli dari BPS untuk catatan kaki, satuan, dan keterangan tambahan. Angka desimal menggunakan titik sebagai pemisah desimal (format internasional).',
             ]);
 
             // 2. Buat mapping

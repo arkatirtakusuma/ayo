@@ -1682,12 +1682,16 @@ class DashboardEksekutifController extends Controller
             foreach ($ds->nilais as $n) {
                 // Format: Tahun 2024 [Kategori] : 6.8 (Sumber: BPS)
                 $kat = $n->kategori ? " [{$n->kategori}]" : "";
-                $sum = $n->sumber_keterangan ? " (Sumber: {$n->sumber_keterangan})" : " (Sumber: " . ($n->sumber_data === 'MANUAL' ? 'Manual' : 'API') . ")";
+                $sum = $n->sumber_keterangan 
+                    ? " (Sumber: {$n->sumber_keterangan})" 
+                    : " (Sumber: " . ($n->sumber_data === 'MANUAL' ? 'Manual' : ($n->sumber_data === 'BPS' ? 'BPS' : 'API')) . ")";
                 $dataTeksSektoral .= "  - Tahun {$n->tahun}{$kat}: {$n->nilai}{$sum}\n";
             }
 
             foreach ($ds->indikators as $ind) {
-                $sum = $ind->sumber_keterangan ? " (Sumber: {$ind->sumber_keterangan})" : " (Sumber: " . ($ind->sumber_data === 'MANUAL' ? 'Manual' : 'API') . ")";
+                $sum = $ind->sumber_keterangan 
+                    ? " (Sumber: {$ind->sumber_keterangan})" 
+                    : " (Sumber: " . ($ind->sumber_data === 'MANUAL' ? 'Manual' : ($ind->sumber_data === 'BPS' ? 'BPS' : 'API')) . ")";
                 $dataTeksSektoral .= "  - Tahun {$ind->tahun} - Kec. {$ind->wilayah->nama}: {$ind->nilai}{$sum}\n";
             }
             $dataTeksSektoral .= "\n";
@@ -1717,7 +1721,7 @@ class DashboardEksekutifController extends Controller
         $prompt .= "PANDUAN ANALISIS:\n";
         $prompt .= "0. PERHATIKAN BAIK-BAIK teks '(Konsep: ...)' dan '(Interpretasi: ...)' pada setiap Dataset. Gunakan informasi tersebut untuk memahami satuan nilai (misal: apakah angkanya ribuan, jutaan, atau persen). JANGAN salah menafsirkan skala angka.\n";
         $prompt .= "1. Perhatikan 'Kategori' pada Data B. Bandingkan tren antar kategori (misal: jika PDRB Pertanian naik tapi usulan warga soal irigasi juga naik, sebutkan korelasinya).\n";
-        $prompt .= "2. Jika melihat '(Sumber: Manual)' atau nama instansi spesifik, anggap data tersebut VALID dan PRIORITAS UTAMA dibanding data API biasa.\n";
+        $prompt .= "2. Jika melihat '(Sumber: Manual)' atau '(Sumber: BPS)' atau nama instansi spesifik, anggap data tersebut VALID dan PRIORITAS UTAMA dibanding data API biasa.\n";
         $prompt .= "3. Cari wilayah (kecamatan) dengan angka ekstrem (tertinggi/terendah) pada Data B, lalu hubungkan dengan jumlah usulan warga di wilayah tersebut (jika ada).\n";
         $prompt .= "4. JIKA DATA TIDAK CUKUP untuk menyimpulkan sesuatu, katakan 'Data belum memadai'. JANGAN BERHALUSINASI.\n\n";
 
@@ -2003,11 +2007,14 @@ class DashboardEksekutifController extends Controller
             $konsepText = $ds->konsep ? " (Konsep: {$ds->konsep})" : "";
             $interpText = $ds->interpretasi ? " (Interpretasi: {$ds->interpretasi})" : "";
             
-            $dataTeksSektoral .= "Dataset: {$ds->nama} [{$ds->satuan}]{$konsepText}{$interpText}\n";
+            $sumberLabel = $ds->sumber === 'BPS' ? '[BPS]' : ($ds->sumber === 'LOKAL' ? '[LOKAL]' : '[API]');
+            $dataTeksSektoral .= "Dataset {$sumberLabel}: {$ds->nama} [{$ds->satuan}]{$konsepText}{$interpText}\n";
             
             foreach ($ds->nilais as $n) {
                 $kat = $n->kategori ? " [{$n->kategori}]" : "";
-                $src = $n->sumber_keterangan ? " (Sumber: {$n->sumber_keterangan})" : "";
+                $src = $n->sumber_keterangan 
+                    ? " (Sumber: {$n->sumber_keterangan})" 
+                    : " (Sumber: " . ($n->sumber_data === 'MANUAL' ? 'Manual' : ($n->sumber_data === 'BPS' ? 'BPS' : 'API')) . ")";
                 $dataTeksSektoral .= "  - {$n->tahun}{$kat}: {$n->nilai}{$src}\n";
             }
         }
@@ -2016,7 +2023,7 @@ class DashboardEksekutifController extends Controller
         $prompt .= "0. PERHATIKAN BAIK-BAIK teks '(Konsep: ...)' dan '(Interpretasi: ...)' pada setiap Dataset. Gunakan informasi tersebut untuk memahami satuan nilai dengan benar.\n";
         $prompt .= "=== DATA USULAN WARGA (Top 10) ===\n{$dataTeksUsulan}\n\n";
         $prompt .= "=== USULAN SPESIFIK TERKAIT TEMA ===\n{$dataTeksSpesifik}\n\n";
-        $prompt .= "=== DATA SEKTORAL (Manual/API) ===\n{$dataTeksSektoral}\n\n";
+        $prompt .= "=== DATA SEKTORAL (Manual/API/BPS) ===\n{$dataTeksSektoral}\n\n";
         $prompt .= "TUGAS: Buat analisis komprehensif dengan sub-bahasan. Deteksi juga anomali (fenomena tak wajar). Kembalikan HANYA JSON MURNI:\n";
         $prompt .= "{\n";
         $prompt .= "  \"ringkasan_eksekutif\": \"2 paragraf...\",\n";
