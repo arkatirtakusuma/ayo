@@ -404,4 +404,15 @@ class AiMatchingService
             return '';
         }
     }
+
+    public function generateDeepAnalysis(string $prompt): string
+    {
+        try {
+            // Gunakan 3000 token khusus untuk Analisis Mendalam
+            return $this->callAiProvider($prompt, 3000);
+        } catch (\Throwable $e) {
+            Log::warning('generateDeepAnalysis exception: ' . $e->getMessage());
+            return '';
+        }
+    }
 }

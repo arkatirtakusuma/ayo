@@ -723,82 +723,6 @@ class DashboardEksekutifController extends Controller
         return ['p1' => $p1, 'p2' => $p2, 'p3' => $p3, 'p4' => rtrim($p4)];
     }
 
-    public function apiInsightGlobal()
-    {
-        // DEPRECATED: Method dipertahankan untuk arsip & basis Fase 2. Tidak dipanggil dari UI.
-        $tenantId = auth()->user()->tenant_id;
-        $tahunAktif = tahun_siklus_aktif();
-
-        // 1. Buat Fingerprint (Sidik Jari Data)
-        // Mengecek kapan terakhir kali ada usulan atau konsep yang di-update
-        $lastUsulanUpdate = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
-        $lastKonsepUpdate = \App\Models\KonsepKelurahan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->max('updated_at');
-        
-        $fingerprint = md5($lastUsulanUpdate . '|' . $lastKonsepUpdate . '|' . $tahunAktif);
-        $cacheKey = "exec_summary_v7_{$tenantId}_{$tahunAktif}";
-        $cachedData = Cache::get($cacheKey);
-
-        // 2. Jika data di cache ada DAN fingerprint-nya sama, langsung kembalikan (0 detik)
-        if ($cachedData && isset($cachedData['fingerprint']) && $cachedData['fingerprint'] === $fingerprint) {
-            return response()->json(['status' => 'success', 'data' => $cachedData['paragraphs'], 'cached' => true]);
-        }
-
-        // 3. Jika tidak ada perubahan / cache kosong, kumpulkan data
-        $totalUsulan = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->count();
-        $totalEstimasiWarga = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->sum(DB::raw("(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)"));
-        $totalPaguDisetujui = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->sum(DB::raw("COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)"));
-        
-        $topIsu = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->select('nama_item_snapshot', DB::raw('count(*) as total'))->whereNotNull('nama_item_snapshot')->groupBy('nama_item_snapshot')->orderByDesc('total')->take(3)->get();
-        
-        $nama1 = $topIsu->get(0)?->nama_item_snapshot ?? 'Lainnya';
-        $p1 = ($topIsu->get(0) && $totalUsulan > 0) ? round(($topIsu->get(0)->total / $totalUsulan) * 100, 1) : 0;
-        $nama2 = $topIsu->get(1)?->nama_item_snapshot ?? 'Lainnya';
-        $p2 = ($topIsu->get(1) && $totalUsulan > 0) ? round(($topIsu->get(1)->total / $totalUsulan) * 100, 1) : 0;
-        $nama3 = $topIsu->get(2)?->nama_item_snapshot ?? 'Lainnya';
-        $p3 = ($topIsu->get(2) && $totalUsulan > 0) ? round(($topIsu->get(2)->total / $totalUsulan) * 100, 1) : 0;
-
-        $avgRelevansi = \App\Models\EvaluasiRelevansi::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->avg('skor_relevansi') ?? 0;
-        $usulanYatim = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif)->whereNull('ai_sasaran_id')->count();
-        $persenYatim = $totalUsulan > 0 ? round(($usulanYatim / $totalUsulan) * 100, 1) : 0;
-        $kampungAsal = \App\Models\KonsepKampung::whereHas('konsepKelurahan', fn($q) => $q->where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif))->where('ai_skor_kualitas', '<', 60)->count();
-
-        try {
-            $prompt = "Anda adalah Analis Perencanaan Pembangunan Daerah. Tuliskan executive summary berdasarkan data berikut:\n";
-            $prompt .= "- Total Usulan: {$totalUsulan}.\n";
-            $prompt .= "- Top 3 Isu: {$nama1} ({$p1}%), {$nama2} ({$p2}%), {$nama3} ({$p3}%).\n";
-            $prompt .= "- Total Estimasi Biaya Warga: Rp " . number_format($totalEstimasiWarga, 0, ',', '.') . ".\n";
-            $prompt .= "- Total Pagu Anggaran Disetujui: Rp " . number_format($totalPaguDisetujui, 0, ',', '.') . ".\n";
-            $prompt .= "- Usulan Belum Terpetakan: {$usulanYatim} usulan ({$persenYatim}%).\n";
-            $prompt .= "- Skor Kualitas Perencanaan (AI): " . round($avgRelevansi, 1) . "%.\n";
-            $prompt .= "- Kampung isian asal-asalan: {$kampungAsal} kampung.\n\n";
-            
-            $prompt .= "KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN DENGAN STRUKTUR: {\"p1\": \"...\", \"p2\": \"...\", \"p3\": \"...\"}";
-
-            $res = app(\App\Services\AiMatchingService::class)->generateInsight($prompt);
-            $resClean = preg_replace('/```json/i', '', $res);
-            $resClean = preg_replace('/```/', '', $resClean);
-            $data = json_decode(trim($resClean), true);
-
-            if (is_array($data) && isset($data['p1'], $data['p2'], $data['p3'])) {
-                $paragraphs = [$data['p1'], $data['p2'], $data['p3']];
-            } else {
-                throw new \Exception('Format JSON dari AI tidak valid.');
-            }
-        } catch (\Throwable $e) {
-            \Log::error('Gagal generate insight: ' . $e->getMessage());
-            $paragraphs = [
-                "Dari total {$totalUsulan} usulan warga, sektor {$nama1} mendominasi dengan porsi {$p1}%, diikuti {$nama2} ({$p2}%) dan {$nama3} ({$p3}%). Total estimasi biaya yang diminta masyarakat mencapai Rp " . number_format($totalEstimasiWarga, 0, ',', '.') . " dengan pagu yang disetujui sebesar Rp " . number_format($totalPaguDisetujui, 0, ',', '.') . ".",
-                "Kualitas penyerapan aspirasi masih menghadapi tantangan. Sebanyak {$persenYatim}% usulan belum terpetakan ke Sasaran RPJMD, rata-rata skor relevansi perencanaan menyentuh " . round($avgRelevansi, 1) . "%, dan terdapat {$kampungAsal} kampung dengan kualitas isian yang perlu dibenahi.",
-                "Diperlukan optimalisasi koordinasi lintas OPD untuk sinkronisasi program, serta bimbingan teknis bagi operator kelurahan guna memastikan seluruh aspirasi masyarakat dapat terakomodasi secara komprehensif di tahun anggaran berikutnya."
-            ];
-        }
-
-        // Simpan ke cache dengan fingerprint
-        Cache::put($cacheKey, ['fingerprint' => $fingerprint, 'paragraphs' => $paragraphs], now()->addDays(30));
-
-        return response()->json(['status' => 'success', 'data' => $paragraphs, 'cached' => false]);
-    }
-
     public function tampilkanInsight(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
@@ -953,23 +877,9 @@ class DashboardEksekutifController extends Controller
     // Helper AI dengan Limit Token Lebih Besar (Untuk Insight Detail)
     private function generateInsightBerat(string $prompt): string
     {
-        $apiKey = config('services.gemini.api_key');
-        if (empty($apiKey)) return '';
-        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
-
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(60)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'temperature' => 0.3, // Rendah agar analisis konsisten
-                        'maxOutputTokens' => 1500, // Naikkan limit token
-                        'responseMimeType' => 'application/json',
-                    ],
-                ]);
-            if (!$response->successful()) return '';
-            return trim($response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '');
+            $aiService = app(\App\Services\AiMatchingService::class);
+            return $aiService->generateDeepAnalysis($prompt);
         } catch (\Throwable $e) {
             \Log::warning('generateInsightBerat error: ' . $e->getMessage());
             return '';
