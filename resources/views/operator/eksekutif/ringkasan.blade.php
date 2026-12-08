@@ -57,7 +57,7 @@
     }
 </style>
 
-<x-layouts.operator title="Laporan Eksekutif — AYO" active-menu="eksekutif">
+<x-layouts.operator title="Laporan Eksekutif — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="eksekutif">
 
     {{-- FLOATING ALERT (TOAST) --}}
     @if(session('sukses'))

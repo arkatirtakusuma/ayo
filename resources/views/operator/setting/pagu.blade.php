@@ -1,4 +1,4 @@
-<x-layouts.operator title="Pengaturan Pagu Kelurahan — AYO" activeMenu="pagu">
+<x-layouts.operator title="Pengaturan Pagu Kelurahan — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="pagu">
     <div class="mb-6 flex items-start justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pengaturan Pagu Kelurahan</h1>

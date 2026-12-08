@@ -9,14 +9,19 @@ use Illuminate\Support\Facades\Cache;
 class BpsApiService
 {
     protected string $baseUrl;
-    protected string $apiKey;
     protected int $timeout;
 
     public function __construct()
     {
         $this->baseUrl = rtrim(config('services.bps.base_url'), '/');
-        $this->apiKey = config('services.bps.api_key');
         $this->timeout = config('services.bps.timeout', 60);
+    }
+
+    private function getApiKey(): string
+    {
+        // Ambil tenant dari context, fallback ke auth, atau null
+        $tenantId = app()->bound('tenant') ? app('tenant')->id : (auth()->check() ? auth()->user()->tenant_id : null);
+        return \App\Models\PengaturanUmum::getBpsApiKey($tenantId) ?? '';
     }
 
     private function client()

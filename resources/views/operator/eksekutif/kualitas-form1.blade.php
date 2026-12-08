@@ -1,4 +1,4 @@
-<x-layouts.operator title="Kualitas Perencanaan Form 1 — AYO" active-menu="eksekutif">
+<x-layouts.operator title="Kualitas Perencanaan Form 1 — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="eksekutif">
     <div class="max-w-7xl mx-auto space-y-6 pb-12">
         <div class="flex justify-between items-end">
             <div>

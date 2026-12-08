@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen Tahun Kamus — AYO" active-menu="kamus-tahun">
+<x-layouts.operator title="Manajemen Tahun Kamus — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="kamus-tahun">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Kategori — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Detail Kategori — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="dashboard-bappeda">
     <div class="flex items-center gap-2 mb-6 text-sm font-semibold text-slate-500 flex-wrap">
         <a href="{{ route('dashboard') }}" class="hover:text-primary-600 transition">Dashboard</a>
         <i data-lucide="chevron-right" class="w-4 h-4"></i>

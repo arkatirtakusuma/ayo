@@ -324,6 +324,16 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
         Route::get('/setting/umum', [\App\Http\Controllers\PengaturanUmumController::class, 'index'])->name('setting.umum.index');
         Route::post('/setting/umum', [\App\Http\Controllers\PengaturanUmumController::class, 'update'])->name('setting.umum.update');
         Route::post('/setting/umum/sync-kategori', [\App\Http\Controllers\PengaturanUmumController::class, 'sinkronisasiKategori'])->name('setting.umum.sync-kategori');
+
+        // Pengaturan Kredensial AI & API
+        Route::get('/pengaturan-ai', [\App\Http\Controllers\PengaturanAiController::class, 'index'])->name('pengaturan-ai.index');
+        Route::post('/pengaturan-ai/update', [\App\Http\Controllers\PengaturanAiController::class, 'update'])->name('pengaturan-ai.update');
+        Route::post('/pengaturan-ai/reset/{field}', [\App\Http\Controllers\PengaturanAiController::class, 'reset'])->name('pengaturan-ai.reset');
+
+        // 3 Route baru untuk Re-embed (Job & Worker)
+        Route::post('/pengaturan-ai/reembed', [\App\Http\Controllers\PengaturanAiController::class, 'reembed'])->name('pengaturan-ai.reembed');
+        Route::get('/pengaturan-ai/progress', [\App\Http\Controllers\PengaturanAiController::class, 'checkReembedProgress'])->name('pengaturan-ai.progress');
+        Route::get('/pengaturan-ai/run-worker', [\App\Http\Controllers\PengaturanAiController::class, 'runWorker'])->name('pengaturan-ai.run-worker');
         
         Route::middleware('role:BAPPEDA')->prefix('setting')->group(function () {
             Route::get('/pagu', [\App\Http\Controllers\SettingPaguController::class, 'index'])->name('setting.pagu.index');

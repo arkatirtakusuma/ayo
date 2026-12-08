@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Sasaran — AYO" active-menu="eksekutif-cascading">
+<x-layouts.operator title="Detail Sasaran — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="eksekutif-cascading">
     <div class="max-w-5xl mx-auto space-y-6 pb-12">
         
         {{-- Header --}}

@@ -1,4 +1,4 @@
-<x-layouts.auth title="Masuk Warga — AYO" :alternate-link="route('operator.masuk')" alternate-link-label="Masuk sebagai operator →">
+<x-layouts.auth title="Masuk Warga — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" :alternate-link="route('operator.masuk')" alternate-link-label="Masuk sebagai operator →">
 
     @if (config('app.otp_bypass', false))
         <div class="mb-5 rounded-lg border border-amber-400 bg-amber-500/20 p-3">

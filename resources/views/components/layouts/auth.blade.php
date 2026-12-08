@@ -2,6 +2,12 @@
     'title' => 'AYO — Aspirasi Yang Otentik',
 ])
 
+@php
+    $appName = pengaturan_umum()?->nama_aplikasi ?? 'AYO';
+    $logoPath = pengaturan_umum()?->logo_aplikasi_path;
+    $firstLetter = strtoupper(substr($appName, 0, 1));
+@endphp
+
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
@@ -9,6 +15,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }}</title>
+    @php
+        $faviconPath = pengaturan_umum()?->logo_aplikasi_path;
+    @endphp
+    @if($faviconPath)
+        <link rel="icon" type="image/png" href="{{ Storage::url($faviconPath) }}">
+    @else
+        <link rel="icon" type="image/png" href="{{ asset('favicon.ico') }}">
+    @endif
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,11 +53,17 @@
 
                     {{-- Logo di dalam card, posisi center --}}
                     <div class="flex flex-col items-center mb-8">
-                        <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center shadow-lg shadow-white/10 mb-3">
-                            <span class="text-primary-600 font-extrabold text-2xl">A</span>
+                        @if($logoPath)
+                            <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-14 h-14 object-contain mb-3">
+                        @else
+                            <div class="w-14 h-14 rounded-2xl bg-primary-600 flex items-center justify-center shadow-lg shadow-primary-600/30 mb-3">
+                                <span class="text-white font-extrabold text-2xl">{{ $firstLetter }}</span>
+                            </div>
+                        @endif
+                        <div class="font-extrabold text-2xl tracking-tight text-white">{{ $appName }}</div>
+                        <div class="text-[10px] uppercase tracking-widest text-white/50 mt-1">
+                            {{ pengaturan_umum()?->tagline_aplikasi ?? 'Aspirasi Yang Otentik' }}
                         </div>
-                        <div class="font-extrabold text-2xl tracking-tight text-white">AYO</div>
-                        <div class="text-[10px] uppercase tracking-widest text-white/50 mt-1">Aspirasi Yang Otentik</div>
                     </div>
 
                     {{-- Slot konten --}}
@@ -73,7 +93,7 @@
                     $namaFooter = '';
                 }
             @endphp
-            © {{ date('Y') }} {{ $namaFooter }} · AYO
+            © {{ date('Y') }} {{ $namaFooter }} · {{ $appName }}
         </footer>
 
     </div>

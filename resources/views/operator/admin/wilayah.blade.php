@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen Wilayah — AYO" activeMenu="wilayah">
+<x-layouts.operator title="Manajemen Wilayah — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="wilayah">
     @push('styles')
     <style>
         /* Teks value yang sudah dipilih */

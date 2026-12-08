@@ -1,4 +1,4 @@
-<x-layouts.operator title="Sinkronisasi Sektoral — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Sinkronisasi Sektoral — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     <div x-data="sektoralManager({{ json_encode($progress) }})" x-init="init()">
         
         {{-- HEADER --}}

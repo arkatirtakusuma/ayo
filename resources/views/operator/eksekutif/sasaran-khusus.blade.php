@@ -1,4 +1,4 @@
-<x-layouts.operator title="Rekap Sasaran Khusus — AYO" activeMenu="eksekutif-sasaran-khusus">
+<x-layouts.operator title="Rekap Sasaran Khusus — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="eksekutif-sasaran-khusus">
 
     @push('styles')
         <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">

@@ -1,4 +1,4 @@
-<x-layouts.publik title="Tatakala Musrenbang — AYO">
+<x-layouts.publik title="Tatakala Musrenbang — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}">
     
     {{-- ========================================================= --}}
     {{-- KONTEN --}}

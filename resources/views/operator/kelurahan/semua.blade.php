@@ -1,4 +1,4 @@
-<x-layouts.operator title="Semua Usulan — AYO" activeMenu="semua">
+<x-layouts.operator title="Semua Usulan — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="semua">
 
     {{-- ✅ TAMBAHKAN BLOK INI UNTUK MENANGKAP PESAN HAPUS --}}
     @if (session('sukses'))

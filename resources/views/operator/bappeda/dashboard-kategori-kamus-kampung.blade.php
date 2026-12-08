@@ -1,4 +1,4 @@
-<x-layouts.operator title="Kategori {{ $namaKategori }} - {{ $kelurahan->nama }} — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Kategori {{ $namaKategori }} - {{ $kelurahan->nama }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="dashboard-bappeda">
     <div class="mb-6">
         <a href="{{ route('dashboard.kategori-kamus-kecamatan', ['kecamatan' => $kecamatan->id, 'kategori' => $kategoriId]) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-primary-600 transition mb-4 bg-white dark:bg-white/5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke {{ label_wilayah() }}

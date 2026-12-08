@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen Nomenklatur SIPD — AYO" active-menu="nomenklatur">
+<x-layouts.operator title="Manajemen Nomenklatur SIPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="nomenklatur">
     <div class="mb-6 flex items-start justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Nomenklatur (SIPD)</h1>

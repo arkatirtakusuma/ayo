@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Kelurahan {{ $kelurahan->nama }} — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Detail Kelurahan {{ $kelurahan->nama }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="dashboard-bappeda">
     @php
         $isKonsepFinal = $konsep && $konsep->status === \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA;
         $bolehCetakForm1 = $isKonsepFinal;

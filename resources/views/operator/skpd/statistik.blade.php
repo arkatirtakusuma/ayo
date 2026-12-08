@@ -1,4 +1,4 @@
-<x-layouts.operator title="Statistik SKPD — AYO" active-menu="statistik">
+<x-layouts.operator title="Statistik SKPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="statistik">
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Statistik Usulan SKPD</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Ringkasan beban kerja dan anggaran usulan yang diterima SKPD.</p>

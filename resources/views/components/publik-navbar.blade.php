@@ -6,18 +6,29 @@
   - Jika halaman menggunakan Light Hero, panggil <x-publik-navbar />
 --}}
 
+@php
+    $appName = pengaturan_umum()?->nama_aplikasi ?? 'AYO';
+    $tagline = pengaturan_umum()?->tagline_aplikasi ?? 'Aspirasi Yang Otentik';
+    $logoPath = pengaturan_umum()?->logo_aplikasi_path;
+    $firstLetter = strtoupper(substr($appName, 0, 1));
+@endphp
+
 <header x-data="{ mobileMenuOpen: false }" class="w-full absolute inset-x-0 top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         
         {{-- Kiri: Logo & Tenant --}}
         <a href="{{ route('beranda') }}" class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-black/10">
-                <span class="text-primary-600 font-extrabold text-lg">A</span>
+            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-black/10 overflow-hidden">
+                @if($logoPath)
+                    <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain p-1">
+                @else
+                    <span class="text-primary-600 font-extrabold text-lg">{{ $firstLetter }}</span>
+                @endif
             </div>
             <div class="hidden sm:block">
-                <div class="font-extrabold text-lg tracking-tight leading-none {{ $dark ? 'text-white' : 'text-slate-900' }}">AYO</div>
+                <div class="font-extrabold text-lg tracking-tight leading-none {{ $dark ? 'text-white' : 'text-slate-900' }}">{{ $appName }}</div>
                 <div class="text-[9px] uppercase tracking-widest font-semibold mt-1 {{ $dark ? 'text-white/70' : 'text-slate-500' }}">
-                    {{ app()->bound('tenant') ? app('tenant')->nama_pemda : 'Aspirasi Yang Otentik' }}
+                    {{ $tagline }}
                 </div>
             </div>
         </a>

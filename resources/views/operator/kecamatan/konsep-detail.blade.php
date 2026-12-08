@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Konsep — AYO" active-menu="konsep">
+<x-layouts.operator title="Detail Konsep — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="konsep">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>

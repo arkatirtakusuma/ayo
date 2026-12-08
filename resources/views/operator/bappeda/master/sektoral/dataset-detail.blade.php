@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Dataset — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Detail Dataset — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     @php $defaultSumber = $dataset->sumber_keterangan_default ?? ''; @endphp
 
     <div x-data="detailDatasetManager()">

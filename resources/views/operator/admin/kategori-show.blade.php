@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Kategori — AYO" active-menu="kategori">
+<x-layouts.operator title="Detail Kategori — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="kategori">
     <div class="mb-6">
         <a href="{{ route('operator.bappeda.kategori.index') }}" class="text-sm text-primary-600 hover:underline mb-2 inline-flex items-center gap-1">
             <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Manajemen Kategori

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Integrasi BPS Statis — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Integrasi BPS Statis — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     <div x-data="staticBpsManager()">
         {{-- HEADER & TAB --}}
         <div class="mb-6">

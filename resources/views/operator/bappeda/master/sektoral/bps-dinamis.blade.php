@@ -1,4 +1,4 @@
-<x-layouts.operator title="Integrasi BPS Dinamis — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Integrasi BPS Dinamis — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     <div x-data="bpsDinamisManager()">
         {{-- HEADER & TAB --}}
         <div class="mb-6">

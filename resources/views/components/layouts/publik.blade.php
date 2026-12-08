@@ -1,10 +1,18 @@
+{{--
 @props([
     'title' => 'AYO — Aspirasi Yang Otentik',
 ])
+--}}
 
 @php
     // Menghapus kata "Pemerintah " dari nama pemda untuk tampilan
     $namaPemda = app()->bound('tenant') ? str_replace('Pemerintah ', '', app('tenant')->nama_pemda) : 'Aspirasi Yang Otentik';
+    
+    // AMBIL DATA DARI PENGATURAN UMUM
+    $appName = pengaturan_umum()?->nama_aplikasi ?? 'AYO';
+    $tagline = pengaturan_umum()?->tagline_aplikasi ?? 'Aspirasi Yang Otentik';
+    $logoPath = pengaturan_umum()?->logo_aplikasi_path;
+    $firstLetter = strtoupper(substr($appName, 0, 1));
 @endphp
 
 <!DOCTYPE html>
@@ -13,7 +21,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title }}</title>
+    <title>{{ $appName }}</title>
+    @php
+        $faviconPath = pengaturan_umum()?->logo_aplikasi_path;
+    @endphp
+    @if($faviconPath)
+        <link rel="icon" type="image/png" href="{{ Storage::url($faviconPath) }}">
+    @else
+        <link rel="icon" type="image/png" href="{{ asset('favicon.ico') }}">
+    @endif
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,13 +46,17 @@
             
             {{-- Kiri: Logo & Tenant --}}
             <a href="{{ route('beranda') }}" class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-black/10">
-                    <span class="text-primary-600 font-extrabold text-lg">A</span>
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden">
+                    @if($logoPath)
+                        <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain p-1">
+                    @else
+                        <span class="text-primary-600 font-extrabold text-lg">{{ $firstLetter }}</span>
+                    @endif
                 </div>
                 <div class="hidden sm:block">
-                    <div class="font-extrabold text-lg tracking-tight text-white leading-none">AYO {{ app()->bound('tenant') ? app('tenant')->label_induk : '' }}</div>
+                    <div class="font-extrabold text-lg tracking-tight text-white leading-none">{{ $appName }} {{ app()->bound('tenant') ? app('tenant')->label_induk : '' }}</div>
                     <div class="text-[9px] uppercase tracking-widest text-white/60 font-semibold mt-1">
-                        {{ $namaPemda }}
+                        {{ $tagline }}
                     </div>
                 </div>
             </a>
@@ -203,12 +223,16 @@
             <div class="grid md:grid-cols-4 gap-8">
                 <div class="md:col-span-2">
                     <div class="flex items-center gap-2.5 mb-4">
-                        <div class="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center shadow-md">
-                            <span class="text-white font-extrabold text-lg">A</span>
+                        <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-md overflow-hidden">
+                            @if($logoPath)
+                                <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain p-0.5">
+                            @else
+                                <span class="text-primary-600 font-extrabold text-lg">{{ $firstLetter }}</span>
+                            @endif
                         </div>
                         <div>
-                            <div class="font-extrabold text-lg text-slate-900">AYO {{ app()->bound('tenant') ? app('tenant')->label_induk : '' }}</div>
-                            <div class="text-[10px] uppercase tracking-widest text-slate-500">{{ $namaPemda }}</div>
+                            <div class="font-extrabold text-lg text-slate-900">{{ $appName }} {{ app()->bound('tenant') ? app('tenant')->label_induk : '' }}</div>
+                            <div class="text-[10px] uppercase tracking-widest text-slate-500">{{ $tagline }}</div>
                         </div>
                     </div>
                     <p class="text-sm text-slate-500 max-w-md">
@@ -237,7 +261,7 @@
                 </div>
             </div>
             <div class="border-t border-slate-200 mt-12 pt-6 text-center text-xs text-slate-500">
-                © {{ date('Y') }} {{ $namaPemda }}. AYO — Aspirasi Yang Otentik.
+                © {{ date('Y') }} {{ $namaPemda }}. {{ $appName }} — {{ $tagline }}.
             </div>
         </div>
     </footer>

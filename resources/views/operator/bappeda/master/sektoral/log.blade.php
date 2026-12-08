@@ -1,4 +1,4 @@
-<x-layouts.operator title="Log Sinkronisasi Sektoral — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Log Sinkronisasi Sektoral — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     <div class="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Riwayat Sinkronisasi</h1>

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Item Kamus — AYO" active-menu="kamus">
+<x-layouts.operator title="Detail Item Kamus — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="kamus">
 
     {{-- ============ BACK LINKS ============ --}}
     <div class="mb-4 flex items-center justify-between gap-2 flex-wrap">

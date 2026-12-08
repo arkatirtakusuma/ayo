@@ -1,4 +1,4 @@
-<x-layouts.publik title="Konfirmasi Usulan — AYO">
+<x-layouts.publik title="Konfirmasi Usulan — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}">
     
     @push('styles')
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Usulan {{ label_wilayah() }} — AYO" active-menu="semua">
+<x-layouts.operator title="Detail Usulan {{ label_wilayah() }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="semua">
     <div x-data="inisiatifWizard()">
 
         @if (session('sukses')) <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert> @endif

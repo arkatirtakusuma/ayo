@@ -1,0 +1,125 @@
+{
+  "execution_state_capsule": {
+    "version": "AYO-INTEGRATION-v21.0-FINAL-BRANDING",
+    "generated_at": "2026-12-08",
+    "project": "AYO - Aspirasi Yang Otentik",
+    "phase": "SELURUH FASE (1 s/d 17) SELESAI. Termasuk Dynamic Branding (Logo, Nama, Tagline, Favicon).",
+    "progress_percentage": "Insight Sektoral: 100%. Manajemen Indikator: 100%. Analisis Tematik: 100%. Integrasi BPS: 100%. SaaS AI Config: 100%. Dynamic Branding: 100%.",
+    "purpose": "Capsule self-contained final. Berisi seluruh arsitektur, termasuk sistem branding dinamis per-tenant dan panduan force reset repository.",
+    "supersedes": "Capsule v20.0 (dan semua versi sebelumnya).",
+    "rules_for_next_ai": [
+      "JANGAN mengulang diskusi arsitektur — semua keputusan final ada di 'decisions_final'.",
+      "User non-coder — panduan klik-demi-klik + copy-paste script lengkap.",
+      "JANGAN menebak. Jika butuh file, minta. Jika ada error, minta output lengkap.",
+      "PENTING: Branding aplikasi (nama, tagline, logo aplikasi, logo pemda, aksara jawa) disimpan di pengaturan_umum per-tenant.",
+      "PENTING: Semua layout (operator, auth, publik) WAJIB memanggil helper pengaturan_umum() untuk branding, BUKAN hardcoded 'AYO'.",
+      "PENTING: Favicon di setiap layout <head> menggunakan logo_aplikasi_path dari pengaturan_umum.",
+      "PENTING: Kredensial AI & API (Gemini/OpenAI/DeepSeek, SatuData, BPS) disimpan terenkripsi di pengaturan_umum per-tenant.",
+      "PENTING: Middleware IdentifyTenant + ResolveTenant + EnsureUserBelongsToTenant dijalankan GLOBAL via 'web' group (bootstrap/app.php), jadi view tidak perlu bindTenant manual.",
+      "PENTING: .gitignore WAJIB exclude: /doc/, /bak/, *.bak, .env*, *.pem, *.key, storage/app/tmp_*, storage/app/satudata-*.json."
+    ]
+  },
+  "project_context": {
+    "nama": "AYO - Aspirasi Yang Otentik",
+    "stack": "Laravel 11, PHP 8.3.35, PostgreSQL 18.6, Blade + Tailwind v4 + Alpine.js + Tom Select + Chart.js + PhpSpreadsheet",
+    "ai_provider": "Multi-Provider (Google Gemini, OpenAI, DeepSeek)",
+    "external_apis": ["Satu Data Jogja", "BPS WebAPI (Statis & Dinamis)"],
+    "environment": "Lokal Laragon, Git Bash (MINGW64) Windows, APP_URL=http://ayo.test",
+    "multi_tenant": "Middleware IdentifyTenant + ResolveTenant (global web group). Host-based tenant detection.",
+    "git_repo": "https://github.com/[username]/ayo (private, force-reset dari lokal)"
+  },
+  "decisions_final": {
+    "manual_override_logic": "Data MANUAL menang. Input manual menyembunyikan API/BPS (di_override_at = now()).",
+    "sync_logic": "Sync API/BPS tidak menimpa MANUAL. Jika ada MANUAL, API/BPS baru dibuat tersembunyi (di_override_at).",
+    "multi_series_logic": "Tabel sektoral_nilai memiliki kolom 'kategori'. Override manual dicek berdasarkan (dataset, tahun, kategori).",
+    "saas_credentials": "Semua API Key disimpan dengan enkripsi (encrypted cast) di tabel pengaturan_umum.",
+    "ai_provider_fallback": "Jika key tenant kosong, fallback ke config .env (khusus AI).",
+    "reembed_policy": "Wajib Re-embed jika ganti Provider AI. Job via queue, progress via polling AJAX.",
+    "dynamic_branding": "Nama aplikasi, tagline, logo aplikasi, dan favicon diambil dari pengaturan_umum() helper. Fallback ke 'AYO' dan 'Aspirasi Yang Otentik' jika belum diset.",
+    "logo_fallback": "Jika logo_aplikasi_path null, tampilkan kotak biru dengan huruf awal nama aplikasi (Opsi A).",
+    "favicon_dynamic": "Favicon mengikuti logo_aplikasi_path. Jika null, fallback ke public/favicon.ico."
+  },
+  "database_schema_updates": {
+    "pengaturan_umum": [
+      "nama_aplikasi (string)",
+      "tagline_aplikasi (string, nullable)",
+      "logo_aplikasi_path (string, nullable)",
+      "logo_pemda_path (string, nullable)",
+      "aksara_jawa_path (string, nullable)",
+      "ai_provider (string, default 'gemini')",
+      "gemini_api_key (encrypted)", "gemini_chat_model",
+      "openai_api_key (encrypted)", "openai_chat_model",
+      "deepseek_api_key (encrypted)", "deepseek_chat_model",
+      "satudata_proxy_token (encrypted)",
+      "bps_api_key (encrypted)"
+    ],
+    "sektoral_dataset": ["sumber (API/LOKAL/BPS)", "sumber_keterangan_default", "konsep", "interpretasi"],
+    "sektoral_nilai": ["sumber_data (API/MANUAL/BPS)", "sumber_keterangan", "di_override_at", "kategori"],
+    "analisis_tematik_riwayat": ["tenant_id", "id_user", "judul_tema", "hasil_json", "anomali_json"],
+    "bps_dataset_mapping": ["tenant_id", "sektoral_dataset_id", "domain_code", "subject_id", "table_id", "table_title", "last_synced_at"],
+    "bps_dynamic_mappings": ["tenant_id", "sektoral_dataset_id", "nama_indikator", "var_id", "domain_code", "last_synced_at"]
+  },
+  "phases_completed": {
+    "fase_1_to_10": "Database, Sync Satu Data, Admin UI, Dataset Lokal, Input Manual, Anti-Timpa API vs MANUAL.",
+    "fase_11": "Manajemen Indikator. Sync per Dataset. Edit Metadata. Multi-Series (Sub Kategori).",
+    "fase_12": "Integrasi AI 5 Pilar (Insight Sektoral). Prioritas MANUAL. Konsep & Interpretasi dikirim ke prompt.",
+    "fase_13": "Analisis Tematik Bebas. User ketik tema → AI analisis. Simpan riwayat CRUD. Refresh AI (owner-only).",
+    "fase_14": "Integrasi BPS WebAPI (Statis). UI Modal + Tom Select. Parser Excel cerdas.",
+    "fase_15": "Integrasi BPS WebAPI (Dinamis). UI Modal + Remote Search var_id. Parser Regex datacontent.",
+    "fase_16": "SaaS Multi-Provider AI (Gemini/OpenAI/DeepSeek). Kredensial Terenkripsi per-Tenant. Job Re-embed + UI Progress Polling.",
+    "fase_17": "Dynamic Branding. Nama Aplikasi, Tagline, Logo, Favicon di layout operator + auth + publik. Helper pengaturan_umum() dengan static cache."
+  },
+  "key_files": {
+    "controllers": [
+      "AdminSektoralController.php",
+      "DashboardEksekutifController.php",
+      "PengaturanAiController.php",
+      "PengaturanUmumController.php"
+    ],
+    "services": ["SatuDataService.php", "BpsApiService.php", "AiMatchingService.php"],
+    "jobs": ["SyncSatuDataJob.php", "SyncSingleDatasetJob.php", "ReembedDataJob.php"],
+    "helpers": ["app/helpers.php (berisi pengaturan_umum(), tenant_aktif(), tahun_siklus_aktif(), label_*)", "app/Models/PengaturanUmum.php (getGeminiApiKey, getOpenAiKey, getDeepseekKey, getSatuDataToken, getBpsApiKey, getAiProvider)"],
+    "middleware_global": [
+      "App\\Http\\Middleware\\IdentifyTenant",
+      "App\\Http\\Middleware\\ResolveTenant",
+      "App\\Http\\Middleware\\EnsureUserBelongsToTenant"
+    ],
+    "views_branding": [
+      "resources/views/layouts/operator.blade.php (sidebar + footer + favicon)",
+      "resources/views/layouts/auth.blade.php (card + footer + favicon)",
+      "resources/views/layouts/publik.blade.php (navbar + footer + favicon)",
+      "resources/views/components/publik-navbar.blade.php (navbar reusable)",
+      "resources/views/components/layouts/operator.blade.php (jika ada wrapper tambahan)"
+    ],
+    "views_sektoral": [
+      "operator/bappeda/master/sektoral/index.blade.php",
+      "operator/bappeda/master/sektoral/dataset-detail.blade.php",
+      "operator/bappeda/master/sektoral/bps.blade.php",
+      "operator/bappeda/master/sektoral/bps-dinamis.blade.php",
+      "operator/bappeda/pengaturan-ai.blade.php",
+      "operator/setting/umum.blade.php (form logo + tagline + tombol hapus)"
+    ],
+    "views_eksekutif": [
+      "operator/eksekutif/ringkasan.blade.php",
+      "operator/eksekutif/insight-sektoral.blade.php",
+      "operator/eksekutif/analisis-tematik.blade.php",
+      "operator/eksekutif/analisis-tematik-view.blade.php"
+    ]
+  },
+  "git_deployment_notes": {
+    "force_reset_command": "cd /d/laragon/www/ayo && git rm -r --cached . && git add . && git commit -m 'clean: full reset' && git push origin main --force",
+    "gitignore_excludes": [
+      "/doc/", "/bak/", "*.bak",
+      ".env", ".env.*", "!.env.example",
+      "*.pem", "*.key", "*.crt",
+      "/storage/app/tmp_*", "/storage/app/satudata-*.json", "/storage/app/private/*"
+    ],
+    "warning": "Force push akan menghapus riwayat commit di GitHub. Hanya jalankan pada repository private milik sendiri."
+  },
+  "catatan_keamanan": [
+    "GEMINI_API_KEY, SATUDATA_PROXY_TOKEN, BPS_API_KEY di .env bersifat GLOBAL (fallback).",
+    "Kredensial Tenant disimpan terenkripsi di database.",
+    "JANGAN commit .env, *.pem, *.key ke Git.",
+    "Backup database sebelum force push jika ada data sensitif."
+  ]
+}

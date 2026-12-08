@@ -1,4 +1,4 @@
-<x-layouts.operator title="Verifikasi Konsep — AYO" active-menu="konsep">
+<x-layouts.operator title="Verifikasi Konsep — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="konsep">
 
     {{-- ============================================================
          v17.1: Verifikasi Konsep dalam bentuk TABEL

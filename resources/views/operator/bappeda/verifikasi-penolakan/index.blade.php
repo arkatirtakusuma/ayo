@@ -1,4 +1,4 @@
-<x-layouts.operator title="Verifikasi Penolakan SKPD — AYO" active-menu="verifikasi-penolakan">
+<x-layouts.operator title="Verifikasi Penolakan SKPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="verifikasi-penolakan">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Usulan Bappeda — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Detail Usulan Bappeda — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="dashboard-bappeda">
     <div x-data="inisiatifWizard()">
         @if (session('sukses')) <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert> @endif
         @if (request()->query('sukses') === 'edit_data') <x-alert type="success" class="mb-4">Data usulan berhasil diperbarui.</x-alert> @endif

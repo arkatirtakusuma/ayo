@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen Role — AYO" active-menu="role">
+<x-layouts.operator title="Manajemen Role — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="role">
     <div class="mb-6 flex items-start justify-between">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Manajemen Role User</h1>

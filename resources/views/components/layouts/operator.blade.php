@@ -1,5 +1,5 @@
 @props([
-    'title' => 'Dashboard Operator — AYO',
+    'title' => 'Dashboard Operator',
     'activeMenu' => 'antrean',
 ])
 
@@ -9,7 +9,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title }}</title>
+    {{-- LOGIKA JUDUL DINAMIS --}}
+    @php
+        $appName = pengaturan_umum()?->nama_aplikasi ?? 'AYO';
+        // Jika $title mengandung kata 'AYO', ganti dengan nama aplikasi dari DB
+        $dynamicTitle = str_replace('AYO', $appName, $title);
+    @endphp
+    <title>{{ $dynamicTitle }}</title>
+    @php
+        $faviconPath = pengaturan_umum()?->logo_aplikasi_path;
+    @endphp
+    @if($faviconPath)
+        <link rel="icon" type="image/png" href="{{ Storage::url($faviconPath) }}">
+    @else
+        <link rel="icon" type="image/png" href="{{ asset('favicon.ico') }}">
+    @endif
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,12 +154,21 @@
 
         {{-- Logo --}}
         <div class="px-3 py-5 border-b border-white/10 dark:border-white/5">
+            @php
+                $appName = pengaturan_umum()?->nama_aplikasi ?? 'AYO';
+                $logoPath = pengaturan_umum()?->logo_aplikasi_path;
+                $firstLetter = strtoupper(substr($appName, 0, 1));
+            @endphp
             <a href="{{ route('operator.beranda') }}" class="sidebar-logo-link flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center shadow-lg shadow-primary-600/30 flex-shrink-0">
-                    <span class="text-white font-extrabold text-sm">A</span>
-                </div>
+                @if($logoPath)
+                    <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-8 h-8 rounded-lg object-contain flex-shrink-0">
+                @else
+                    <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center shadow-lg shadow-primary-600/30 flex-shrink-0">
+                        <span class="text-white font-extrabold text-sm">{{ $firstLetter }}</span>
+                    </div>
+                @endif
                 <div class="sidebar-label min-w-0">
-                    <div class="font-bold text-sm tracking-tight text-white">AYO</div>
+                    <div class="font-bold text-sm tracking-tight text-white truncate">{{ $appName }}</div>
                     <div class="text-[9px] uppercase tracking-widest text-white/60 dark:text-slate-500 -mt-0.5">
                         @php
                             $user = auth()->user();
@@ -503,7 +526,7 @@
                     <div class="sidebar-label text-[10px] uppercase tracking-widest text-white/50 dark:text-slate-500 font-semibold px-3 mt-6 mb-2">Pengaturan</div>
 
                     {{-- MENU ACCORDION PENGATURAN --}}
-                    <div x-data="{ openSetting: {{ $activeMenu === 'setting' || $activeMenu === 'pagu' || $activeMenu === 'setting-email' || $activeMenu === 'umum' || $activeMenu === 'sektoral' ? 'true' : 'false' }} }" class="space-y-0.5">
+                    <div x-data="{ openSetting: {{ $activeMenu === 'setting' || $activeMenu === 'pagu' || $activeMenu === 'setting-email' || $activeMenu === 'umum' ||  $activeMenu === 'kredensial' || $activeMenu === 'sektoral' ? 'true' : 'false' }} }" class="space-y-0.5">
                         <button @click="openSetting = !openSetting" 
                                 class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition text-white/70 hover:bg-white/10 hover:text-white dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white">
                             <div class="flex items-center gap-2.5">
@@ -525,6 +548,9 @@
                             </a>
                             <a href="{{ route('setting.umum.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'umum' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
                                 Pengaturan Umum
+                            </a>
+                            <a href="{{ route('pengaturan-ai.index') }}" class="sidebar-nav-link block px-3 py-1.5 rounded-md text-[13px] font-medium transition {{ $activeMenu === 'kredensial' ? 'text-primary-400 bg-white/5' : 'text-white/60 hover:text-white hover:bg-white/5' }}">
+                                Kredensial AI & API
                             </a>
                         </div>
                     </div>
@@ -603,7 +629,7 @@
         @endphp
         <div class="border-t border-white/10 dark:border-white/5 p-3">
             <div class="sidebar-label px-4 py-2 text-center text-[10px] text-white/50 dark:text-slate-500 leading-relaxed">
-                <span class="font-bold text-[12px]">AYO</span><br>
+                <span class="font-bold text-[12px]">{{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}</span><br>
                 <span class="text-white/70 dark:text-slate-400">{{ $__labelPemda }}</span>
             </div>
         </div>

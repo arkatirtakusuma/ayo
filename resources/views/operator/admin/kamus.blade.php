@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen Kamus Usulan — AYO" active-menu="kamus">
+<x-layouts.operator title="Manajemen Kamus Usulan — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="kamus">
     {{-- Jika ada error validasi, otomatis buka modal saat halaman dimuat --}}
     <div x-data="{ 
         modalOpen: {{ $errors->any() ? 'true' : 'false' }},

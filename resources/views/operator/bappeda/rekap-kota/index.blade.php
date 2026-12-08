@@ -1,4 +1,4 @@
-<x-layouts.operator title="Rekap {{ label_wilayah_induk() }} — AYO" activeMenu="rekap-kota">
+<x-layouts.operator title="Rekap {{ label_wilayah_induk() }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="rekap-kota">
 
     @push('styles')
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">

@@ -1,4 +1,4 @@
-<x-layouts.operator title="Pengaturan Siklus — AYO" active-menu="setting">
+<x-layouts.operator title="Pengaturan Siklus — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="setting">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>

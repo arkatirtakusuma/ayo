@@ -1,4 +1,4 @@
-<x-layouts.operator title="Analisis Perencanaan — AYO" activeMenu="eksekutif-analisis">
+<x-layouts.operator title="Analisis Perencanaan — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="eksekutif-analisis">
     <div class="max-w-7xl mx-auto space-y-6 pb-12">
         
         <div class="mb-8">

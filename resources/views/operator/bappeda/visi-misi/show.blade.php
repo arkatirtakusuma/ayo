@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Visi & Misi — AYO" activeMenu="visi-misi">
+<x-layouts.operator title="Detail Visi & Misi — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="visi-misi">
     <div class="max-w-4xl mx-auto space-y-6">
 
         {{-- Tombol Kembali --}}

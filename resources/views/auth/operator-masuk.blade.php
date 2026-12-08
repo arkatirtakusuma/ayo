@@ -1,5 +1,5 @@
 <x-layouts.auth
-    title="Masuk Operator — AYO"
+    title="Masuk Operator — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}"
     :alternate-link="route('warga.masuk')"
     alternate-link-label="← Masuk sebagai warga"
 >
@@ -11,7 +11,6 @@
 
     <form method="POST" action="{{ route('operator.masuk.submit') }}">
         @csrf
-
         <div class="mb-4">
             <x-input name="email" label="Email" type="email" :required="true" icon="mail" placeholder="nama@jogjakota.go.id" />
         </div>

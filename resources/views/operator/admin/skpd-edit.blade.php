@@ -1,4 +1,4 @@
-<x-layouts.operator title="Edit SKPD — AYO" active-menu="skpd">
+<x-layouts.operator title="Edit SKPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="skpd">
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Edit SKPD</h1>
         <p class="text-sm text-slate-500">Ubah data untuk {{ $skpd->nama }}</p>

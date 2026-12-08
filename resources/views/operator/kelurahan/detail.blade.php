@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Usulan — AYO" activeMenu="semua">
+<x-layouts.operator title="Detail Usulan — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="semua">
 
     @push('styles')
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" />

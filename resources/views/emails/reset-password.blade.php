@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light only">
     <meta name="supported-color-schemes" content="light">
-    <title>Reset Password — AYO</title>
+    <title>Reset Password — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}</title>
 </head>
 <body style="margin:0; padding:0; background-color:#f1f5f9; font-family:'Plus Jakarta Sans','Segoe UI',Tahoma,Geneva,Verdana,sans-serif; color:#0f172a; -webkit-font-smoothing:antialiased;">
     @php

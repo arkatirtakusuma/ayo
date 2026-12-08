@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen Kategori — AYO" activeMenu="kategori">
+<x-layouts.operator title="Manajemen Kategori — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="kategori">
     <div x-data="kategoriManagement()">
         
         {{-- HEADER --}}

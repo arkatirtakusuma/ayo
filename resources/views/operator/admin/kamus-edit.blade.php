@@ -1,4 +1,4 @@
-<x-layouts.operator title="Edit Kamus — AYO" active-menu="kamus">
+<x-layouts.operator title="Edit Kamus — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="kamus">
 
     <div class="max-w-5xl mx-auto space-y-6 pb-12">
         {{-- Header --}}

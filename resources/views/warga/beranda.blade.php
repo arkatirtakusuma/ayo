@@ -1,4 +1,4 @@
-<x-layouts.publik title="Beranda Warga — AYO">
+<x-layouts.publik title="Beranda Warga — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}">
 
     {{-- ========== HERO SECTION (Gelap, Full Width, Center) ========== --}}
     <section class="relative overflow-hidden bg-[#0A0F1E] text-white pt-32 pb-28">

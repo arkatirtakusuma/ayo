@@ -13,7 +13,7 @@
     window.kampungData = {!! json_encode(($kampungs ?? collect())->map(fn($g) => $g->map(fn($k) => ['id' => $k->id, 'nama' => $k->nama])->values())->toArray()) !!};
 </script>
 
-<x-layouts.operator title="Manajemen User — AYO" active-menu="role">
+<x-layouts.operator title="Manajemen User — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="role">
     <div x-data="userManagement()">
         
         {{-- HEADER --}}

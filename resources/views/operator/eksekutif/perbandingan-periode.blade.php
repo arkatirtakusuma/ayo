@@ -1,4 +1,4 @@
-<x-layouts.operator title="Perbandingan Periode — AYO" activeMenu="eksekutif-perbandingan">
+<x-layouts.operator title="Perbandingan Periode — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="eksekutif-perbandingan">
     <div class="max-w-7xl mx-auto">
 
         {{-- Header --}}

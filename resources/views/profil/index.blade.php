@@ -4,7 +4,7 @@
     $activeMenu = $isOperator ? 'profil' : '';
 @endphp
 
-<x-dynamic-component :component="$layout" title="Profil Saya — AYO" :active-menu="$activeMenu">
+<x-dynamic-component :component="$layout" title="Profil Saya — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" :active-menu="$activeMenu">
     
     {{-- LOAD TOM SELECT STYLES & CUSTOM CSS --}}
     @push('styles')

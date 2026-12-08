@@ -35,11 +35,36 @@ class PengaturanUmumController extends Controller
         $request->validate([
             'nama_aplikasi' => 'required|string|max:50',
             'logo_aplikasi' => 'nullable|image|mimes:png,jpg,jpeg|max:5120', // Maks 5MB
+            'tagline_aplikasi' => 'nullable|string|max:255',
             'logo_pemda'    => 'nullable|image|mimes:png,jpg,jpeg|max:5120',
             'aksara_jawa'   => 'nullable|image|mimes:png,jpg,jpeg|max:5120',
+            'hapus_logo_aplikasi' => 'nullable|boolean',
+            'hapus_logo_pemda'    => 'nullable|boolean',
+            'hapus_aksara_jawa'   => 'nullable|boolean',
         ]);
 
-        $data = ['nama_aplikasi' => $request->nama_aplikasi];
+        $data = [
+            'nama_aplikasi' => $request->nama_aplikasi,
+            'tagline_aplikasi' => $request->tagline_aplikasi, // <-- TAMBAHKAN INI
+        ];
+
+        // Handle Hapus Logo Aplikasi
+        if ($request->boolean('hapus_logo_aplikasi')) {
+            if ($pengaturan->logo_aplikasi_path) Storage::disk('public')->delete($pengaturan->logo_aplikasi_path);
+            $data['logo_aplikasi_path'] = null;
+        }
+
+        // Handle Hapus Logo Pemda
+        if ($request->boolean('hapus_logo_pemda')) {
+            if ($pengaturan->logo_pemda_path) Storage::disk('public')->delete($pengaturan->logo_pemda_path);
+            $data['logo_pemda_path'] = null;
+        }
+
+        // Handle Hapus Aksara Jawa
+        if ($request->boolean('hapus_aksara_jawa')) {
+            if ($pengaturan->aksara_jawa_path) Storage::disk('public')->delete($pengaturan->aksara_jawa_path);
+            $data['aksara_jawa_path'] = null;
+        }
 
         // Handle Upload Logo Aplikasi
         if ($request->hasFile('logo_aplikasi')) {

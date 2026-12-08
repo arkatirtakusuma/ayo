@@ -8,6 +8,40 @@ API BPS untuk AYO
 mr.tirtakusuma@gmail.com
 5ba6ea9a9eceeb4ea9540a964000680f7d353dfb7b796057002d743268325c80
 
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=mr.tirtakusuma@gmail.com
+MAIL_PASSWORD=japaoiokhkqpjrkw
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="mr.tirtakusuma@gmail.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_DEFAULT_REGION=us-east-1
+AWS_BUCKET=
+AWS_USE_PATH_STYLE_ENDPOINT=false
+
+VITE_APP_NAME="${APP_NAME}"
+
+# Tambahkan di bagian bawah
+GEMINI_API_KEY=AIzaSyDLY6fJqCNYv8E-RyKng8yLtMUyQ3JLBJ0
+GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+GEMINI_CHAT_MODEL=gemini-flash-lite-latest
+EMBEDDING_PROVIDER=gemini
+
+OTP_BYPASS=true
+
+BACKUP_NOTIFICATION_EMAIL=admin@test.local
+BACKUP_DISK=local
+
+SATUDATA_BASE_URL=https://g.jogjakota.go.id/satu-data-public-api/1.0
+SATUDATA_PROXY_TOKEN=kKeoIROMBnFihaUl03s6U0SoUBQhZDZJ
+
+BPS_API_KEY=5ba6ea9a9eceeb4ea9540a964000680f7d353dfb7b796057002d743268325c80
+
 admin@test.local | password123
 
 // PERINTAH UNTUK CARI KODE OTP

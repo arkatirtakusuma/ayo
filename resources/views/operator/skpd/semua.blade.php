@@ -1,4 +1,4 @@
-<x-layouts.operator title="Semua Usulan SKPD — AYO" activeMenu="semua">
+<x-layouts.operator title="Semua Usulan SKPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="semua">
     
     @push('styles')
     <style>

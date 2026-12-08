@@ -10,7 +10,7 @@
     }
 </style>
 
-<x-layouts.operator title="Insight Sektoral — AYO" activeMenu="eksekutif">
+<x-layouts.operator title="Insight Sektoral — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="eksekutif">
     <div class="bg-[#f4f1ea] dark:bg-[#121212] min-h-screen py-8 px-4 sm:px-6">
         <div class="max-w-7xl mx-auto bg-white dark:bg-[#1a1a1a] border border-slate-300 dark:border-slate-800 shadow-2xl">
 

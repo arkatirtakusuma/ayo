@@ -1,4 +1,4 @@
-<x-layouts.operator title="Verifikasi Perpanjangan SLA — AYO" active-menu="verifikasi-perpanjangan">
+<x-layouts.operator title="Verifikasi Perpanjangan SLA — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="verifikasi-perpanjangan">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>

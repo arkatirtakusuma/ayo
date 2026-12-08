@@ -1,4 +1,4 @@
-<x-layouts.publik title="Usulan Berhasil Terkirim — AYO">
+<x-layouts.publik title="Usulan Berhasil Terkirim — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}">
 
     {{-- ========== HERO SECTION ========== --}}
     <section class="relative overflow-hidden bg-[#0A0F1E] text-white pt-32 pb-24">

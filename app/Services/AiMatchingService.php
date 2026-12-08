@@ -4,9 +4,9 @@ namespace App\Services;
 
 use App\Models\ItemKamusUsulan;
 use App\Models\Usulan;
-use App\Models\UsulanRekomendasiAi;
 use App\Models\KonsepKelurahan;
 use App\Models\EvaluasiRelevansi;
+use App\Models\PengaturanUmum;
 use App\Services\Embedding\EmbeddingProvider;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,40 +19,135 @@ class AiMatchingService
         private EmbeddingProvider $embedding,
     ) {}
 
-    /**
-     * Rekomendasi kamus (Tahap 1: Vector Search).
-     */
-    public function cariTopN(string $teksBebas, int $tahunKamus, int $n = 3): Collection
+    // =========================================================================
+    // HELPER: TENANT & PROVIDER AI
+    // =========================================================================
+
+    private function getTenantId(): ?int
     {
-        $tenantId = app()->bound('tenant') ? app('tenant')->id : null;
-        if (! $tenantId) {
-            throw new \RuntimeException('Tenant tidak ter-bind.');
+        return app()->bound('tenant') ? app('tenant')->id : (auth()->check() ? auth()->user()->tenant_id : null);
+    }
+
+    /**
+     * Memanggil AI Provider sesuai pengaturan tenant.
+     * Mendukung: Gemini, OpenAI, DeepSeek.
+     */
+    private function callAiProvider(string $prompt, int $maxTokens = 1500): string
+    {
+        $tenantId = $this->getTenantId();
+        $provider = PengaturanUmum::getAiProvider($tenantId);
+
+        // --- STRICT BLOCKING: Cek Ketersediaan API Key ---
+        if ($provider === 'gemini') {
+            $apiKey = PengaturanUmum::getGeminiApiKey($tenantId);
+            $model = PengaturanUmum::getGeminiChatModel($tenantId);
+            if (empty($apiKey)) throw new \Exception("API Key Gemini belum diatur untuk tenant ini.");
+            
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
+            $payload = [
+                'contents' => [['parts' => [['text' => $prompt]]]],
+                'generationConfig' => [
+                    'temperature' => 0.3,
+                    'maxOutputTokens' => $maxTokens,
+                    'responseMimeType' => 'application/json',
+                ],
+            ];
+            $headers = ['Content-Type' => 'application/json'];
+
+        } elseif ($provider === 'openai' || $provider === 'deepseek') {
+            if ($provider === 'openai') {
+                $apiKey = PengaturanUmum::getOpenAiKey($tenantId);
+                $model = PengaturanUmum::getOpenAiChatModel($tenantId);
+                $url = 'https://api.openai.com/v1/chat/completions';
+            } else {
+                $apiKey = PengaturanUmum::getDeepseekKey($tenantId);
+                $model = PengaturanUmum::getDeepseekChatModel($tenantId);
+                $url = 'https://api.deepseek.com/v1/chat/completions';
+            }
+
+            if (empty($apiKey)) throw new \Exception("API Key " . ucfirst($provider) . " belum diatur untuk tenant ini.");
+
+            $payload = [
+                'model' => $model,
+                'messages' => [
+                    ['role' => 'system', 'content' => 'Anda adalah asisten AI yang HANYA membalas dengan format JSON murni tanpa markdown.'],
+                    ['role' => 'user', 'content' => $prompt]
+                ],
+                'temperature' => 0.3,
+                'max_tokens' => $maxTokens,
+                'response_format' => ['type' => 'json_object'] // Paksa JSON
+            ];
+            $headers = [
+                'Content-Type' => 'application/json',
+                'Authorization' => 'Bearer ' . $apiKey
+            ];
+
+        } else {
+            throw new \Exception("Provider AI ({$provider}) tidak dikenali.");
         }
 
-        // Trik Prompting: Beri konteks agar AI memahami ini "usulan warga"
-        $teksDenganKonteks = "Deskripsi masalah dan usulan pembangunan warga: " . $teksBebas;
+        // --- EKSEKUSI REQUEST (DENGAN RETRY) ---
+        $maxRetries = 3;
+        $attempt = 0;
 
+        while ($attempt < $maxRetries) {
+            $attempt++;
+            try {
+                $response = Http::timeout(90)->withHeaders($headers)->post($url, $payload);
+
+                if ($response->successful()) {
+                    $json = $response->json();
+                    if ($provider === 'gemini') {
+                        return trim($json['candidates'][0]['content']['parts'][0]['text'] ?? '');
+                    } else {
+                        return trim($json['choices'][0]['message']['content'] ?? '');
+                    }
+                }
+
+                if (in_array($response->status(), [503, 429, 500])) {
+                    Log::warning("AI API ({$provider}) attempt {$attempt}: HTTP " . $response->status() . ". Retrying in " . (2 * $attempt) . "s...");
+                    sleep(2 * $attempt);
+                    continue;
+                }
+
+                Log::warning("AI API ({$provider}) HTTP " . $response->status() . ': ' . substr($response->body(), 0, 300));
+                return '';
+
+            } catch (\Throwable $e) {
+                Log::warning("AI API ({$provider}) attempt {$attempt} exception: " . $e->getMessage());
+                if ($attempt >= $maxRetries) {
+                    throw new \Exception("Gagal memanggil AI: " . $e->getMessage());
+                }
+                sleep(2 * $attempt);
+            }
+        }
+        return '';
+    }
+
+    // =========================================================================
+    // FITUR: REKOMENDASI KAMUS (Vector Search)
+    // =========================================================================
+
+    public function cariTopN(string $teksBebas, int $tahunKamus, int $n = 3): Collection
+    {
+        $tenantId = $this->getTenantId();
+        if (! $tenantId) throw new \RuntimeException('Tenant tidak ter-bind.');
+
+        $teksDenganKonteks = "Deskripsi masalah dan usulan pembangunan warga: " . $teksBebas;
         $vec = $this->embedding->embed($teksDenganKonteks);
         $vecStr = '[' . implode(',', $vec) . ']';
 
         try {
-            // Naikkan limit pengambilan (misal n=20) agar filter threshold di controller lebih leluasa
             $limit = max($n, 20); 
-            
             $hasil = DB::select(
                 "SELECT i.id, i.id_kategori_item, i.kode, i.nama_item, i.keywords, i.definisi_operasional, k.nama_kategori,
                     1 - (i.embedding_vector <=> ?::vector) AS similarity
                  FROM item_kamus_usulan i
                  LEFT JOIN kategori_item k ON k.id = i.id_kategori_item
-                 WHERE i.tenant_id = ?
-                   AND i.tahun_kamus = ?
-                   AND i.aktif = TRUE
-                   AND i.embedding_vector IS NOT NULL
-                 ORDER BY i.embedding_vector <=> ?::vector
-                 LIMIT ?",
+                 WHERE i.tenant_id = ? AND i.tahun_kamus = ? AND i.aktif = TRUE AND i.embedding_vector IS NOT NULL
+                 ORDER BY i.embedding_vector <=> ?::vector LIMIT ?",
                 [$vecStr, $tenantId, $tahunKamus, $vecStr, $limit]
             );
-
             return collect($hasil);
         } catch (\Throwable $e) {
             Log::error('AI Matching SQL Error: ' . $e->getMessage());
@@ -60,25 +155,16 @@ class AiMatchingService
         }
     }
 
-    // =========================================================================
-    // FITUR: EVALUASI RELEVANSI FORM 1 vs FORM 2
-    // =========================================================================
-
     public function generateEmbeddingKonsep(KonsepKelurahan $konsep): void
     {
         $tema = strip_tags($konsep->tema_utama ?? '');
         $lokasi = strip_tags($konsep->lokasi_prioritas_utama ?? '');
-
-        $teksLengkap = "Tema Pembangunan: {$tema}. Lokasi Prioritas: {$lokasi}";
-        $teksLengkap = substr(trim($teksLengkap), 0, 8000);
+        $teksLengkap = substr(trim("Tema Pembangunan: {$tema}. Lokasi Prioritas: {$lokasi}"), 0, 8000);
 
         $vec = $this->embedding->embed($teksLengkap);
         $vecStr = '[' . implode(',', $vec) . ']';
 
-        DB::statement(
-            'UPDATE konsep_kelurahan SET embedding_vector = ?::vector WHERE id = ?',
-            [$vecStr, $konsep->id]
-        );
+        DB::statement('UPDATE konsep_kelurahan SET embedding_vector = ?::vector WHERE id = ?', [$vecStr, $konsep->id]);
     }
 
     public function hitungRelevansiPerKelurahan(KonsepKelurahan $konsep): array
@@ -88,287 +174,108 @@ class AiMatchingService
             $konsep->refresh();
         }
 
-        $usulans = Usulan::where('id_wilayah', $konsep->id_wilayah)
-            ->where('tahun_siklus', $konsep->tahun_siklus)
-            ->whereNotNull('embedding_vector')
-            ->get();
-
-        $berhasil = 0;
-        $gagal = 0;
+        $usulans = Usulan::where('id_wilayah', $konsep->id_wilayah)->where('tahun_siklus', $konsep->tahun_siklus)->whereNotNull('embedding_vector')->get();
+        $berhasil = 0; $gagal = 0;
 
         foreach ($usulans as $usulan) {
             try {
-                $result = DB::selectOne("
-                    SELECT 1 - (embedding_vector <=> ?::vector) as similarity
-                    FROM konsep_kelurahan
-                    WHERE id = ?
-                ", [
-                    $usulan->embedding_vector,
-                    $konsep->id,
-                ]);
-
+                $result = DB::selectOne("SELECT 1 - (embedding_vector <=> ?::vector) as similarity FROM konsep_kelurahan WHERE id = ?", [$usulan->embedding_vector, $konsep->id]);
                 $skor = round($result->similarity * 100, 2);
-
                 $kategori = 'KURANG';
                 if ($skor >= 80) $kategori = 'SANGAT_RELEVAN';
                 elseif ($skor >= 50) $kategori = 'CUKUP';
 
-                EvaluasiRelevansi::updateOrCreate(
-                    ['id_usulan' => $usulan->id],
-                    [
-                        'id_konsep_kelurahan' => $konsep->id,
-                        'skor_relevansi' => $skor,
-                        'kategori' => $kategori,
-                    ]
-                );
+                EvaluasiRelevansi::updateOrCreate(['id_usulan' => $usulan->id], ['id_konsep_kelurahan' => $konsep->id, 'skor_relevansi' => $skor, 'kategori' => $kategori]);
                 $berhasil++;
             } catch (\Throwable $e) {
                 $gagal++;
                 Log::error("Gagal hitung relevansi usulan ID {$usulan->id}: " . $e->getMessage());
             }
         }
-
-        return [
-            'total' => $usulans->count(),
-            'berhasil' => $berhasil,
-            'gagal' => $gagal,
-        ];
+        return ['total' => $usulans->count(), 'berhasil' => $berhasil, 'gagal' => $gagal];
     }
 
     public function embedUsulan(Usulan $usulan): void
     {
         $permasalahan = strip_tags($usulan->permasalahan ?? '');
         $manfaat = strip_tags($usulan->manfaat ?? '');
-
-        $teksLengkap = "Permasalahan: {$permasalahan}. Manfaat: {$manfaat}";
-        $teksLengkap = substr(trim($teksLengkap), 0, 8000);
+        $teksLengkap = substr(trim("Permasalahan: {$permasalahan}. Manfaat: {$manfaat}"), 0, 8000);
 
         $vec = $this->embedding->embed($teksLengkap);
         $vecStr = '[' . implode(',', $vec) . ']';
 
-        DB::statement(
-            'UPDATE usulan SET embedding_vector = ?::vector, embedding_model = ?, embedding_updated_at = ? WHERE id = ?',
-            [$vecStr, $this->embedding->modelName(), now(), $usulan->id]
-        );
+        DB::statement('UPDATE usulan SET embedding_vector = ?::vector, embedding_model = ?, embedding_updated_at = ? WHERE id = ?', [$vecStr, $this->embedding->modelName(), now(), $usulan->id]);
     }
 
-    /**
-     * Generate insight AI via Gemini (untuk Perbandingan Periode).
-     */
-    public function generateInsight(string $prompt): string
-    {
-        $apiKey = config('services.gemini.api_key');
-        if (empty($apiKey)) {
-            Log::warning('generateInsight: GEMINI_API_KEY kosong di config.');
-            return '';
-        }
-
-        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
-
-        try {
-            $response = Http::timeout(30)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                    'contents' => [[
-                        'parts' => [['text' => $prompt]],
-                    ]],
-                    'generationConfig' => [
-                        'temperature' => 0.4,
-                        'maxOutputTokens' => 800,
-                        'responseMimeType' => 'application/json',
-                    ],
-                ]);
-
-            if (! $response->successful()) {
-                Log::warning('generateInsight HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
-                return '';
-            }
-
-            $json = $response->json();
-            $teks = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
-
-            return $teks ? trim($teks) : '';
-        } catch (\Throwable $e) {
-            Log::warning('generateInsight exception: ' . $e->getMessage());
-            return '';
-        }
-    }
-
-    /**
-     * Embedding satu item kamus.
-     */
     public function embedItem(ItemKamusUsulan $item): void
     {
         $namaItem = strip_tags($item->nama_item ?? '');
         $kategori = strip_tags($item->kategori?->nama_kategori ?? '');
         $definisi = strip_tags($item->definisi_operasional ?? '');
         $syarat = strip_tags($item->syarat_ketentuan ?? '');
-        $keywords = strip_tags($item->keywords ?? ''); // <-- TAMBAHKAN INI
+        $keywords = strip_tags($item->keywords ?? ''); 
 
-        // Gabungkan keyword ke dalam teks
-        $teks = trim("{$namaItem} {$kategori} {$definisi} {$syarat} Keywords: {$keywords}");
-        $teks = substr($teks, 0, 8000);
-
+        $teks = substr(trim("{$namaItem} {$kategori} {$definisi} {$syarat} Keywords: {$keywords}"), 0, 8000);
         $vec = $this->embedding->embed($teks);
         $vecStr = '[' . implode(',', $vec) . ']';
 
-        DB::statement(
-            'UPDATE item_kamus_usulan
-             SET embedding_vector = ?::vector,
-                 embedding_model = ?,
-                 embedding_updated_at = ?
-             WHERE id = ?',
-            [$vecStr, $this->embedding->modelName(), now(), $item->id]
-        );
+        DB::statement('UPDATE item_kamus_usulan SET embedding_vector = ?::vector, embedding_model = ?, embedding_updated_at = ? WHERE id = ?', [$vecStr, $this->embedding->modelName(), now(), $item->id]);
     }
 
-    /**
-     * Batch embedding kamus.
-     */
     public function embedSemuaKamus(int $tahunKamus, bool $reembed = false): array
     {
         $modelAktif = $this->embedding->modelName();
+        $query = ItemKamusUsulan::where('tahun_kamus', $tahunKamus)->where('aktif', true)->with('kategori');
 
-        $query = ItemKamusUsulan::where('tahun_kamus', $tahunKamus)
-            ->where('aktif', true)
-            ->with('kategori');
-
-        // Jika $reembed = false, HANYA ambil yang kosong atau beda model
         if (! $reembed) {
             $query->where(function ($q) use ($modelAktif) {
-                $q->whereNull('embedding_vector')
-                  ->orWhere('embedding_model', '!=', $modelAktif)
-                  ->orWhereNull('embedding_model');
+                $q->whereNull('embedding_vector')->orWhere('embedding_model', '!=', $modelAktif)->orWhereNull('embedding_model');
             });
         }
 
         $items = $query->get();
-        $berhasil = 0;
-        $gagal = 0;
-        $errors = [];
+        $berhasil = 0; $gagal = 0; $errors = [];
 
         foreach ($items as $item) {
-            $success = false;
-            $attempts = 0;
-            $maxAttempts = 2; // 1 kali normal, 1 kali retry jika gagal
-
+            $success = false; $attempts = 0; $maxAttempts = 2;
             while (! $success && $attempts < $maxAttempts) {
                 try {
                     $this->embedItem($item);
-                    $success = true;
-                    $berhasil++;
-                    
-                    // ✅ Jeda 1 detik agar aman dari Rate Limit Google
-                    usleep(1000000); 
+                    $success = true; $berhasil++; usleep(1000000); 
                 } catch (\Throwable $e) {
                     $attempts++;
-                    
                     if ($attempts >= $maxAttempts) {
-                        $gagal++;
-                        $errors[$item->id] = $e->getMessage();
+                        $gagal++; $errors[$item->id] = $e->getMessage();
                         Log::error("Gagal embed item ID {$item->id} setelah {$maxAttempts} percobaan: " . $e->getMessage());
-                    } else {
-                        // Jeda 2 detik sebelum mencoba ulang (Retry)
-                        sleep(2);
-                    }
+                    } else { sleep(2); }
                 }
             }
         }
-
-        return [
-            'model' => $modelAktif,
-            'total' => $items->count(),
-            'berhasil' => $berhasil,
-            'gagal' => $gagal,
-            'errors' => $errors,
-        ];
+        return ['model' => $modelAktif, 'total' => $items->count(), 'berhasil' => $berhasil, 'gagal' => $gagal, 'errors' => $errors];
     }
 
-    /**
-     * Tahap 2: Reranking menggunakan LLM Gemini.
-     * Memilih Top 3 terbaik dari kandidat berdasarkan pemahaman konteks.
-     */
     public function rerankDenganLLM(string $teksWarga, Collection $kandidatKamus): Collection
     {
         if ($kandidatKamus->isEmpty()) return $kandidatKamus;
 
-        $apiKey = config('services.gemini.api_key');
-        if (empty($apiKey)) {
-            Log::warning('Rerank LLM: API Key kosong, fallback ke Vector Search.');
-            return $kandidatKamus;
-        }
-
-        // Ambil nama model dari config
-        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
-
-        // 1. Susun daftar kandidat untuk Prompt
         $daftarKandidat = "";
         foreach ($kandidatKamus as $index => $item) {
-            $no = $index + 1;
-            // Potong definisi jadi 80 karakter saja agar prompt lebih ringan
             $definisiSingkat = substr(strip_tags($item->definisi_operasional ?? ''), 0, 80);
             $daftarKandidat .= "ID: {$item->id} | Nama: {$item->nama_item} | Keyword: {$item->keywords} | Definisi: {$definisiSingkat}...\n";
         }
 
-        // 2. Susun Prompt
         $prompt = "Kamu adalah Sistem Pendukung Keputusan dan Ahli Perencanaan Pembangunan Daerah yang sangat teliti.\n";
-        $prompt .= "Tugasmu adalah mencocokkan 'Teks Usulan Warga' (yang ditulis dalam bahasa sehari-hari, bahasa lokal, tidak formal, atau mengandung sinonim) dengan daftar 'Kandidat Kamus Usulan' yang diberikan.\n\n";
-
+        $prompt .= "Tugasmu mencocokkan 'Teks Usulan Warga' dengan 'Kandidat Kamus Usulan'.\n\n";
         $prompt .= "Teks Usulan Warga: \"" . strip_tags($teksWarga) . "\"\n\n";
-        $prompt .= "Berikut adalah daftar kandidat program dari database beserta keywords lengkapnya:\n" . $daftarKandidat . "\n\n";
-
-        $prompt .= "PANDUAN PENILAIAN SKOR (Skor 0 - 100):\n";
-        $prompt .= "1. Skor 85 - 100 (Sangat Relevan / Kecocokan Tinggi):\n";
-        $prompt .= "   - Inti aktivitas, objek bantuan, atau masalah yang dikeluhkan warga SAMA PERSIS atau bersinonim kuat dengan 'nama_item' atau 'keywords' kandidat.\n";
-        $prompt .= "   - Contoh: Warga bilang 'benerin got mampet' maka cocok dengan 'Pemeliharaan Saluran Air Hujan (SAH) / Drainase' atau 'Pemeliharaan Sistem Drainase Perkotaan'.\n";
-        $prompt .= "   - Berikan skor di atas 80 jika syarat, tujuan, dan sasaran kegiatan benar-benar sejalan.\n";
-
-        $prompt .= "2. Skor 50 - 79 (Cukup Relevan / Kemiripan Konteks):\n";
-        $prompt .= "   - Masih berada dalam satu kategori atau rumpun masalah yang sama, tetapi cakupan atau medianya agak berbeda.\n";
-
-        $prompt .= "3. Skor 0 - 49 (Tidak Relevan):\n";
-        $prompt .= "   - Kandidat sama sekali tidak berhubungan dengan maksud usulan warga.\n\n";
-
-        $prompt .= "ATURAN UTAMA:\n";
-        $prompt .= "- Lakukan analisis semantik secara mendalam terhadap maksud/tujuan warga, bukan sekadar mencocokkan kata perkata.\n";
-        $prompt .= "- Kembalikan HANYA format JSON array murni tanpa blok markdown, dengan struktur contoh berikut:\n";
-        $prompt .= "[{\"id\": 12, \"skor\": 92, \"alasan\": \"Singkat alasan kecocokan\"}, {\"id\": 4, \"skor\": 65, \"alasan\": \"...\"}]\n";
-        $prompt .= "Urutkan hasil dari skor tertinggi ke terendah.\n";
-        $prompt .= "PENTING: Kolom 'keywords' adalah kunci utama pencarian. Jika warga menyebut kata yang ada di keywords (misal: stunting, got, talud), maka kandidat tersebut MUTLAK mendapat skor 90-100.\n";
+        $prompt .= "Kandidat:\n" . $daftarKandidat . "\n\n";
+        $prompt .= "PANDUAN SKOR (0-100):\n- 85-100: Sama persis/bersinonim kuat dengan nama_item atau keywords.\n- 50-79: Masih satu rumpun masalah.\n- 0-49: Tidak relevan.\n";
+        $prompt .= "Kembalikan HANYA JSON array: [{\"id\": 12, \"skor\": 92, \"alasan\": \"...\"}]. Urutkan dari skor tertinggi.\n";
+        $prompt .= "PENTING: Jika warga menyebut kata di keywords (stunting, got, talud), beri skor 90-100.\n";
 
         try {
-            // 3. Panggil Gemini API (Naikkan timeout ke 60 detik)
-            $response = Http::timeout(60)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'temperature' => 0.1, // Rendah agar jawaban konsisten
-                        'responseMimeType' => 'application/json', // Paksa output JSON
-                    ],
-                ]);
-
-            if (! $response->successful()) {
-                Log::warning('Rerank LLM HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
-                return $kandidatKamus;
-            }
-
-            $json = $response->json();
-            $textResponse = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
-            
-            if (!$textResponse) {
-                Log::warning('Rerank LLM: Respons kosong dari Gemini.');
-                return $kandidatKamus;
-            }
-
-            // =========================================================
-            // PEMBERSIHAN FORMAT MARKDOWN (KUNCI PERBAIKAN)
-            // =========================================================
-            $textResponse = preg_replace('/```json/i', '', $textResponse);
-            $textResponse = preg_replace('/```/', '', $textResponse);
-            $textResponse = trim($textResponse);
-
-            // 5. Parse hasil JSON
+            $textResponse = $this->callAiProvider($prompt, 1000);
+            $textResponse = trim(preg_replace('/```json/i', '', $textResponse));
+            $textResponse = trim(preg_replace('/```/', '', $textResponse));
             $hasilLLM = json_decode($textResponse, true);
             
             if (!is_array($hasilLLM)) {
@@ -376,7 +283,6 @@ class AiMatchingService
                 return $kandidatKamus;
             }
 
-            // 6. Update skor similarity berdasarkan hasil LLM
             $hasilRerank = collect();
             foreach ($hasilLLM as $h) {
                 $item = $kandidatKamus->firstWhere('id', $h['id'] ?? 0);
@@ -386,159 +292,90 @@ class AiMatchingService
                     $hasilRerank->push($item);
                 }
             }
-
             return $hasilRerank->sortByDesc('similarity')->values();
-
         } catch (\Throwable $e) {
             Log::error('Rerank LLM Exception: ' . $e->getMessage());
-            return $kandidatKamus; // Fallback jika error
+            return $kandidatKamus;
         }
     }
 
-    /**
-     * Menganalisis kualitas teks konsep kampung dan keselarasannya dengan tema kelurahan.
-     */
     public function analisisKualitasKonsepKampung(\App\Models\KonsepKampung $kampung, string $temaKelurahan): void
     {
         $teksKampung = strip_tags($kampung->konsep_pembangunan ?? '');
-        
-        // Jika kosong, beri skor 0 langsung
         if (strlen(trim($teksKampung)) < 20) {
-            $kampung->update([
-                'ai_skor_kualitas' => 0,
-                'ai_skor_keselarasan' => 0,
-                'ai_catatan' => 'Teks konsep pembangunan kosong atau terlalu pendek (kurang dari 20 karakter).',
-                'ai_dianalisis_pada' => now(),
-            ]);
+            $kampung->update(['ai_skor_kualitas' => 0, 'ai_skor_keselarasan' => 0, 'ai_catatan' => 'Teks konsep kosong/terlalu pendek.', 'ai_dianalisis_pada' => now()]);
             return;
         }
 
-        $apiKey = config('services.gemini.api_key');
-        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
-        
-        if (empty($apiKey)) {
-            \Log::warning('Analisis Konsep Kampung: API Key kosong.');
-            return;
-        }
-
-        $prompt = "Kamu adalah ahli perencanaan pembangunan daerah. Tugasmu menilai kualitas dokumen usulan tingkat kampung.\n\n";
-        $prompt .= "Tema Utama ' . label_kelurahan() . ': \"" . strip_tags($temaKelurahan) . "\"\n";
-        $prompt .= "Konsep Pembangunan ' . label_kampung() . ': \"{$teksKampung}\"\n";
-        $prompt .= "Lokasi Prioritas ' . label_kampung() . ': \"" . strip_tags($kampung->lokasi_prioritas ?? '-') . "\"\n\n";
-        
-        $prompt .= "Berikan penilaian dalam format JSON murni:\n";
-        $prompt .= "{\n";
-        $prompt .= "  \"skor_kualitas\": (0-100, nilai seberapa detail, spesifik, dan masuk akal isian kampung. Beri <50 jika asal-asalan atau terlalu singkat),\n";
-        $prompt .= "  \"skor_keselarasan\": (0-100, nilai seberapa nyambung konsep kampung dengan tema kelurahan. Beri <50 jika sama sekali beda arah),\n";
-        $prompt .= "  \"catatan\": \"Alasan singkat (maks 15 kata) kenapa diberi skor tersebut\"\n";
-        $prompt .= "}\n";
-        $prompt .= "JANGAN tambahkan teks lain selain JSON.";
+        $prompt = "Kamu adalah ahli perencanaan pembangunan daerah. Nilai kualitas dokumen usulan kampung.\n\n";
+        $prompt .= "Tema Kelurahan: \"" . strip_tags($temaKelurahan) . "\"\n";
+        $prompt .= "Konsep Kampung: \"{$teksKampung}\"\n";
+        $prompt .= "Lokasi Prioritas: \"" . strip_tags($kampung->lokasi_prioritas ?? '-') . "\"\n\n";
+        $prompt .= "Kembalikan HANYA JSON: {\"skor_kualitas\": (0-100), \"skor_keselarasan\": (0-100), \"catatan\": \"alasan singkat\"}";
 
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(30)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'temperature' => 0.1,
-                        'responseMimeType' => 'application/json',
-                    ],
-                ]);
-
-            if (!$response->successful()) return;
-
-            $textResponse = $response->json()['candidates'][0]['content']['parts'][0]['text'] ?? null;
-            if (!$textResponse) return;
-
-            // Bersihkan markdown
-            $textResponse = preg_replace('/```json/i', '', $textResponse);
-            $textResponse = preg_replace('/```/', '', $textResponse);
-            $data = json_decode(trim($textResponse), true);
+            $textResponse = $this->callAiProvider($prompt, 500);
+            $textResponse = trim(preg_replace('/```json/i', '', $textResponse));
+            $textResponse = trim(preg_replace('/```/', '', $textResponse));
+            $data = json_decode($textResponse, true);
 
             if (isset($data['skor_kualitas'])) {
-                $kampung->update([
-                    'ai_skor_kualitas' => (int) $data['skor_kualitas'],
-                    'ai_skor_keselarasan' => (int) ($data['skor_keselarasan'] ?? 0),
-                    'ai_catatan' => $data['catatan'] ?? '-',
-                    'ai_dianalisis_pada' => now(),
-                ]);
+                $kampung->update(['ai_skor_kualitas' => (int) $data['skor_kualitas'], 'ai_skor_keselarasan' => (int) ($data['skor_keselarasan'] ?? 0), 'ai_catatan' => $data['catatan'] ?? '-', 'ai_dianalisis_pada' => now()]);
             }
         } catch (\Throwable $e) {
-            \Log::error('Gagal analisis konsep kampung ID ' . $kampung->id . ': ' . $e->getMessage());
+            Log::error('Gagal analisis konsep kampung ID ' . $kampung->id . ': ' . $e->getMessage());
         }
     }
 
     public function analisisSasaranUsulan(\App\Models\Usulan $usulan, \Illuminate\Support\Collection $sasaranList): void
     {
         if ($usulan->ai_sasaran_id) return;
-
-        $daftarSasaran = "";
-        foreach ($sasaranList as $s) {
-            $daftarSasaran .= "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}\n";
-        }
+        $daftarSasaran = $sasaranList->map(fn($s) => "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}")->implode("\n");
 
         $prompt = "Cocokkan teks usulan warga ke salah satu Sasaran RPJMD berikut:\n";
         $prompt .= "Teks Usulan: \"" . strip_tags($usulan->permasalahan) . "\"\n\n";
         $prompt .= "Daftar Sasaran:\n{$daftarSasaran}\n";
-        $prompt .= "Kembalikan HANYA format JSON: {\"id_sasaran\": 3, \"skor\": 90}";
+        $prompt .= "Kembalikan HANYA JSON: {\"id_sasaran\": 3, \"skor\": 90}";
 
         try {
-            $response = $this->generateInsight($prompt);
-            $responseClean = preg_replace('/```json/i', '', $response);
-            $responseClean = preg_replace('/```/', '', $responseClean);
+            $response = $this->callAiProvider($prompt, 300);
+            $responseClean = trim(preg_replace('/```json/i', '', $response));
+            $responseClean = trim(preg_replace('/```/', '', $responseClean));
             
             $idSasaran = null; $skor = 80;
             if (preg_match('/"id_sasaran"\s*:\s*(\d+)/', $responseClean, $matches)) $idSasaran = (int) $matches[1];
             if (preg_match('/"skor"\s*:\s*(\d+)/', $responseClean, $matches)) $skor = (int) $matches[1];
 
-            if ($idSasaran) {
-                $usulan->update([
-                    'ai_sasaran_id' => $idSasaran,
-                    'ai_skor_sasaran' => $skor,
-                    'ai_dianalisis_pada' => now(),
-                ]);
-            }
+            if ($idSasaran) $usulan->update(['ai_sasaran_id' => $idSasaran, 'ai_skor_sasaran' => $skor, 'ai_dianalisis_pada' => now()]);
         } catch (\Throwable $e) {
-            \Log::error('Gagal analisis sasaran usulan ID ' . $usulan->id . ': ' . $e->getMessage());
+            Log::error('Gagal analisis sasaran usulan ID ' . $usulan->id . ': ' . $e->getMessage());
         }
     }
 
     public function analisisSasaranKonsepKelurahan(\App\Models\KonsepKelurahan $konsep, \Illuminate\Support\Collection $sasaranList): void
     {
         $teksKelurahan = strip_tags($konsep->tema_utama ?? '');
-        if (strlen(trim($teksKelurahan)) < 10) {
-            $konsep->update(['ai_skor_sasaran' => 0, 'ai_dianalisis_pada' => now()]);
-            return;
-        }
+        if (strlen(trim($teksKelurahan)) < 10) { $konsep->update(['ai_skor_sasaran' => 0, 'ai_dianalisis_pada' => now()]); return; }
 
-        $daftarSasaran = "";
-        foreach ($sasaranList as $s) {
-            $daftarSasaran .= "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}\n";
-        }
+        $daftarSasaran = $sasaranList->map(fn($s) => "ID: {$s->id} | Sasaran: {$s->nama} | Keyword: {$s->keywords}")->implode("\n");
 
-        $prompt = "Cocokkan Tema Utama ' . label_kelurahan() . ' ini ke salah satu Sasaran RPJMD berikut:\n";
+        $prompt = "Cocokkan Tema Utama Kelurahan ke salah satu Sasaran RPJMD berikut:\n";
         $prompt .= "Tema Kelurahan: \"{$teksKelurahan}\"\n\n";
         $prompt .= "Daftar Sasaran:\n{$daftarSasaran}\n";
-        $prompt .= "Kembalikan HANYA format JSON: {\"id_sasaran\": 3, \"skor\": 90}";
+        $prompt .= "Kembalikan HANYA JSON: {\"id_sasaran\": 3, \"skor\": 90}";
 
         try {
-            $response = $this->generateInsight($prompt);
-            $responseClean = preg_replace('/```json/i', '', $response);
-            $responseClean = preg_replace('/```/', '', $responseClean);
+            $response = $this->callAiProvider($prompt, 300);
+            $responseClean = trim(preg_replace('/```json/i', '', $response));
+            $responseClean = trim(preg_replace('/```/', '', $responseClean));
             
             $idSasaran = null; $skor = 80;
             if (preg_match('/"id_sasaran"\s*:\s*(\d+)/', $responseClean, $matches)) $idSasaran = (int) $matches[1];
             if (preg_match('/"skor"\s*:\s*(\d+)/', $responseClean, $matches)) $skor = (int) $matches[1];
 
-            if ($idSasaran) {
-                $konsep->update([
-                    'ai_sasaran_id' => $idSasaran,
-                    'ai_skor_sasaran' => $skor,
-                    'ai_dianalisis_pada' => now(),
-                ]);
-            }
+            if ($idSasaran) $konsep->update(['ai_sasaran_id' => $idSasaran, 'ai_skor_sasaran' => $skor, 'ai_dianalisis_pada' => now()]);
         } catch (\Throwable $e) {
-            \Log::error('Gagal analisis sasaran kelurahan ID ' . $konsep->id . ': ' . $e->getMessage());
+            Log::error('Gagal analisis sasaran kelurahan ID ' . $konsep->id . ': ' . $e->getMessage());
         }
     }
 
@@ -547,65 +384,24 @@ class AiMatchingService
         return $this->embedding->modelName();
     }
 
-    /**
-     * Analisis Sektoral menggunakan Gemini (Fase 5)
-     */
-    public function analisisSektoral(string $prompt): string
+    public function generateInsight(string $prompt): string
     {
-        $apiKey = config('services.gemini.api_key');
-        if (empty($apiKey)) {
-            Log::warning('analisisSektoral: GEMINI_API_KEY kosong di config.');
+        try {
+            return $this->callAiProvider($prompt, 800);
+        } catch (\Throwable $e) {
+            Log::warning('generateInsight exception: ' . $e->getMessage());
             return '';
         }
+    }
 
-        $model = config('services.gemini.chat_model', 'gemini-flash-lite-latest');
-        $maxRetries = 3;
-        $attempt = 0;
-
-        while ($attempt < $maxRetries) {
-            $attempt++;
-            try {
-                $response = Http::timeout(90)
-                    ->withHeaders(['Content-Type' => 'application/json'])
-                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
-                        'contents' => [[
-                            'parts' => [['text' => $prompt]],
-                        ]],
-                        'generationConfig' => [
-                            'temperature' => 0.3,
-                            'maxOutputTokens' => 4000,
-                            'responseMimeType' => 'application/json',
-                        ],
-                    ]);
-
-                // Jika sukses, langsung kembalikan
-                if ($response->successful()) {
-                    $json = $response->json();
-                    $teks = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
-                    return $teks ? trim($teks) : '';
-                }
-
-                // Jika 503 (Server sibuk) atau 429 (Rate limit), coba lagi
-                if (in_array($response->status(), [503, 429, 500])) {
-                    Log::warning("analisisSektoral attempt {$attempt}: HTTP " . $response->status() . ". Retrying in " . (2 * $attempt) . "s...");
-                    sleep(2 * $attempt); // Exponential backoff: 2s, 4s, 6s
-                    continue;
-                }
-
-                // Error lain yang tidak bisa di-retry (401, 400, dll)
-                Log::warning('analisisSektoral HTTP ' . $response->status() . ': ' . substr($response->body(), 0, 300));
-                return '';
-
-            } catch (\Throwable $e) {
-                Log::warning("analisisSektoral attempt {$attempt} exception: " . $e->getMessage());
-                if ($attempt >= $maxRetries) {
-                    return '';
-                }
-                sleep(2 * $attempt);
-            }
+    public function analisisSektoral(string $prompt): string
+    {
+        try {
+            // Menggunakan 4000 token untuk analisis panjang
+            return $this->callAiProvider($prompt, 4000);
+        } catch (\Throwable $e) {
+            Log::warning('analisisSektoral exception: ' . $e->getMessage());
+            return '';
         }
-
-        Log::error("analisisSektoral: Gagal setelah {$maxRetries} percobaan.");
-        return '';
     }
 }

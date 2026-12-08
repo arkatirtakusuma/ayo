@@ -8,20 +8,24 @@ use Illuminate\Support\Facades\Log;
 class SatuDataService
 {
     protected string $baseUrl;
-    protected string $token;
     protected int $timeout;
 
     public function __construct()
     {
         $this->baseUrl = rtrim(config('services.satudata.base_url'), '/');
-        $this->token = config('services.satudata.proxy_token');
         $this->timeout = config('services.satudata.timeout', 90);
+    }
+
+    private function getToken(): string
+    {
+        $tenantId = app()->bound('tenant') ? app('tenant')->id : (auth()->check() ? auth()->user()->tenant_id : null);
+        return \App\Models\PengaturanUmum::getSatuDataToken($tenantId) ?? '';
     }
 
     private function client()
     {
         return Http::withHeaders([
-            'ProxyAuthorization' => $this->token,
+            'ProxyAuthorization' => $this->getToken(),
             'Accept' => 'application/json',
         ])->timeout($this->timeout);
     }

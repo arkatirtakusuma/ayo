@@ -1,4 +1,4 @@
-<x-layouts.publik title="Buat Usulan Baru — AYO">
+<x-layouts.publik title="Buat Usulan Baru — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}">
     
     @push('styles')
         <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">

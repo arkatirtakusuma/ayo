@@ -1,4 +1,4 @@
-<x-layouts.operator title="Manajemen SKPD — AYO" activeMenu="skpd">
+<x-layouts.operator title="Manajemen SKPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="skpd">
     
     {{-- Wrapper Alpine.js untuk Modal --}}
     <div x-data="{ 

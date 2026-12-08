@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Rekap {{ label_wilayah_induk() }} — AYO" activeMenu="rekap-kota">
+<x-layouts.operator title="Detail Rekap {{ label_wilayah_induk() }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="rekap-kota">
     
     <div class="max-w-5xl mx-auto space-y-4">
 

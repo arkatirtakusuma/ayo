@@ -1,4 +1,4 @@
-<x-layouts.operator title="Kinerja SLA — AYO" active-menu="eksekutif-sla">
+<x-layouts.operator title="Kinerja SLA — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="eksekutif-sla">
     <div class="max-w-7xl mx-auto">
         
         {{-- Header --}}

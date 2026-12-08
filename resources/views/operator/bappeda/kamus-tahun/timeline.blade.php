@@ -1,4 +1,4 @@
-<x-layouts.operator title="Timeline Kamus — AYO" active-menu="kamus">
+<x-layouts.operator title="Timeline Kamus — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="kamus">
 
     <div class="flex items-center gap-2 mb-3">
         <a href="{{ route('operator.bappeda.kamus.index', ['tahun' => $item->tahun_kamus]) }}"

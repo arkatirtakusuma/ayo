@@ -1,5 +1,5 @@
 @props([
-    'title' => 'Portal Warga — AYO',
+    'title' => 'Portal Warga — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}',
     'activeMenu' => '',
 ])
 

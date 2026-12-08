@@ -1,10 +1,3 @@
-*.log
-.DS_Store
-.env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
 /.codex
 /.cursor/
 /.idea
@@ -25,3 +18,34 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# ============================================
+# CUSTOM AYO - EXCLUDE FOLDER & FILE
+# ============================================
+/doc/
+/bak/
+*.bak
+*.dumb
+
+# ============================================
+# KREDENSIAL (JANGAN PERNAH DI-PUSH!)
+# ============================================
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.env.*
+!.env.example
+.phpactor.json
+.phpunit.result.cache
+*.pem
+*.key
+*.crt
+
+# ============================================
+# FILE DEBUG & TEMPORARY
+# ============================================
+/storage/app/tmp_*
+/storage/app/satudata-*.json
+/storage/app/private/*

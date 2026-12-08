@@ -1,4 +1,4 @@
-<x-layouts.operator title="Konsep {{ label_kelurahan() }} TA {{ $tahun }} — AYO" active-menu="konsep">
+<x-layouts.operator title="Konsep {{ label_kelurahan() }} TA {{ $tahun }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" active-menu="konsep">
 
     {{-- Load Tom Select via CDN --}}
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">

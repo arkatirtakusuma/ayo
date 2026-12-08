@@ -1,4 +1,4 @@
-<x-layouts.operator title="Pemetaan Sektoral — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Pemetaan Sektoral — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     <div x-data="mappingManager()">
         
         {{-- HEADER --}}

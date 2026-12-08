@@ -1,4 +1,4 @@
-<x-layouts.operator title="Antrean {{ label_wilayah() }} — AYO" activeMenu="antrean">
+<x-layouts.operator title="Antrean {{ label_wilayah() }} — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="antrean">
 
     {{-- ✅ TAMBAHKAN BLOK ALERT INI --}}
     @if (session('sukses'))

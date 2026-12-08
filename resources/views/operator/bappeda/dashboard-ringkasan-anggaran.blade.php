@@ -1,4 +1,4 @@
-<x-layouts.operator title="Ringkasan Anggaran — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Ringkasan Anggaran — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="dashboard-bappeda">
     <div class="mb-8 flex flex-col md:flex-row md:items-start justify-between gap-4" x-data="{ openModal: false }">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Ringkasan Anggaran Musrenbang</h1>

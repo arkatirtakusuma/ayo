@@ -1,4 +1,4 @@
-<x-layouts.operator title="Dataset Lokal AYO — AYO" activeMenu="sektoral">
+<x-layouts.operator title="Dataset Lokal AYO — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="sektoral">
     <div x-data="datasetLokalManager()">
 
         {{-- HEADER --}}

@@ -1,4 +1,4 @@
-<x-layouts.auth title="Verifikasi OTP — AYO">
+<x-layouts.auth title="Verifikasi OTP — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}">
 
     {{-- ⚠️ Banner Mode Testing — hanya tampil saat OTP_BYPASS=true --}}
     @if (config('app.otp_bypass', false))

@@ -334,4 +334,29 @@ if (! function_exists('status_warna_warga')) {
         
         return 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400'; 
     }
+
+    if (! function_exists('pengaturan_umum')) {
+        /**
+         * Mendapatkan data PengaturanUmum untuk tenant aktif.
+         * Menggunakan static caching agar tidak query berulang kali.
+         */
+        function pengaturan_umum(): ?\App\Models\PengaturanUmum
+        {
+            static $setting = null;
+            static $resolved = false;
+    
+            if ($resolved) {
+                return $setting;
+            }
+    
+            $resolved = true;
+            $tenant = tenant_aktif();
+            
+            if ($tenant) {
+                $setting = \App\Models\PengaturanUmum::getData($tenant->id);
+            }
+    
+            return $setting;
+        }
+    }
 }

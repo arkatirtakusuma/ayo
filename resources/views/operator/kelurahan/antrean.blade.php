@@ -1,4 +1,4 @@
-<x-layouts.operator title="Antrean Verifikasi — AYO" activeMenu="antrean">
+<x-layouts.operator title="Antrean Verifikasi — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="antrean">
 
     {{-- ✅ TAMBAHKAN ALERT --}}
     @if (session('sukses'))

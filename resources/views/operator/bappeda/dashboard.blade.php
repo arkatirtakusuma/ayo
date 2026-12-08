@@ -1,4 +1,4 @@
-<x-layouts.operator title="Dashboard Bappeda — AYO" activeMenu="dashboard-bappeda">
+<x-layouts.operator title="Dashboard Bappeda — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="dashboard-bappeda">
     <div class="mb-8">
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Dashboard Monitoring Bappeda</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">

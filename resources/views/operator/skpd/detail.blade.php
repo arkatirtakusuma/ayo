@@ -1,4 +1,4 @@
-<x-layouts.operator title="Detail Penerusan SKPD — AYO" activeMenu="semua">
+<x-layouts.operator title="Detail Penerusan SKPD — {{ pengaturan_umum()?->nama_aplikasi ?? 'AYO' }}" activeMenu="semua">
 
     @if (session('sukses'))
         <x-alert type="success" class="mb-4">{{ session('sukses') }}</x-alert>
