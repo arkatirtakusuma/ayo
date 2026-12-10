@@ -400,7 +400,7 @@
                                             <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
                                         </div>
                                         <div>
-                                            <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mb-1">Sistem merekomendasikan usulan ini untuk:</p>
+                                            <p class="text-xs text-emerald-700 dark:text-emerald-400 font-medium mb-1">Sistem merekomendasikan usulan ini merupakan:</p>
                                             <h4 class="text-base font-bold text-emerald-900 dark:text-white" x-text="recommendation.text"></h4>
                                             <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1" x-text="recommendation.subtext"></p>
                                         </div>
@@ -956,7 +956,7 @@
                     }
 
                     this.recommendation = {
-                        text: 'Teruskan ke ' + kewenangan,
+                        text: 'Kewenangan ' + kewenangan,
                         subtext: subtext
                     };
                 },

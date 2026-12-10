@@ -72,4 +72,23 @@ class DashboardController extends Controller
 
         return view('warga.beranda', compact('stats', 'statsKelurahan', 'statsKecamatan', 'usulanList'));
     }
+
+    public function konsep()
+    {
+        $user = auth()->user();
+        $tahunAktif = tahun_siklus_aktif();
+
+        // Ambil Konsep Kelurahan yang sudah disepakati/diverifikasi
+        $konsepKelurahan = \App\Models\KonsepKelurahan::where('id_wilayah', $user->id_wilayah)
+            ->where('tahun_siklus', $tahunAktif)
+            ->whereIn('status', [
+                \App\Enums\StatusKonsep::DISEPAKATI_FORUM,
+                \App\Enums\StatusKonsep::DIVERIFIKASI_KECAMATAN,
+                \App\Enums\StatusKonsep::DIVERIFIKASI_BAPPEDA,
+            ])
+            ->with(['kampung', 'wilayah'])
+            ->first();
+
+        return view('warga.konsep', compact('konsepKelurahan', 'tahunAktif'));
+    }
 }

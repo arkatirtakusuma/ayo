@@ -17,7 +17,7 @@ import {
     Copy, CopyPlus, CornerUpLeft, Wrench, RefreshCw,
     // Hero & section
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
-    Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
+    Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil, PencilLine,
     StarX, Wallet, Layers, Flag, Crosshair, Activity,
     // Fitur
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
@@ -33,7 +33,7 @@ import {
     Trophy, GitMerge, Heart, HeartHandshake, PieChart, Database, DatabaseCheck,
     // Utility
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
-    ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
+    ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator, RotateCcw,
 } from 'lucide';
 
 const icons = {
@@ -42,7 +42,7 @@ const icons = {
     Menu, X, Plus, Trash2, Edit, Download, DownloadCloud, Upload, Filter, ExternalLink,
     Copy, CopyPlus, CornerUpLeft, Wrench, RefreshCw,
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
-    Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,
+    Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,  PencilLine,
     StarX, Wallet, Layers, Flag, Crosshair, Activity,
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List, ListChecks,
@@ -54,7 +54,7 @@ const icons = {
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
     Trophy, GitMerge, Heart, HeartHandshake, PieChart, Database, DatabaseCheck,
     Loader2, MapPinned, Camera, Image, Save, Home, Building, Building2, Banknote,
-    ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator,
+    ClipboardCheck, ClipboardList, Archive, Gavel, Flame, Calculator, RotateCcw,
 };
 
 // Lucide icons

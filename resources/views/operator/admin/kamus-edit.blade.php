@@ -217,7 +217,7 @@
                         <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-4 flex items-center gap-2 border-b border-slate-100 dark:border-white/5 pb-2">
                             <i data-lucide="tags" class="w-4 h-4 text-indigo-600"></i> Keywords Pencarian AI
                         </h2>
-                        <div class="bg-indigo-50/50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-xl p-4">
+                        <div class="bg-slate-50/50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-slate-500/20 rounded-xl p-4">
                             <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-300 mb-2">Kata Kunci / Sinonim (Opsional)</label>
                             
                             <!-- Input Tom Select -->
@@ -225,7 +225,7 @@
                             <!-- Input Hidden -->
                             <input type="hidden" name="keywords" id="edit-hidden-keywords" value="{{ old('keywords', $item->keywords) }}">
                             
-                            <p class="text-[11px] text-indigo-600/80 dark:text-indigo-400/80 mt-2">Ketik keyword lalu tekan <strong>Enter</strong> atau <strong>Koma</strong>. Memudahkan AI menangkap bahasa warga (misal: gorong-gorong, selokan).</p>
+                            <p class="text-[11px] text-slate-500/80 dark:text-slate-300/80 mt-2">Ketik keyword lalu tekan <strong>Enter</strong> atau <strong>Koma</strong>. Memudahkan AI menangkap bahasa warga (misal: gorong-gorong, selokan).</p>
                         </div>
                     </div>
 

@@ -142,6 +142,7 @@ Route::middleware(['auth', 'role:WARGA', RequireTenant::class])->prefix('warga')
     Route::put('/usulan/{id}', [WargaUsulanController::class, 'update'])->name('warga.usulan.update');
     Route::delete('/usulan/{id}', [WargaUsulanController::class, 'destroy'])->name('warga.usulan.destroy');
     Route::post('/cek-status/{kode}/tanya', [CekStatusController::class, 'tanya'])->where('kode', '[A-Za-z0-9\-]+')->name('cek-status.tanya');
+    Route::get('/konsep', [DashboardController::class, 'konsep'])->name('warga.konsep');
 });
 
 // ==========================================

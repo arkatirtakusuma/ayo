@@ -5,7 +5,7 @@
     <div class="w-full max-w-lg mx-auto">
         {{-- Header --}}
         <div class="text-center mb-8">
-            <h1 class="text-2xl font-bold text-white mb-2">Daftar Akun Warga</h1>
+            <h1 class="text-2xl font-bold text-white mb-2">Pendaftaran Akun Warga</h1>
             <p class="text-sm text-slate-400">Lengkapi data diri sesuai KTP untuk validasi wilayah.</p>
         </div>
 

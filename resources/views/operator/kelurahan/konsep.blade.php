@@ -474,7 +474,7 @@
                     class="inline-flex items-center gap-1.5 text-xs font-semibold bg-primary-600 hover:bg-primary-700 text-white px-3 py-2 rounded-lg transition
                            {{ $isReadonly ? 'opacity-50 cursor-not-allowed hover:bg-primary-600' : '' }}">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                Tambah {{ label_kampung() }}
+                Tambah Konsep {{ label_kampung() }}
             </button>
         </div>
 
@@ -483,7 +483,7 @@
                 <i data-lucide="folder-open" class="w-10 h-10 text-slate-300 dark:text-white/20 mx-auto mb-2"></i>
                 <p class="text-sm text-slate-500 dark:text-slate-400">Belum ada konsep {{ label_kampung_lower() }}.</p>
                 <p class="text-xs text-slate-400 dark:text-slate-500">
-                    {{ $isReadonly ? 'Tambah kampung dinonaktifkan.' : 'Klik "Tambah ' . label_kampung() . '" untuk menambahkan.' }}
+                    {{ $isReadonly ? 'Tambah konsep kampung dinonaktifkan.' : 'Klik "Tambah ' . label_kampung() . '" untuk menambahkan.' }}
                 </p>
             </div>
         @else
@@ -569,20 +569,32 @@
                 </div>
 
                 <div class="p-6 space-y-4 overflow-y-auto">
-                    <div>
+                    {{-- MODE TAMBAH: Gunakan Tom Select --}}
+                    <div x-show="!formData.id_kampung">
                         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                             Pilih {{ label_kampung() }} <span class="text-red-500">*</span>
                         </label>
-                        {{-- Dropdown Tom Select --}}
-                        <select id="select-kampung" name="id_wilayah_kampung" required>
+                        <select id="select-kampung" name="id_wilayah_kampung" x-bind:required="!formData.id_kampung">
                             <option value=""></option>
                             @foreach($kampungs as $kmp)
                                 <option value="{{ $kmp->id }}">{{ $kmp->nama }}</option>
                             @endforeach
                         </select>
-                        <!-- Hidden input untuk menjaga kompatibilitas backend -->
-                        <input type="hidden" name="nama_kampung" x-model="formData.nama_kampung">
                     </div>
+
+                    {{-- MODE EDIT: Gunakan Input Readonly (Kampung tidak boleh diubah) --}}
+                    <div x-show="formData.id_kampung">
+                        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            {{ label_kampung() }}
+                        </label>
+                        <input type="text" x-model="formData.nama_kampung" readonly
+                               class="w-full rounded-lg border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-sm px-3 py-2 text-slate-500 cursor-not-allowed">
+                        {{-- Hidden input agar ID tetap terkirim ke backend saat submit --}}
+                        <input type="hidden" name="id_wilayah_kampung" x-model="formData.id_wilayah_kampung">
+                    </div>
+                    
+                    <!-- Hidden input untuk menjaga kompatibilitas backend -->
+                    <input type="hidden" name="nama_kampung" x-model="formData.nama_kampung">
 
                     <div class="mb-3">
                         <label class="block text-xs font-medium mb-1">Tema Utama {{ label_kampung() }}</label>
@@ -594,6 +606,7 @@
 
                     <div class="mb-3">
                         <label class="block text-xs font-medium mb-1">Lokasi Prioritas {{ label_kampung() }}</label>
+                        <p class="text-[10px] text-slate-500 mb-1">Isi dengan nama tempat, jalan, RT/RW, atau patokan bangunan. (BUKAN nama kegiatan/usulan).</p>
                         <input type="hidden" name="lokasi_prioritas" id="input_lokasi_kampung">
                         <div class="quill-wrapper" style="border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; background-color: #ffffff;">
                             <div id="editor_lokasi_kampung" class="bg-white dark:bg-[#0F1014] min-h-[100px]"></div>
@@ -770,14 +783,15 @@
                         quillTemaKampung.root.innerHTML = '';
                         quillLokasiKampung.root.innerHTML = '';
                         window.lucide && lucide.createIcons();
-                    }, 100);
+                    }, 200);
                 },
 
                 openEdit(k) {
                     if (this.isReadonly) return;
+                    
                     this.formData = {
                         id_kampung: k.id,
-                        id_wilayah_kampung: k.id_wilayah_kampung || '',
+                        id_wilayah_kampung: k.id_wilayah_kampung ? String(k.id_wilayah_kampung) : '',
                         nama_kampung: k.nama_kampung || '',
                         konsep_pembangunan: k.konsep_pembangunan || '',
                         lokasi_prioritas: k.lokasi_prioritas || '',
@@ -787,16 +801,16 @@
                     this.showModal = true;
 
                     setTimeout(() => {
-                        this.initTomSelect();
+                        this.initTomSelect(); 
                         this.initQuill();
                         
-                        // Set Tom Select value without triggering onChange to prevent overwriting nama_kampung unnecessarily (though it's the same)
-                        if (this.tsKampung) this.tsKampung.setValue(this.formData.id_wilayah_kampung, true);
-
+                        // Tom Select kita biarkan kosong atau tersembunyi,
+                        // karena field yang tampil adalah Text Input (Readonly).
+                        
                         quillTemaKampung.clipboard.dangerouslyPasteHTML(k.konsep_pembangunan || '');
                         quillLokasiKampung.clipboard.dangerouslyPasteHTML(k.lokasi_prioritas || '');
                         window.lucide && lucide.createIcons();
-                    }, 100);
+                    }, 200);
                 },
 
                 openHapus(k) {
@@ -810,5 +824,4 @@
         });
     </script>
     @endpush
-
 </x-layouts.operator>

@@ -16,6 +16,28 @@
                     <td class="px-4 py-3 font-mono text-xs font-bold text-slate-900 dark:text-white">{{ $item->kode }}</td>
                     <td class="px-4 py-3">
                         <div class="font-medium text-slate-900 dark:text-white">{{ $item->nama_item }}</div>
+                        
+                        {{-- TAMBAHAN: INFO KEWENANGAN & SKPD (Mengikuti logika kamus-show) --}}
+                        @php
+                            $krit = $item->kriteria->first();
+                            $kewenanganVal = $krit?->kewenangan_hasil?->value;
+                            $skpdPelaksana = $krit?->skpdPelaksana;
+                        @endphp
+                        
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                            <span class="font-semibold">Kewenangan:</span> 
+                            @if ($kewenanganVal === 'SKPD')
+                                SKPD - {{ $skpdPelaksana?->singkatan ?? $skpdPelaksana?->nama ?? 'Belum ditentukan' }}
+                            @elseif ($kewenanganVal === 'KELURAHAN')
+                                {{ label_kelurahan() }}
+                            @elseif ($kewenanganVal === 'KECAMATAN')
+                                {{ label_wilayah() }}
+                            @elseif ($kewenanganVal)
+                                {{ $kewenanganVal }}
+                            @else
+                                -
+                            @endif
+                        </div>
                     </td>
                     <td class="px-4 py-3 text-xs">{{ $item->kategori?->nama_kategori ?? '-' }}</td>
                     

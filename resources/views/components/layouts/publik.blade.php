@@ -76,6 +76,13 @@
                     <a href="{{ route('beranda') }}" class="{{ $linkClass }}">Beranda</a>
                 @endif
 
+                {{-- MENU KONSEP WILAYAH (KHUSUS WARGA) --}}
+                @auth
+                    @if(auth()->user()->role === \App\Enums\Role::WARGA)
+                        <a href="{{ route('warga.konsep') }}" class="px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('warga.konsep') ? $activeClass : $linkClass }}">Konsep Wilayah</a>
+                    @endif
+                @endauth
+
                 <a href="{{ route('kamus.publik.index') }}" class="{{ request()->routeIs('kamus.publik.*') ? $activeClass : $linkClass }}">Kamus</a>
                 
                 @guest
@@ -223,9 +230,9 @@
             <div class="grid md:grid-cols-4 gap-8">
                 <div class="md:col-span-2">
                     <div class="flex items-center gap-2.5 mb-4">
-                        <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-md overflow-hidden">
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden">
                             @if($logoPath)
-                                <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain p-0.5">
+                                <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain p-1">
                             @else
                                 <span class="text-primary-600 font-extrabold text-lg">{{ $firstLetter }}</span>
                             @endif

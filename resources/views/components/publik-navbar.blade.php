@@ -18,11 +18,12 @@
         
         {{-- Kiri: Logo & Tenant --}}
         <a href="{{ route('beranda') }}" class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-lg shadow-black/10 overflow-hidden">
+            {{-- Menghapus bg-white dan p-1 agar logo transparan menyatu dengan background --}}
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden">
                 @if($logoPath)
-                    <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain p-1">
+                    <img src="{{ Storage::url($logoPath) }}" alt="{{ $appName }}" class="w-full h-full object-contain">
                 @else
-                    <span class="text-primary-600 font-extrabold text-lg">{{ $firstLetter }}</span>
+                    <span class="{{ $dark ? 'text-white' : 'text-primary-600' }} font-extrabold text-lg">{{ $firstLetter }}</span>
                 @endif
             </div>
             <div class="hidden sm:block">
@@ -41,6 +42,14 @@
             @endphp
 
             <a href="{{ route('beranda') }}" class="px-3 py-2 text-sm font-semibold transition {{ request()->is('/') ? $activeClass : $linkClass }}">Beranda</a>
+
+            {{-- MENU KONSEP WILAYAH (KHUSUS WARGA) --}}
+            @auth
+                @if(auth()->user()->role === \App\Enums\Role::WARGA)
+                    <a href="{{ route('warga.konsep') }}" class="px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('warga.konsep') ? $activeClass : $linkClass }}">Konsep Wilayah</a>
+                @endif
+            @endauth
+
             <a href="{{ route('kamus.publik.index') }}" class="px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('kamus.publik.*') ? $activeClass : $linkClass }}">Kamus</a>
             <a href="{{ route('cek-status.form') }}" class="px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('cek-status.*') ? $activeClass : $linkClass }}">Cek Status</a>
             <a href="{{ route('publik.peta-usulan') }}" class="px-3 py-2 text-sm font-semibold transition {{ request()->routeIs('publik.peta-usulan*') ? $activeClass : $linkClass }}">Peta Usulan</a>
@@ -164,6 +173,14 @@
     <div x-show="mobileMenuOpen" x-cloak class="lg:hidden bg-white dark:bg-[#16171C] border-b border-slate-200 dark:border-white/10 shadow-xl absolute w-full">
         <div class="max-w-7xl mx-auto px-4 py-2 flex flex-col">
             <a href="{{ route('beranda') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Beranda</a>
+            
+            {{-- MENU KONSEP WILAYAH MOBILE (KHUSUS WARGA) --}}
+            @auth
+                @if(auth()->user()->role === \App\Enums\Role::WARGA)
+                    <a href="{{ route('warga.konsep') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Konsep Wilayah</a>
+                @endif
+            @endauth
+
             <a href="{{ route('kamus.publik.index') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Kamus</a>
             @guest
                 <a href="{{ route('cek-status.form') }}" class="px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600">Cek Status</a>

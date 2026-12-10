@@ -307,10 +307,17 @@ class AiMatchingService
             return;
         }
 
-        $prompt = "Kamu adalah ahli perencanaan pembangunan daerah. Nilai kualitas dokumen usulan kampung.\n\n";
+        $prompt = "Kamu adalah ahli perencanaan pembangunan daerah yang sangat teliti. Nilai kualitas dokumen usulan kampung berdasarkan data berikut:\n\n";
         $prompt .= "Tema Kelurahan: \"" . strip_tags($temaKelurahan) . "\"\n";
-        $prompt .= "Konsep Kampung: \"{$teksKampung}\"\n";
+        $prompt .= "Konsep Kampung (Tema): \"{$teksKampung}\"\n";
         $prompt .= "Lokasi Prioritas: \"" . strip_tags($kampung->lokasi_prioritas ?? '-') . "\"\n\n";
+        
+        $prompt .= "ATURAN PENILAIAN:\n";
+        $prompt .= "1. Berikan skor 0-100 untuk 'skor_kualitas' (seberapa detail dan relevan isian kampung dengan tema kelurahan).\n";
+        $prompt .= "2. Berikan skor 0-100 untuk 'skor_keselarasan' (seberapa nyambung konsep kampung dengan tema kelurahan).\n";
+        $prompt .= "3. PERHATIAN KHUSUS: Cek kolom 'Lokasi Prioritas'. Jika kolom tersebut diisi dengan NAMA KEGIATAN/USULAN (contoh: 'Pelatihan Budaya', 'Pengadaan Tenda', 'Pembuatan MCK') dan BUKAN berupa nama tempat/patokan lokasi (contoh: 'RW 05', 'Jalan Malioboro', 'Kampung X'), maka berikan penalti pada skor_kualitas (maksimal 60) dan tuliskan catatan tegas bahwa operator salah mengisi kolom lokasi.\n";
+        $prompt .= "4. Tulis 'catatan' maksimal 2 kalimat yang menjelaskan alasan skor. Jika ada kesalahan pengisian form, sebutkan secara spesifik.\n\n";
+
         $prompt .= "Kembalikan HANYA JSON: {\"skor_kualitas\": (0-100), \"skor_keselarasan\": (0-100), \"catatan\": \"alasan singkat\"}";
 
         try {

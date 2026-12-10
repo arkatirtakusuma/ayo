@@ -8,14 +8,14 @@
         <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 40px 40px;"></div>
 
         <div class="relative max-w-7xl mx-auto px-6 text-center">
-            <h1 class="text-3xl md:text-5xl font-black tracking-tighter leading-[1.1] mb-4 text-emerald-400">Usulan Terkirim!</h1>
+            <h1 class="text-3xl md:text-5xl font-black tracking-tighter leading-[1.1] mb-4 text-white">Usulan Terkirim!</h1>
             <p class="text-base text-slate-400 font-medium">Terima kasih atas partisipasi Anda membangun daerah.</p>
         </div>
     </section>
 
     {{-- ========== AREA KONTEN ========== --}}
     <main class="relative -mt-10 z-10 pb-24">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
             <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-8 md:p-12 text-center">
                 
