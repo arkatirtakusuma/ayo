@@ -115,19 +115,19 @@ class WargaAuthController extends Controller
                 'role' => Role::WARGA,
             ]);
 
-            // 2. Kirim OTP ke No HP
-            $hasil = $this->otp->kirim($user->no_hp, 'HP', PurposeOtp::LOGIN_HP);
-
+            // 2. Kirim OTP ke EMAIL
+            $hasil = $this->otp->kirim($user->email, 'EMAIL', PurposeOtp::LOGIN_EMAIL);
+            
             if (! $hasil['success']) {
                 // Rollback: hapus user baru yang gagal kirim OTP
                 $user->delete();
-                return back()->withErrors(['no_hp' => $hasil['message']])->withInput();
+                return back()->withErrors(['email' => $hasil['message']])->withInput();
             }
 
             // 3. Simpan session verifikasi
             session([
-                'otp_identifier' => $user->no_hp,
-                'otp_channel' => 'HP',
+                'otp_identifier' => $user->email,
+                'otp_channel' => 'EMAIL',
                 'otp_nama' => $user->name,
                 'otp_user_id' => $user->id,
                 'otp_expires_at' => $hasil['expires_at'],
@@ -379,25 +379,28 @@ class WargaAuthController extends Controller
             'EMAIL' => 'email',
             default => 'no_hp',
         };
-        $userExists = User::withoutGlobalScopes()
+        $user = User::withoutGlobalScopes()
             ->where($kolom, $identifier)
             ->where('tenant_id', $tenantId)
-            ->exists();
+            ->first();
 
-        if (! $userExists) {
+        if (! $user) {
             session()->forget(['otp_identifier', 'otp_channel', 'otp_nama', 'otp_expires_at', 'otp_user_id']);
             return redirect()->route('warga.masuk')
                 ->withErrors(['identifier' => 'Data tidak ditemukan. Silakan mulai dari awal.']);
         }
 
-        $purpose = match($channel) {
-            'NIK'   => PurposeOtp::LOGIN_NIK,
-            'EMAIL' => PurposeOtp::LOGIN_EMAIL,
-            default => PurposeOtp::LOGIN_HP,
-        };
+        // Paksa pengiriman ulang selalu menggunakan EMAIL
+        $identifierEmail = $user->email;
+        if (empty($identifierEmail)) {
+            return back()->withErrors(['kode' => 'Akun Anda belum memiliki email.']);
+        }
+
+        $purpose = PurposeOtp::LOGIN_EMAIL;
+        $channelKirim = 'EMAIL';
 
         try {
-            $hasil = $this->otp->kirim($identifier, $channel, $purpose);
+            $hasil = $this->otp->kirim($identifierEmail, $channelKirim, $purpose);
         } catch (\Throwable $e) {
             return back()->withErrors(['kode' => $e->getMessage()]);
         }
