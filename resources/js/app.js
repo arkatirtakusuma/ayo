@@ -26,7 +26,7 @@ import {
     // Operator dashboard
     Inbox, FileText, BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
-    TrendingUp, TrendingDown, ArrowUpDown, Calendar, CalendarX, Target, Tags,
+    TrendingUp, TrendingDown, ArrowUpDown, Calendar, CalendarX, Target, Tag, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,
@@ -48,7 +48,7 @@ const icons = {
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List, ListChecks,
     Inbox, FileText,BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,
     Sun, Moon, LogOut, LayoutDashboard, FolderOpen, BookOpen, Book,
-    TrendingUp, TrendingDown, ArrowUpDown, Calendar,CalendarX, Target, Tags,
+    TrendingUp, TrendingDown, ArrowUpDown, Calendar,CalendarX, Target, Tag, Tags,
     ArrowDownToLine, BellOff, FileCheck, XCircle, ArrowRightCircle,
     Undo2, Briefcase, Printer, Cpu, Settings2, History, CalendarCog,
     Power, PowerCircle, BrainCircuit, GitCompare, Compass, Files,

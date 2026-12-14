@@ -12,6 +12,7 @@
                     <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap w-24">Kode</th>
                     <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500 w-1/4">Nama Item</th>
                     <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500 hidden md:table-cell w-1/5">Kategori</th>
+                    <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500 hidden md:table-cell w-32">Kewenangan</th>
                     <th class="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500 hidden lg:table-cell">Definisi Operasional</th>
                 </tr>
             </thead>
@@ -41,6 +42,24 @@
                             @if ($it->kategori)
                                 <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-xs font-semibold text-slate-600">
                                     {{ $it->kategori->nama_kategori }}
+                                </span>
+                            @else
+                                <span class="text-sm text-slate-400 italic">—</span>
+                            @endif
+                        </td>
+
+                        <td class="px-5 py-5 hidden md:table-cell align-top">
+                            @php
+                                // Mengambil kewenangan dari relasi kriteria pertama
+                                $kewenangan = $it->kriteria->first()?->kewenangan_hasil;
+                            @endphp
+                            @if ($kewenangan)
+                                <span class="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold tracking-wide uppercase
+                                    {{ $kewenangan->value === 'KELURAHAN' ? 'bg-blue-100 text-blue-700' : 
+                                       ($kewenangan->value === 'KECAMATAN' ? 'bg-emerald-100 text-emerald-700' : 
+                                       ($kewenangan->value === 'SKPD' ? 'bg-amber-100 text-amber-700' : 
+                                       'bg-purple-100 text-purple-700')) }}">
+                                    {{ $kewenangan->value }}
                                 </span>
                             @else
                                 <span class="text-sm text-slate-400 italic">—</span>

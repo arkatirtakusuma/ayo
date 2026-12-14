@@ -7,60 +7,79 @@
         <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-indigo-600/20 rounded-full blur-[100px]"></div>
         <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px); background-size: 40px 40px;"></div>
 
-        <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            {{-- Breadcrumb (Putih Transparan) --}}
-            <nav class="mb-6 flex items-center gap-2 text-xs text-white/60 flex-wrap">
-                <a href="{{ route('beranda') }}" class="hover:text-white transition">Beranda</a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-white/30"></i>
-                <a href="{{ route('kamus.publik.index') }}" class="hover:text-white transition">Kamus</a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-white/30"></i>
-                <a href="{{ route('kamus.publik.index', ['tahun' => $item->tahun_kamus]) }}" class="hover:text-white transition">{{ $item->tahun_kamus }}</a>
-                <i data-lucide="chevron-right" class="w-3 h-3 text-white/30"></i>
-                <span class="text-white font-medium">{{ $item->kode }}</span>
-            </nav>
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="p-6 md:p-10">
+                {{-- Breadcrumb (Putih Transparan) --}}
+                <nav class="mb-6 flex items-center gap-2 text-xs text-white/60 flex-wrap">
+                    <a href="{{ route('beranda') }}" class="hover:text-white transition">Beranda</a>
+                    <i data-lucide="chevron-right" class="w-3 h-3 text-white/30"></i>
+                    <a href="{{ route('kamus.publik.index') }}" class="hover:text-white transition">Kamus</a>
+                    <i data-lucide="chevron-right" class="w-3 h-3 text-white/30"></i>
+                    <a href="{{ route('kamus.publik.index', ['tahun' => $item->tahun_kamus]) }}" class="hover:text-white transition">{{ $item->tahun_kamus }}</a>
+                    <i data-lucide="chevron-right" class="w-3 h-3 text-white/30"></i>
+                    <span class="text-white font-medium">{{ $item->kode }}</span>
+                </nav>
 
-            {{-- Header Judul --}}
-            <div class="mb-2">
-                <div class="flex items-center gap-2 flex-wrap mb-4">
-                    <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-bold text-white font-mono backdrop-blur-sm">
-                        {{ $item->kode }}
-                    </span>
-                    @if ($item->kode_konsep)
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-wider text-slate-300 backdrop-blur-sm">
-                            {{ $item->kode_konsep }}
+                {{-- Header Judul --}}
+                <div class="mb-2">
+                    <div class="flex items-center gap-2 flex-wrap mb-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-bold text-white font-mono backdrop-blur-sm">
+                            {{ $item->kode }}
                         </span>
-                    @endif
-                    @if ($item->status_perubahan === 'BARU')
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">BARU {{ $item->tahun_kamus }}</span>
-                    @elseif ($item->status_perubahan === 'BERUBAH')
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">BERUBAH dari {{ $item->tahun_kamus - 1 }}</span>
-                    @elseif ($item->status_perubahan === 'TETAP')
-                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-slate-300 border border-white/20">TETAP</span>
-                    @endif
-                </div>
+                        @if ($item->kode_konsep)
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-wider text-slate-300 backdrop-blur-sm">
+                                {{ $item->kode_konsep }}
+                            </span>
+                        @endif
+                    </div>
 
-                <h1 class="text-3xl sm:text-4xl font-black text-white leading-tight tracking-tight">
-                    {{ $item->nama_item }}
-                </h1>
+                    <h1 class="text-3xl sm:text-4xl font-black text-white leading-tight tracking-tight">
+                        {{ $item->nama_item }}
+                    </h1>
 
-                <div class="mt-4 flex items-center gap-3 text-sm text-slate-300 flex-wrap">
-                    @if ($item->kategori)
+                    <div class="mt-4 flex items-center gap-3 text-sm text-slate-300 flex-wrap">
+                        @if ($item->kategori)
+                            <span class="inline-flex items-center gap-1.5">
+                                <i data-lucide="tag" class="w-4 h-4"></i>
+                                {{ $item->kategori->nama_kategori }}
+                            </span>
+                            <span class="text-white/20">·</span>
+                        @endif
                         <span class="inline-flex items-center gap-1.5">
-                            <i data-lucide="tag" class="w-4 h-4"></i>
-                            {{ $item->kategori->nama_kategori }}
+                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                            Tahun {{ $item->tahun_kamus }}
                         </span>
                         <span class="text-white/20">·</span>
-                    @endif
-                    <span class="inline-flex items-center gap-1.5">
-                        <i data-lucide="calendar" class="w-4 h-4"></i>
-                        Tahun {{ $item->tahun_kamus }}
-                    </span>
-                    @if ($kamusTahun && $kamusTahun->isOpen())
-                        <span class="text-white/20">·</span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
-                            <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Kamus Dibuka
-                        </span>
-                    @endif
+                        @if ($item->status_perubahan === 'BARU')
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-bold text-white uppercase tracking-wide">
+                                <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+                                BARU {{ $item->tahun_kamus }}
+                            </span>
+                        @elseif ($item->status_perubahan === 'BERUBAH')
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-bold text-white uppercase tracking-wide">
+                                <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+                                BERUBAH dari {{ $item->tahun_kamus - 1 }}
+                            </span>
+                        @elseif ($item->status_perubahan === 'TETAP')
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-bold text-white uppercase tracking-wide">
+                                <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+                                TETAP
+                            </span>
+                        @endif
+                        @if ($item->kriteria->first()?->kewenangan_hasil)
+                            <span class="text-white/20">·</span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-xs font-bold text-white uppercase tracking-wide">
+                                <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                                Kewenangan: {{ $item->kriteria->first()->kewenangan_hasil->value }}
+                            </span>
+                        @endif
+                        @if ($kamusTahun && $kamusTahun->isOpen())
+                            <span class="text-white/20">·</span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
+                                <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Kamus Dibuka
+                            </span>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
@@ -68,7 +87,7 @@
 
     {{-- ========== AREA KONTEN (Putih Melayang) ========== --}}
     <main class="relative -mt-16 z-10 pb-24">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             
             <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-6 md:p-10 space-y-8">
                 
