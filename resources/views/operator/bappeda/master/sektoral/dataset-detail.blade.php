@@ -12,7 +12,27 @@
 
         {{-- HEADER --}}
         <div class="mb-6">
-            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{{ $dataset->nama }}</h1>
+            @if($isLokal)
+            <div class="flex items-center gap-2 mb-2">
+                <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="text-sm font-semibold text-slate-600 hover:underline flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Dataset Lokal
+                </a>
+            </div>
+            @elseif($dataset->sumber === 'BPS')
+            <div class="flex items-center gap-2 mb-2">
+                <a href="{{ route('operator.bappeda.sektoral.bps.index') }}"class="text-sm font-semibold text-slate-600 hover:underline flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Integrasi BPS
+                </a>
+            </div>
+            @else
+            <div class="flex items-center gap-2 mb-2">
+                <a href="{{ route('operator.bappeda.sektoral.datasets', $dataset->sektoral_opd_id) }}" class="text-sm font-semibold text-slate-600 hover:underline flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Dataset Produsen Data
+                </a>
+            </div>
+            @endif
+
+            <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Detil Dataset: {{ $dataset->nama }}</h1>
             
             {{-- Konsep dipindah ke bawah judul --}}
             @if($dataset->konsep)
@@ -32,20 +52,6 @@
                             <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sync dari API
                         </button>
                     </form>
-                @endif
-                
-                @if($isLokal)
-                    <a href="{{ route('operator.bappeda.sektoral.dataset-lokal') }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Dataset Lokal
-                    </a>
-                @elseif($dataset->sumber === 'BPS')
-                    <a href="{{ route('operator.bappeda.sektoral.bps.index') }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Integrasi BPS
-                    </a>
-                @else
-                    <a href="{{ route('operator.bappeda.sektoral.datasets', $dataset->sektoral_opd_id) }}" class="inline-flex items-center gap-2 rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 px-4 py-2 text-sm font-semibold transition">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Dataset
-                    </a>
                 @endif
             </div>
         </div>

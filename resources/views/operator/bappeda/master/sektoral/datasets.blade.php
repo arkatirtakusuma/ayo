@@ -5,11 +5,11 @@
         <div class="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
                 <div class="flex items-center gap-2 mb-2">
-                    <a href="{{ route('operator.bappeda.sektoral.index') }}" class="text-sm font-semibold text-primary-600 hover:underline flex items-center gap-1">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Produsen Data
-                    </a>
+                    <a href="{{ route('operator.bappeda.sektoral.index') }}" class="text-sm font-semibold text-slate-600 hover:underline flex items-center gap-1">
+                         <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Daftar Produsen Data (Satudata)
+                     </a>
                 </div>
-                <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Dataset: {{ $opd->nama }}</h1>
+                <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Dataset dari: {{ $opd->nama }}</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar dataset yang ditarik dari Satu Data untuk produsen data ini.</p>
             </div>
         </div>
