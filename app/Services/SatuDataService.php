@@ -27,45 +27,65 @@ class SatuDataService
         return Http::withHeaders([
             'ProxyAuthorization' => $this->getToken(),
             'Accept' => 'application/json',
-        ])->timeout($this->timeout);
+        ])
+            ->connectTimeout(30)   // ← Naikkan dari 20 ke 30 detik
+            ->timeout(120);
+    }
+
+    /**
+     * Helper: GET dengan retry otomatis. Return [] jika gagal total.
+     */
+    private function getWithRetry(string $url, array $params = [], int $maxRetries = 3): array
+    {
+        $attempt = 0;
+        while ($attempt < $maxRetries) {
+            $attempt++;
+            try {
+                $response = $this->client()->get($url, $params);
+
+                if ($response->successful() && !$response->json('errors')) {
+                    return $response->json() ?? [];
+                }
+
+                // 400/500 - tidak retry karena kemungkinan parameter salah
+                Log::warning("SatuData attempt {$attempt} for {$url}: HTTP " . $response->status() . " body: " . substr($response->body(), 0, 200));
+                return []; // kembalikan kosong langsung, jangan retry
+            } catch (\Throwable $e) {
+                Log::warning("SatuData attempt {$attempt} for {$url}: " . $e->getMessage());
+                if ($attempt >= $maxRetries) {
+                    return []; // habis retry, berhenti
+                }
+                sleep(2 * $attempt); // 2s, 4s sebelum retry
+            }
+        }
+        return [];
     }
 
     public function getProdusenData()
     {
-        try {
-            $response = $this->client()->get("{$this->baseUrl}/produsen-data");
-            return $response->successful() ? $response->json() : [];
-        } catch (\Throwable $e) {
-            Log::error('SatuData getProdusenData error: ' . $e->getMessage());
-            return [];
-        }
+        return $this->getWithRetry("{$this->baseUrl}/produsen-data");
     }
 
     public function getDataset($produsenDataId)
     {
-        try {
-            $response = $this->client()->get("{$this->baseUrl}/dataset", [
-                'produsen_data_id' => $produsenDataId
-            ]);
-            return $response->successful() ? $response->json() : [];
-        } catch (\Throwable $e) {
-            Log::error('SatuData getDataset error: ' . $e->getMessage());
-            return [];
-        }
+        return $this->getWithRetry("{$this->baseUrl}/dataset", [
+            'produsen_data_id' => $produsenDataId,
+        ]);
     }
 
     public function getDatasetDetail($datasetId, $tahun = null)
     {
-        try {
-            $params = ['dataset_id' => $datasetId];
-            if ($tahun) $params['tahun'] = $tahun;
+        // Coba 1: parameter 'dataset_id'
+        $params = ['dataset_id' => $datasetId];
+        if ($tahun) $params['tahun'] = $tahun;
+        $res1 = $this->getWithRetry("{$this->baseUrl}/dataset/detail", $params);
+        if (!empty($res1)) return $res1;
 
-            $response = $this->client()->get("{$this->baseUrl}/dataset/detail", $params);
-            return $response->successful() ? $response->json() : [];
-        } catch (\Throwable $e) {
-            Log::error('SatuData getDatasetDetail error: ' . $e->getMessage());
-            return [];
-        }
+        // Coba 2: parameter 'id' (fallback untuk beberapa dataset)
+        $params = ['id' => $datasetId];
+        if ($tahun) $params['tahun'] = $tahun;
+        $res2 = $this->getWithRetry("{$this->baseUrl}/dataset/detail", $params);
+        return $res2;
     }
 
     public function normaliseName($string)

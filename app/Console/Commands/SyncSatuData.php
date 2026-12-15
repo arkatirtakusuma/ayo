@@ -143,14 +143,25 @@ class SyncSatuData extends Command
                         if (empty($detailApi)) continue;
 
                         $detail = $detailApi['data'] ?? $detailApi;
-                        $yearValues = $detail['year_values'] ?? $detail['nilai'] ?? [];
 
-                        foreach ($yearValues as $yv) {
-                            $tahunNilai = $yv['tahun'] ?? $yv['year'] ?? null;
+                        // ===========================================================
+                        // BAGIAN 1: year_values UTAMA (tingkat dataset)
+                        // Skip null — jangan tulis 0 jika API kosong.
+                        // ===========================================================
+                        $yearValuesUtama = $detail['year_values'] ?? [];
+                        foreach ($yearValuesUtama as $yv) {
+                            $tahunNilai = $yv['tahun'] ?? null;
                             if (!$tahunNilai) continue;
 
-                            $nilaiBaru = $yv['nilai_numerik'] ?? $yv['value'] ?? 0;
-                            $kategori = $yv['kategori'] ?? $yv['label'] ?? $yv['nama_kategori'] ?? null;
+                            $nilaiBaru = $yv['nilai_numerik'] ?? null;
+                            if ($nilaiBaru === null && !empty($yv['nilai_teks'])) {
+                                $teks = str_replace(['.', ' '], '', (string) $yv['nilai_teks']);
+                                $teks = str_replace(',', '.', $teks);
+                                if (is_numeric($teks)) $nilaiBaru = (float) $teks;
+                            }
+                            if ($nilaiBaru === null) continue; // skip null
+
+                            $kategori = null;
 
                             $adaManual = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
                                 ->where('tahun', $tahunNilai)
@@ -172,60 +183,66 @@ class SyncSatuData extends Command
                                 } else {
                                     SektoralNilai::create([
                                         'sektoral_dataset_id' => $dataset->id,
-                                        'tahun'               => $tahunNilai,
-                                        'kategori'            => $kategori,
-                                        'nilai'               => $nilaiBaru,
-                                        'id_wilayah'          => null,
-                                        'sumber_data'         => 'API',
-                                        'di_override_at'      => now(),
+                                        'tahun' => $tahunNilai,
+                                        'kategori' => $kategori,
+                                        'nilai' => $nilaiBaru,
+                                        'id_wilayah' => null,
+                                        'sumber_data' => 'API',
+                                        'di_override_at' => now(),
                                     ]);
                                 }
                                 $totalNilaiDilewati++;
                             } else {
                                 if ($apiRow) {
-                                    $apiRow->update([
-                                        'nilai'          => $nilaiBaru,
-                                        'di_override_at' => null,
-                                    ]);
-                                    $totalNilai++;
+                                    $apiRow->update(['nilai' => $nilaiBaru, 'di_override_at' => null]);
                                 } else {
                                     SektoralNilai::create([
                                         'sektoral_dataset_id' => $dataset->id,
-                                        'tahun'               => $tahunNilai,
-                                        'kategori'            => $kategori,
-                                        'nilai'               => $nilaiBaru,
-                                        'id_wilayah'          => null,
-                                        'sumber_data'         => 'API',
+                                        'tahun' => $tahunNilai,
+                                        'kategori' => $kategori,
+                                        'nilai' => $nilaiBaru,
+                                        'id_wilayah' => null,
+                                        'sumber_data' => 'API',
                                     ]);
-                                    $totalNilai++;
                                 }
+                                $totalNilai++;
                             }
                         }
 
+                        // ===========================================================
+                        // BAGIAN 2: indikator[] — sub-variabel dari API
+                        // Setiap indikator punya nama, satuan, year_values.
+                        // Simpan ke sektoral_nilai dengan kategori = nama indikator.
+                        // ===========================================================
                         $indikators = $detail['indikator'] ?? [];
                         foreach ($indikators as $ind) {
-                            $namaWilayah = $service->normaliseName($ind['wilayah'] ?? $ind['nama_wilayah'] ?? '');
-                            if (empty($namaWilayah)) continue;
+                            $kategori = $ind['nama'] ?? null;
+                            if (!$kategori) continue;
 
-                            $wilayah = Wilayah::withoutGlobalScopes()
-                                ->where('tenant_id', $tenantId)
-                                ->where('level', 'KECAMATAN')
-                                ->where('nama', 'ilike', $namaWilayah)
-                                ->first();
+                            $subYearValues = $ind['year_values'] ?? [];
+                            foreach ($subYearValues as $yv) {
+                                $tahunNilai = $yv['tahun'] ?? null;
+                                if (!$tahunNilai) continue;
 
-                            if ($wilayah) {
-                                $tahunIndikator = $detail['tahun'] ?? date('Y');
-                                $nilaiBaru = $ind['nilai'] ?? $ind['value'] ?? 0;
+                                $nilaiBaru = $yv['nilai_numerik'] ?? null;
+                                if ($nilaiBaru === null && !empty($yv['nilai_teks'])) {
+                                    $teks = str_replace(['.', ' '], '', (string) $yv['nilai_teks']);
+                                    $teks = str_replace(',', '.', $teks);
+                                    if (is_numeric($teks)) $nilaiBaru = (float) $teks;
+                                }
+                                if ($nilaiBaru === null) continue;
 
-                                $adaManual = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
-                                    ->where('id_wilayah', $wilayah->id)
-                                    ->where('tahun', $tahunIndikator)
+                                $adaManual = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                                    ->where('tahun', $tahunNilai)
+                                    ->where('kategori', $kategori)
+                                    ->whereNull('id_wilayah')
                                     ->where('sumber_data', 'MANUAL')
                                     ->exists();
 
-                                $apiRow = SektoralIndikator::where('sektoral_dataset_id', $dataset->id)
-                                    ->where('id_wilayah', $wilayah->id)
-                                    ->where('tahun', $tahunIndikator)
+                                $apiRow = SektoralNilai::where('sektoral_dataset_id', $dataset->id)
+                                    ->where('tahun', $tahunNilai)
+                                    ->where('kategori', $kategori)
+                                    ->whereNull('id_wilayah')
                                     ->where('sumber_data', 'API')
                                     ->first();
 
@@ -233,33 +250,31 @@ class SyncSatuData extends Command
                                     if ($apiRow) {
                                         $apiRow->update(['nilai' => $nilaiBaru]);
                                     } else {
-                                        SektoralIndikator::create([
+                                        SektoralNilai::create([
                                             'sektoral_dataset_id' => $dataset->id,
-                                            'id_wilayah'          => $wilayah->id,
-                                            'tahun'               => $tahunIndikator,
-                                            'nilai'               => $nilaiBaru,
-                                            'sumber_data'         => 'API',
-                                            'di_override_at'      => now(),
+                                            'tahun' => $tahunNilai,
+                                            'kategori' => $kategori,
+                                            'nilai' => $nilaiBaru,
+                                            'id_wilayah' => null,
+                                            'sumber_data' => 'API',
+                                            'di_override_at' => now(),
                                         ]);
                                     }
-                                    $totalIndikatorDilewati++;
+                                    $totalNilaiDilewati++;
                                 } else {
                                     if ($apiRow) {
-                                        $apiRow->update([
-                                            'nilai'          => $nilaiBaru,
-                                            'di_override_at' => null,
-                                        ]);
-                                        $totalIndikator++;
+                                        $apiRow->update(['nilai' => $nilaiBaru, 'di_override_at' => null]);
                                     } else {
-                                        SektoralIndikator::create([
+                                        SektoralNilai::create([
                                             'sektoral_dataset_id' => $dataset->id,
-                                            'id_wilayah'          => $wilayah->id,
-                                            'tahun'               => $tahunIndikator,
-                                            'nilai'               => $nilaiBaru,
-                                            'sumber_data'         => 'API',
+                                            'tahun' => $tahunNilai,
+                                            'kategori' => $kategori,
+                                            'nilai' => $nilaiBaru,
+                                            'id_wilayah' => null,
+                                            'sumber_data' => 'API',
                                         ]);
-                                        $totalIndikator++;
                                     }
+                                    $totalNilai++;
                                 }
                             }
                         }
