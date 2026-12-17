@@ -17,9 +17,19 @@ class KategoriItem extends Model
         'tahun_kamus', 'id_sub_kegiatan', 'kode_kategori',
         'nama_kategori', 'id_kategori_induk', 'status_perubahan', 'aktif',
         'id_visi_misi',
+        // Fase 20: embedding metadata
+        'embedding_model', 'embedding_updated_at',
     ];
 
-    protected $casts = ['aktif' => 'boolean'];
+    protected $casts = [
+        'aktif' => 'boolean',
+        'embedding_updated_at' => 'datetime',
+    ];
+
+    /**
+     * Sembunyikan embedding dari JSON response (bisa besar).
+     */
+    protected $hidden = ['embedding_vector'];
 
     public function subKegiatan(): BelongsTo
     {
@@ -48,5 +58,18 @@ class KategoriItem extends Model
     {
         return $this->belongsToMany(VisiMisi::class, 'kategori_sasaran_sekunder', 'kategori_item_id', 'visi_misi_id')
                     ->withTimestamps();
+    }
+
+    /**
+     * Fase 20: Helper ambil embedding sebagai array float.
+     * Kolom vector di PostgreSQL dikembalikan sebagai string "[0.1,0.2,...]".
+     */
+    public function getEmbeddingArray(): ?array
+    {
+        $raw = $this->getRawOriginal('embedding_vector');
+        if (! $raw) {
+            return null;
+        }
+        return array_map('floatval', explode(',', trim($raw, '[]')));
     }
 }

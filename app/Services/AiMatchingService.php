@@ -422,4 +422,186 @@ class AiMatchingService
             return '';
         }
     }
+
+    // =========================================================================
+    // FASE 20: AUTO-MAP SEKTORAL — Embedding + AI Rerank
+    // =========================================================================
+
+    /**
+     * Embed satu SektoralDataset (nama + metadata).
+     * Update embedding_vector, embedding_model, embedding_updated_at.
+     */
+    public function embedSektoralDataset(\App\Models\SektoralDataset $dataset): void
+    {
+        $parts = [];
+        $parts[] = "Dataset: " . strip_tags($dataset->nama ?? '');
+        if (!empty($dataset->bidang_urusan_nama)) {
+            $parts[] = "Bidang Urusan: " . strip_tags($dataset->bidang_urusan_nama);
+        }
+        if (!empty($dataset->satuan)) {
+            $parts[] = "Satuan: " . strip_tags($dataset->satuan);
+        }
+        if (!empty($dataset->definisi)) {
+            $parts[] = "Definisi: " . substr(strip_tags($dataset->definisi), 0, 500);
+        }
+        if (!empty($dataset->konsep)) {
+            $parts[] = "Konsep: " . substr(strip_tags($dataset->konsep), 0, 500);
+        }
+
+        $teks = substr(trim(implode('. ', $parts)), 0, 8000);
+        $vec = $this->embedding->embed($teks);
+        $vecStr = '[' . implode(',', $vec) . ']';
+
+        DB::statement(
+            'UPDATE sektoral_dataset
+             SET embedding_vector = ?::vector,
+                 embedding_model = ?,
+                 embedding_updated_at = ?
+             WHERE id = ?',
+            [$vecStr, $this->embedding->modelName(), now(), $dataset->id]
+        );
+
+        // Refresh model agar embedding_vector & embedding_model
+        // bisa langsung dibaca oleh prefilterKategoriForDataset (di loop berikutnya)
+        $dataset->refresh();
+    }
+
+    /**
+     * Embed satu KategoriItem (nama + kode + top 5 item di dalamnya).
+     */
+    public function embedKategoriItem(\App\Models\KategoriItem $kategori): void
+    {
+        $parts = [];
+        $parts[] = "Kategori Usulan: " . strip_tags($kategori->nama_kategori ?? '');
+        if (!empty($kategori->kode_kategori)) {
+            $parts[] = "Kode: " . $kategori->kode_kategori;
+        }
+
+        $items = \App\Models\ItemKamusUsulan::where('tenant_id', $kategori->tenant_id)
+            ->where('id_kategori_item', $kategori->id)
+            ->where('aktif', true)
+            ->orderBy('urutan_dalam_kategori')
+            ->take(5)
+            ->pluck('nama_item')
+            ->filter()
+            ->toArray();
+
+        if (!empty($items)) {
+            $parts[] = "Contoh item usulan: " . implode(', ', array_map('strip_tags', $items));
+        }
+
+        $teks = substr(trim(implode('. ', $parts)), 0, 8000);
+        $vec = $this->embedding->embed($teks);
+        $vecStr = '[' . implode(',', $vec) . ']';
+
+        DB::statement(
+            'UPDATE kategori_item
+             SET embedding_vector = ?::vector,
+                 embedding_model = ?,
+                 embedding_updated_at = ?
+             WHERE id = ?',
+            [$vecStr, $this->embedding->modelName(), now(), $kategori->id]
+        );
+    }
+
+    /**
+     * Pre-filter: Top-N kategori paling mirip dengan dataset (via pgvector).
+     */
+    public function prefilterKategoriForDataset(\App\Models\SektoralDataset $dataset, int $tahunKamus, int $n = 5): array
+    {
+        $vec = $dataset->getEmbeddingArray();
+        if (empty($vec)) return [];
+
+        $vecStr = '[' . implode(',', $vec) . ']';
+
+        try {
+            $rows = DB::select(
+                "SELECT id, nama_kategori, kode_kategori,
+                        1 - (embedding_vector <=> ?::vector) AS similarity
+                 FROM kategori_item
+                 WHERE tenant_id = ?
+                   AND tahun_kamus = ?
+                   AND aktif = TRUE
+                   AND embedding_vector IS NOT NULL
+                 ORDER BY embedding_vector <=> ?::vector
+                 LIMIT ?",
+                [$vecStr, $dataset->tenant_id, $tahunKamus, $vecStr, $n]
+            );
+            return array_map(fn($r) => [
+                'id' => (int) $r->id,
+                'nama_kategori' => $r->nama_kategori,
+                'kode_kategori' => $r->kode_kategori,
+                'similarity' => (float) $r->similarity,
+            ], $rows);
+        } catch (\Throwable $e) {
+            Log::error('prefilterKategoriForDataset error: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * AI Rerank: nilai relevansi 1 dataset terhadap kandidat kategori.
+     * Return: array of {id_kategori, skor, alasan} — urut dari skor tertinggi.
+     */
+    public function rerankKategoriForDataset(\App\Models\SektoralDataset $dataset, array $kandidat): array
+    {
+        if (empty($kandidat)) return [];
+
+        $profil = "- Nama Dataset: {$dataset->nama}\n";
+        if (!empty($dataset->bidang_urusan_nama)) $profil .= "- Bidang Urusan: {$dataset->bidang_urusan_nama}\n";
+        if (!empty($dataset->satuan)) $profil .= "- Satuan: {$dataset->satuan}\n";
+        if (!empty($dataset->definisi)) $profil .= "- Definisi: " . substr(strip_tags($dataset->definisi), 0, 300) . "\n";
+        if (!empty($dataset->konsep)) $profil .= "- Konsep: " . substr(strip_tags($dataset->konsep), 0, 300) . "\n";
+
+        $daftar = "";
+        foreach ($kandidat as $k) {
+            $daftar .= "ID: {$k['id']} | Nama: {$k['nama_kategori']} | Kode: {$k['kode_kategori']}\n";
+        }
+
+        $prompt = "Kamu adalah analis data perencanaan pembangunan daerah.\n";
+        $prompt .= "Tugas: menilai relevansi antara satu Dataset Sektoral (indikator makro) dengan daftar Kategori Usulan Warga.\n\n";
+        $prompt .= "=== DATASET ===\n{$profil}\n";
+        $prompt .= "=== KANDIDAT KATEGORI ===\n{$daftar}\n";
+        $prompt .= "PANDUAN SKOR RELEVANSI (0-100):\n";
+        $prompt .= "- 80-100: Sangat relevan. Dataset bisa langsung menginformasikan/mengkorelasikan usulan warga pada kategori ini. Contoh: Dataset 'Kemiskinan' ↔ Kategori 'Kesejahteraan Sosial'.\n";
+        $prompt .= "- 60-79: Cukup relevan. Ada keterkaitan signifikan.\n";
+        $prompt .= "- 40-59: Lemah. Keterkaitan tidak langsung.\n";
+        $prompt .= "- 0-39: Tidak relevan.\n\n";
+        $prompt .= "ATURAN:\n";
+        $prompt .= "- Nilai berdasarkan SEMANTIK DOMAIN, bukan sekadar kemiripan kata.\n";
+        $prompt .= "- Bisa memberi skor rendah jika dataset memang tidak relevan dengan kategori.\n";
+        $prompt .= "- JANGAN memaksakan semua kategori relevan.\n\n";
+        $prompt .= "Kembalikan HANYA JSON array tanpa markdown:\n";
+        $prompt .= "[{\"id\": 12, \"skor\": 85, \"alasan\": \"Alasan singkat maks 15 kata\"}, ...]\n";
+        $prompt .= "Urutkan dari skor tertinggi.\n";
+
+        try {
+            $raw = $this->callAiProvider($prompt, 1500);
+            $raw = trim(preg_replace('/```json/i', '', $raw));
+            $raw = trim(preg_replace('/```/', '', $raw));
+            $arr = json_decode($raw, true);
+
+            if (!is_array($arr)) {
+                Log::warning('rerankKategoriForDataset: JSON invalid. Respons: ' . substr($raw, 0, 200));
+                return [];
+            }
+
+            $kandidatIds = array_column($kandidat, 'id');
+            $hasil = [];
+            foreach ($arr as $item) {
+                $id = (int) ($item['id'] ?? 0);
+                if (!in_array($id, $kandidatIds)) continue;
+                $hasil[] = [
+                    'id_kategori' => $id,
+                    'skor' => max(0, min(100, (int) ($item['skor'] ?? 0))),
+                    'alasan' => (string) ($item['alasan'] ?? ''),
+                ];
+            }
+            usort($hasil, fn($a, $b) => $b['skor'] <=> $a['skor']);
+            return $hasil;
+        } catch (\Throwable $e) {
+            Log::warning('rerankKategoriForDataset exception: ' . $e->getMessage());
+            return [];
+        }
+    }
 }

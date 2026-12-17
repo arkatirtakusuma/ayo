@@ -96,6 +96,9 @@
             color: rgba(255, 255, 255, 0.4) !important;
             font-style: normal;
         }
+
+        /* Alpine.js x-cloak — sembunyikan elemen sebelum Alpine selesai inisialisasi */
+        [x-cloak] { display: none !important; }
     </style>
 
     @stack('styles')

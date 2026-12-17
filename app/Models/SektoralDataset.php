@@ -19,12 +19,16 @@ class SektoralDataset extends Model
         'definisi', 'konsep', 'interpretasi',
         'is_prioritas', 'diambil_pada',
         'sumber', 'sumber_keterangan_default',
+        'embedding_model', 'embedding_updated_at',
     ];
 
     protected $casts = [
         'is_prioritas' => 'boolean',
         'diambil_pada' => 'datetime',
+        'embedding_updated_at' => 'datetime',
     ];
+
+    protected $hidden = ['embedding_vector'];
 
     public function opd(): BelongsTo
     {
@@ -44,5 +48,18 @@ class SektoralDataset extends Model
     public function mappings(): HasMany
     {
         return $this->hasMany(SektoralKategoriMapping::class, 'sektoral_dataset_id');
+    }
+
+    /**
+     * Helper: ambil embedding sebagai array float.
+     * Kolom vector di PostgreSQL dikembalikan sebagai string "[0.1,0.2,...]".
+     */
+    public function getEmbeddingArray(): ?array
+    {
+        $raw = $this->getRawOriginal('embedding_vector');
+        if (! $raw) {
+            return null;
+        }
+        return array_map('floatval', explode(',', trim($raw, '[]')));
     }
 }

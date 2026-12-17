@@ -28,3 +28,4 @@ Schedule::command('backup:run')
     ->description('Backup database harian ke disk lokal');
 
 Schedule::job(new \App\Jobs\SyncSatuDataJob)->weeklyOn(1, '02:00')->timezone('Asia/Jakarta');
+Schedule::command('ayo:auto-map-sektoral')->weeklyOn(1, '03:00')->timezone('Asia/Jakarta');

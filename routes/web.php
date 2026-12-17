@@ -415,6 +415,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/cancel', [App\Http\Controllers\AdminSektoralController::class, 'batalkanSync'])->name('cancel');
             Route::get('/run-worker', [App\Http\Controllers\AdminSektoralController::class, 'runWorker'])->name('run-worker');
             Route::get('/progress', [\App\Http\Controllers\AdminSektoralController::class, 'checkProgress'])->name('progress');
+            Route::post('/dismiss-progress', [\App\Http\Controllers\AdminSektoralController::class, 'dismissProgress'])->name('dismiss-progress');
             Route::get('/log', [\App\Http\Controllers\AdminSektoralController::class, 'log'])->name('log');
             Route::patch('/{id}/toggle', [\App\Http\Controllers\AdminSektoralController::class, 'togglePrioritas'])->name('toggle');
             
@@ -439,6 +440,7 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::get('/mapping', [App\Http\Controllers\AdminSektoralController::class, 'mapping'])->name('mapping');
             Route::post('/mapping/simpan', [App\Http\Controllers\AdminSektoralController::class, 'simpanMapping'])->name('mapping.simpan');
             Route::delete('/mapping/{id}', [App\Http\Controllers\AdminSektoralController::class, 'hapusMapping'])->name('mapping.hapus');
+            Route::put('/mapping/{id}', [\App\Http\Controllers\AdminSektoralController::class, 'updateMapping'])->name('mapping.update');
 
             // Fase 14: Integrasi BPS
             Route::get('/bps', [\App\Http\Controllers\AdminSektoralController::class, 'bpsIndex'])->name('bps.index');
@@ -453,6 +455,22 @@ Route::middleware(['auth', 'role:OP_KELURAHAN,OP_KECAMATAN,OP_SKPD,BAPPEDA,ADMIN
             Route::post('/bps-dinamis/simpan', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisSimpan'])->name('bps-dinamis.simpan');
             Route::post('/bps-dinamis/{id}/sync', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisSync'])->name('bps-dinamis.sync');
             Route::delete('/bps-dinamis/{id}', [\App\Http\Controllers\AdminSektoralController::class, 'bpsDinamisHapus'])->name('bps-dinamis.hapus');
+
+            // Fase 20C: Auto-Map Sektoral
+            Route::prefix('auto-map')->name('auto-map.')->group(function () {
+                Route::get('/', [\App\Http\Controllers\AutoMapSektoralController::class, 'index'])->name('index');
+                Route::post('/trigger', [\App\Http\Controllers\AutoMapSektoralController::class, 'trigger'])->name('trigger');
+                Route::get('/progress', [\App\Http\Controllers\AutoMapSektoralController::class, 'progress'])->name('progress');
+                Route::get('/run-worker', [\App\Http\Controllers\AutoMapSektoralController::class, 'runWorker'])->name('run-worker');
+                Route::post('/cancel', [\App\Http\Controllers\AutoMapSektoralController::class, 'cancel'])->name('cancel');
+                Route::post('/approve-all', [\App\Http\Controllers\AutoMapSektoralController::class, 'approveAll'])->name('approve-all');
+                Route::post('/reject-all', [\App\Http\Controllers\AutoMapSektoralController::class, 'rejectAll'])->name('reject-all');
+                Route::post('/{id}/approve', [\App\Http\Controllers\AutoMapSektoralController::class, 'approve'])->name('approve');
+                Route::post('/{id}/reject', [\App\Http\Controllers\AutoMapSektoralController::class, 'reject'])->name('reject');
+                Route::post('/{id}/update', [\App\Http\Controllers\AutoMapSektoralController::class, 'updateSuggestion'])->name('update');
+                Route::post('/{id}/cancel-approval', [\App\Http\Controllers\AutoMapSektoralController::class, 'cancelApproval'])->name('cancel-approval');
+                Route::post('/{id}/cancel-rejection', [\App\Http\Controllers\AutoMapSektoralController::class, 'cancelRejection'])->name('cancel-rejection');
+            });
         });
     });
 

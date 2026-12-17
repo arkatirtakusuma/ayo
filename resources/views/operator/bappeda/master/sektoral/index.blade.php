@@ -22,8 +22,8 @@
                 </a>
                 <form method="POST" action="{{ route('operator.bappeda.sektoral.tarik-opd') }}" class="m-0">
                     @csrf
-                    <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
-                        <i data-lucide="download-cloud" class="w-4 h-4"></i> Sync Produsen Data
+                    <button type="submit" title="Tarik/perbarui daftar OPD dari Satu Data Jogja (tidak menarik dataset)" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold transition whitespace-nowrap">
+                        <i data-lucide="list-checks" class="w-4 h-4"></i> Tarik Daftar OPD
                     </button>
                 </form>
                 <form method="POST" action="{{ route('operator.bappeda.sektoral.sync') }}" class="m-0">
@@ -72,33 +72,49 @@
         </div>
 
         @if (session('sukses'))
-            <x-alert type="success" class="mb-4" title="Berhasil!">{{ session('sukses') }}</x-alert>
+            <x-alert type="success" class="mb-4" title="{{ session('alert_title') ?? 'Berhasil!' }}">{{ session('sukses') }}</x-alert>
         @endif
         @if (session('error'))
             <x-alert type="error" class="mb-4" title="Gagal">{{ session('error') }}</x-alert>
         @endif
 
         {{-- BOX INFO (HANYA JIKA SELESAI) --}}
-        <div x-show="progress.status === 'COMPLETED'" x-transition class="mb-6 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl p-6 flex items-start gap-4">
-            <div class="p-2 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full">
+        <div x-show="progress.status === 'COMPLETED' && !progressDismissed" x-cloak x-transition class="mb-6 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-xl p-6 flex items-start gap-4">
+            <div class="p-2 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full flex-shrink-0">
                 <i data-lucide="check-circle" class="w-6 h-6"></i>
             </div>
-            <div>
+            <div class="flex-1">
                 <h3 class="text-lg font-bold text-emerald-800 dark:text-emerald-400">Sinkronisasi Berhasil!</h3>
-                <p class="text-sm text-emerald-700 dark:text-emerald-300 mt-1">
-                    Berhasil menarik data dari <strong>{{ $totalPrioritas }} produsen data prioritas</strong> (dari total {{ $totalOpd }} SKPD).<br>
-                    <span class="text-xs opacity-80">Terakhir disinkronisasi: {{ $lastSyncTime }}</span>
+                <p class="text-sm text-emerald-700 dark:text-emerald-300 mt-1" x-text="progress.message"></p>
+            </div>
+            <button type="button" @click="dismissBox()" 
+                    class="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition flex-shrink-0"
+                    title="Tutup">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        {{-- BOX INFO: DIBATALKAN --}}
+        <div x-show="progress.status === 'CANCELLED'" x-cloak x-transition class="mb-6 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-xl p-6 flex items-start gap-4">
+            <div class="p-2 bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-full">
+                <i data-lucide="x-circle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-amber-800 dark:text-amber-400">Sinkronisasi Dibatalkan</h3>
+                <p class="text-sm text-amber-700 dark:text-amber-300 mt-1" x-text="progress.message || 'Proses sinkronisasi telah dihentikan oleh pengguna.'"></p>
+                <p class="text-xs text-amber-600 dark:text-amber-500 mt-2 opacity-80">
+                    Anda bisa memulai sinkronisasi baru kapan saja.
                 </p>
             </div>
         </div>
 
         {{-- PROGRESS BAR (HANYA JIKA BERJALAN / GAGAL) --}}
-        <div x-show="progress.status === 'RUNNING' || progress.status === 'FAILED'" x-transition class="mb-6 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
+        <div x-show="progress.status === 'RUNNING' || progress.status === 'FAILED'" x-cloak x-transition class="mb-6 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-6">
             <div class="flex justify-between items-center mb-2">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Status Sinkronisasi</h3>
                 <div class="flex items-center gap-3">
                     <span class="text-sm font-bold" :class="progress.status === 'FAILED' ? 'text-red-500' : 'text-primary-500'" x-text="progress.status + ' (' + progress.percentage + '%)'"></span>
-                    <form method="POST" action="{{ route('operator.bappeda.sektoral.cancel') }}" x-show="progress.status === 'RUNNING'">
+                    <form method="POST" action="{{ route('operator.bappeda.sektoral.cancel') }}" x-show="progress.status === 'RUNNING'" x-cloak @submit="stopPollingBeforeSubmit()">
                         @csrf
                         <button type="submit" class="px-3 py-1 bg-red-100 text-red-700 text-xs font-bold rounded hover:bg-red-200 transition">Batalkan</button>
                     </form>
@@ -109,7 +125,7 @@
                      :class="progress.status === 'FAILED' ? 'bg-red-500' : 'bg-primary-600'"
                      :style="`width: ${progress.percentage}%`"></div>
             </div>
-            <p class="text-sm font-semibold text-slate-700 dark:text-slate-300" x-text="progress.message"></p>
+            <p class="text-xs font-base text-slate-700 dark:text-slate-300" x-text="progress.message"></p>
         </div>
 
         {{-- FORM FILTER (AJAX) --}}
@@ -150,6 +166,10 @@
     @push('styles')
     <!-- Paksa load CSS Tom Select -->
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    {{-- Sembunyikan elemen dengan x-cloak sebelum Alpine init --}}
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
     @endpush
 
     @push('scripts')
@@ -177,10 +197,27 @@
                         }
                     });
 
+                    // Auto-dismiss saat status berubah ke COMPLETED
+                    this.$watch('progress.status', (newStatus) => {
+                        // Reset flag kalau sync baru dimulai
+                        if (newStatus === 'RUNNING') {
+                            this.progressDismissed = false;
+                        }
+                        
+                        // Hapus timer lama kalau ada
+                        if (this.autoDismissTimer) {
+                            clearTimeout(this.autoDismissTimer);
+                            this.autoDismissTimer = null;
+                        }
+                        
+                        // Start timer auto-dismiss saat COMPLETED
+                        if (newStatus === 'COMPLETED' && !this.progressDismissed) {
+                            this.autoDismissTimer = setTimeout(() => this.dismissBox(), 10000);
+                        }
+                    });
+
                     if (this.progress.status === 'RUNNING') {
                         this.startPolling();
-                        
-                        // PICUL WORKER DI LATAR BELAKANG (TANPA MEMBLOKIR UI)
                         fetch('{{ route('operator.bappeda.sektoral.run-worker') }}').catch(err => console.log(err));
                     }
                 },
@@ -303,6 +340,34 @@
                     }
                     this.$refs.filterStatus.value = '';
                     this.fetchTable();
+                },
+
+                stopPollingBeforeSubmit() {
+                    // Hentikan polling sebelum form submit, agar tidak terjadi double-reload
+                    if (this.pollingInterval) {
+                        clearInterval(this.pollingInterval);
+                        this.pollingInterval = null;
+                    }
+                },
+
+                progressDismissed: false,
+                autoDismissTimer: null,
+
+                dismissBox() {
+                    if (this.autoDismissTimer) {
+                        clearTimeout(this.autoDismissTimer);
+                        this.autoDismissTimer = null;
+                    }
+                    this.progressDismissed = true;
+                    
+                    fetch('{{ route('operator.bappeda.sektoral.dismiss-progress') }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                        }
+                    }).catch(() => {});
                 },
 
                 startPolling() {

@@ -14,6 +14,10 @@ class SyncSatuDataJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $opdId;
+    
+    // ✅ KUNCI PERBAIKAN: Batas waktu job (1 jam)
+    // Ini mengalahkan default 60 detik dari queue:work
+    public $timeout = 3600;
 
     public function __construct($opdId = 'all')
     {

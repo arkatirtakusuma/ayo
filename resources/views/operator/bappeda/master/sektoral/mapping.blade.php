@@ -3,9 +3,12 @@
         
         {{-- HEADER --}}
         <div class="mb-6">
-            <div class="flex items-center gap-2 mb-2">
+            <div class="flex items-center justify-between gap-4 mb-2">
                 <a href="{{ route('operator.bappeda.sektoral.index') }}" class="text-sm font-semibold text-primary-600 hover:underline flex items-center gap-1">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Sinkronisasi
+                </a>
+                <a href="{{ route('operator.bappeda.sektoral.auto-map.index') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 text-sm font-bold shadow-sm transition">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Auto-Map AI
                 </a>
             </div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Pemetaan Kategori vs Dataset</h1>
@@ -51,9 +54,9 @@
             @include('operator.bappeda.master.sektoral._mapping-table')
         </div>
 
-        {{-- MODAL PEMETAAN --}}
-        <div x-show="isModalOpen" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm" style="display: none;">
-            <div @click.away="isModalOpen = false" x-transition.scale.origin.bottom class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
+        {{-- MODAL PEMETAAN (Main) --}}
+        <div x-show="isModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm" style="display: none;">
+            <div @click.away="if (!isEditModalOpen) isModalOpen = false" x-transition.scale.origin.bottom class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
                 
                 {{-- Modal Header --}}
                 <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 flex justify-between items-center bg-slate-50 dark:bg-white/[0.02]">
@@ -76,25 +79,36 @@
                             </template>
                             <template x-for="map in activeMappings" :key="map.id">
                                 <div class="flex items-start justify-between p-3 bg-slate-50 dark:bg-white/5 rounded-lg border border-slate-200 dark:border-white/10">
-                                    <div>
+                                    <div class="flex-1 min-w-0">
                                         <div class="text-sm font-bold text-slate-800 dark:text-slate-200" x-text="map.dataset_nama"></div>
                                         <div class="text-xs text-slate-500 mt-1" x-text="'Relevansi: ' + map.relevansi + '%'"></div>
                                         <div class="text-[11px] text-slate-400 mt-1 italic" x-show="map.catatan" x-text="map.catatan"></div>
                                     </div>
-                                    <form method="POST" :action="`{{ url('/operator/bappeda/master/sektoral/mapping') }}/${map.id}`">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="p-1.5 text-red-500 hover:bg-red-50 rounded transition" title="Hapus Pemetaan">
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    <div class="flex items-center gap-1 ml-2">
+                                        <button type="button" @click="openEditMapping(map)" class="p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/20 rounded transition" title="Edit Pemetaan">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                                <path d="m15 5 4 4"/>
+                                            </svg>
                                         </button>
-                                    </form>
+                                        <button type="button" @click="confirmDeleteMapping(map.id)" class="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-500/20 rounded transition" title="Hapus Pemetaan">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                                <path d="M3 6h18"/>
+                                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                                <line x1="10" x2="10" y1="11" y2="17"/>
+                                                <line x1="14" x2="14" y1="11" y2="17"/>
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
                             </template>
                         </div>
                     </div>
 
-                    {{-- Form Tambah/Edit Pemetaan --}}
+                    {{-- Form Tambah Pemetaan --}}
                     <div class="border-t border-slate-200 dark:border-white/10 pt-6">
-                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Tambah / Edit Dataset</h4>
+                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Tambah Dataset Baru</h4>
                         <form method="POST" action="{{ route('operator.bappeda.sektoral.mapping.simpan') }}" class="space-y-4">
                             @csrf
                             <input type="hidden" name="id_kategori_item" x-model="activeKategoriId">
@@ -135,6 +149,39 @@
                 </div>
             </div>
         </div>
+
+        {{-- MODAL EDIT MAPPING (Kecil, di atas modal utama) --}}
+        <div x-show="isEditModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm" style="display: none;">
+            <div @click.away="closeEditModal()" class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl w-full max-w-md shadow-2xl">
+                <form @submit.prevent="submitEditMapping()">
+                    <div class="px-6 py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02]">
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Edit Pemetaan</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5" x-text="editForm.dataset_nama"></p>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Skor Relevansi (0-100)</label>
+                            <input type="number" x-model.number="editForm.relevansi" min="0" max="100" required 
+                                   class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Catatan (Opsional)</label>
+                            <input type="text" x-model="editForm.catatan" placeholder="Alasan pemetaan..." 
+                                   class="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1115] dark:text-white text-sm focus:border-primary-500 focus:ring-primary-500 transition-colors">
+                        </div>
+                    </div>
+                    <div class="px-6 py-4 border-t border-slate-200 dark:border-white/10 flex justify-end gap-2 bg-slate-50 dark:bg-white/[0.02]">
+                        <button type="button" @click="closeEditModal()" class="px-4 py-2 bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-sm font-semibold rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 transition">
+                            Batal
+                        </button>
+                        <button type="submit" :disabled="isSaving" class="px-5 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg transition">
+                            <span x-show="!isSaving">Simpan Perubahan</span>
+                            <span x-show="isSaving">Menyimpan...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     @push('styles')
@@ -157,9 +204,13 @@
                 tomSelectInstance: null,
                 isFetching: false,
 
+                // State edit modal
+                isEditModalOpen: false,
+                isSaving: false,
+                editForm: { id: null, dataset_nama: '', relevansi: 50, catatan: '' },
+
                 init() {
                     this.$nextTick(() => {
-                        // Tom Select untuk Filter Kategori di luar modal
                         if (this.$refs.filterKategori && typeof TomSelect !== 'undefined') {
                             new TomSelect(this.$refs.filterKategori, {
                                 create: false,
@@ -186,7 +237,6 @@
                                 dropdownParent: 'body',
                                 render: {
                                     option: function(data, escape) {
-                                        // Ambil data-sumber dari elemen option asli
                                         const originalOption = document.querySelector(`option[value="${data.value}"]`);
                                         const sumber = originalOption ? originalOption.getAttribute('data-sumber') : 'API';
                                         
@@ -207,7 +257,6 @@
                                                 </div>`;
                                     },
                                     item: function(data, escape) {
-                                        // Tampilan saat item dipilih (di dalam kotak input)
                                         const originalOption = document.querySelector(`option[value="${data.value}"]`);
                                         const sumber = originalOption ? originalOption.getAttribute('data-sumber') : 'API';
                                         
@@ -223,6 +272,90 @@
                             this.tomSelectInstance.clear();
                         }
                     }, 200);
+                },
+
+                // === EDIT MAPPING ===
+                openEditMapping(map) {
+                    this.editForm = {
+                        id: map.id,
+                        dataset_nama: map.dataset_nama,
+                        relevansi: map.relevansi,
+                        catatan: map.catatan || ''
+                    };
+                    this.isEditModalOpen = true;
+                },
+
+                closeEditModal() {
+                    this.isEditModalOpen = false;
+                    this.editForm = { id: null, dataset_nama: '', relevansi: 50, catatan: '' };
+                },
+
+                async submitEditMapping() {
+                    if (this.isSaving || !this.editForm.id) return;
+                    this.isSaving = true;
+
+                    try {
+                        const res = await fetch(`{{ url('/operator/bappeda/master/sektoral/mapping') }}/${this.editForm.id}`, {
+                            method: 'PUT',
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: JSON.stringify({
+                                relevansi: parseInt(this.editForm.relevansi) || 0,
+                                catatan: this.editForm.catatan || null
+                            })
+                        });
+
+                        const data = await res.json();
+
+                        if (res.ok && data.success) {
+                            const idx = this.activeMappings.findIndex(m => m.id === this.editForm.id);
+                            if (idx !== -1) {
+                                this.activeMappings[idx].relevansi = data.data.relevansi;
+                                this.activeMappings[idx].catatan = data.data.catatan;
+                            }
+                            this.closeEditModal();
+                            this.fetchTable();
+                        } else {
+                            alert(data.message || 'Gagal menyimpan perubahan.');
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        alert('Terjadi kesalahan saat menyimpan. Coba lagi.');
+                    } finally {
+                        this.isSaving = false;
+                    }
+                },
+
+                // === DELETE MAPPING ===
+                async confirmDeleteMapping(id) {
+                    if (!confirm('Hapus pemetaan ini?')) return;
+
+                    try {
+                        const res = await fetch(`{{ url('/operator/bappeda/master/sektoral/mapping') }}/${id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            }
+                        });
+
+                        const data = await res.json();
+
+                        if (res.ok && data.success) {
+                            this.activeMappings = this.activeMappings.filter(m => m.id !== id);
+                            this.fetchTable();
+                        } else {
+                            alert(data.message || 'Gagal menghapus pemetaan.');
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        alert('Terjadi kesalahan saat menghapus. Coba lagi.');
+                    }
                 },
 
                 fetchTable(url = null) {
@@ -272,7 +405,6 @@
                     if (this.$refs.filterKategori.tomselect) {
                         this.$refs.filterKategori.tomselect.clear();
                     }
-                    // Reload halaman tanpa parameter untuk reset tahun ke default
                     window.location.href = window.location.href.split('?')[0];
                 }
             }

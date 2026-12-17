@@ -54,7 +54,7 @@ class AdminSektoralController extends Controller
 
         return view('operator.bappeda.master.sektoral.index', compact(
             'opds', 'allOpds', 'progress', 'totalOpd', 'totalPrioritas', 'lastSyncTime',
-            'totalDatasets', 'totalApi', 'totalLokal'
+            'totalDatasets', 'totalApi', 'totalLokal', 'lastSync'
         ));
     }
 
@@ -73,10 +73,15 @@ class AdminSektoralController extends Controller
         foreach ($listOpd as $opd) {
             SektoralOpd::updateOrCreate(
                 ['tenant_id' => $tenantId, 'id_api_satudata' => $opd['id']],
-                ['nama' => $opd['nama']] // HANYA nama, hapus 'is_prioritas' => false
+                ['nama' => $opd['nama']]
             );
             $count++;
         }
+
+        // ✅ KUNCI PERBAIKAN: Hapus status progress lama
+        // agar kartu "Sinkronisasi Berhasil" dari sync sebelumnya tidak salah muncul.
+        // Operasi ini (tarik OPD) bukan dataset sync, jadi kartunya tidak relevan.
+        Cache::forget("sync_progress_{$tenantId}");
 
         return back()->with('sukses', "Berhasil menarik {$count} OPD dari Satu Data Jogja.");
     }
@@ -96,21 +101,25 @@ class AdminSektoralController extends Controller
         
         SyncSatuDataJob::dispatch($opdId);
 
-        return back()->with('sukses', 'Sinkronisasi dimulai di latar belakang.');
+        return back()
+            ->with('sukses', 'Sinkronisasi dimulai di latar belakang. Proses berjalan, jangan menutup halaman ini.')
+            ->with('alert_title', 'Sinkronisasi Dimulai');
     }
 
     public function runWorker()
     {
-        // Matikan batas waktu eksekusi agar proses panjang tidak terputus
+        // Matikan batas waktu eksekusi PHP
         set_time_limit(0);
-        
-        // Jalankan antrean
+
+        // Jalankan antrean dengan timeout & memory yang cukup besar
         \Illuminate\Support\Facades\Artisan::call('queue:work', [
             '--stop-when-empty' => true,
             '--tries' => 1,
+            '--timeout' => 3600,   // ← KUNCI PERBAIKAN: 1 jam, bukan 60 detik
+            '--memory' => 1024,    // ← 1024 MB untuk jaga-jaga
             '--quiet' => true
         ]);
-        
+
         return response()->json(['status' => 'done']);
     }
 
@@ -121,13 +130,25 @@ class AdminSektoralController extends Controller
         
         $current = Cache::get($cacheKey);
         if ($current && $current['status'] === 'RUNNING') {
-            // Langsung hapus cache, agar status kembali IDLE bersih tanpa box kuning
-            Cache::forget($cacheKey); 
+            // ✅ Pesan cache yang lebih informatif (dengan timestamp) 
+            // agar bisa ditampilkan persisten di card CANCELLED
+            Cache::put($cacheKey, [
+                'status' => 'CANCELLED',
+                'percentage' => $current['percentage'] ?? 0,
+                'message' => 'Sinkronisasi dibatalkan oleh pengguna pukul ' . now()->format('H:i') . ' WIB.'
+            ], now()->addHours(2));
             
-            return back()->with('sukses', 'Sinkronisasi berhasil dibatalkan.');
+            return back()->with('sukses', 'Permintaan pembatalan diterima. Worker akan berhenti di dataset berikutnya.');
         }
 
         return back()->with('error', 'Tidak ada sinkronisasi yang berjalan.');
+    }
+
+    public function dismissProgress()
+    {
+        $tenantId = auth()->user()->tenant_id;
+        Cache::forget("sync_progress_{$tenantId}");
+        return response()->json(['status' => 'ok']);
     }
 
     public function checkProgress()
@@ -517,6 +538,7 @@ class AdminSektoralController extends Controller
 
         return back()->with([
             'sukses' => "Sync dataset '{$dataset->nama}' sedang diproses. Jangan tutup halaman ini.",
+            'alert_title' => 'Sinkronisasi Dimulai',
             'trigger_worker' => true,
         ]);
     }
@@ -625,9 +647,72 @@ class AdminSektoralController extends Controller
     public function hapusMapping($id)
     {
         $mapping = SektoralKategoriMapping::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
+
+        // Capture data sebelum delete (untuk lookup suggestion)
+        $tenantId = $mapping->tenant_id;
+        $tahunKamus = $mapping->tahun_kamus;
+        $idKategoriItem = $mapping->id_kategori_item;
+        $sektoralDatasetId = $mapping->sektoral_dataset_id;
+
         $mapping->delete();
 
-        return back()->with('sukses', 'Pemetaan dataset berhasil dihapus.');
+        // ✅ TAHAP 5A: Reset suggestion APPROVED → PENDING untuk pair ini
+        $suggestion = \App\Models\SektoralKategoriSuggestion::where('tenant_id', $tenantId)
+            ->where('tahun_kamus', $tahunKamus)
+            ->where('id_kategori_item', $idKategoriItem)
+            ->where('sektoral_dataset_id', $sektoralDatasetId)
+            ->where('status_approval', 'APPROVED')
+            ->first();
+
+        $resetSuggestion = false;
+        if ($suggestion) {
+            $suggestion->update([
+                'status_approval' => 'PENDING',
+                'reviewed_at' => null,
+                'reviewed_by' => null,
+            ]);
+            $resetSuggestion = true;
+        }
+
+        $message = 'Pemetaan dataset berhasil dihapus.';
+        if ($resetSuggestion) {
+            $message .= ' Suggestion AI untuk pair ini dikembalikan ke status PENDING (Perlu Review).';
+        }
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('sukses', $message);
+    }
+
+    public function updateMapping(Request $request, $id)
+    {
+        $mapping = SektoralKategoriMapping::where('tenant_id', auth()->user()->tenant_id)->findOrFail($id);
+
+        $validated = $request->validate([
+            'relevansi' => 'required|integer|min:0|max:100',
+            'catatan' => 'nullable|string|max:1000',
+        ]);
+
+        $mapping->update($validated);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pemetaan dataset berhasil diperbarui.',
+                'data' => [
+                    'id' => $mapping->id,
+                    'relevansi' => $mapping->relevansi,
+                    'catatan' => $mapping->catatan,
+                ]
+            ]);
+        }
+
+        return back()->with('sukses', 'Pemetaan dataset berhasil diperbarui.');
     }
 
     // =========================================================================
