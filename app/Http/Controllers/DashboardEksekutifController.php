@@ -145,7 +145,8 @@ class DashboardEksekutifController extends Controller
     // =========================================================================
     private function hitungDataRingkasan($tenantId, $tahunAktif)
     {
-        // --- 1. LOGIKA LAMA ANDA (KPI CARDS & BREAKDOWN) ---
+        // --- 1. KLASIFIKASI STATUS DAN BREAKDOWN KPI ---
+
         $statusKel = [
             \App\Enums\StatusUsulan::USULAN_BARU->value,
             \App\Enums\StatusUsulan::DIVERIFIKASI->value,
@@ -154,16 +155,19 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA->value,
             \App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value,
         ];
+
         $statusKec = [
             \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
             \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
             \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
             \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value,
         ];
+
         $statusSkpd = [
             \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
             \App\Enums\StatusUsulan::DITINDAKLANJUTI->value,
             \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value,
+            \App\Enums\StatusUsulan::BUKTI_PERLU_PERBAIKAN->value,
             \App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
             \App\Enums\StatusUsulan::SELESAI->value,
             \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
@@ -171,47 +175,110 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DIARSIPKAN->value,
         ];
 
-        $rumusEstimasi = "(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)";
-        $rumusPagu = "COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)";
+        // Gabungan status yang sudah memiliki kelompok.
+        $statusTerklasifikasi = array_merge(
+            $statusKel,
+            $statusKec,
+            $statusSkpd
+        );
 
-        $baseQuery = \App\Models\Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
-        
+        $rumusEstimasi = "(CASE
+            WHEN COALESCE(estimasi_harga_warga, 0) > 0
+            THEN estimasi_harga_warga
+            ELSE (
+                COALESCE(volume_nilai,0) *
+                (
+                    (COALESCE(harga_satuan_min_snapshot,0) +
+                     COALESCE(harga_satuan_max_snapshot,0)) / 2
+                )
+            )
+        END)";
+
+        $rumusPagu = "COALESCE(pembiayaan_kelurahan,0)
+            + COALESCE(pembiayaan_pd,0)
+            + COALESCE(pembiayaan_lain,0)";
+
+        $baseQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunAktif);
+
         $totalUsulan = (clone $baseQuery)->count();
-        $totalEstimasiWarga = (clone $baseQuery)->sum(DB::raw($rumusEstimasi));
-        $totalPaguDisetujui = (clone $baseQuery)->sum(DB::raw($rumusPagu));
 
-        $countKel = (clone $baseQuery)->whereIn('status', $statusKel)->count();
-        $countKec = (clone $baseQuery)->whereIn('status', $statusKec)->count();
-        $countSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->count();
+        $totalEstimasiWarga = (clone $baseQuery)
+            ->sum(DB::raw($rumusEstimasi));
 
-        $estKel = (clone $baseQuery)->whereIn('status', $statusKel)->sum(DB::raw($rumusEstimasi));
-        $estKec = (clone $baseQuery)->whereIn('status', $statusKec)->sum(DB::raw($rumusEstimasi));
-        $estSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->sum(DB::raw($rumusEstimasi));
+        $totalPaguDisetujui = (clone $baseQuery)
+            ->sum(DB::raw($rumusPagu));
 
-        $paguKel = (clone $baseQuery)->whereIn('status', $statusKel)->sum(DB::raw($rumusPagu));
-        $paguKec = (clone $baseQuery)->whereIn('status', $statusKec)->sum(DB::raw($rumusPagu));
-        $paguSkpd = (clone $baseQuery)->whereIn('status', $statusSkpd)->sum(DB::raw($rumusPagu));
+        // Hitung jumlah aspirasi per kelompok.
+        $countKel = (clone $baseQuery)
+            ->whereIn('status', $statusKel)->count();
 
-        $pctCountKel = $totalUsulan > 0 ? round(($countKel / $totalUsulan) * 100) : 0;
-        $pctCountKec = $totalUsulan > 0 ? round(($countKec / $totalUsulan) * 100) : 0;
-        $pctCountSkpd = $totalUsulan > 0 ? round(($countSkpd / $totalUsulan) * 100) : 0;
-        if (($pctCountKel + $pctCountKec + $pctCountSkpd) !== 100 && $totalUsulan > 0) {
-            $pctCountSkpd = 100 - $pctCountKel - $pctCountKec;
-        }
+        $countKec = (clone $baseQuery)
+            ->whereIn('status', $statusKec)->count();
 
-        $pctEstKel = $totalEstimasiWarga > 0 ? round(($estKel / $totalEstimasiWarga) * 100) : 0;
-        $pctEstKec = $totalEstimasiWarga > 0 ? round(($estKec / $totalEstimasiWarga) * 100) : 0;
-        $pctEstSkpd = $totalEstimasiWarga > 0 ? round(($estSkpd / $totalEstimasiWarga) * 100) : 0;
-        if (($pctEstKel + $pctEstKec + $pctEstSkpd) !== 100 && $totalEstimasiWarga > 0) {
-            $pctEstSkpd = 100 - $pctEstKel - $pctEstKec;
-        }
+        $countSkpd = (clone $baseQuery)
+            ->whereIn('status', $statusSkpd)->count();
 
-        $pctPaguKel = $totalPaguDisetujui > 0 ? round(($paguKel / $totalPaguDisetujui) * 100) : 0;
-        $pctPaguKec = $totalPaguDisetujui > 0 ? round(($paguKec / $totalPaguDisetujui) * 100) : 0;
-        $pctPaguSkpd = $totalPaguDisetujui > 0 ? round(($paguSkpd / $totalPaguDisetujui) * 100) : 0;
-        if (($pctPaguKel + $pctPaguKec + $pctPaguSkpd) !== 100 && $totalPaguDisetujui > 0) {
-            $pctPaguSkpd = 100 - $pctPaguKel - $pctPaguKec;
-        }
+        // Status yang belum memiliki klasifikasi tetap dihitung.
+        $countBelum = (clone $baseQuery)
+            ->whereNotIn('status', $statusTerklasifikasi)->count();
+
+        // Hitung nilai estimasi per kelompok.
+        $estKel = (clone $baseQuery)
+            ->whereIn('status', $statusKel)
+            ->sum(DB::raw($rumusEstimasi));
+
+        $estKec = (clone $baseQuery)
+            ->whereIn('status', $statusKec)
+            ->sum(DB::raw($rumusEstimasi));
+
+        $estSkpd = (clone $baseQuery)
+            ->whereIn('status', $statusSkpd)
+            ->sum(DB::raw($rumusEstimasi));
+
+        $estBelum = (clone $baseQuery)
+            ->whereNotIn('status', $statusTerklasifikasi)
+            ->sum(DB::raw($rumusEstimasi));
+
+        // Hitung nilai pembiayaan tercatat per kelompok.
+        $paguKel = (clone $baseQuery)
+            ->whereIn('status', $statusKel)
+            ->sum(DB::raw($rumusPagu));
+
+        $paguKec = (clone $baseQuery)
+            ->whereIn('status', $statusKec)
+            ->sum(DB::raw($rumusPagu));
+
+        $paguSkpd = (clone $baseQuery)
+            ->whereIn('status', $statusSkpd)
+            ->sum(DB::raw($rumusPagu));
+
+        $paguBelum = (clone $baseQuery)
+            ->whereNotIn('status', $statusTerklasifikasi)
+            ->sum(DB::raw($rumusPagu));
+
+        // Persentase dihitung secara independen.
+        // Tidak ada lagi pemaksaan persentase SKPD menjadi sisa 100%.
+        $hitungPersen = function ($nilai, $total) {
+            return $total > 0
+                ? round(($nilai / $total) * 100, 1)
+                : 0;
+        };
+
+        $pctCountKel = $hitungPersen($countKel, $totalUsulan);
+        $pctCountKec = $hitungPersen($countKec, $totalUsulan);
+        $pctCountSkpd = $hitungPersen($countSkpd, $totalUsulan);
+        $pctCountBelum = $hitungPersen($countBelum, $totalUsulan);
+
+        $pctEstKel = $hitungPersen($estKel, $totalEstimasiWarga);
+        $pctEstKec = $hitungPersen($estKec, $totalEstimasiWarga);
+        $pctEstSkpd = $hitungPersen($estSkpd, $totalEstimasiWarga);
+        $pctEstBelum = $hitungPersen($estBelum, $totalEstimasiWarga);
+
+        $pctPaguKel = $hitungPersen($paguKel, $totalPaguDisetujui);
+        $pctPaguKec = $hitungPersen($paguKec, $totalPaguDisetujui);
+        $pctPaguSkpd = $hitungPersen($paguSkpd, $totalPaguDisetujui);
+        $pctPaguBelum = $hitungPersen($paguBelum, $totalPaguDisetujui);
 
         $topIsuQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
@@ -301,7 +368,9 @@ class DashboardEksekutifController extends Controller
             'countKel', 'countKec', 'countSkpd', 'estKel', 'estKec', 'estSkpd', 
             'paguKel', 'paguKec', 'paguSkpd', 'pctCountKel', 'pctCountKec', 'pctCountSkpd',
             'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
-            'topIsu', 'narasi', 'namaPemda', 'namaAplikasi'
+            'topIsu', 'narasi', 'namaPemda', 'namaAplikasi',
+            'countBelum', 'estBelum', 'paguBelum',
+            'pctCountBelum', 'pctEstBelum', 'pctPaguBelum',
         );
     }
 
@@ -662,7 +731,7 @@ class DashboardEksekutifController extends Controller
         // P1
         $p1 = "Pada Tahun Anggaran {$d['tahun']}, {$app} mencatat {$num($d['totalUsulan'])} usulan yang masuk dari seluruh wilayah. ";
         $p1 .= "Sebanyak {$d['pctWarga']}% di antaranya merupakan aspirasi warga langsung, sedangkan {$d['pctOperator']}% berasal dari inisiatif operator {$lblKelurahanLow} dan {$lblWilayahLow}. ";
-        $p1 .= "Nilai estimasi biaya yang diminta masyarakat mencapai {$rp($d['totalEstimasiWarga'])}, sementara pagu yang telah disepakati dalam Musrenbang sebesar {$rp($d['totalPaguDisetujui'])}. ";
+        $p1 .= "Estimasi kebutuhan biaya aspirasi tercatat sebesar {$rp($d['totalEstimasiWarga'])}, sedangkan nilai pembiayaan yang dicatat operator dalam proses Musrenbang mencapai {$rp($d['totalPaguDisetujui'])}. Nilai pembiayaan tersebut belum dapat dimaknai sebagai alokasi APBD/DPA atau realisasi anggaran. ";
         $p1 .= "Berdasarkan kewenangannya, {$d['pctKel']}% usulan berada di lingkup {$lblKelurahanLow}, {$d['pctKec']}% di {$lblWilayahLow}, dan {$d['pctSkpd']}% diteruskan ke SKPD.";
 
         // P2
@@ -693,7 +762,7 @@ class DashboardEksekutifController extends Controller
             $p3 .= "Anak {$num($k['anak']['n'])} usulan ({$rp($k['anak']['est'])}), ";
             $p3 .= "Difabel {$num($k['difabel']['n'])} usulan ({$rp($k['difabel']['est'])}), ";
             $p3 .= "dan Masyarakat Miskin {$num($k['miskin']['n'])} usulan ({$rp($k['miskin']['est'])}). ";
-            $p3 .= "Secara agregat, usulan yang menyasar kelompok rentan meminta estimasi sebesar {$rp($d['totalEstKhusus'])}, dengan pagu yang telah disetujui sebesar {$rp($d['totalPaguKhusus'])}. ";
+            $p3 .= "Secara agregat, usulan yang menyasar kelompok rentan memiliki estimasi kebutuhan biaya sebesar {$rp($d['totalEstKhusus'])}, dengan nilai pembiayaan yang dicatat operator sebesar {$rp($d['totalPaguKhusus'])}. Nilai tersebut bukan bukti alokasi APBD/DPA maupun realisasi anggaran. ";
             $p3 .= "Perlu dicatat bahwa satu usulan dapat menyasar lebih dari satu kelompok, sehingga jumlah rincian tidak sama dengan total usulan kelompok rentan.";
         }
 

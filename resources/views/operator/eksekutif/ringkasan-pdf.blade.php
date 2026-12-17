@@ -26,9 +26,9 @@
 
     <table class="kpi-table">
         <tr>
-            <th>Total Usulan</th>
-            <th>Estimasi Warga</th>
-            <th>Pagu Disetujui</th>
+            <th>Total Aspirasi Masuk</th>
+            <th>Estimasi Biaya Aspirasi</th>
+            <th>Nilai Pembiayaan Tercatat</th>
         </tr>
         <tr>
             <td>{{ number_format($totalUsulan, 0, ',', '.') }}</td>
@@ -36,6 +36,11 @@
             <td>Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}</td>
         </tr>
     </table>
+
+    <p style="font-size: 10px; font-style: italic; margin-top: -10px; margin-bottom: 20px;">
+        Nilai pembiayaan merupakan akumulasi nilai yang dicatat operator dalam proses Musrenbang.
+        Nilai tersebut bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
+    </p>
 
     <div class="narasi">
         <p>{{ $narasi['p1'] }}</p>

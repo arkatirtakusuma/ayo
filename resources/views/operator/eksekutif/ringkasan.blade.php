@@ -172,76 +172,120 @@
                     </p>
                 </div>
 
-                {{-- ================= KPI DATA (Gaya Financial Times) ================= --}}
-                {{-- Grid garis tegas (border) tanpa rounded corners --}}
-                <div class="grid grid-cols-1 md:grid-cols-3 border-y-2 border-slate-900 dark:border-slate-300 mb-10 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
-                    
-                    {{-- Kolom 1: Total Usulan --}}
-                    <div class="p-6 md:pr-8 flex flex-col justify-center">
-                        <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">
-                            Total Aspirasi Warga
-                        </h3>
-                        <div class="text-2xl font-black font-serif text-slate-900 dark:text-white mb-2 leading-tight break-words">
-                            {{ number_format($totalUsulan, 0, ',', '.') }}
+                {{-- ================= KPI DATA ================= --}}
+                <div class="mb-10">
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 border-y-2 border-slate-900 dark:border-slate-300 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
+
+                        {{-- KPI 1: TOTAL ASPIRASI --}}
+                        <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
+                            <div class="h-[48px] flex items-start">
+                                <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                                    Total Aspirasi Masuk
+                                </h3>
+                            </div>
+
+                            <div class="min-h-[48px] flex items-center">
+                                <div class="text-2xl font-black font-serif text-slate-900 dark:text-white leading-tight break-words">
+                                    {{ number_format($totalUsulan, 0, ',', '.') }}
+                                </div>
+                            </div>
+
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[42px]">
+                                Seluruh aspirasi yang tercatat dalam sistem.
+                            </p>
+
+                            <div class="mt-auto pt-5">
+                                <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
+                                    <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="Kelurahan: {{ $pctCountKel }}%"></div>
+                                    <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="Kecamatan: {{ $pctCountKec }}%"></div>
+                                    <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
+                                    <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
+                                    <span>Kel: {{ $pctCountKel }}%</span>
+                                    <span>Kec: {{ $pctCountKec }}%</span>
+                                    <span>SKPD: {{ $pctCountSkpd }}%</span>
+                                    <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctCountBelum }}%</span>
+                                </div>
+                            </div>
                         </div>
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mb-4">Usulan dari seluruh wilayah</p>
-                        
-                        {{-- Progress Bar Klasik (Garis Tegas) --}}
-                        <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                            <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="Kelurahan: {{ $pctCountKel }}%"></div>
-                            <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="Kecamatan: {{ $pctCountKec }}%"></div>
-                            <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
+
+                        {{-- KPI 2: ESTIMASI KEBUTUHAN --}}
+                        <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
+                            <div class="h-[48px] flex items-start">
+                                <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                                    Estimasi Biaya Aspirasi
+                                </h3>
+                            </div>
+
+                            <div class="min-h-[48px] flex items-center">
+                                <div class="text-xl md:text-2xl font-black font-serif text-slate-900 dark:text-white leading-tight break-words"
+                                    title="Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}">
+                                    Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
+                                </div>
+                            </div>
+
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[42px]">
+                                Berdasarkan estimasi warga atau volume dikalikan rata-rata harga satuan.
+                            </p>
+
+                            <div class="mt-auto pt-5">
+                                <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
+                                    <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
+                                    <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
+                                    <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctEstSkpd }}%"></div>
+                                    <div class="bg-amber-500" style="width: {{ $pctEstBelum }}%"></div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
+                                    <span>Kel: {{ $pctEstKel }}%</span>
+                                    <span>Kec: {{ $pctEstKec }}%</span>
+                                    <span>SKPD: {{ $pctEstSkpd }}%</span>
+                                    <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctEstBelum }}%</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex justify-between text-[10px] font-sans font-bold uppercase mt-1.5">
-                            <span>Kel: {{ $pctCountKel }}%</span>
-                            <span>Kec: {{ $pctCountKec }}%</span>
-                            <span>SKPD: {{ $pctCountSkpd }}%</span>
+
+                        {{-- KPI 3: PEMBIAYAAN YANG DICATAT --}}
+                        <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
+                            <div class="h-[48px] flex items-start">
+                                <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                                    Nilai Pembiayaan Tercatat
+                                </h3>
+                            </div>
+
+                            <div class="min-h-[48px] flex items-center">
+                                <div class="text-xl md:text-2xl font-black font-serif text-slate-900 dark:text-white leading-tight break-words"
+                                    title="Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}">
+                                    Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}
+                                </div>
+                            </div>
+
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[42px]">
+                                Akumulasi nilai pembiayaan yang diinput operator dalam proses Musrenbang.
+                            </p>
+
+                            <div class="mt-auto pt-5">
+                                <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
+                                    <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
+                                    <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
+                                    <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctPaguSkpd }}%"></div>
+                                    <div class="bg-amber-500" style="width: {{ $pctPaguBelum }}%"></div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
+                                    <span>Kel: {{ $pctPaguKel }}%</span>
+                                    <span>Kec: {{ $pctPaguKec }}%</span>
+                                    <span>SKPD: {{ $pctPaguSkpd }}%</span>
+                                    <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctPaguBelum }}%</span>
+                                </div>
+                            </div>
                         </div>
+
                     </div>
 
-                    {{-- Kolom 2: Estimasi Warga --}}
-                    <div class="p-6 md:px-8 flex flex-col justify-center">
-                        <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">
-                            Estimasi Biaya Warga
-                        </h3>
-                        <div class="text-2xl font-black font-serif text-slate-900 dark:text-white mb-2 leading-tight break-words" title="Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}">
-                            <span class="text-xl md:text-2xl">Rp</span> {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
-                        </div>
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mb-4">Nilai permintaan (demand) warga</p>
-                        
-                        <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                            <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
-                            <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
-                            <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctEstSkpd }}%"></div>
-                        </div>
-                        <div class="flex justify-between text-[10px] font-sans font-bold uppercase mt-1.5">
-                            <span>Kel: {{ $pctEstKel }}%</span>
-                            <span>Kec: {{ $pctEstKec }}%</span>
-                            <span>SKPD: {{ $pctEstSkpd }}%</span>
-                        </div>
-                    </div>
-
-                    {{-- Kolom 3: Pagu Disetujui --}}
-                    <div class="p-6 md:pl-8 flex flex-col justify-center">
-                        <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-2">
-                            Pagu Disetujui (APBD)
-                        </h3>
-                        <div class="text-2xl font-black font-serif text-slate-900 dark:text-white mb-2 leading-tight break-words" title="Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}">
-                            <span class="text-xl md:text-2xl">Rp</span> {{ number_format($totalPaguDisetujui, 0, ',', '.') }}
-                        </div>
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mb-4">Nilai kesepakatan Musrenbang</p>
-                        
-                        <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                            <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
-                            <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
-                            <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctPaguSkpd }}%"></div>
-                        </div>
-                        <div class="flex justify-between text-[10px] font-sans font-bold uppercase mt-1.5">
-                            <span>Kel: {{ $pctPaguKel }}%</span>
-                            <span>Kec: {{ $pctPaguKec }}%</span>
-                            <span>SKPD: {{ $pctPaguSkpd }}%</span>
-                        </div>
-                    </div>
+                    <p class="text-[10px] font-sans italic text-amber-700 dark:text-amber-400 text-right mt-2">
+                        Catatan: nilai pembiayaan yang dicatat bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
+                    </p>
 
                 </div>
 
