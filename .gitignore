@@ -25,7 +25,10 @@ Thumbs.db
 /docs/
 /bak/
 *.bak
-*.dumb
+*.dump
+*.zip
+*.rar
+cek_root_visi.php
 
 # ============================================
 # KREDENSIAL (JANGAN PERNAH DI-PUSH!)
