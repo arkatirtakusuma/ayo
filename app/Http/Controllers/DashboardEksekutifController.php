@@ -327,6 +327,45 @@ class DashboardEksekutifController extends Controller
             'total' => (int) $i->total
         ])->toArray();
 
+        // --- ANALISIS PENGULANGAN JENIS ASPIRASI LINTAS SIKLUS ---
+        // Pencocokan menggunakan nama_item_snapshot yang sama persis.
+        // Ini menunjukkan pengulangan jenis aspirasi, bukan kepastian
+        // bahwa substansi dan lokasi masalahnya identik.
+
+        $namaTopIsu = collect($topIsu)
+        ->pluck('nama_item_snapshot')
+        ->filter(fn($nama) => is_string($nama) && trim($nama) !== '')
+        ->values();
+
+        $riwayatIsu = collect();
+
+        if ($namaTopIsu->isNotEmpty()) {
+        $riwayatIsu = \App\Models\Usulan::where('tenant_id', $tenantId)
+            ->where('tahun_siklus', '<', $tahunAktif)
+            ->whereIn('nama_item_snapshot', $namaTopIsu)
+            ->select('nama_item_snapshot')
+            ->selectRaw('
+                COUNT(*) AS total_sebelumnya,
+                COUNT(DISTINCT tahun_siklus) AS jumlah_siklus_sebelumnya,
+                MAX(tahun_siklus) AS tahun_terakhir_muncul
+            ')
+            ->groupBy('nama_item_snapshot')
+            ->get()
+            ->keyBy('nama_item_snapshot');
+        }
+
+        $topIsu = collect($topIsu)->map(function ($isu) use ($riwayatIsu) {
+        $riwayat = $riwayatIsu->get($isu['nama_item_snapshot']);
+
+        return array_merge($isu, [
+            'totalSebelumnya' => (int) ($riwayat->total_sebelumnya ?? 0),
+            'jumlahSiklusSebelumnya' => (int) ($riwayat->jumlah_siklus_sebelumnya ?? 0),
+            'tahunTerakhirMuncul' => $riwayat
+                ? (int) $riwayat->tahun_terakhir_muncul
+                : null,
+        ]);
+        })->toArray();
+
         // --- 2. TAMBAHAN BARU: Data untuk narasi P1-P4 ---
         $namaPemda = tenant_aktif()?->nama_pemda ?? 'Pemerintah Daerah';
         $namaAplikasi = \App\Models\PengaturanUmum::getData($tenantId)->nama_aplikasi ?? 'AYO';

@@ -141,6 +141,7 @@
                             </span>
                         @endif
                     </div>
+
                     <div class="text-center flex-1">
                         <p class="text-[14px] md:text-xs font-bold font-sans tracking-[0.35em] uppercase text-slate-500 dark:text-slate-400 mb-2">
                             {{ $namaAplikasi }}
@@ -152,6 +153,7 @@
                             Ringkasan Hasil Monitoring Musrenbang {{ $namaPemda }}
                         </p>
                     </div>
+                    
                     <div class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400 text-right">
                         Tahun Anggaran {{ $tahunPilih }}<br>
                         @if($isArsip && $arsip)
@@ -636,7 +638,7 @@
         </div>
 
         {{-- Footer Koran --}}
-        <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
+        <div class="bg-slate-100 dark:bg-slate-800 border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
             <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
                 Disusun otomatis dari basis data {{ $namaAplikasi }}.
             </p>
