@@ -154,7 +154,11 @@
                     </div>
                     <div class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400 text-right">
                         Tahun Anggaran {{ $tahunPilih }}<br>
-                        {{ \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                        @if($isArsip && $arsip)
+                            {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                        @else
+                            {{ \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                        @endif
                     </div>
                 </div>
             </header>
