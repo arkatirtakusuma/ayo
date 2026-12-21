@@ -96,6 +96,7 @@ class DashboardEksekutifController extends Controller
                 'totalUsulan',
                 'totalEstimasiWarga',
                 'totalPaguDisetujui',
+                'diagnosisKualitas',
                 'topIsu',
                 'pctCountKel',
                 'pctCountKec',
@@ -127,6 +128,10 @@ class DashboardEksekutifController extends Controller
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
 
+            $data['arsipKualitasLengkap'] =
+            array_key_exists('diagnosisKualitas', $kpiRaw)
+            && is_array($kpiRaw['diagnosisKualitas']);
+
         } else {
             // LIVE: data dihitung dari database terkini.
             $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
@@ -143,6 +148,7 @@ class DashboardEksekutifController extends Controller
                 : [];
 
             $data['arsipKlasifikasiLengkap'] = true;
+            $data['arsipKualitasLengkap'] = true;
         }
 
         $data['tahunAktif'] = $tahunPilih;
@@ -370,6 +376,57 @@ class DashboardEksekutifController extends Controller
             ->map(fn($group) => $group->sum('total'))->sortDesc()->take(3)
             ->map(fn($total, $nama) => ['nama' => $nama, 'total' => (int) $total])->values()->toArray();
 
+        // --- DIAGNOSIS KELENGKAPAN DATA ASPIRASI OPERATOR ---
+        // Hanya mengukur aspirasi yang berasal dari Kelurahan,
+        // Kecamatan, dan Pokir. Aspirasi warga tidak dimasukkan
+        // karena beberapa informasi bersifat opsional pada validasinya.
+
+        $diagnosisRaw = (clone $baseQuery)
+        ->whereIn('sumber_usulan', ['KELURAHAN', 'KECAMATAN', 'POKIR'])
+        ->selectRaw("
+            COUNT(*) AS total_operator,
+
+            SUM(CASE
+                WHEN NULLIF(BTRIM(COALESCE(manfaat, '')), '') IS NULL
+                THEN 1 ELSE 0
+            END) AS manfaat_kosong,
+
+            SUM(CASE
+                WHEN NULLIF(BTRIM(COALESCE(uraian_kelompok_sasaran, '')), '') IS NULL
+                THEN 1 ELSE 0
+            END) AS sasaran_kosong,
+
+            SUM(CASE
+                WHEN volume_nilai IS NULL
+                    OR volume_nilai <= 0
+                    OR NULLIF(BTRIM(COALESCE(volume_satuan, '')), '') IS NULL
+                THEN 1 ELSE 0
+            END) AS volume_tidak_lengkap
+        ")
+        ->first();
+
+        $totalOperator = (int) ($diagnosisRaw->total_operator ?? 0);
+
+        $diagnosisKualitas = [
+        'totalOperator' => $totalOperator,
+
+        'manfaatKosong' => (int) ($diagnosisRaw->manfaat_kosong ?? 0),
+        'sasaranKosong' => (int) ($diagnosisRaw->sasaran_kosong ?? 0),
+        'volumeTidakLengkap' => (int) ($diagnosisRaw->volume_tidak_lengkap ?? 0),
+
+        'pctManfaatKosong' => $totalOperator > 0
+            ? round(($diagnosisRaw->manfaat_kosong / $totalOperator) * 100, 1)
+            : 0,
+
+        'pctSasaranKosong' => $totalOperator > 0
+            ? round(($diagnosisRaw->sasaran_kosong / $totalOperator) * 100, 1)
+            : 0,
+
+        'pctVolumeTidakLengkap' => $totalOperator > 0
+            ? round(($diagnosisRaw->volume_tidak_lengkap / $totalOperator) * 100, 1)
+            : 0,
+        ];    
+
         // --- 3. BANGUN NARASI ---
         $narasi = $this->buildNarasiRingkasan([
             'tahun' => $tahunAktif, 'namaPemda' => $namaPemda, 'namaAplikasi' => $namaAplikasi,
@@ -397,7 +454,7 @@ class DashboardEksekutifController extends Controller
             'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
             'topIsu', 'narasi', 'namaPemda', 'namaAplikasi',
             'countBelum', 'estBelum', 'paguBelum',
-            'pctCountBelum', 'pctEstBelum', 'pctPaguBelum',
+            'pctCountBelum', 'pctEstBelum', 'pctPaguBelum', 'diagnosisKualitas',
         );
     }
 
