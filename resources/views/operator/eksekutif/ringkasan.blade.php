@@ -111,7 +111,7 @@
     {{-- Background koran: agak kecoklatan di light mode, hitam pekat di dark mode --}}
     <div class="bg-[#f4f1ea] dark:bg-[#121212] min-h-screen py-8 px-4 sm:px-6">
 
-        <div class="max-w-7xl mx-auto bg-white dark:bg-[#1a1a1a] border border-slate-300 dark:border-slate-800 shadow-2xl">
+        <div class="max-w-7xl mx-auto bg-white dark:bg-[#1a1a1a] shadow-2xl">
 
             {{-- ================= PANEL KONTROL (Khusus BAPPEDA/ADMIN) ================= --}}
             <x-panel-kontrol-eksekutif 
