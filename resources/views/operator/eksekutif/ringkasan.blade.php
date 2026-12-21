@@ -122,46 +122,62 @@
             />
 
             {{-- ================= MASTHEAD (Header Koran) ================= --}}
-            <header class="p-6 md:p-10 border-b-4 border-double border-slate-900 dark:border-slate-300">
-                <div class="flex flex-col md:flex-row justify-between items-center gap-4">
-                    <div class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400">
-                        Edisi Khusus Perencanaan
-                        @if($isArsip)
-                            <br>
-                            {{-- Baris 1: Versi & Alasan --}}
-                            <span class="text-[10px] font-bold tracking-normal text-slate-700 dark:text-slate-300 mt-1 block uppercase">
-                                V.{{ $arsip->versi }} 
-                                @if($arsip->catatan_versi)
-                                    - {{ $arsip->catatan_versi }}
-                                @endif
-                            </span>
-                            {{-- Baris 2: Waktu Pembekuan --}}
-                            <span class="text-[10px] font-normal tracking-normal text-slate-500 dark:text-slate-400 block normal-case">
-                                {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY HH:mm:ss') }} WIB
-                            </span>
+            <header class="w-full min-w-0 px-4 py-7 sm:px-6 sm:py-8 lg:px-8 border-b-4 border-double border-slate-900 dark:border-slate-300">
+
+                <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1fr)] items-center gap-4 lg:gap-5">
+
+                    {{-- KOLOM KIRI: IDENTITAS EDISI --}}
+                    <div class="w-full min-w-0 text-center xl:text-left">
+                        <p class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400">
+                            Edisi Khusus Perencanaan
+                        </p>
+
+                        @if($isArsip && $arsip)
+                            <div class="mt-2 space-y-1">
+                                <p class="text-[10px] font-bold tracking-normal text-slate-700 dark:text-slate-300 uppercase break-words [overflow-wrap:anywhere]">
+                                    V.{{ $arsip->versi }}
+                                    @if($arsip->catatan_versi)
+                                        - {{ $arsip->catatan_versi }}
+                                    @endif
+                                </p>
+
+                                <p class="text-[10px] font-normal tracking-normal text-slate-500 dark:text-slate-400 break-words">
+                                    {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY HH:mm:ss') }} WIB
+                                </p>
+                            </div>
                         @endif
                     </div>
 
-                    <div class="text-center flex-1">
-                        <p class="text-[14px] md:text-xs font-bold font-sans tracking-[0.35em] uppercase text-slate-500 dark:text-slate-400 mb-2">
+                    {{-- KOLOM TENGAH: IDENTITAS UTAMA --}}
+                    <div class="w-full min-w-0 text-center">
+                        <p class="text-xs sm:text-sm xl:text-xs font-bold font-sans tracking-[0.2em] sm:tracking-[0.3em] uppercase text-slate-500 dark:text-slate-400 mb-3 break-words">
                             {{ $namaAplikasi }}
                         </p>
-                        <h1 class="text-5xl md:text-7xl font-black font-serif text-slate-900 dark:text-white tracking-tighter uppercase leading-none mb-3">
-                            Insight
+
+                        <h1 class="text-5xl sm:text-6xl lg:text-7xl font-black font-serif text-slate-900 dark:text-white tracking-tight uppercase leading-none mb-3">
+                            INSIGHT
                         </h1>
-                        <p class="text-sm font-serif italic text-slate-600 dark:text-slate-400">
+
+                        <p class="text-sm sm:text-base font-serif italic text-slate-600 dark:text-slate-400 break-words">
                             Ringkasan Hasil Monitoring Musrenbang {{ $namaPemda }}
                         </p>
                     </div>
-                    
-                    <div class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400 text-right">
-                        Tahun Anggaran {{ $tahunPilih }}<br>
-                        @if($isArsip && $arsip)
-                            {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
-                        @else
-                            {{ \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
-                        @endif
+
+                    {{-- KOLOM KANAN: TAHUN DAN TANGGAL --}}
+                    <div class="w-full min-w-0 text-center xl:text-right">
+                        <p class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400">
+                            Tahun Anggaran {{ $tahunPilih }}
+                        </p>
+
+                        <p class="text-xs font-bold font-sans tracking-normal uppercase text-slate-500 dark:text-slate-400 mt-1 break-words">
+                            @if($isArsip && $arsip)
+                                {{ $arsip->created_at->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                            @else
+                                {{ \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }}
+                            @endif
+                        </p>
                     </div>
+
                 </div>
             </header>
 
