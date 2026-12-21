@@ -127,7 +127,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1fr)] items-center gap-4 lg:gap-5">
 
                     {{-- KOLOM KIRI: IDENTITAS EDISI --}}
-                    <div class="w-full min-w-0 text-center xl:text-left">
+                    <div class="w-full min-w-0 text-left xl:text-left">
                         <p class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400">
                             Edisi Khusus Perencanaan
                         </p>
@@ -158,13 +158,13 @@
                             INSIGHT
                         </h1>
 
-                        <p class="text-sm sm:text-base font-serif italic text-slate-600 dark:text-slate-400 break-words">
-                            Ringkasan Hasil Monitoring Musrenbang {{ $namaPemda }}
+                        <p class="text-sm sm:text-sm font-serif italic text-slate-600 dark:text-slate-400 break-words">
+                            Ringkasan Monitoring Musrenbang {{ $namaPemda }}
                         </p>
                     </div>
 
                     {{-- KOLOM KANAN: TAHUN DAN TANGGAL --}}
-                    <div class="w-full min-w-0 text-center xl:text-right">
+                    <div class="w-full min-w-0 text-right xl:text-right">
                         <p class="text-xs font-bold font-sans tracking-widest uppercase text-slate-500 dark:text-slate-400">
                             Tahun Anggaran {{ $tahunPilih }}
                         </p>
@@ -654,15 +654,17 @@
         </div>
 
         {{-- Footer Koran --}}
-        <div class="bg-slate-100 dark:bg-slate-800 border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
-            <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
-                Disusun otomatis dari basis data {{ $namaAplikasi }}.
-            </p>
-            <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
-                Laporan Internal Pemerintah {{ $namaPemda }}<br>
-                &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics
-            </p>
-        </div>
+        <footer class="w-full min-w-0 bg-slate-100 dark:bg-slate-800 px-3">
+            <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
+                <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
+                    Disusun otomatis dari basis data {{ $namaAplikasi }}.
+                </p>
+                <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
+                    Laporan Internal Pemerintah {{ $namaPemda }}<br>
+                    &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics
+                </p>
+            </div>
+        </footer>
 
     </div>
 
