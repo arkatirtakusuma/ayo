@@ -177,13 +177,13 @@
                 </div>
 
                 {{-- ================= KPI DATA ================= --}}
-                <div class="mb-10">
+                <div class="mb-3">
 
                     <div class="grid grid-cols-1 md:grid-cols-3 border-y-2 border-slate-900 dark:border-slate-300 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
 
                         {{-- KPI 1: TOTAL ASPIRASI --}}
                         <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
-                            <div class="h-[48px] flex items-start">
+                            <div class="h-[36px] flex items-start">
                                 <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
                                     Total Aspirasi Masuk
                                 </h3>
@@ -195,12 +195,12 @@
                                 </div>
                             </div>
 
-                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[42px]">
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[36px]">
                                 Seluruh aspirasi yang tercatat dalam sistem.
                             </p>
 
                             @if($arsipKlasifikasiLengkap)
-                                <div class="mt-auto pt-5">
+                                <div class="mt-auto pt-3">
                                     <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="Kelurahan: {{ $pctCountKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="Kecamatan: {{ $pctCountKec }}%"></div>
@@ -215,7 +215,7 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="mt-auto pt-5 min-h-[58px]">
+                                <div class="mt-auto pt-3 min-h-[58px]">
                                     <p class="text-xs italic text-amber-600">
                                         Rincian klasifikasi tidak tersedia dalam arsip versi ini.
                                     </p>
@@ -225,7 +225,7 @@
 
                         {{-- KPI 2: ESTIMASI KEBUTUHAN --}}
                         <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
-                            <div class="h-[48px] flex items-start">
+                            <div class="h-[36px] flex items-start">
                                 <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
                                     Estimasi Biaya Aspirasi
                                 </h3>
@@ -238,12 +238,12 @@
                                 </div>
                             </div>
 
-                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[42px]">
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[36px]">
                                 Berdasarkan estimasi warga atau volume dikalikan rata-rata harga satuan.
                             </p>
 
                             @if($arsipKlasifikasiLengkap)
-                                <div class="mt-auto pt-5">
+                                <div class="mt-auto pt-3">
                                     <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
@@ -258,7 +258,7 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="mt-auto pt-5 min-h-[58px]">
+                                <div class="mt-auto pt-3 min-h-[58px]">
                                     <p class="text-xs italic text-amber-600">
                                         Rincian klasifikasi tidak tersedia dalam arsip versi ini.
                                     </p>
@@ -268,7 +268,7 @@
 
                         {{-- KPI 3: PEMBIAYAAN YANG DICATAT --}}
                         <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
-                            <div class="h-[48px] flex items-start">
+                            <div class="h-[36px] flex items-start">
                                 <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
                                     Nilai Pembiayaan Tercatat
                                 </h3>
@@ -281,12 +281,12 @@
                                 </div>
                             </div>
 
-                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[42px]">
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[36px]">
                                 Akumulasi nilai pembiayaan yang diinput operator dalam proses Musrenbang.
                             </p>
 
                             @if($arsipKlasifikasiLengkap)
-                                <div class="mt-auto pt-5">
+                                <div class="mt-auto pt-3">
                                     <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
@@ -301,20 +301,179 @@
                                     </div>
                                 </div>
                             @else
-                                <div class="mt-auto pt-5 min-h-[58px]">
+                                <div class="mt-auto pt-3 min-h-[58px]">
                                     <p class="text-xs italic text-amber-600">
                                         Rincian klasifikasi tidak tersedia dalam arsip versi ini.
                                     </p>
                                 </div>
                             @endif
                         </div>
-
                     </div>
 
-                    <p class="text-[10px] font-sans italic text-amber-700 dark:text-amber-400 text-right mt-2">
-                        Catatan: nilai pembiayaan yang dicatat bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
-                    </p>
+                    <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                        <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                            Catatan: nilai pembiayaan yang dicatat bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
+                        </p>
+                    </div>
+                </div>
 
+                {{-- ================= DIAGNOSIS KUALITAS DATA ASPIRASI ================= --}}
+                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                    <div class="grid grid-cols-1 mb-6">
+                        <div>
+                            <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                Audit Kualitas Data
+                            </p>
+                            <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                Diagnosis Kualitas Aspirasi
+                            </h2>
+                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                Mengidentifikasi informasi penting yang belum dicantumkan dalam aspirasi dari operator.
+                            </p>
+                        </div>
+                    </div>
+
+                    @if($isArsip && !$arsipKualitasLengkap)
+
+                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                Diagnosis kualitas data tidak tersedia dalam arsip versi ini.
+                            </p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                Arsip ini dibuat sebelum indikator diagnosis kualitas data tersedia.
+                                Data tidak digantikan dengan kondisi terbaru.
+                            </p>
+                        </div>
+
+                    @elseif(($diagnosisKualitas['totalOperator'] ?? 0) === 0)
+
+                        <div class="border border-slate-300 dark:border-slate-700 p-5">
+                            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                Belum terdapat aspirasi operator yang dapat dianalisis.
+                            </p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                Diagnosis hanya mencakup aspirasi dari Kelurahan, Kecamatan, dan Pokir.
+                            </p>
+                        </div>
+
+                    @else
+
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                BASIS ANALISIS:
+                                {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                ASPIRASI OPERATOR
+                            </p>
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                                Sumber: Kelurahan, Kecamatan, dan Pokir
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 border border-slate-300 dark:border-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
+
+                            {{-- INFORMASI MANFAAT --}}
+                            <div class="p-5">
+                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
+                                    Manfaat Belum Diuraikan
+                                </p>
+
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                        {{ number_format($diagnosisKualitas['manfaatKosong'], 0, ',', '.') }}
+                                    </span>
+                                    <span class="text-sm font-bold text-slate-500">
+                                        / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                    </span>
+                                </div>
+
+                                <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
+                                    {{ number_format($diagnosisKualitas['pctManfaatKosong'], 1, ',', '.') }}%
+                                </p>
+
+                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                    <div class="h-2 bg-amber-500"
+                                        style="width: {{ min(100, max(0, $diagnosisKualitas['pctManfaatKosong'])) }}%">
+                                    </div>
+                                </div>
+
+                                <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
+                                    Aspirasi tanpa penjelasan manfaat yang diharapkan.
+                                </p>
+                            </div>
+
+                            {{-- INFORMASI KELOMPOK SASARAN --}}
+                            <div class="p-5">
+                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
+                                    Kelompok Sasaran Belum Diuraikan
+                                </p>
+
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                        {{ number_format($diagnosisKualitas['sasaranKosong'], 0, ',', '.') }}
+                                    </span>
+                                    <span class="text-sm font-bold text-slate-500">
+                                        / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                    </span>
+                                </div>
+
+                                <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
+                                    {{ number_format($diagnosisKualitas['pctSasaranKosong'], 1, ',', '.') }}%
+                                </p>
+
+                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                    <div class="h-2 bg-amber-500"
+                                        style="width: {{ min(100, max(0, $diagnosisKualitas['pctSasaranKosong'])) }}%">
+                                    </div>
+                                </div>
+
+                                <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
+                                    Aspirasi tanpa penjelasan kelompok masyarakat penerima manfaat.
+                                </p>
+                            </div>
+
+                            {{-- INFORMASI VOLUME --}}
+                            <div class="p-5">
+                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
+                                    Volume Belum Lengkap
+                                </p>
+
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                        {{ number_format($diagnosisKualitas['volumeTidakLengkap'], 0, ',', '.') }}
+                                    </span>
+                                    <span class="text-sm font-bold text-slate-500">
+                                        / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                    </span>
+                                </div>
+
+                                <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
+                                    {{ number_format($diagnosisKualitas['pctVolumeTidakLengkap'], 1, ',', '.') }}%
+                                </p>
+
+                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                    <div class="h-2 bg-amber-500"
+                                        style="width: {{ min(100, max(0, $diagnosisKualitas['pctVolumeTidakLengkap'])) }}%">
+                                    </div>
+                                </div>
+
+                                <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
+                                    Aspirasi tanpa informasi volume yang dapat digunakan.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                                Catatan metodologi: persentase dihitung terhadap seluruh aspirasi operator.
+                                Satu aspirasi dapat memiliki lebih dari satu kekurangan, sehingga ketiga
+                                kategori tidak boleh dijumlahkan sebagai total aspirasi bermasalah.
+                                Indikator ini menunjukkan kelengkapan informasi, bukan penilaian kelayakan aspirasi.
+                            </p>
+                        </div>
+
+                    @endif
                 </div>
 
                 {{-- ================= LAYOUT KORAN (2 Kolom) ================= --}}
@@ -323,7 +482,6 @@
                     {{-- KIRI: Chart & AI Insight (8/12) --}}
                     <div class="lg:col-span-8 border-r-0 lg:border-r border-slate-300 dark:border-slate-700 lg:pr-10">
 
-                        
                         {{-- Chart Top 5 Isu --}}
                         <div class="mb-12">
                             <h2 class="text-2xl font-bold font-serif text-slate-900 dark:text-white border-b-2 border-slate-900 dark:border-slate-300 pb-2 mb-6 flex justify-between items-end">
@@ -475,17 +633,17 @@
 
                 </div>
             </div>
-            
-            {{-- Footer Koran --}}
-            <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
-                <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
-                    Disusun otomatis dari basis data {{ $namaAplikasi }}.
-                </p>
-                <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
-                    Laporan Internal Pemerintah {{ $namaPemda }}<br>
-                    &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics
-                </p>
-            </div>
+        </div>
+
+        {{-- Footer Koran --}}
+        <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
+            <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
+                Disusun otomatis dari basis data {{ $namaAplikasi }}.
+            </p>
+            <p class="text-[10px] font-sans font-bold tracking-widest uppercase text-slate-500">
+                Laporan Internal Pemerintah {{ $namaPemda }}<br>
+                &copy; {{ date('Y') }} {{ $namaAplikasi }} Analytics
+            </p>
         </div>
 
     </div>
