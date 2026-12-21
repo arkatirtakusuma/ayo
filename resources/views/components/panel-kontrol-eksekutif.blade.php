@@ -6,7 +6,7 @@
 
 @if(in_array(auth()->user()->role, [\App\Enums\Role::BAPPEDA, \App\Enums\Role::ADMIN]))
 {{-- Gunakan flex-wrap dan justify-between untuk layout sebaris --}}
-<div class="no-print bg-slate-100 dark:bg-slate-800 p-3 flex flex-wrap justify-between items-center gap-3" x-data="{ showModal: false }">
+<div class="no-print bg-slate-100 dark:bg-slate-800 p-3 flex flex-wrap justify-between items-center gap-3 border-b border-slate-300 dark:border-slate-700" x-data="{ showModal: false }">
     
     {{-- KIRI: Filter Tahun & Versi --}}
     <div class="flex items-center gap-4 flex-wrap text-sm">
@@ -119,6 +119,7 @@
                 Arsipkan
             @endif
         </button>
+    </div>
 
     {{-- MODAL PEMBEKUAN / PEMBARUAN ARSIP --}}
     <div x-show="showModal"

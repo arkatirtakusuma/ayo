@@ -617,19 +617,49 @@
                                 Indeks Isu Teratas
                             </h2>
                             
-                            <ol class="space-y-4">
+                            <ol class="space-y-5">
                                 @foreach(($topIsu ?? []) as $index => $isu)
                                     <li class="flex gap-4 items-start">
                                         <span class="text-3xl font-black font-serif text-slate-300 dark:text-slate-700 leading-none">
                                             {{ $index + 1 }}
                                         </span>
-                                        <div>
+                            
+                                        <div class="min-w-0 flex-1">
                                             <p class="font-serif text-sm font-bold text-slate-900 dark:text-white leading-tight">
                                                 {{ $isu['nama_item_snapshot'] }}
                                             </p>
+                            
                                             <p class="text-xs font-sans text-slate-500 mt-1">
-                                                {{ number_format($isu['total']) }} Usulan
+                                                {{ number_format($isu['total']) }} Usulan pada {{ $tahunPilih }}
                                             </p>
+                            
+                                            {{-- RIWAYAT PENGULANGAN --}}
+                                            @if(array_key_exists('totalSebelumnya', $isu))
+                                                @if(($isu['totalSebelumnya'] ?? 0) > 0)
+                                                    <div class="mt-2 pl-3 border-l-2 border-amber-500">
+                                                        <p class="text-xs font-bold text-amber-700 dark:text-amber-400">
+                                                            Pernah muncul pada siklus sebelumnya
+                                                        </p>
+                            
+                                                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                                                            {{ number_format($isu['totalSebelumnya']) }} usulan terdahulu,
+                                                            dalam {{ number_format($isu['jumlahSiklusSebelumnya']) }} siklus.
+                                                        </p>
+                            
+                                                        <p class="text-[10px] text-slate-500 mt-1">
+                                                            Terakhir tercatat: {{ $isu['tahunTerakhirMuncul'] }}
+                                                        </p>
+                                                    </div>
+                                                @else
+                                                    <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-2">
+                                                        Belum ditemukan pada siklus sebelumnya.
+                                                    </p>
+                                                @endif
+                                            @else
+                                                <p class="text-xs italic text-slate-400 mt-2">
+                                                    Riwayat pengulangan belum tersedia pada arsip versi ini.
+                                                </p>
+                                            @endif
                                         </div>
                                     </li>
                                 @endforeach
@@ -654,7 +684,7 @@
         </div>
 
         {{-- Footer Koran --}}
-        <footer class="w-full min-w-0 bg-slate-100 dark:bg-slate-800 px-3">
+        <footer class="w-full min-w-0 bg-white dark:bg-[#1a1a1a] px-3">
             <div class="border-t-4 border-double border-slate-900 dark:border-slate-300 p-6 text-center">
                 <p class="text-center text-[10px] font-sans italic text-slate-500 dark:text-slate-400">
                     Disusun otomatis dari basis data {{ $namaAplikasi }}.
