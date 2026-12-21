@@ -69,10 +69,9 @@ class DashboardEksekutifController extends Controller
 
         $isArsip = $arsip !== null;
 
-        // 3. Selalu siapkan data live sebagai baseline/fallback aman
-        $liveData = $this->hitungDataRingkasan($tenantId, $tahunPilih);
-
         if ($isArsip) {
+            // ARSIP: seluruh data harus berasal dari snapshot yang dibekukan.
+            // Jangan mengambil data live sebagai baseline atau fallback.
             $kpiRaw = is_string($arsip->kpi_json)
                 ? (json_decode($arsip->kpi_json, true) ?? [])
                 : (array) ($arsip->kpi_json ?? []);
@@ -81,41 +80,69 @@ class DashboardEksekutifController extends Controller
                 ? (json_decode($arsip->narasi_json, true) ?? [])
                 : (array) ($arsip->narasi_json ?? []);
 
-            // Gabungkan baseline live dengan nilai arsip yang tidak null
-            $data = array_merge($liveData, array_filter($kpiRaw, fn($v) => $v !== null));
+            $data = $kpiRaw;
 
-            // Pastikan narasi P1-P4 terisi (fallback ke narasi live jika kosong/null)
-            $narasiDefault = [
-                'p1' => $liveData['narasi']['p1'] ?? '',
-                'p2' => $liveData['narasi']['p2'] ?? '',
-                'p3' => $liveData['narasi']['p3'] ?? '',
-                'p4' => $liveData['narasi']['p4'] ?? '',
-            ];
-            $narasiBersih = array_filter($narasiRaw, fn($v) => $v !== null && $v !== '');
-            $data['narasi'] = array_merge($narasiDefault, $narasiBersih);
+            // Narasi arsip tidak boleh digantikan narasi terbaru.
+            $data['narasi'] = array_merge([
+                'p1' => '',
+                'p2' => '',
+                'p3' => '',
+                'p4' => '',
+            ], array_filter($narasiRaw, fn($v) => $v !== null));
 
-            // Pastikan angka utama, array topIsu, dan seluruh persentase aman
-            $data['totalUsulan'] = $data['totalUsulan'] ?? 0;
-            $data['totalEstimasiWarga'] = $data['totalEstimasiWarga'] ?? 0;
-            $data['totalPaguDisetujui'] = $data['totalPaguDisetujui'] ?? 0;
-            $data['topIsu'] = is_array($data['topIsu'] ?? null) ? $data['topIsu'] : [];
-
+            // Data utama yang tidak tersedia dalam snapshot tetap ditandai null.
+            // Tidak boleh diisi dengan hasil perhitungan dari database terbaru.
             foreach ([
-                'pctCountKel', 'pctCountKec', 'pctCountSkpd',
-                'pctEstKel', 'pctEstKec', 'pctEstSkpd',
-                'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
-            ] as $pctKey) {
-                $data[$pctKey] = isset($data[$pctKey]) ? (float) $data[$pctKey] : 0;
+                'totalUsulan',
+                'totalEstimasiWarga',
+                'totalPaguDisetujui',
+                'topIsu',
+                'pctCountKel',
+                'pctCountKec',
+                'pctCountSkpd',
+                'pctCountBelum',
+                'pctEstKel',
+                'pctEstKec',
+                'pctEstSkpd',
+                'pctEstBelum',
+                'pctPaguKel',
+                'pctPaguKec',
+                'pctPaguSkpd',
+                'pctPaguBelum',
+            ] as $key) {
+                if (!array_key_exists($key, $data)) {
+                    $data[$key] = null;
+                }
             }
+
+            $data['topIsu'] = is_array($data['topIsu'])
+                ? $data['topIsu']
+                : [];
+
+            // Penanda untuk membedakan arsip lengkap dan arsip versi lama.
+            $data['arsipKlasifikasiLengkap'] = collect([
+                'pctCountKel', 'pctCountKec', 'pctCountSkpd', 'pctCountBelum',
+                'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctEstBelum',
+                'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd', 'pctPaguBelum',
+            ])->every(fn($key) => array_key_exists($key, $kpiRaw)
+                && $kpiRaw[$key] !== null);
+
         } else {
-            $data = $liveData;
+            // LIVE: data dihitung dari database terkini.
+            $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
+
             $data['narasi'] = array_merge([
                 'p1' => '',
                 'p2' => '',
                 'p3' => '',
                 'p4' => '',
             ], (array) ($data['narasi'] ?? []));
-            $data['topIsu'] = is_array($data['topIsu'] ?? null) ? $data['topIsu'] : [];
+
+            $data['topIsu'] = is_array($data['topIsu'] ?? null)
+                ? $data['topIsu']
+                : [];
+
+            $data['arsipKlasifikasiLengkap'] = true;
         }
 
         $data['tahunAktif'] = $tahunPilih;

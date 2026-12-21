@@ -195,20 +195,28 @@
                                 Seluruh aspirasi yang tercatat dalam sistem.
                             </p>
 
-                            <div class="mt-auto pt-5">
-                                <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                                    <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="Kelurahan: {{ $pctCountKel }}%"></div>
-                                    <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="Kecamatan: {{ $pctCountKec }}%"></div>
-                                    <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
-                                    <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
+                            @if($arsipKlasifikasiLengkap)
+                                <div class="mt-auto pt-5">
+                                    <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
+                                        <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="Kelurahan: {{ $pctCountKel }}%"></div>
+                                        <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="Kecamatan: {{ $pctCountKec }}%"></div>
+                                        <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
+                                        <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
+                                        <span>Kel: {{ $pctCountKel }}%</span>
+                                        <span>Kec: {{ $pctCountKec }}%</span>
+                                        <span>SKPD: {{ $pctCountSkpd }}%</span>
+                                        <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctCountBelum }}%</span>
+                                    </div>
                                 </div>
-                                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
-                                    <span>Kel: {{ $pctCountKel }}%</span>
-                                    <span>Kec: {{ $pctCountKec }}%</span>
-                                    <span>SKPD: {{ $pctCountSkpd }}%</span>
-                                    <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctCountBelum }}%</span>
+                            @else
+                                <div class="mt-auto pt-5 min-h-[58px]">
+                                    <p class="text-xs italic text-amber-600">
+                                        Rincian klasifikasi tidak tersedia dalam arsip versi ini.
+                                    </p>
                                 </div>
-                            </div>
+                            @endif
                         </div>
 
                         {{-- KPI 2: ESTIMASI KEBUTUHAN --}}
@@ -230,20 +238,28 @@
                                 Berdasarkan estimasi warga atau volume dikalikan rata-rata harga satuan.
                             </p>
 
-                            <div class="mt-auto pt-5">
-                                <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                                    <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
-                                    <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
-                                    <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctEstSkpd }}%"></div>
-                                    <div class="bg-amber-500" style="width: {{ $pctEstBelum }}%"></div>
+                            @if($arsipKlasifikasiLengkap)
+                                <div class="mt-auto pt-5">
+                                    <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
+                                        <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
+                                        <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
+                                        <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctEstSkpd }}%"></div>
+                                        <div class="bg-amber-500" style="width: {{ $pctEstBelum }}%"></div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
+                                        <span>Kel: {{ $pctEstKel }}%</span>
+                                        <span>Kec: {{ $pctEstKec }}%</span>
+                                        <span>SKPD: {{ $pctEstSkpd }}%</span>
+                                        <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctEstBelum }}%</span>
+                                    </div>
                                 </div>
-                                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
-                                    <span>Kel: {{ $pctEstKel }}%</span>
-                                    <span>Kec: {{ $pctEstKec }}%</span>
-                                    <span>SKPD: {{ $pctEstSkpd }}%</span>
-                                    <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctEstBelum }}%</span>
+                            @else
+                                <div class="mt-auto pt-5 min-h-[58px]">
+                                    <p class="text-xs italic text-amber-600">
+                                        Rincian klasifikasi tidak tersedia dalam arsip versi ini.
+                                    </p>
                                 </div>
-                            </div>
+                            @endif
                         </div>
 
                         {{-- KPI 3: PEMBIAYAAN YANG DICATAT --}}
@@ -265,20 +281,28 @@
                                 Akumulasi nilai pembiayaan yang diinput operator dalam proses Musrenbang.
                             </p>
 
-                            <div class="mt-auto pt-5">
-                                <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                                    <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
-                                    <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
-                                    <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctPaguSkpd }}%"></div>
-                                    <div class="bg-amber-500" style="width: {{ $pctPaguBelum }}%"></div>
+                            @if($arsipKlasifikasiLengkap)
+                                <div class="mt-auto pt-5">
+                                    <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
+                                        <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
+                                        <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
+                                        <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctPaguSkpd }}%"></div>
+                                        <div class="bg-amber-500" style="width: {{ $pctPaguBelum }}%"></div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
+                                        <span>Kel: {{ $pctPaguKel }}%</span>
+                                        <span>Kec: {{ $pctPaguKec }}%</span>
+                                        <span>SKPD: {{ $pctPaguSkpd }}%</span>
+                                        <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctPaguBelum }}%</span>
+                                    </div>
                                 </div>
-                                <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
-                                    <span>Kel: {{ $pctPaguKel }}%</span>
-                                    <span>Kec: {{ $pctPaguKec }}%</span>
-                                    <span>SKPD: {{ $pctPaguSkpd }}%</span>
-                                    <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctPaguBelum }}%</span>
+                            @else
+                                <div class="mt-auto pt-5 min-h-[58px]">
+                                    <p class="text-xs italic text-amber-600">
+                                        Rincian klasifikasi tidak tersedia dalam arsip versi ini.
+                                    </p>
                                 </div>
-                            </div>
+                            @endif
                         </div>
 
                     </div>
