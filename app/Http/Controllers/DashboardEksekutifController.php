@@ -397,9 +397,12 @@ class DashboardEksekutifController extends Controller
             END) AS sasaran_kosong,
 
             SUM(CASE
-                WHEN volume_nilai IS NULL
-                    OR volume_nilai <= 0
-                    OR NULLIF(BTRIM(COALESCE(volume_satuan, '')), '') IS NULL
+                WHEN NULLIF(BTRIM(COALESCE(volume_teks, '')), '') IS NULL
+                    AND (
+                        volume_nilai IS NULL
+                        OR volume_nilai <= 0
+                        OR NULLIF(BTRIM(COALESCE(volume_satuan, '')), '') IS NULL
+                    )
                 THEN 1 ELSE 0
             END) AS volume_tidak_lengkap
         ")
