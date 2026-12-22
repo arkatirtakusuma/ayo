@@ -176,6 +176,11 @@ class DashboardEksekutifController extends Controller
                 'selisihRekonsiliasiPemetaan',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
+            $data['arsipSumberLengkap'] =
+                array_key_exists('komposisiSumberUsulan', $kpiRaw)
+                && array_key_exists('komposisiSumberTopKelurahan', $kpiRaw)
+                && is_array($kpiRaw['komposisiSumberUsulan'])
+                && is_array($kpiRaw['komposisiSumberTopKelurahan']);
         } else {
             // LIVE: data dihitung dari database terkini.
             $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
@@ -194,6 +199,7 @@ class DashboardEksekutifController extends Controller
             $data['arsipKlasifikasiLengkap'] = true;
             $data['arsipKualitasLengkap'] = true;
             $data['arsipKewilayahanLengkap'] = true;
+            $data['arsipSumberLengkap'] = true;
         }
 
         $data['tahunAktif'] = $tahunPilih;
@@ -602,6 +608,116 @@ class DashboardEksekutifController extends Controller
             ->values()
             ->toArray();
 
+        // --- ANALISIS KOMPOSISI SUMBER USULAN ---
+        // Nilai NULL mengikuti klasifikasi lama sebagai WARGA.
+        // Nilai kosong atau nilai di luar kategori resmi dicatat
+        // sebagai TIDAK TERKLASIFIKASI agar tidak hilang dari analisis.
+        $rumusSumberUsulan = "
+            CASE
+                WHEN sumber_usulan IS NULL THEN 'WARGA'
+                WHEN BTRIM(COALESCE(sumber_usulan, '')) = ''
+                    THEN 'TIDAK TERKLASIFIKASI'
+                WHEN sumber_usulan IN (
+                    'WARGA',
+                    'KELURAHAN',
+                    'KECAMATAN',
+                    'POKIR',
+                    'SKPD_INISIATIF'
+                )
+                    THEN sumber_usulan
+                ELSE 'TIDAK TERKLASIFIKASI'
+            END
+        ";
+
+        // Komposisi sumber dari seluruh usulan, termasuk yang
+        // belum berhasil dipetakan ke kelurahan.
+        $rekapSumberUsulan = (clone $baseQuery)
+            ->selectRaw("
+                {$rumusSumberUsulan} AS sumber,
+                COUNT(*) AS total
+            ")
+            ->groupByRaw($rumusSumberUsulan)
+            ->orderByDesc('total')
+            ->get();
+
+        $komposisiSumberUsulan = $rekapSumberUsulan
+            ->map(fn($item) => [
+                'sumber' => $item->sumber,
+                'total' => (int) $item->total,
+                'persen' => $totalUsulan > 0
+                    ? round(((int) $item->total / $totalUsulan) * 100, 1)
+                    : 0,
+            ])
+            ->values()
+            ->toArray();
+
+        // Ambil ID lima kelurahan dengan jumlah usulan terbanyak.
+        $idTopKelurahan = $dataKelurahan
+            ->where('total', '>', 0)
+            ->take(5)
+            ->pluck('id')
+            ->values()
+            ->all();
+
+        // Rincian sumber pada lima kelurahan tersebut.
+        // Hanya usulan yang benar-benar terpetakan ke kelurahan
+        // aktif milik tenant yang sedang dianalisis.
+        $rumusSumberUsulanU = str_replace(
+            'sumber_usulan',
+            'u.sumber_usulan',
+            $rumusSumberUsulan
+        );
+
+        $rekapSumberTopKelurahan = collect();
+
+        if (!empty($idTopKelurahan)) {
+            $rekapSumberTopKelurahan = DB::table('usulan as u')
+                ->join('wilayah as w', 'w.id', '=', 'u.id_wilayah')
+                ->where('u.tenant_id', $tenantId)
+                ->where('u.tahun_siklus', $tahunAktif)
+                ->where('w.tenant_id', $tenantId)
+                ->where('w.level', 'KELURAHAN')
+                ->where('w.aktif', true)
+                ->whereIn('w.id', $idTopKelurahan)
+                ->select(
+                    'w.id as id_wilayah',
+                    'w.nama as nama_kelurahan'
+                )
+                ->selectRaw("
+                    {$rumusSumberUsulanU} AS sumber,
+                    COUNT(*) AS total
+                ")
+                ->groupBy('w.id', 'w.nama')
+                ->groupByRaw($rumusSumberUsulanU)
+                ->orderBy('w.nama')
+                ->orderByDesc('total')
+                ->get();
+        }
+
+        $komposisiSumberTopKelurahan = $rekapSumberTopKelurahan
+            ->groupBy('id_wilayah')
+            ->map(function ($items) {
+                $totalKelurahanSumber = (int) $items->sum('total');
+
+                return [
+                    'id' => (int) $items->first()->id_wilayah,
+                    'nama' => $items->first()->nama_kelurahan,
+                    'total' => $totalKelurahanSumber,
+                    'komposisi' => $items->map(fn($item) => [
+                        'sumber' => $item->sumber,
+                        'total' => (int) $item->total,
+                        'persen' => $totalKelurahanSumber > 0
+                            ? round(
+                                ((int) $item->total / $totalKelurahanSumber) * 100,
+                                1
+                            )
+                            : 0,
+                    ])->values()->toArray(),
+                ];
+            })
+            ->values()
+            ->toArray();
+
         // --- DIAGNOSIS KELENGKAPAN DATA ASPIRASI OPERATOR ---
         // Hanya mengukur aspirasi yang berasal dari Kelurahan,
         // Kecamatan, dan Pokir. Aspirasi warga tidak dimasukkan
@@ -719,6 +835,8 @@ class DashboardEksekutifController extends Controller
             'totalUsulanTop5Kelurahan',
             'persenTop1Kelurahan', 'persenTop3Kelurahan',
             'persenTop5Kelurahan',
+            'komposisiSumberUsulan',
+            'komposisiSumberTopKelurahan',
         );
     }
 

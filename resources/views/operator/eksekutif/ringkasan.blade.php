@@ -495,7 +495,7 @@
                 </div>
 
                 {{-- ================= CAKUPAN DAN SEBARAN KEWILAYAHAN ================= --}}
-                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                     <div class="mb-6">
                         <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
@@ -952,6 +952,178 @@
                         </div>
 
                     @endif
+                </div>
+
+                {{-- ================= KOMPOSISI SUMBER USULAN ================= --}}
+                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                    <div class="mb-6">
+                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                            Asal Aspirasi
+                        </p>
+                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                            Komposisi Sumber Usulan
+                        </h2>
+                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                            Mengidentifikasi sumber yang membentuk jumlah usulan dan
+                            komposisi sumber pada kelurahan dengan volume usulan tertinggi.
+                        </p>
+                    </div>
+
+                    {{-- ARSIP LAMA TANPA SNAPSHOT KOMPOSISI SUMBER --}}
+                    @if($isArsip && !($arsipSumberLengkap ?? false))
+
+                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                Data komposisi sumber usulan tidak tersedia dalam arsip versi ini.
+                            </p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                Arsip dibuat sebelum analisis komposisi sumber tersedia.
+                                Data tidak digantikan dengan kondisi terbaru.
+                            </p>
+                        </div>
+
+                    @else
+
+                        {{-- KOMPOSISI SELURUH USULAN --}}
+                        <div class="border border-slate-300 dark:border-slate-700 p-5">
+
+                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white mb-5">
+                                Komposisi Seluruh Usulan
+                            </h3>
+
+                            @if(!empty($komposisiSumberUsulan))
+
+                                <div class="space-y-5">
+
+                                    @foreach($komposisiSumberUsulan as $sumber)
+                                        <div>
+                                            <div class="flex justify-between items-center gap-3 mb-2">
+                                                <div class="min-w-0">
+                                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                        {{ str_replace('_', ' ', $sumber['sumber']) }}
+                                                    </p>
+                                                </div>
+
+                                                <div class="text-right whitespace-nowrap">
+                                                    <span class="text-sm font-black text-slate-900 dark:text-white">
+                                                        {{ number_format($sumber['total'], 0, ',', '.') }}
+                                                    </span>
+                                                    <span class="text-xs text-slate-500 ml-1">
+                                                        ({{ number_format($sumber['persen'], 1, ',', '.') }}%)
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                <div
+                                                    class="h-3 bg-slate-900 dark:bg-white"
+                                                    style="width: {{ min(100, max(0, $sumber['persen'])) }}%">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+
+                                </div>
+
+                                <div class="mt-6 pt-4 border-t border-slate-300 dark:border-slate-700 flex justify-between items-center">
+                                    <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                        Total seluruh sumber
+                                    </p>
+                                    <p class="text-sm font-black text-slate-900 dark:text-white">
+                                        {{ number_format(array_sum(array_column($komposisiSumberUsulan, 'total')), 0, ',', '.') }}
+                                        usulan
+                                    </p>
+                                </div>
+
+                            @else
+
+                                <p class="text-xs italic text-slate-500">
+                                    Belum tersedia data komposisi sumber usulan.
+                                </p>
+
+                            @endif
+
+                        </div>
+
+                        {{-- KOMPOSISI SUMBER PADA TOP KELURAHAN --}}
+                        <div class="mt-8">
+
+                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-5">
+                                Komposisi Sumber pada Kelurahan dengan Usulan Terbanyak
+                            </h3>
+
+                            @if(!empty($komposisiSumberTopKelurahan))
+
+                                <div class="space-y-6">
+
+                                    @foreach($komposisiSumberTopKelurahan as $kelurahan)
+                                        <div class="border border-slate-300 dark:border-slate-700 p-4">
+
+                                            <div class="flex justify-between items-center gap-3 mb-4">
+                                                <p class="text-sm font-bold text-slate-900 dark:text-white">
+                                                    {{ $kelurahan['nama'] }}
+                                                </p>
+
+                                                <p class="text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                                    {{ number_format($kelurahan['total'], 0, ',', '.') }} usulan
+                                                </p>
+                                            </div>
+
+                                            <div class="space-y-3">
+
+                                                @foreach($kelurahan['komposisi'] as $sumber)
+                                                    <div>
+                                                        <div class="flex justify-between items-center gap-3 mb-1">
+                                                            <p class="text-xs text-slate-600 dark:text-slate-300">
+                                                                {{ str_replace('_', ' ', $sumber['sumber']) }}
+                                                            </p>
+
+                                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                                                {{ number_format($sumber['total'], 0, ',', '.') }}
+                                                                ({{ number_format($sumber['persen'], 1, ',', '.') }}%)
+                                                            </p>
+                                                        </div>
+
+                                                        <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                            <div
+                                                                class="h-2 bg-slate-900 dark:bg-white"
+                                                                style="width: {{ min(100, max(0, $sumber['persen'])) }}%">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+
+                                            </div>
+                                        </div>
+                                    @endforeach
+
+                                </div>
+
+                            @else
+
+                                <p class="text-xs italic text-slate-500">
+                                    Belum tersedia data kelurahan yang dapat dianalisis.
+                                </p>
+
+                            @endif
+
+                        </div>
+
+                        {{-- CATATAN METODOLOGI --}}
+                        <div class="mt-6 border-l-2 border-amber-500 pl-3">
+                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                                Catatan metodologi: komposisi dihitung berdasarkan jumlah
+                                usulan yang tercatat menurut sumbernya, bukan jumlah warga
+                                unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap
+                                masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam
+                                rincian komposisi per kelurahan. Kategori tidak terklasifikasi
+                                menampung sumber kosong atau nilai di luar kategori resmi.
+                            </p>
+                        </div>
+
+                    @endif
+
                 </div>
 
                 {{-- ================= LAYOUT KORAN (2 Kolom) ================= --}}
