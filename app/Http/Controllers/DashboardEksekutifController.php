@@ -324,7 +324,11 @@ class DashboardEksekutifController extends Controller
 
         // Status yang belum memiliki klasifikasi tetap dihitung.
         $countBelum = (clone $baseQuery)
-            ->whereNotIn('status', $statusTerklasifikasi)->count();
+            ->where(function ($query) use ($statusTerklasifikasi) {
+                $query->whereNotIn('status', $statusTerklasifikasi)
+                    ->orWhereNull('status');
+            })
+            ->count();
 
         // Hitung nilai estimasi per kelompok.
         $estKel = (clone $baseQuery)
@@ -340,7 +344,10 @@ class DashboardEksekutifController extends Controller
             ->sum(DB::raw($rumusEstimasi));
 
         $estBelum = (clone $baseQuery)
-            ->whereNotIn('status', $statusTerklasifikasi)
+            ->where(function ($query) use ($statusTerklasifikasi) {
+                $query->whereNotIn('status', $statusTerklasifikasi)
+                    ->orWhereNull('status');
+            })
             ->sum(DB::raw($rumusEstimasi));
 
         // Hitung nilai pembiayaan tercatat per kelompok.
@@ -357,8 +364,47 @@ class DashboardEksekutifController extends Controller
             ->sum(DB::raw($rumusPagu));
 
         $paguBelum = (clone $baseQuery)
-            ->whereNotIn('status', $statusTerklasifikasi)
+            ->where(function ($query) use ($statusTerklasifikasi) {
+                $query->whereNotIn('status', $statusTerklasifikasi)
+                    ->orWhereNull('status');
+            })
             ->sum(DB::raw($rumusPagu));
+
+        // --- REKONSILIASI KLASIFIKASI KPI ---
+        // Rekonsiliasi jumlah usulan.
+        $totalCountTerklasifikasi =
+        $countKel + $countKec + $countSkpd + $countBelum;
+
+        $selisihRekonsiliasiJumlah =
+        $totalUsulan - $totalCountTerklasifikasi;
+
+        // Rekonsiliasi estimasi biaya.
+        $totalEstimasiTerklasifikasi =
+        $estKel + $estKec + $estSkpd + $estBelum;
+
+        $selisihRekonsiliasiEstimasi = round(
+        (float) $totalEstimasiWarga - (float) $totalEstimasiTerklasifikasi,
+        2
+        );
+
+        // Rekonsiliasi pembiayaan tercatat.
+        $totalPaguTerklasifikasi =
+        $paguKel + $paguKec + $paguSkpd + $paguBelum;
+
+        $selisihRekonsiliasiPagu = round(
+        (float) $totalPaguDisetujui - (float) $totalPaguTerklasifikasi,
+        2
+        );
+
+        // Status audit masing-masing KPI.
+        $statusRekonsiliasiJumlah =
+        $selisihRekonsiliasiJumlah === 0 ? 'SESUAI' : 'SELISIH';
+
+        $statusRekonsiliasiEstimasi =
+        $selisihRekonsiliasiEstimasi == 0.0 ? 'SESUAI' : 'SELISIH';
+
+        $statusRekonsiliasiPagu =
+        $selisihRekonsiliasiPagu == 0.0 ? 'SESUAI' : 'SELISIH';
 
         // Persentase dihitung secara independen.
         // Tidak ada lagi pemaksaan persentase SKPD menjadi sisa 100%.
@@ -1009,6 +1055,15 @@ class DashboardEksekutifController extends Controller
             'statusRekonsiliasiSumber',
             'totalSumberTerklasifikasi',
             'persenSumberTerklasifikasi',
+            'totalCountTerklasifikasi',
+            'selisihRekonsiliasiJumlah',
+            'statusRekonsiliasiJumlah',
+            'totalEstimasiTerklasifikasi',
+            'selisihRekonsiliasiEstimasi',
+            'statusRekonsiliasiEstimasi',
+            'totalPaguTerklasifikasi',
+            'selisihRekonsiliasiPagu',
+            'statusRekonsiliasiPagu',
         );
     }
 
