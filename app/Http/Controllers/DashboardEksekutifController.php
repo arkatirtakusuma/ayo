@@ -188,6 +188,17 @@ class DashboardEksekutifController extends Controller
                     && $kpiRaw[$key] !== null)
                     && is_array($kpiRaw['komposisiSumberUsulan'])
                     && is_array($kpiRaw['komposisiSumberTopKelurahan']);
+
+                // Pemeriksaan kelengkapan audit komposisi sumber per kelurahan.
+                $data['arsipAuditSumberKelurahanLengkap'] =
+                is_array($kpiRaw['komposisiSumberTopKelurahan'] ?? null)
+                && collect($kpiRaw['komposisiSumberTopKelurahan'])
+                    ->every(fn($kelurahan) =>
+                        is_array($kelurahan)
+                        && array_key_exists('totalMenurutWilayah', $kelurahan)
+                        && array_key_exists('selisihRekonsiliasi', $kelurahan)
+                        && array_key_exists('statusRekonsiliasi', $kelurahan)
+                    );
         } else {
             // LIVE: data dihitung dari database terkini.
             $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
@@ -207,6 +218,7 @@ class DashboardEksekutifController extends Controller
             $data['arsipKualitasLengkap'] = true;
             $data['arsipKewilayahanLengkap'] = true;
             $data['arsipSumberLengkap'] = true;
+            $data['arsipAuditSumberKelurahanLengkap'] = true;
         }
 
         $data['tahunAktif'] = $tahunPilih;

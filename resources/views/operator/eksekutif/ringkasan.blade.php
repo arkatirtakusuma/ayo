@@ -1177,63 +1177,77 @@
                                                 @endforeach
 
                                             </div>
+
                                             {{-- AUDIT KONSISTENSI SUMBER PER KELURAHAN --}}
-                                            <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-4">
+                                            @if(!$isArsip || ($arsipAuditSumberKelurahanLengkap ?? false))
+                                                <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-4">
 
-                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                                    Audit Konsistensi Komposisi Sumber
-                                                </p>
+                                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                                        Audit Konsistensi Komposisi Sumber
+                                                    </p>
 
-                                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
-                                                    <div>
-                                                        <p class="text-[10px] text-slate-500 mb-1">
-                                                            Total Menurut Wilayah
-                                                        </p>
-                                                        <p class="text-lg font-black text-slate-900 dark:text-white">
-                                                            {{ number_format($kelurahan['totalMenurutWilayah'], 0, ',', '.') }}
-                                                        </p>
+                                                        <div>
+                                                            <p class="text-[10px] text-slate-500 mb-1">
+                                                                Total Menurut Wilayah
+                                                            </p>
+                                                            <p class="text-lg font-black text-slate-900 dark:text-white">
+                                                                {{ number_format($kelurahan['totalMenurutWilayah'], 0, ',', '.') }}
+                                                            </p>
+                                                        </div>
+
+                                                        <div>
+                                                            <p class="text-[10px] text-slate-500 mb-1">
+                                                                Total Menurut Sumber
+                                                            </p>
+                                                            <p class="text-lg font-black text-slate-900 dark:text-white">
+                                                                {{ number_format($kelurahan['total'], 0, ',', '.') }}
+                                                            </p>
+                                                        </div>
+
+                                                        <div>
+                                                            <p class="text-[10px] text-slate-500 mb-1">
+                                                                Selisih
+                                                            </p>
+
+                                                            @if($kelurahan['statusRekonsiliasi'] === 'SESUAI')
+                                                                <p class="text-lg font-black text-emerald-700 dark:text-emerald-400">
+                                                                    0
+                                                                </p>
+                                                                <p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                                                                    SESUAI
+                                                                </p>
+                                                            @else
+                                                                <p class="text-lg font-black text-red-700 dark:text-red-400">
+                                                                    {{ number_format($kelurahan['selisihRekonsiliasi'], 0, ',', '.') }}
+                                                                </p>
+                                                                <p class="text-[10px] font-bold text-red-700 dark:text-red-400">
+                                                                    PERLU PEMERIKSAAN
+                                                                </p>
+                                                            @endif
+                                                        </div>
+
                                                     </div>
 
-                                                    <div>
-                                                        <p class="text-[10px] text-slate-500 mb-1">
-                                                            Total Menurut Sumber
-                                                        </p>
-                                                        <p class="text-lg font-black text-slate-900 dark:text-white">
-                                                            {{ number_format($kelurahan['total'], 0, ',', '.') }}
-                                                        </p>
-                                                    </div>
-
-                                                    <div>
-                                                        <p class="text-[10px] text-slate-500 mb-1">
-                                                            Selisih
-                                                        </p>
-
-                                                        @if($kelurahan['statusRekonsiliasi'] === 'SESUAI')
-                                                            <p class="text-lg font-black text-emerald-700 dark:text-emerald-400">
-                                                                0
-                                                            </p>
-                                                            <p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                                                                SESUAI
-                                                            </p>
-                                                        @else
-                                                            <p class="text-lg font-black text-red-700 dark:text-red-400">
-                                                                {{ number_format($kelurahan['selisihRekonsiliasi'], 0, ',', '.') }}
-                                                            </p>
-                                                            <p class="text-[10px] font-bold text-red-700 dark:text-red-400">
-                                                                PERLU PEMERIKSAAN
-                                                            </p>
-                                                        @endif
-                                                    </div>
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-3">
+                                                        Total menurut wilayah harus sama dengan penjumlahan seluruh kategori sumber.
+                                                        Selisih ideal adalah nol.
+                                                    </p>
 
                                                 </div>
-
-                                                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-3">
-                                                    Total menurut wilayah harus sama dengan penjumlahan seluruh kategori sumber.
-                                                    Selisih ideal adalah nol.
-                                                </p>
-
-                                            </div>
+                                            @else
+                                                <div class="mt-5 border-t border-amber-300 dark:border-amber-700 pt-4">
+                                                    <p class="text-xs font-bold text-amber-700 dark:text-amber-400">
+                                                        Audit konsistensi belum tersedia dalam arsip versi ini.
+                                                    </p>
+                                                    <p class="text-[10px] text-amber-600 dark:text-amber-500 mt-1">
+                                                        Arsip dibuat sebelum pemeriksaan konsistensi komposisi sumber
+                                                        per kelurahan diterapkan. Data arsip tidak digantikan
+                                                        dengan kondisi terbaru.
+                                                    </p>
+                                                </div>
+                                            @endif
                                         </div>
                                     @endforeach
 
