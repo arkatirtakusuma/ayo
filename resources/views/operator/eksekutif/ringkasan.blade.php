@@ -597,6 +597,86 @@
                             </div>
                         </div>
 
+                        {{-- AUDIT KETERPETaan USULAN --}}
+                        <div class="mt-6 border border-slate-300 dark:border-slate-700 p-5">
+
+                            <div class="mb-4">
+                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
+                                    Audit Keterpetaan Usulan
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Memeriksa kelengkapan referensi wilayah pada setiap usulan.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                {{-- PERSENTASE TERPETAKAN --}}
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                        Keterpetaan
+                                    </p>
+                                    <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                        {{ number_format($persenPemetaanWilayah, 1, ',', '.') }}%
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
+                                        dari {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
+                                    </p>
+                                </div>
+
+                                {{-- TANPA WILAYAH --}}
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                        Tanpa Wilayah
+                                    </p>
+                                    <p class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                        {{ number_format($usulanTanpaWilayah, 0, ',', '.') }}
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Tidak memiliki referensi id_wilayah.
+                                    </p>
+                                </div>
+
+                                {{-- WILAYAH TIDAK VALID --}}
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                        Wilayah Tidak Valid
+                                    </p>
+                                    <p class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                        {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Referensi bukan kelurahan aktif pada tenant ini.
+                                    </p>
+                                </div>
+
+                                {{-- TERPETAKAN --}}
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                        Berhasil Dipetakan
+                                    </p>
+                                    <p class="text-2xl font-black font-serif text-emerald-700 dark:text-emerald-400">
+                                        {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Terhubung dengan kelurahan aktif.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                                <p class="text-[10px] italic text-slate-500 dark:text-slate-400">
+                                    Catatan metodologi: kategori tanpa wilayah dan wilayah tidak valid
+                                    merupakan usulan yang belum berhasil dipetakan.
+                                    Persentase keterpetaan mengukur kelengkapan pencatatan lokasi,
+                                    bukan pemerataan kebutuhan maupun alokasi pembangunan.
+                                </p>
+                            </div>
+
+                        </div>
+
                         {{-- DISTRIBUSI TOP KELURAHAN DAN KEMANTREN --}}
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
 
