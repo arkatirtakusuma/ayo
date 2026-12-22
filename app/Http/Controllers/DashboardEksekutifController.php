@@ -718,6 +718,80 @@ class DashboardEksekutifController extends Controller
             ->values()
             ->toArray();
 
+        // --- DIAGNOSIS KOMPOSISI SUMBER USULAN ---
+        // Ubah komposisi sumber menjadi koleksi berdasarkan nama sumber.
+        $rekapSumberKeyed = collect($komposisiSumberUsulan)
+        ->keyBy('sumber');
+
+        // Ambil jumlah berdasarkan kategori sumber.
+        $jumlahSumberWarga = (int) (
+        $rekapSumberKeyed->get('WARGA')['total'] ?? 0
+        );
+
+        $jumlahSumberKelurahan = (int) (
+        $rekapSumberKeyed->get('KELURAHAN')['total'] ?? 0
+        );
+
+        $jumlahSumberKecamatan = (int) (
+        $rekapSumberKeyed->get('KECAMATAN')['total'] ?? 0
+        );
+
+        $jumlahSumberPokir = (int) (
+        $rekapSumberKeyed->get('POKIR')['total'] ?? 0
+        );
+
+        $jumlahSumberSkpd = (int) (
+        $rekapSumberKeyed->get('SKPD_INISIATIF')['total'] ?? 0
+        );
+
+        $jumlahSumberTidakTerklasifikasi = (int) (
+        $rekapSumberKeyed->get('TIDAK TERKLASIFIKASI')['total'] ?? 0
+        );
+
+        // Sumber institusional hanya mencakup empat kategori resmi.
+        // Data tidak terklasifikasi tidak dimasukkan ke kelompok ini.
+        $jumlahSumberInstitusional =
+        $jumlahSumberKelurahan
+        + $jumlahSumberKecamatan
+        + $jumlahSumberPokir
+        + $jumlahSumberSkpd;
+
+        // Persentase terhadap seluruh usulan.
+        $persenSumberWarga = $totalUsulan > 0
+        ? round(($jumlahSumberWarga / $totalUsulan) * 100, 1)
+        : 0;
+
+        $persenSumberInstitusional = $totalUsulan > 0
+        ? round(($jumlahSumberInstitusional / $totalUsulan) * 100, 1)
+        : 0;
+
+        $persenSumberTidakTerklasifikasi = $totalUsulan > 0
+        ? round(($jumlahSumberTidakTerklasifikasi / $totalUsulan) * 100, 1)
+        : 0;
+
+        // Identifikasi sumber dominan secara keseluruhan.
+        $sumberDominan = collect($komposisiSumberUsulan)->first();
+
+        $namaSumberDominan = $sumberDominan['sumber'] ?? null;
+        $totalSumberDominan = (int) ($sumberDominan['total'] ?? 0);
+        $persenSumberDominan = (float) ($sumberDominan['persen'] ?? 0);
+
+        // Rekap sumber dari lima kelurahan dengan jumlah usulan terbanyak.
+        $rekapAgregatSumberTop5 = $rekapSumberTopKelurahan
+        ->groupBy('sumber')
+        ->map(fn($items) => (int) $items->sum('total'))
+        ->sortDesc();
+
+        $sumberDominanTop5 = $rekapAgregatSumberTop5->first();
+
+        $namaSumberDominanTop5 = $rekapAgregatSumberTop5->keys()->first();
+
+        $totalSumberTop5 = (int) $rekapAgregatSumberTop5->sum();
+
+        $persenSumberDominanTop5 = $totalSumberTop5 > 0
+        ? round(($sumberDominanTop5 / $totalSumberTop5) * 100, 1)
+        : 0;
+
         // --- DIAGNOSIS KELENGKAPAN DATA ASPIRASI OPERATOR ---
         // Hanya mengukur aspirasi yang berasal dari Kelurahan,
         // Kecamatan, dan Pokir. Aspirasi warga tidak dimasukkan
@@ -779,6 +853,25 @@ class DashboardEksekutifController extends Controller
             'pctWarga' => $pctWarga, 'pctOperator' => $pctOperator,
             'pctKel' => $pctCountKel, 'pctKec' => $pctCountKec, 'pctSkpd' => $pctCountSkpd,
             'topIsu' => $topIsu,
+            'komposisiSumberUsulan' => $komposisiSumberUsulan,
+            'komposisiSumberTopKelurahan' => $komposisiSumberTopKelurahan,
+
+            'jumlahSumberWarga' => $jumlahSumberWarga,
+            'persenSumberWarga' => $persenSumberWarga,
+
+            'jumlahSumberInstitusional' => $jumlahSumberInstitusional,
+            'persenSumberInstitusional' => $persenSumberInstitusional,
+
+            'jumlahSumberTidakTerklasifikasi' => $jumlahSumberTidakTerklasifikasi,
+            'persenSumberTidakTerklasifikasi' => $persenSumberTidakTerklasifikasi,
+
+            'namaSumberDominan' => $namaSumberDominan,
+            'totalSumberDominan' => $totalSumberDominan,
+            'persenSumberDominan' => $persenSumberDominan,
+
+            'namaSumberDominanTop5' => $namaSumberDominanTop5,
+            'totalSumberTop5' => $totalSumberTop5,
+            'persenSumberDominanTop5' => $persenSumberDominanTop5,
             'persenTop5' => $persenTop5, 'totalUsulanKhusus' => $totalUsulanKhusus, 'pctKhusus' => $pctKhusus,
             'khusus' => [
                 'lansia' => ['n' => (int) ($khususRaw->n_lansia ?? 0), 'est' => (float) ($khususRaw->est_lansia ?? 0)],
@@ -1194,11 +1287,68 @@ class DashboardEksekutifController extends Controller
             ];
         }
 
-        // P1
+        // P1 - KOMPOSISI DAN ANALISIS SUMBER USULAN
         $p1 = "Pada Tahun Anggaran {$d['tahun']}, {$app} mencatat {$num($d['totalUsulan'])} usulan yang masuk dari seluruh wilayah. ";
-        $p1 .= "Sebanyak {$d['pctWarga']}% di antaranya merupakan aspirasi warga langsung, sedangkan {$d['pctOperator']}% berasal dari inisiatif operator {$lblKelurahanLow} dan {$lblWilayahLow}. ";
-        $p1 .= "Estimasi kebutuhan biaya aspirasi tercatat sebesar {$rp($d['totalEstimasiWarga'])}, sedangkan nilai pembiayaan yang dicatat operator dalam proses Musrenbang mencapai {$rp($d['totalPaguDisetujui'])}. Nilai pembiayaan tersebut belum dapat dimaknai sebagai alokasi APBD/DPA atau realisasi anggaran. ";
-        $p1 .= "Berdasarkan kewenangannya, {$d['pctKel']}% usulan berada di lingkup {$lblKelurahanLow}, {$d['pctKec']}% di {$lblWilayahLow}, dan {$d['pctSkpd']}% diteruskan ke SKPD.";
+
+        $jumlahWargaP1 = (int) ($d['jumlahSumberWarga'] ?? 0);
+        $persenWargaP1 = (float) ($d['persenSumberWarga'] ?? 0);
+
+        $jumlahInstitusionalP1 = (int) ($d['jumlahSumberInstitusional'] ?? 0);
+        $persenInstitusionalP1 = (float) ($d['persenSumberInstitusional'] ?? 0);
+
+        $jumlahTidakTerklasifikasiP1 = (int) ($d['jumlahSumberTidakTerklasifikasi'] ?? 0);
+        $persenTidakTerklasifikasiP1 = (float) ($d['persenSumberTidakTerklasifikasi'] ?? 0);
+
+        $p1 .= "Komposisi sumber terdiri atas {$num($jumlahWargaP1)} usulan warga langsung ({$persenWargaP1}%), "
+            . "{$num($jumlahInstitusionalP1)} usulan dari kanal kelembagaan resmi "
+            . "({$persenInstitusionalP1}%), yang meliputi Kelurahan, Kecamatan, Pokir, "
+            . "dan inisiatif SKPD. ";
+
+        if ($jumlahTidakTerklasifikasiP1 > 0) {
+            $p1 .= "Terdapat {$num($jumlahTidakTerklasifikasiP1)} usulan "
+                . "({$persenTidakTerklasifikasiP1}%) dengan sumber tidak terklasifikasi. "
+                . "Data tersebut perlu diperiksa karena mengurangi kepastian "
+                . "mengenai asal kanal pengusulan. ";
+        }
+
+        $namaSumberDominanP1 = $d['namaSumberDominan'] ?? null;
+        $totalSumberDominanP1 = (int) ($d['totalSumberDominan'] ?? 0);
+        $persenSumberDominanP1 = (float) ($d['persenSumberDominan'] ?? 0);
+
+        if ($namaSumberDominanP1 && $totalSumberDominanP1 > 0) {
+            $p1 .= "Sumber terbesar adalah {$namaSumberDominanP1}, "
+                . "dengan {$num($totalSumberDominanP1)} usulan "
+                . "({$persenSumberDominanP1}% dari seluruh usulan). ";
+        }
+
+        $namaSumberDominanTop5P1 = $d['namaSumberDominanTop5'] ?? null;
+        $totalSumberTop5P1 = (int) ($d['totalSumberTop5'] ?? 0);
+        $persenSumberDominanTop5P1 = (float) ($d['persenSumberDominanTop5'] ?? 0);
+
+        $jumlahKelurahanTopP1 = count(
+            $d['komposisiSumberTopKelurahan'] ?? []
+        );
+        
+        if (
+            $namaSumberDominanTop5P1
+            && $totalSumberTop5P1 > 0
+            && $jumlahKelurahanTopP1 > 0
+        ) {
+            $p1 .= "Pada {$num($jumlahKelurahanTopP1)} kelurahan "
+                . "dengan jumlah usulan terbanyak, sumber yang paling "
+                . "dominan adalah {$namaSumberDominanTop5P1}, "
+                . "mencakup {$persenSumberDominanTop5P1}% dari usulan "
+                . "yang tercatat pada kelurahan-kelurahan tersebut. ";
+        }
+
+        $p1 .= "Estimasi kebutuhan biaya aspirasi tercatat sebesar {$rp($d['totalEstimasiWarga'])}, "
+            . "sedangkan nilai pembiayaan yang dicatat operator dalam proses Musrenbang "
+            . "mencapai {$rp($d['totalPaguDisetujui'])}. Nilai pembiayaan tersebut "
+            . "belum dapat dimaknai sebagai alokasi APBD/DPA atau realisasi anggaran. ";
+
+        $p1 .= "Berdasarkan kewenangannya, {$d['pctKel']}% usulan berada di lingkup "
+            . "{$lblKelurahanLow}, {$d['pctKec']}% di {$lblWilayahLow}, "
+            . "dan {$d['pctSkpd']}% diteruskan ke SKPD.";
 
         // P2
         $isuCount = count($d['topIsu']);
