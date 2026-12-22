@@ -651,6 +651,33 @@ class DashboardEksekutifController extends Controller
             ->values()
             ->toArray();
 
+        // --- REKONSILIASI KOMPOSISI SUMBER USULAN ---
+        // Jumlah seluruh kategori sumber, termasuk yang tidak terklasifikasi.
+        $totalSumberTercatat = (int) collect($komposisiSumberUsulan)
+            ->sum('total');
+
+        // Selisih ideal harus nol.
+        $selisihRekonsiliasiSumber =
+            $totalUsulan - $totalSumberTercatat;
+
+        // Status rekonsiliasi.
+        $statusRekonsiliasiSumber =
+            $selisihRekonsiliasiSumber === 0
+                ? 'SESUAI'
+                : 'SELISIH';
+
+        // Persentase kategori sumber yang berhasil dikenali.
+        $totalSumberTerklasifikasi = (int) collect($komposisiSumberUsulan)
+            ->where('sumber', '!=', 'TIDAK TERKLASIFIKASI')
+            ->sum('total');
+
+        $persenSumberTerklasifikasi = $totalUsulan > 0
+            ? round(
+                ($totalSumberTerklasifikasi / $totalUsulan) * 100,
+                1
+            )
+            : 0;
+
         // Ambil ID lima kelurahan dengan jumlah usulan terbanyak.
         $idTopKelurahan = $dataKelurahan
             ->where('total', '>', 0)
@@ -930,6 +957,11 @@ class DashboardEksekutifController extends Controller
             'persenTop5Kelurahan',
             'komposisiSumberUsulan',
             'komposisiSumberTopKelurahan',
+            'totalSumberTercatat',
+            'selisihRekonsiliasiSumber',
+            'statusRekonsiliasiSumber',
+            'totalSumberTerklasifikasi',
+            'persenSumberTerklasifikasi',
         );
     }
 
