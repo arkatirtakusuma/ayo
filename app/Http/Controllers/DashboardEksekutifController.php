@@ -113,6 +113,7 @@ class DashboardEksekutifController extends Controller
                 'totalKelurahan',
                 'kelurahanDenganAspirasi',
                 'kelurahanTanpaAspirasi',
+                'daftarKelurahanTanpaUsulan',
                 'persenCakupanKelurahan',
                 'topKelurahan',
                 'topKecamatan',
@@ -149,6 +150,7 @@ class DashboardEksekutifController extends Controller
                 'totalKelurahan',
                 'kelurahanDenganAspirasi',
                 'kelurahanTanpaAspirasi',
+                'daftarKelurahanTanpaUsulan',
                 'persenCakupanKelurahan',
                 'topKelurahan',
                 'topKecamatan',
@@ -472,6 +474,13 @@ class DashboardEksekutifController extends Controller
 
         $kelurahanTanpaAspirasi = $totalKelurahan - $kelurahanDenganAspirasi;
 
+        // Daftar kelurahan aktif yang belum memiliki usulan tercatat.
+        $daftarKelurahanTanpaUsulan = $dataKelurahan
+        ->where('total', 0)
+        ->pluck('nama')
+        ->values()
+        ->toArray();
+
         $persenCakupanKelurahan = $totalKelurahan > 0
             ? round(($kelurahanDenganAspirasi / $totalKelurahan) * 100, 1)
             : 0;
@@ -609,6 +618,7 @@ class DashboardEksekutifController extends Controller
             'totalKelurahan' => $totalKelurahan,
             'kelurahanDenganAspirasi' => $kelurahanDenganAspirasi,
             'kelurahanTanpaAspirasi' => $kelurahanTanpaAspirasi,
+            'daftarKelurahanTanpaUsulan' => $daftarKelurahanTanpaUsulan,
             'persenCakupanKelurahan' => $persenCakupanKelurahan,
             'topKelurahan' => $topKelurahan,
             'topKecamatan' => $topKecamatan,
@@ -630,7 +640,7 @@ class DashboardEksekutifController extends Controller
             'topIsu', 'narasi', 'namaPemda', 'namaAplikasi',
             'countBelum', 'estBelum', 'paguBelum',
             'pctCountBelum', 'pctEstBelum', 'pctPaguBelum', 'diagnosisKualitas',
-            'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi',
+            'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi', 'daftarKelurahanTanpaUsulan', 
             'persenCakupanKelurahan', 'topKelurahan',
             'persenCakupanKelurahan', 'topKelurahan', 'topKecamatan',
             'totalUsulanTop1Kelurahan', 'totalUsulanTop3Kelurahan',
