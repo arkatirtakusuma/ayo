@@ -130,6 +130,15 @@ class DashboardEksekutifController extends Controller
                 'usulanBelumTerpetakan',
                 'persenBelumTerpetakan',
                 'selisihRekonsiliasiPemetaan',
+                'totalCountTerklasifikasi',
+                'selisihRekonsiliasiJumlah',
+                'statusRekonsiliasiJumlah',
+                'totalEstimasiTerklasifikasi',
+                'selisihRekonsiliasiEstimasi',
+                'statusRekonsiliasiEstimasi',
+                'totalPaguTerklasifikasi',
+                'selisihRekonsiliasiPagu',
+                'statusRekonsiliasiPagu',
             ] as $key) {
                 if (!array_key_exists($key, $data)) {
                     $data[$key] = null;
@@ -147,6 +156,22 @@ class DashboardEksekutifController extends Controller
                 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd', 'pctPaguBelum',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
+
+            // Pemeriksaan kelengkapan audit rekonsiliasi KPI.
+            $data['arsipRekonsiliasiKpiLengkap'] = collect([
+                'totalCountTerklasifikasi',
+                'selisihRekonsiliasiJumlah',
+                'statusRekonsiliasiJumlah',
+                'totalEstimasiTerklasifikasi',
+                'selisihRekonsiliasiEstimasi',
+                'statusRekonsiliasiEstimasi',
+                'totalPaguTerklasifikasi',
+                'selisihRekonsiliasiPagu',
+                'statusRekonsiliasiPagu',
+            ])->every(fn($key) =>
+                array_key_exists($key, $kpiRaw)
+                && $kpiRaw[$key] !== null
+            );
 
             $data['arsipKualitasLengkap'] =
             array_key_exists('diagnosisKualitas', $kpiRaw)
@@ -216,6 +241,7 @@ class DashboardEksekutifController extends Controller
 
             $data['arsipKlasifikasiLengkap'] = true;
             $data['arsipKualitasLengkap'] = true;
+            $data['arsipRekonsiliasiKpiLengkap'] = true;
             $data['arsipKewilayahanLengkap'] = true;
             $data['arsipSumberLengkap'] = true;
             $data['arsipAuditSumberKelurahanLengkap'] = true;

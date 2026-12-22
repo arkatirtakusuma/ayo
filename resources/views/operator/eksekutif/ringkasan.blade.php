@@ -955,7 +955,7 @@
                 </div>
 
                 {{-- ================= KOMPOSISI SUMBER USULAN ================= --}}
-                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                     <div class="mb-6">
                         <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
@@ -1277,6 +1277,186 @@
 
                     @endif
 
+                </div>
+
+                {{-- ================= AUDIT REKONSILIASI KPI ================= --}}
+                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                    <div class="mb-6">
+                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                            Audit Konsistensi Data
+                        </p>
+                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                            Audit Rekonsiliasi KPI Status
+                        </h2>
+                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                            Memeriksa apakah pembagian usulan berdasarkan status telah
+                            konsisten dengan jumlah usulan, estimasi biaya, dan pembiayaan tercatat.
+                        </p>
+                    </div>
+
+                    @if($isArsip && !($arsipRekonsiliasiKpiLengkap ?? false))
+
+                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                Audit rekonsiliasi KPI belum tersedia dalam arsip versi ini.
+                            </p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                Arsip dibuat sebelum pemeriksaan rekonsiliasi KPI diterapkan.
+                                Data arsip tidak digantikan dengan hasil perhitungan terbaru.
+                            </p>
+                        </div>
+
+                    @else
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                            {{-- AUDIT JUMLAH USULAN --}}
+                            <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                    Rekonsiliasi Jumlah Usulan
+                                </p>
+
+                                <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                    {{ number_format($totalCountTerklasifikasi, 0, ',', '.') }}
+                                </p>
+
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Dari total {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
+                                </p>
+
+                                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                    <p class="text-[10px] uppercase font-bold text-slate-500">
+                                        Selisih
+                                    </p>
+                                    <p class="text-lg font-black {{ $statusRekonsiliasiJumlah === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                        {{ number_format($selisihRekonsiliasiJumlah, 0, ',', '.') }}
+                                    </p>
+                                    <span class="text-[10px] font-bold {{ $statusRekonsiliasiJumlah === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                        {{ $statusRekonsiliasiJumlah }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {{-- AUDIT ESTIMASI --}}
+                            <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                    Rekonsiliasi Estimasi Biaya
+                                </p>
+
+                                <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
+                                    Rp {{ number_format($totalEstimasiTerklasifikasi, 0, ',', '.') }}
+                                </p>
+
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Total estimasi: Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
+                                </p>
+
+                                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                    <p class="text-[10px] uppercase font-bold text-slate-500">
+                                        Selisih
+                                    </p>
+                                    <p class="text-lg font-black {{ $statusRekonsiliasiEstimasi === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                        Rp {{ number_format($selisihRekonsiliasiEstimasi, 0, ',', '.') }}
+                                    </p>
+                                    <span class="text-[10px] font-bold {{ $statusRekonsiliasiEstimasi === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                        {{ $statusRekonsiliasiEstimasi }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {{-- AUDIT PEMBIAYAAN --}}
+                            <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                    Rekonsiliasi Pembiayaan
+                                </p>
+
+                                <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
+                                    Rp {{ number_format($totalPaguTerklasifikasi, 0, ',', '.') }}
+                                </p>
+
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Total tercatat: Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}
+                                </p>
+
+                                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                    <p class="text-[10px] uppercase font-bold text-slate-500">
+                                        Selisih
+                                    </p>
+                                    <p class="text-lg font-black {{ $statusRekonsiliasiPagu === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                        Rp {{ number_format($selisihRekonsiliasiPagu, 0, ',', '.') }}
+                                    </p>
+                                    <span class="text-[10px] font-bold {{ $statusRekonsiliasiPagu === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                        {{ $statusRekonsiliasiPagu }}
+                                    </span>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        {{-- RINCIAN KELOMPOK --}}
+                        <div class="mt-6 border border-slate-300 dark:border-slate-700 p-5">
+
+                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white mb-4">
+                                Dasar Perhitungan Rekonsiliasi
+                            </h3>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs">
+                                    <thead>
+                                        <tr class="border-b border-slate-300 dark:border-slate-700 text-left">
+                                            <th class="py-2 pr-3">Kelompok Status</th>
+                                            <th class="py-2 px-3 text-right">Jumlah Usulan</th>
+                                            <th class="py-2 px-3 text-right">Estimasi Biaya</th>
+                                            <th class="py-2 pl-3 text-right">Pembiayaan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="text-slate-700 dark:text-slate-300">
+                                        <tr class="border-b border-slate-200 dark:border-slate-800">
+                                            <td class="py-3 pr-3 font-bold">Kelurahan</td>
+                                            <td class="py-3 px-3 text-right">{{ number_format($countKel, 0, ',', '.') }}</td>
+                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estKel, 0, ',', '.') }}</td>
+                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKel, 0, ',', '.') }}</td>
+                                        </tr>
+                                        <tr class="border-b border-slate-200 dark:border-slate-800">
+                                            <td class="py-3 pr-3 font-bold">Kecamatan</td>
+                                            <td class="py-3 px-3 text-right">{{ number_format($countKec, 0, ',', '.') }}</td>
+                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estKec, 0, ',', '.') }}</td>
+                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKec, 0, ',', '.') }}</td>
+                                        </tr>
+                                        <tr class="border-b border-slate-200 dark:border-slate-800">
+                                            <td class="py-3 pr-3 font-bold">SKPD</td>
+                                            <td class="py-3 px-3 text-right">{{ number_format($countSkpd, 0, ',', '.') }}</td>
+                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estSkpd, 0, ',', '.') }}</td>
+                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguSkpd, 0, ',', '.') }}</td>
+                                        </tr>
+                                        <tr class="border-b border-slate-200 dark:border-slate-800">
+                                            <td class="py-3 pr-3 font-bold text-amber-700 dark:text-amber-400">
+                                                Belum Terklasifikasi
+                                            </td>
+                                            <td class="py-3 px-3 text-right">{{ number_format($countBelum, 0, ',', '.') }}</td>
+                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estBelum, 0, ',', '.') }}</td>
+                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguBelum, 0, ',', '.') }}</td>
+                                        </tr>
+                                        <tr class="font-black border-t-2 border-slate-900 dark:border-slate-300">
+                                            <td class="py-3 pr-3">Total Kelompok</td>
+                                            <td class="py-3 px-3 text-right">{{ number_format($totalCountTerklasifikasi, 0, ',', '.') }}</td>
+                                            <td class="py-3 px-3 text-right">Rp {{ number_format($totalEstimasiTerklasifikasi, 0, ',', '.') }}</td>
+                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($totalPaguTerklasifikasi, 0, ',', '.') }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
+                                Rekonsiliasi membandingkan penjumlahan empat kelompok status
+                                dengan total KPI. Status SESUAI berarti selisih perhitungan
+                                adalah nol. Pembiayaan tercatat bukan bukti alokasi APBD/DPA
+                                atau realisasi anggaran.
+                            </p>
+                        </div>
+
+                    @endif
                 </div>
 
                 {{-- ================= LAYOUT KORAN (2 Kolom) ================= --}}
