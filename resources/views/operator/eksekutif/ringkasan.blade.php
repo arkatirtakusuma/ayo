@@ -1280,7 +1280,7 @@
                 </div>
 
                 {{-- ================= AUDIT REKONSILIASI KPI ================= --}}
-                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                     <div class="mb-6">
                         <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
@@ -1457,6 +1457,129 @@
                         </div>
 
                     @endif
+                </div>
+
+                {{-- ================= RINCIAN STATUS BELUM TERKLASIFIKASI ================= --}}
+                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                    <div class="mb-6">
+                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                            Pemeriksaan Status
+                        </p>
+
+                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                            Rincian Status Belum Terklasifikasi
+                        </h2>
+
+                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                            Mengidentifikasi status yang belum masuk kelompok Kelurahan,
+                            Kecamatan, maupun SKPD agar penyebab ketidaklengkapan klasifikasi
+                            dapat ditelusuri.
+                        </p>
+                    </div>
+
+                    @if($isArsip && !($arsipRincianStatusBelumLengkap ?? false))
+
+                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                Rincian status belum tersedia dalam arsip versi ini.
+                            </p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                Arsip dibuat sebelum rincian status belum terklasifikasi
+                                diterapkan. Data arsip tidak digantikan dengan hasil
+                                perhitungan terbaru.
+                            </p>
+                        </div>
+
+                    @else
+
+                        @if(count($rincianStatusBelumTerklasifikasi ?? []) > 0)
+
+                            <div class="overflow-x-auto border border-slate-300 dark:border-slate-700">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                        <tr>
+                                            <th class="px-4 py-3 font-bold">Status</th>
+                                            <th class="px-4 py-3 text-right font-bold">Jumlah Usulan</th>
+                                            <th class="px-4 py-3 text-right font-bold">Estimasi Biaya</th>
+                                            <th class="px-4 py-3 text-right font-bold">Pembiayaan Tercatat</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+
+                                        @foreach($rincianStatusBelumTerklasifikasi as $rincian)
+                                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+
+                                                <td class="px-4 py-3">
+                                                    <p class="font-bold text-slate-900 dark:text-white">
+                                                        {{ $rincian['nama'] }}
+                                                    </p>
+                                                    <p class="text-[10px] text-slate-500 mt-1">
+                                                        Kode: {{ $rincian['kode'] ?? 'NULL' }}
+                                                    </p>
+                                                </td>
+
+                                                <td class="px-4 py-3 text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                                                    {{ number_format($rincian['total'], 0, ',', '.') }}
+                                                </td>
+
+                                                <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                                                    Rp {{ number_format($rincian['estimasi'], 0, ',', '.') }}
+                                                </td>
+
+                                                <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                                                    Rp {{ number_format($rincian['pembiayaan'], 0, ',', '.') }}
+                                                </td>
+
+                                            </tr>
+                                        @endforeach
+
+                                    </tbody>
+
+                                    <tfoot class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white">
+                                        <tr>
+                                            <td class="px-4 py-3">Total Belum Terklasifikasi</td>
+                                            <td class="px-4 py-3 text-right tabular-nums">
+                                                {{ number_format($countBelum, 0, ',', '.') }}
+                                            </td>
+                                            <td class="px-4 py-3 text-right tabular-nums">
+                                                Rp {{ number_format($estBelum, 0, ',', '.') }}
+                                            </td>
+                                            <td class="px-4 py-3 text-right tabular-nums">
+                                                Rp {{ number_format($paguBelum, 0, ',', '.') }}
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                        @else
+
+                            <div class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/20 p-5">
+                                <p class="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                                    Tidak ditemukan status di luar kelompok klasifikasi.
+                                </p>
+                                <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
+                                    Seluruh usulan telah masuk dalam kelompok status
+                                    Kelurahan, Kecamatan, atau SKPD.
+                                </p>
+                            </div>
+
+                        @endif
+
+                    @endif
+
+                    <div class="mt-4 border-t border-slate-200 dark:border-slate-700 pt-3">
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                            Rincian ini menunjukkan status yang belum dipetakan ke tiga
+                            kelompok klasifikasi utama. Status yang belum dikenal tidak
+                            otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan
+                            lebih lanjut terhadap definisi dan alur statusnya.
+                            Pembiayaan tercatat bukan bukti alokasi APBD/DPA atau realisasi.
+                        </p>
+                    </div>
+
                 </div>
 
                 {{-- ================= LAYOUT KORAN (2 Kolom) ================= --}}

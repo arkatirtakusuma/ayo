@@ -131,6 +131,7 @@ class DashboardEksekutifController extends Controller
                 'persenBelumTerpetakan',
                 'selisihRekonsiliasiPemetaan',
                 'totalCountTerklasifikasi',
+                'rincianStatusBelumTerklasifikasi',
                 'selisihRekonsiliasiJumlah',
                 'statusRekonsiliasiJumlah',
                 'totalEstimasiTerklasifikasi',
@@ -172,6 +173,11 @@ class DashboardEksekutifController extends Controller
                 array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null
             );
+
+            // Pemeriksaan kelengkapan rincian status belum terklasifikasi.
+            $data['arsipRincianStatusBelumLengkap'] =
+            array_key_exists('rincianStatusBelumTerklasifikasi', $kpiRaw)
+            && is_array($kpiRaw['rincianStatusBelumTerklasifikasi']);
 
             $data['arsipKualitasLengkap'] =
             array_key_exists('diagnosisKualitas', $kpiRaw)
@@ -242,6 +248,7 @@ class DashboardEksekutifController extends Controller
             $data['arsipKlasifikasiLengkap'] = true;
             $data['arsipKualitasLengkap'] = true;
             $data['arsipRekonsiliasiKpiLengkap'] = true;
+            $data['arsipRincianStatusBelumLengkap'] = true;
             $data['arsipKewilayahanLengkap'] = true;
             $data['arsipSumberLengkap'] = true;
             $data['arsipAuditSumberKelurahanLengkap'] = true;
@@ -395,6 +402,45 @@ class DashboardEksekutifController extends Controller
                     ->orWhereNull('status');
             })
             ->sum(DB::raw($rumusPagu));
+
+        // --- RINCIAN STATUS BELUM TERKLASIFIKASI ---
+        $rekapStatusBelum = (clone $baseQuery)
+        ->where(function ($query) use ($statusTerklasifikasi) {
+            $query->whereNotIn('status', $statusTerklasifikasi)
+                ->orWhereNull('status');
+        })
+        ->select('status')
+        ->selectRaw('
+            COUNT(*) AS total,
+            SUM(' . $rumusEstimasi . ') AS total_estimasi,
+            SUM(' . $rumusPagu . ') AS total_pembiayaan
+        ')
+        ->groupBy('status')
+        ->orderByDesc('total')
+        ->get();
+
+        $rincianStatusBelumTerklasifikasi = $rekapStatusBelum
+        ->map(function ($item) {
+            $status = $item->status;
+
+            $enumStatus = is_string($status)
+                ? \App\Enums\StatusUsulan::tryFrom($status)
+                : null;
+
+            return [
+                'kode' => $status ?? 'NULL',
+                'nama' => $enumStatus
+                    ? $enumStatus->label()
+                    : ($status === null
+                        ? 'Status kosong (NULL)'
+                        : 'Status tidak dikenali'),
+                'total' => (int) $item->total,
+                'estimasi' => (float) $item->total_estimasi,
+                'pembiayaan' => (float) $item->total_pembiayaan,
+            ];
+        })
+        ->values()
+        ->toArray();
 
         // --- REKONSILIASI KLASIFIKASI KPI ---
         // Rekonsiliasi jumlah usulan.
@@ -1084,6 +1130,7 @@ class DashboardEksekutifController extends Controller
             'totalCountTerklasifikasi',
             'selisihRekonsiliasiJumlah',
             'statusRekonsiliasiJumlah',
+            'rincianStatusBelumTerklasifikasi',
             'totalEstimasiTerklasifikasi',
             'selisihRekonsiliasiEstimasi',
             'statusRekonsiliasiEstimasi',
