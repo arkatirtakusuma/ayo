@@ -662,6 +662,43 @@
 
                         </div>
 
+                        {{-- DAFTAR KELURAHAN TANPA USULAN --}}
+                        <div class="mt-8 border-t border-slate-300 dark:border-slate-700 pt-6">
+
+                            <div class="mb-4">
+                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
+                                    Kelurahan Belum Memiliki Usulan
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Daftar kelurahan aktif yang belum memiliki usulan tercatat pada tahun berjalan.
+                                </p>
+                            </div>
+
+                            @if(!empty($daftarKelurahanTanpaUsulan))
+                                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                                    @foreach($daftarKelurahanTanpaUsulan as $namaKelurahan)
+                                        <div class="flex items-center gap-2 border border-slate-200 dark:border-slate-700 px-3 py-2">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                                            <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                                {{ $namaKelurahan }}
+                                            </span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/20 p-4">
+                                    <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                        Seluruh kelurahan aktif telah memiliki minimal satu usulan tercatat.
+                                    </p>
+                                </div>
+                            @endif
+
+                            <p class="text-[10px] italic text-slate-500 dark:text-slate-400 mt-3">
+                                Tidak adanya usulan tercatat tidak otomatis berarti wilayah tersebut tidak memiliki kebutuhan pembangunan.
+                            </p>
+
+                        </div>
+
                         {{-- ANALISIS KONSENTRASI USULAN --}}
                         <div class="mt-9 border-t border-slate-300 dark:border-slate-700 pt-6">
 
