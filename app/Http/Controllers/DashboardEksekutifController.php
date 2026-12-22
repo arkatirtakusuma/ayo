@@ -123,6 +123,10 @@ class DashboardEksekutifController extends Controller
                 'persenTop1Kelurahan',
                 'persenTop3Kelurahan',
                 'persenTop5Kelurahan',
+                'usulanTerpetakanKelurahan',
+                'usulanTanpaWilayah',
+                'usulanWilayahTidakValid',
+                'persenPemetaanWilayah',
             ] as $key) {
                 if (!array_key_exists($key, $data)) {
                     $data[$key] = null;
@@ -160,6 +164,10 @@ class DashboardEksekutifController extends Controller
                 'persenTop1Kelurahan',
                 'persenTop3Kelurahan',
                 'persenTop5Kelurahan',
+                'usulanTerpetakanKelurahan',
+                'usulanTanpaWilayah',
+                'usulanWilayahTidakValid',
+                'persenPemetaanWilayah',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
         } else {
@@ -481,6 +489,33 @@ class DashboardEksekutifController extends Controller
         ->values()
         ->toArray();
 
+        // --- AUDIT KETERPETaan USULAN KE KELURAHAN ---
+        // Jumlah usulan yang berhasil dipetakan ke kelurahan aktif.
+        $usulanTerpetakanKelurahan = (int) $dataKelurahan->sum('total');
+
+        // Usulan yang tidak memiliki referensi wilayah.
+        $usulanTanpaWilayah = (clone $baseQuery)
+            ->whereNull('id_wilayah')
+            ->count();
+
+        // Usulan dengan referensi wilayah yang tidak cocok dengan
+        // kelurahan aktif milik tenant yang sedang dianalisis.
+        $usulanWilayahTidakValid = (clone $baseQuery)
+            ->whereNotNull('id_wilayah')
+            ->whereNotExists(function ($query) use ($tenantId) {
+                $query->select(DB::raw(1))
+                    ->from('wilayah as w')
+                    ->whereColumn('w.id', 'usulan.id_wilayah')
+                    ->where('w.tenant_id', $tenantId)
+                    ->where('w.level', 'KELURAHAN')
+                    ->where('w.aktif', true);
+            })
+            ->count();
+
+        $persenPemetaanWilayah = $totalUsulan > 0
+            ? round(($usulanTerpetakanKelurahan / $totalUsulan) * 100, 1)
+            : 0;
+
         $persenCakupanKelurahan = $totalKelurahan > 0
             ? round(($kelurahanDenganAspirasi / $totalKelurahan) * 100, 1)
             : 0;
@@ -619,6 +654,10 @@ class DashboardEksekutifController extends Controller
             'kelurahanDenganAspirasi' => $kelurahanDenganAspirasi,
             'kelurahanTanpaAspirasi' => $kelurahanTanpaAspirasi,
             'daftarKelurahanTanpaUsulan' => $daftarKelurahanTanpaUsulan,
+            'usulanTerpetakanKelurahan' => $usulanTerpetakanKelurahan,
+            'usulanTanpaWilayah' => $usulanTanpaWilayah,
+            'usulanWilayahTidakValid' => $usulanWilayahTidakValid,
+            'persenPemetaanWilayah' => $persenPemetaanWilayah,
             'persenCakupanKelurahan' => $persenCakupanKelurahan,
             'topKelurahan' => $topKelurahan,
             'topKecamatan' => $topKecamatan,
@@ -640,7 +679,11 @@ class DashboardEksekutifController extends Controller
             'topIsu', 'narasi', 'namaPemda', 'namaAplikasi',
             'countBelum', 'estBelum', 'paguBelum',
             'pctCountBelum', 'pctEstBelum', 'pctPaguBelum', 'diagnosisKualitas',
-            'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi', 'daftarKelurahanTanpaUsulan', 
+            'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi', 'daftarKelurahanTanpaUsulan',
+            'usulanTerpetakanKelurahan',
+            'usulanTanpaWilayah',
+            'usulanWilayahTidakValid',
+            'persenPemetaanWilayah', 
             'persenCakupanKelurahan', 'topKelurahan',
             'persenCakupanKelurahan', 'topKelurahan', 'topKecamatan',
             'totalUsulanTop1Kelurahan', 'totalUsulanTop3Kelurahan',
