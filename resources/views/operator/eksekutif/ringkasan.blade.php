@@ -662,6 +662,90 @@
 
                         </div>
 
+                        {{-- ANALISIS KONSENTRASI USULAN --}}
+                        <div class="mt-9 border-t border-slate-300 dark:border-slate-700 pt-6">
+
+                            <div class="mb-5">
+                                <h3 class="text-lg font-bold font-serif text-slate-900 dark:text-white">
+                                    Tingkat Konsentrasi Usulan
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Proporsi usulan yang terkumpul pada kelurahan dengan jumlah usulan tertinggi.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                                {{-- TOP 1 --}}
+                                <div class="border border-slate-300 dark:border-slate-700 p-4">
+                                    <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
+                                        Konsentrasi Top 1
+                                    </p>
+                                    <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                        {{ number_format($persenTop1Kelurahan, 1, ',', '.') }}%
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        {{ number_format($totalUsulanTop1Kelurahan, 0, ',', '.') }}
+                                        usulan pada 1 kelurahan teratas.
+                                    </p>
+                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                        <div
+                                            class="h-2 bg-slate-900 dark:bg-white"
+                                            style="width: {{ min(100, max(0, $persenTop1Kelurahan)) }}%">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- TOP 3 --}}
+                                <div class="border border-slate-300 dark:border-slate-700 p-4">
+                                    <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
+                                        Konsentrasi Top 3
+                                    </p>
+                                    <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                        {{ number_format($persenTop3Kelurahan, 1, ',', '.') }}%
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        {{ number_format($totalUsulanTop3Kelurahan, 0, ',', '.') }}
+                                        usulan pada 3 kelurahan teratas.
+                                    </p>
+                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                        <div
+                                            class="h-2 bg-slate-900 dark:bg-white"
+                                            style="width: {{ min(100, max(0, $persenTop3Kelurahan)) }}%">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- TOP 5 --}}
+                                <div class="border border-slate-300 dark:border-slate-700 p-4">
+                                    <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
+                                        Konsentrasi Top 5
+                                    </p>
+                                    <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                        {{ number_format($persenTop5Kelurahan, 1, ',', '.') }}%
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        {{ number_format($totalUsulanTop5Kelurahan, 0, ',', '.') }}
+                                        usulan pada 5 kelurahan teratas.
+                                    </p>
+                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                        <div
+                                            class="h-2 bg-slate-900 dark:bg-white"
+                                            style="width: {{ min(100, max(0, $persenTop5Kelurahan)) }}%">
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400 mt-4">
+                                Persentase dihitung terhadap seluruh usulan pada tahun berjalan.
+                                Konsentrasi tinggi menunjukkan penumpukan pencatatan usulan pada
+                                sejumlah kecil kelurahan, tetapi tidak dengan sendirinya membuktikan
+                                ketimpangan kebutuhan atau ketidakadilan alokasi pembangunan.
+                            </p>
+                        </div>
+
                         <div class="mt-6 border-l-2 border-amber-500 pl-3">
                             <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
                                 Catatan metodologi: cakupan dihitung berdasarkan jumlah kelurahan aktif
