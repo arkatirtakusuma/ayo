@@ -335,1253 +335,6 @@
                     </div>
                 </div>
 
-                {{-- ================= DIAGNOSIS KUALITAS DATA ASPIRASI ================= --}}
-                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
-
-                    <div class="grid grid-cols-1 mb-6">
-                        <div>
-                            <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
-                                Audit Kualitas Data
-                            </p>
-                            <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                                Diagnosis Kualitas Aspirasi
-                            </h2>
-                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                Mengidentifikasi informasi penting yang belum dicantumkan dalam aspirasi dari operator.
-                            </p>
-                        </div>
-                    </div>
-
-                    @if($isArsip && !$arsipKualitasLengkap)
-
-                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
-                                Diagnosis kualitas data tidak tersedia dalam arsip versi ini.
-                            </p>
-                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                                Arsip ini dibuat sebelum indikator diagnosis kualitas data tersedia.
-                                Data tidak digantikan dengan kondisi terbaru.
-                            </p>
-                        </div>
-
-                    @elseif(($diagnosisKualitas['totalOperator'] ?? 0) === 0)
-
-                        <div class="border border-slate-300 dark:border-slate-700 p-5">
-                            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
-                                Belum terdapat aspirasi operator yang dapat dianalisis.
-                            </p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                Diagnosis hanya mencakup aspirasi dari Kelurahan, Kecamatan, dan Pokir.
-                            </p>
-                        </div>
-
-                    @else
-
-                        <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                BASIS ANALISIS:
-                                {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
-                                ASPIRASI OPERATOR
-                            </p>
-                            <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                Sumber: Kelurahan, Kecamatan, dan Pokir
-                            </p>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-3 border border-slate-300 dark:border-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
-
-                            {{-- INFORMASI MANFAAT --}}
-                            <div class="p-5">
-                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
-                                    Manfaat Belum Diuraikan
-                                </p>
-
-                                <div class="flex items-baseline gap-2">
-                                    <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                        {{ number_format($diagnosisKualitas['manfaatKosong'], 0, ',', '.') }}
-                                    </span>
-                                    <span class="text-sm font-bold text-slate-500">
-                                        / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
-                                    </span>
-                                </div>
-
-                                <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
-                                    {{ number_format($diagnosisKualitas['pctManfaatKosong'], 1, ',', '.') }}%
-                                </p>
-
-                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
-                                    <div class="h-2 bg-amber-500"
-                                        style="width: {{ min(100, max(0, $diagnosisKualitas['pctManfaatKosong'])) }}%">
-                                    </div>
-                                </div>
-
-                                <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
-                                    Aspirasi tanpa penjelasan manfaat yang diharapkan.
-                                </p>
-                            </div>
-
-                            {{-- INFORMASI KELOMPOK SASARAN --}}
-                            <div class="p-5">
-                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
-                                    Kelompok Sasaran Belum Diuraikan
-                                </p>
-
-                                <div class="flex items-baseline gap-2">
-                                    <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                        {{ number_format($diagnosisKualitas['sasaranKosong'], 0, ',', '.') }}
-                                    </span>
-                                    <span class="text-sm font-bold text-slate-500">
-                                        / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
-                                    </span>
-                                </div>
-
-                                <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
-                                    {{ number_format($diagnosisKualitas['pctSasaranKosong'], 1, ',', '.') }}%
-                                </p>
-
-                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
-                                    <div class="h-2 bg-amber-500"
-                                        style="width: {{ min(100, max(0, $diagnosisKualitas['pctSasaranKosong'])) }}%">
-                                    </div>
-                                </div>
-
-                                <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
-                                    Aspirasi tanpa penjelasan kelompok masyarakat penerima manfaat.
-                                </p>
-                            </div>
-
-                            {{-- INFORMASI VOLUME --}}
-                            <div class="p-5">
-                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
-                                    Volume Belum Lengkap
-                                </p>
-
-                                <div class="flex items-baseline gap-2">
-                                    <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                        {{ number_format($diagnosisKualitas['volumeTidakLengkap'], 0, ',', '.') }}
-                                    </span>
-                                    <span class="text-sm font-bold text-slate-500">
-                                        / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
-                                    </span>
-                                </div>
-
-                                <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
-                                    {{ number_format($diagnosisKualitas['pctVolumeTidakLengkap'], 1, ',', '.') }}%
-                                </p>
-
-                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
-                                    <div class="h-2 bg-amber-500"
-                                        style="width: {{ min(100, max(0, $diagnosisKualitas['pctVolumeTidakLengkap'])) }}%">
-                                    </div>
-                                </div>
-
-                                <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
-                                    Aspirasi tanpa informasi volume yang dapat digunakan.
-                                </p>
-                            </div>
-
-                        </div>
-
-                        <div class="mt-4 border-l-2 border-amber-500 pl-3">
-                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                Catatan metodologi: persentase dihitung terhadap seluruh aspirasi operator.
-                                Satu aspirasi dapat memiliki lebih dari satu kekurangan, sehingga ketiga
-                                kategori tidak boleh dijumlahkan sebagai total aspirasi bermasalah.
-                                Indikator ini menunjukkan kelengkapan informasi, bukan penilaian kelayakan aspirasi.
-                            </p>
-                        </div>
-
-                    @endif
-                </div>
-
-                {{-- ================= CAKUPAN DAN SEBARAN KEWILAYAHAN ================= --}}
-                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
-
-                    <div class="mb-6">
-                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
-                            Pemerataan Wilayah
-                        </p>
-                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                            Cakupan dan Sebaran Usulan
-                        </h2>
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                            Mengukur sebaran usulan yang tercatat pada kelurahan aktif dan konsentrasi usulan antarwilayah.
-                        </p>
-                    </div>
-
-                    {{-- ARSIP LAMA YANG BELUM MEMILIKI SNAPSHOT KEWILAYAHAN --}}
-                    @if($isArsip && !$arsipKewilayahanLengkap)
-
-                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
-                                Data cakupan dan sebaran wilayah tidak tersedia dalam arsip versi ini.
-                            </p>
-                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                                Arsip ini dibuat sebelum indikator kewilayahan tersedia.
-                                Data tidak digantikan dengan kondisi terbaru.
-                            </p>
-                        </div>
-
-                    @elseif(($totalKelurahan ?? 0) === 0)
-
-                        <div class="border border-slate-300 dark:border-slate-700 p-5">
-                            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
-                                Belum tersedia data kelurahan aktif untuk dianalisis.
-                            </p>
-                        </div>
-
-                    @else
-
-                        {{-- RINGKASAN ANGKA --}}
-                        <div class="grid grid-cols-1 md:grid-cols-3 border border-slate-300 dark:border-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
-
-                            <div class="p-5">
-                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
-                                    Kelurahan Aktif
-                                </p>
-                                <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
-                                    {{ number_format($totalKelurahan, 0, ',', '.') }}
-                                </p>
-                                <p class="text-xs text-slate-500 mt-1">
-                                    Total wilayah dalam basis perhitungan.
-                                </p>
-                            </div>
-
-                            <div class="p-5">
-                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
-                                    Memiliki Usulan
-                                </p>
-                                <p class="text-3xl font-black font-serif text-emerald-700 dark:text-emerald-400">
-                                    {{ number_format($kelurahanDenganAspirasi, 0, ',', '.') }}
-                                </p>
-                                <p class="text-xs text-slate-500 mt-1">
-                                    {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}% dari kelurahan aktif.
-                                </p>
-                            </div>
-
-                            <div class="p-5">
-                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
-                                    Belum Memiliki Usulan
-                                </p>
-                                <p class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                    {{ number_format($kelurahanTanpaAspirasi, 0, ',', '.') }}
-                                </p>
-                                <p class="text-xs text-slate-500 mt-1">
-                                    {{ number_format(
-                                        $totalKelurahan > 0
-                                            ? ($kelurahanTanpaAspirasi / $totalKelurahan) * 100
-                                            : 0,
-                                        1, ',', '.'
-                                    ) }}% dari kelurahan aktif.
-                                </p>
-                            </div>
-
-                        </div>
-
-                        {{-- BAR CAKUPAN WILAYAH --}}
-                        <div class="mt-5">
-                            <div class="flex justify-between items-center mb-2">
-                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                    Cakupan wilayah yang memiliki usulan
-                                </p>
-                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                    {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}%
-                                </p>
-                            </div>
-
-                            <div class="w-full h-3 flex bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                <div
-                                    class="h-3 bg-slate-900 dark:bg-white"
-                                    style="width: {{ min(100, max(0, $persenCakupanKelurahan)) }}%">
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- AUDIT KETERPETaan USULAN --}}
-                        <div class="mt-6 border border-slate-300 dark:border-slate-700 p-5">
-
-                            <div class="mb-4">
-                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
-                                    Audit Keterpetaan Usulan
-                                </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                    Memeriksa kelengkapan referensi wilayah pada setiap usulan.
-                                </p>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-                                {{-- PERSENTASE TERPETAKAN --}}
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                        Keterpetaan
-                                    </p>
-                                    <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
-                                        {{ number_format($persenPemetaanWilayah, 1, ',', '.') }}%
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
-                                        dari {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
-                                    </p>
-                                </div>
-
-                                {{-- TANPA WILAYAH --}}
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                        Tanpa Wilayah
-                                    </p>
-                                    <p class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                        {{ number_format($usulanTanpaWilayah, 0, ',', '.') }}
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        Tidak memiliki referensi id_wilayah.
-                                    </p>
-                                </div>
-
-                                {{-- WILAYAH TIDAK VALID --}}
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                        Wilayah Tidak Valid
-                                    </p>
-                                    <p class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                        {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        Referensi bukan kelurahan aktif pada tenant ini.
-                                    </p>
-                                </div>
-
-                                {{-- TERPETAKAN --}}
-                                <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                        Berhasil Dipetakan
-                                    </p>
-                                    <p class="text-2xl font-black font-serif text-emerald-700 dark:text-emerald-400">
-                                        {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        Terhubung dengan kelurahan aktif.
-                                    </p>
-                                </div>
-
-                            </div>
-
-                            <div class="mt-4 border-l-2 border-amber-500 pl-3">
-                                <p class="text-[10px] italic text-slate-500 dark:text-slate-400">
-                                    Catatan metodologi: kategori tanpa wilayah dan wilayah tidak valid
-                                    merupakan usulan yang belum berhasil dipetakan.
-                                    Persentase keterpetaan mengukur kelengkapan pencatatan lokasi,
-                                    bukan pemerataan kebutuhan maupun alokasi pembangunan.
-                                </p>
-                            </div>
-
-                            {{-- REKONSILIASI KETERPETAAN --}}
-                            <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-5">
-
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-                                    {{-- USULAN BELUM TERPETAKAN --}}
-                                    <div>
-                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                            Total Belum Terpetakan
-                                        </p>
-
-                                        <div class="flex items-baseline gap-2">
-                                            <span class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
-                                                {{ number_format($usulanBelumTerpetakan, 0, ',', '.') }}
-                                            </span>
-                                            <span class="text-sm font-bold text-slate-500">
-                                                ({{ number_format($persenBelumTerpetakan, 1, ',', '.') }}%)
-                                            </span>
-                                        </div>
-
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
-                                            Gabungan usulan tanpa wilayah dan usulan dengan referensi wilayah tidak valid.
-                                        </p>
-                                    </div>
-
-                                    {{-- STATUS REKONSILIASI --}}
-                                    <div>
-                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                            Hasil Rekonsiliasi
-                                        </p>
-
-                                        @if((int) $selisihRekonsiliasiPemetaan === 0)
-                                            <p class="text-lg font-bold text-emerald-700 dark:text-emerald-400">
-                                                <span class="inline-flex items-center gap-2">
-                                                    <span>✓</span>
-                                                    Seluruh usulan terhitung
-                                                </span>
-                                            </p>
-                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
-                                                Tidak ditemukan selisih antara total usulan dan seluruh kategori keterpetaan.
-                                            </p>
-                                        @else
-                                            <p class="text-lg font-bold text-red-700 dark:text-red-400">
-                                                Perlu Pemeriksaan
-                                            </p>
-                                            <p class="text-xs text-red-600 dark:text-red-400 mt-2">
-                                                Terdapat selisih
-                                                {{ number_format($selisihRekonsiliasiPemetaan, 0, ',', '.') }}
-                                                usulan dalam perhitungan keterpetaan.
-                                            </p>
-                                        @endif
-                                    </div>
-
-                                </div>
-
-                                <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-3">
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                        Formula Rekonsiliasi
-                                    </p>
-
-                                    <p class="text-xs font-mono text-slate-700 dark:text-slate-300">
-                                        {{ number_format($totalUsulan, 0, ',', '.') }}
-                                        =
-                                        {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
-                                        +
-                                        {{ number_format($usulanTanpaWilayah, 0, ',', '.') }}
-                                        +
-                                        {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
-                                    </p>
-
-                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
-                                        Total usulan = Terpetakan + Tanpa Wilayah + Wilayah Tidak Valid.
-                                        Selisih ideal adalah 0.
-                                    </p>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                        {{-- DISTRIBUSI TOP KELURAHAN DAN KEMANTREN --}}
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-
-                            <div>
-                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
-                                    Kelurahan dengan Usulan Terbanyak
-                                </h3>
-
-                                @if(!empty($topKelurahan))
-                                    <ol class="space-y-3">
-                                        @foreach($topKelurahan as $index => $kel)
-                                            <li class="flex items-center justify-between gap-3">
-                                                <div class="flex items-center gap-3 min-w-0">
-                                                    <span class="text-lg font-black font-serif text-slate-300 dark:text-slate-600">
-                                                        {{ $index + 1 }}
-                                                    </span>
-                                                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                                        {{ $kel['nama'] }}
-                                                    </span>
-                                                </div>
-                                                <span class="text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                                                    {{ number_format($kel['total'], 0, ',', '.') }} usulan
-                                                </span>
-                                            </li>
-                                        @endforeach
-                                    </ol>
-                                @else
-                                    <p class="text-xs italic text-slate-500">
-                                        Belum terdapat usulan pada kelurahan aktif.
-                                    </p>
-                                @endif
-                            </div>
-
-                            <div>
-                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
-                                    Sebaran Menurut Kemantren
-                                </h3>
-
-                                @if(!empty($topKecamatan))
-                                    <ol class="space-y-3">
-                                        @foreach($topKecamatan as $index => $kec)
-                                            <li class="flex items-center justify-between gap-3">
-                                                <div class="flex items-center gap-3 min-w-0">
-                                                    <span class="text-lg font-black font-serif text-slate-300 dark:text-slate-600">
-                                                        {{ $index + 1 }}
-                                                    </span>
-                                                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                                        {{ $kec['nama'] }}
-                                                    </span>
-                                                </div>
-                                                <span class="text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                                                    {{ number_format($kec['total'], 0, ',', '.') }} usulan
-                                                </span>
-                                            </li>
-                                        @endforeach
-                                    </ol>
-                                @else
-                                    <p class="text-xs italic text-slate-500">
-                                        Belum terdapat data sebaran pada tingkat kemantren.
-                                    </p>
-                                @endif
-                            </div>
-
-                        </div>
-
-                        {{-- DAFTAR KELURAHAN TANPA USULAN --}}
-                        <div class="mt-8 border-t border-slate-300 dark:border-slate-700 pt-6">
-
-                            <div class="mb-4">
-                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
-                                    Kelurahan Belum Memiliki Usulan
-                                </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                    Daftar kelurahan aktif yang belum memiliki usulan tercatat pada tahun berjalan.
-                                </p>
-                            </div>
-
-                            @if(!empty($daftarKelurahanTanpaUsulan))
-                                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                                    @foreach($daftarKelurahanTanpaUsulan as $namaKelurahan)
-                                        <div class="flex items-center gap-2 border border-slate-200 dark:border-slate-700 px-3 py-2">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                                            <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
-                                                {{ $namaKelurahan }}
-                                            </span>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/20 p-4">
-                                    <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                                        Seluruh kelurahan aktif telah memiliki minimal satu usulan tercatat.
-                                    </p>
-                                </div>
-                            @endif
-
-                            <p class="text-[10px] italic text-slate-500 dark:text-slate-400 mt-3">
-                                Tidak adanya usulan tercatat tidak otomatis berarti wilayah tersebut tidak memiliki kebutuhan pembangunan.
-                            </p>
-
-                        </div>
-
-                        {{-- ANALISIS KONSENTRASI USULAN --}}
-                        <div class="mt-9 border-t border-slate-300 dark:border-slate-700 pt-6">
-
-                            <div class="mb-5">
-                                <h3 class="text-lg font-bold font-serif text-slate-900 dark:text-white">
-                                    Tingkat Konsentrasi Usulan
-                                </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                    Proporsi usulan yang terkumpul pada kelurahan dengan jumlah usulan tertinggi.
-                                </p>
-                            </div>
-
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-                                {{-- TOP 1 --}}
-                                <div class="border border-slate-300 dark:border-slate-700 p-4">
-                                    <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
-                                        Konsentrasi Top 1
-                                    </p>
-                                    <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
-                                        {{ number_format($persenTop1Kelurahan, 1, ',', '.') }}%
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        {{ number_format($totalUsulanTop1Kelurahan, 0, ',', '.') }}
-                                        usulan pada 1 kelurahan teratas.
-                                    </p>
-                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
-                                        <div
-                                            class="h-2 bg-slate-900 dark:bg-white"
-                                            style="width: {{ min(100, max(0, $persenTop1Kelurahan)) }}%">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {{-- TOP 3 --}}
-                                <div class="border border-slate-300 dark:border-slate-700 p-4">
-                                    <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
-                                        Konsentrasi Top 3
-                                    </p>
-                                    <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
-                                        {{ number_format($persenTop3Kelurahan, 1, ',', '.') }}%
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        {{ number_format($totalUsulanTop3Kelurahan, 0, ',', '.') }}
-                                        usulan pada 3 kelurahan teratas.
-                                    </p>
-                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
-                                        <div
-                                            class="h-2 bg-slate-900 dark:bg-white"
-                                            style="width: {{ min(100, max(0, $persenTop3Kelurahan)) }}%">
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {{-- TOP 5 --}}
-                                <div class="border border-slate-300 dark:border-slate-700 p-4">
-                                    <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
-                                        Konsentrasi Top 5
-                                    </p>
-                                    <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
-                                        {{ number_format($persenTop5Kelurahan, 1, ',', '.') }}%
-                                    </p>
-                                    <p class="text-xs text-slate-500 mt-1">
-                                        {{ number_format($totalUsulanTop5Kelurahan, 0, ',', '.') }}
-                                        usulan pada 5 kelurahan teratas.
-                                    </p>
-                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
-                                        <div
-                                            class="h-2 bg-slate-900 dark:bg-white"
-                                            style="width: {{ min(100, max(0, $persenTop5Kelurahan)) }}%">
-                                        </div>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400 mt-4">
-                                Persentase dihitung terhadap seluruh usulan pada tahun berjalan.
-                                Konsentrasi tinggi menunjukkan penumpukan pencatatan usulan pada
-                                sejumlah kecil kelurahan, tetapi tidak dengan sendirinya membuktikan
-                                ketimpangan kebutuhan atau ketidakadilan alokasi pembangunan.
-                            </p>
-                        </div>
-
-                        <div class="mt-6 border-l-2 border-amber-500 pl-3">
-                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                Catatan metodologi: cakupan dihitung berdasarkan jumlah kelurahan aktif
-                                yang memiliki minimal satu usulan. Seluruh sumber usulan diperhitungkan.
-                                Indikator ini menggambarkan sebaran geografis usulan, bukan tingkat
-                                partisipasi penduduk karena belum menggunakan denominator jumlah penduduk
-                                atau rumah tangga.
-                            </p>
-                        </div>
-
-                    @endif
-                </div>
-
-                {{-- ================= KOMPOSISI SUMBER USULAN ================= --}}
-                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
-
-                    <div class="mb-6">
-                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
-                            Asal Aspirasi
-                        </p>
-                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                            Komposisi Sumber Usulan
-                        </h2>
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                            Mengidentifikasi sumber yang membentuk jumlah usulan dan
-                            komposisi sumber pada kelurahan dengan volume usulan tertinggi.
-                        </p>
-                    </div>
-
-                    {{-- ARSIP LAMA TANPA SNAPSHOT KOMPOSISI SUMBER --}}
-                    @if($isArsip && !($arsipSumberLengkap ?? false))
-
-                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
-                                Data komposisi sumber usulan tidak tersedia dalam arsip versi ini.
-                            </p>
-                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                                Arsip dibuat sebelum analisis komposisi sumber tersedia.
-                                Data tidak digantikan dengan kondisi terbaru.
-                            </p>
-                        </div>
-
-                    @else
-
-                        {{-- KOMPOSISI SELURUH USULAN --}}
-                        <div class="border border-slate-300 dark:border-slate-700 p-5">
-
-                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white mb-5">
-                                Komposisi Seluruh Usulan
-                            </h3>
-
-                            @if(!empty($komposisiSumberUsulan))
-
-                                <div class="space-y-5">
-
-                                    @foreach($komposisiSumberUsulan as $sumber)
-                                        <div>
-                                            <div class="flex justify-between items-center gap-3 mb-2">
-                                                <div class="min-w-0">
-                                                    <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                        {{ str_replace('_', ' ', $sumber['sumber']) }}
-                                                    </p>
-                                                </div>
-
-                                                <div class="text-right whitespace-nowrap">
-                                                    <span class="text-sm font-black text-slate-900 dark:text-white">
-                                                        {{ number_format($sumber['total'], 0, ',', '.') }}
-                                                    </span>
-                                                    <span class="text-xs text-slate-500 ml-1">
-                                                        ({{ number_format($sumber['persen'], 1, ',', '.') }}%)
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                                <div
-                                                    class="h-3 bg-slate-900 dark:bg-white"
-                                                    style="width: {{ min(100, max(0, $sumber['persen'])) }}%">
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforeach
-
-                                </div>
-
-                                <div class="mt-6 pt-4 border-t border-slate-300 dark:border-slate-700 flex justify-between items-center">
-                                    <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                        Total seluruh sumber
-                                    </p>
-                                    <p class="text-sm font-black text-slate-900 dark:text-white">
-                                        {{ number_format(array_sum(array_column($komposisiSumberUsulan, 'total')), 0, ',', '.') }}
-                                        usulan
-                                    </p>
-                                </div>
-
-                                {{-- REKONSILIASI KOMPOSISI SUMBER --}}
-                                <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-5">
-
-                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-4">
-                                        Audit Rekonsiliasi Sumber Usulan
-                                    </h4>
-
-                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-                                        {{-- TOTAL SUMBER --}}
-                                        <div>
-                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                                Total Menurut Sumber
-                                            </p>
-                                            <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
-                                                {{ number_format($totalSumberTercatat, 0, ',', '.') }}
-                                            </p>
-                                            <p class="text-xs text-slate-500 mt-1">
-                                                Jumlah seluruh kategori sumber.
-                                            </p>
-                                        </div>
-
-                                        {{-- SUMBER TERKLASIFIKASI --}}
-                                        <div>
-                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                                Sumber Terklasifikasi
-                                            </p>
-                                            <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
-                                                {{ number_format($persenSumberTerklasifikasi, 1, ',', '.') }}%
-                                            </p>
-                                            <p class="text-xs text-slate-500 mt-1">
-                                                {{ number_format($totalSumberTerklasifikasi, 0, ',', '.') }}
-                                                dari {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
-                                            </p>
-                                        </div>
-
-                                        {{-- SELISIH --}}
-                                        <div>
-                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                                Selisih Rekonsiliasi
-                                            </p>
-
-                                            @if($statusRekonsiliasiSumber === 'SESUAI')
-                                                <p class="text-2xl font-black font-serif text-emerald-700 dark:text-emerald-400">
-                                                    0
-                                                </p>
-                                                <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-1">
-                                                    Seluruh usulan terhitung
-                                                </p>
-                                            @else
-                                                <p class="text-2xl font-black font-serif text-red-700 dark:text-red-400">
-                                                    {{ number_format($selisihRekonsiliasiSumber, 0, ',', '.') }}
-                                                </p>
-                                                <p class="text-xs font-bold text-red-700 dark:text-red-400 mt-1">
-                                                    Perlu pemeriksaan
-                                                </p>
-                                            @endif
-                                        </div>
-
-                                    </div>
-
-                                    <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-3">
-                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                                            Formula Rekonsiliasi
-                                        </p>
-
-                                        <p class="text-xs font-mono text-slate-700 dark:text-slate-300">
-                                            {{ number_format($totalUsulan, 0, ',', '.') }}
-                                            =
-                                            {{ number_format($totalSumberTercatat, 0, ',', '.') }}
-                                            (Selisih:
-                                            {{ number_format($selisihRekonsiliasiSumber, 0, ',', '.') }})
-                                        </p>
-
-                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
-                                            Total usulan harus sama dengan jumlah seluruh kategori sumber,
-                                            termasuk kategori tidak terklasifikasi. Selisih ideal adalah nol.
-                                        </p>
-                                    </div>
-
-                                </div>
-
-                            @else
-
-                                <p class="text-xs italic text-slate-500">
-                                    Belum tersedia data komposisi sumber usulan.
-                                </p>
-
-                            @endif
-
-                        </div>
-
-                        {{-- KOMPOSISI SUMBER PADA TOP KELURAHAN --}}
-                        <div class="mt-8">
-
-                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-5">
-                                Komposisi Sumber pada Kelurahan dengan Usulan Terbanyak
-                            </h3>
-
-                            @if(!empty($komposisiSumberTopKelurahan))
-
-                                <div class="space-y-6">
-
-                                    @foreach($komposisiSumberTopKelurahan as $kelurahan)
-                                        <div class="border border-slate-300 dark:border-slate-700 p-4">
-
-                                            <div class="flex justify-between items-center gap-3 mb-4">
-                                                <p class="text-sm font-bold text-slate-900 dark:text-white">
-                                                    {{ $kelurahan['nama'] }}
-                                                </p>
-
-                                                <p class="text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                                                    {{ number_format($kelurahan['total'], 0, ',', '.') }} usulan
-                                                </p>
-                                            </div>
-
-                                            <div class="space-y-3">
-
-                                                @foreach($kelurahan['komposisi'] as $sumber)
-                                                    <div>
-                                                        <div class="flex justify-between items-center gap-3 mb-1">
-                                                            <p class="text-xs text-slate-600 dark:text-slate-300">
-                                                                {{ str_replace('_', ' ', $sumber['sumber']) }}
-                                                            </p>
-
-                                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                                                                {{ number_format($sumber['total'], 0, ',', '.') }}
-                                                                ({{ number_format($sumber['persen'], 1, ',', '.') }}%)
-                                                            </p>
-                                                        </div>
-
-                                                        <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                                            <div
-                                                                class="h-2 bg-slate-900 dark:bg-white"
-                                                                style="width: {{ min(100, max(0, $sumber['persen'])) }}%">
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-
-                                            </div>
-
-                                            {{-- AUDIT KONSISTENSI SUMBER PER KELURAHAN --}}
-                                            @if(!$isArsip || ($arsipAuditSumberKelurahanLengkap ?? false))
-                                                <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-4">
-
-                                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                                        Audit Konsistensi Komposisi Sumber
-                                                    </p>
-
-                                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-
-                                                        <div>
-                                                            <p class="text-[10px] text-slate-500 mb-1">
-                                                                Total Menurut Wilayah
-                                                            </p>
-                                                            <p class="text-lg font-black text-slate-900 dark:text-white">
-                                                                {{ number_format($kelurahan['totalMenurutWilayah'], 0, ',', '.') }}
-                                                            </p>
-                                                        </div>
-
-                                                        <div>
-                                                            <p class="text-[10px] text-slate-500 mb-1">
-                                                                Total Menurut Sumber
-                                                            </p>
-                                                            <p class="text-lg font-black text-slate-900 dark:text-white">
-                                                                {{ number_format($kelurahan['total'], 0, ',', '.') }}
-                                                            </p>
-                                                        </div>
-
-                                                        <div>
-                                                            <p class="text-[10px] text-slate-500 mb-1">
-                                                                Selisih
-                                                            </p>
-
-                                                            @if($kelurahan['statusRekonsiliasi'] === 'SESUAI')
-                                                                <p class="text-lg font-black text-emerald-700 dark:text-emerald-400">
-                                                                    0
-                                                                </p>
-                                                                <p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                                                                    SESUAI
-                                                                </p>
-                                                            @else
-                                                                <p class="text-lg font-black text-red-700 dark:text-red-400">
-                                                                    {{ number_format($kelurahan['selisihRekonsiliasi'], 0, ',', '.') }}
-                                                                </p>
-                                                                <p class="text-[10px] font-bold text-red-700 dark:text-red-400">
-                                                                    PERLU PEMERIKSAAN
-                                                                </p>
-                                                            @endif
-                                                        </div>
-
-                                                    </div>
-
-                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-3">
-                                                        Total menurut wilayah harus sama dengan penjumlahan seluruh kategori sumber.
-                                                        Selisih ideal adalah nol.
-                                                    </p>
-
-                                                </div>
-                                            @else
-                                                <div class="mt-5 border-t border-amber-300 dark:border-amber-700 pt-4">
-                                                    <p class="text-xs font-bold text-amber-700 dark:text-amber-400">
-                                                        Audit konsistensi belum tersedia dalam arsip versi ini.
-                                                    </p>
-                                                    <p class="text-[10px] text-amber-600 dark:text-amber-500 mt-1">
-                                                        Arsip dibuat sebelum pemeriksaan konsistensi komposisi sumber
-                                                        per kelurahan diterapkan. Data arsip tidak digantikan
-                                                        dengan kondisi terbaru.
-                                                    </p>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endforeach
-
-                                </div>
-
-                            @else
-
-                                <p class="text-xs italic text-slate-500">
-                                    Belum tersedia data kelurahan yang dapat dianalisis.
-                                </p>
-
-                            @endif
-
-                        </div>
-
-                        {{-- CATATAN METODOLOGI --}}
-                        <div class="mt-6 border-l-2 border-amber-500 pl-3">
-                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                Catatan metodologi: komposisi dihitung berdasarkan jumlah
-                                usulan yang tercatat menurut sumbernya, bukan jumlah warga
-                                unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap
-                                masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam
-                                rincian komposisi per kelurahan. Kategori tidak terklasifikasi
-                                menampung sumber kosong atau nilai di luar kategori resmi.
-                            </p>
-                        </div>
-
-                    @endif
-
-                </div>
-
-                {{-- ================= AUDIT REKONSILIASI KPI ================= --}}
-                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
-
-                    <div class="mb-6">
-                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
-                            Audit Konsistensi Data
-                        </p>
-                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                            Audit Rekonsiliasi KPI Status
-                        </h2>
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                            Memeriksa apakah pembagian usulan berdasarkan status telah
-                            konsisten dengan jumlah usulan, estimasi biaya, dan pembiayaan tercatat.
-                        </p>
-                    </div>
-
-                    @if($isArsip && !($arsipRekonsiliasiKpiLengkap ?? false))
-
-                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
-                                Audit rekonsiliasi KPI belum tersedia dalam arsip versi ini.
-                            </p>
-                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                                Arsip dibuat sebelum pemeriksaan rekonsiliasi KPI diterapkan.
-                                Data arsip tidak digantikan dengan hasil perhitungan terbaru.
-                            </p>
-                        </div>
-
-                    @else
-
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-                            {{-- AUDIT JUMLAH USULAN --}}
-                            <div class="border border-slate-300 dark:border-slate-700 p-5">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                    Rekonsiliasi Jumlah Usulan
-                                </p>
-
-                                <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
-                                    {{ number_format($totalCountTerklasifikasi, 0, ',', '.') }}
-                                </p>
-
-                                <p class="text-xs text-slate-500 mt-1">
-                                    Dari total {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
-                                </p>
-
-                                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-                                    <p class="text-[10px] uppercase font-bold text-slate-500">
-                                        Selisih
-                                    </p>
-                                    <p class="text-lg font-black {{ $statusRekonsiliasiJumlah === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
-                                        {{ number_format($selisihRekonsiliasiJumlah, 0, ',', '.') }}
-                                    </p>
-                                    <span class="text-[10px] font-bold {{ $statusRekonsiliasiJumlah === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
-                                        {{ $statusRekonsiliasiJumlah }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {{-- AUDIT ESTIMASI --}}
-                            <div class="border border-slate-300 dark:border-slate-700 p-5">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                    Rekonsiliasi Estimasi Biaya
-                                </p>
-
-                                <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
-                                    Rp {{ number_format($totalEstimasiTerklasifikasi, 0, ',', '.') }}
-                                </p>
-
-                                <p class="text-xs text-slate-500 mt-1">
-                                    Total estimasi: Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
-                                </p>
-
-                                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-                                    <p class="text-[10px] uppercase font-bold text-slate-500">
-                                        Selisih
-                                    </p>
-                                    <p class="text-lg font-black {{ $statusRekonsiliasiEstimasi === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
-                                        Rp {{ number_format($selisihRekonsiliasiEstimasi, 0, ',', '.') }}
-                                    </p>
-                                    <span class="text-[10px] font-bold {{ $statusRekonsiliasiEstimasi === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
-                                        {{ $statusRekonsiliasiEstimasi }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {{-- AUDIT PEMBIAYAAN --}}
-                            <div class="border border-slate-300 dark:border-slate-700 p-5">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                    Rekonsiliasi Pembiayaan
-                                </p>
-
-                                <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
-                                    Rp {{ number_format($totalPaguTerklasifikasi, 0, ',', '.') }}
-                                </p>
-
-                                <p class="text-xs text-slate-500 mt-1">
-                                    Total tercatat: Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}
-                                </p>
-
-                                <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-                                    <p class="text-[10px] uppercase font-bold text-slate-500">
-                                        Selisih
-                                    </p>
-                                    <p class="text-lg font-black {{ $statusRekonsiliasiPagu === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
-                                        Rp {{ number_format($selisihRekonsiliasiPagu, 0, ',', '.') }}
-                                    </p>
-                                    <span class="text-[10px] font-bold {{ $statusRekonsiliasiPagu === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
-                                        {{ $statusRekonsiliasiPagu }}
-                                    </span>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        {{-- RINCIAN KELOMPOK --}}
-                        <div class="mt-6 border border-slate-300 dark:border-slate-700 p-5">
-
-                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white mb-4">
-                                Dasar Perhitungan Rekonsiliasi
-                            </h3>
-
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-xs">
-                                    <thead>
-                                        <tr class="border-b border-slate-300 dark:border-slate-700 text-left">
-                                            <th class="py-2 pr-3">Kelompok Status</th>
-                                            <th class="py-2 px-3 text-right">Jumlah Usulan</th>
-                                            <th class="py-2 px-3 text-right">Estimasi Biaya</th>
-                                            <th class="py-2 pl-3 text-right">Pembiayaan</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="text-slate-700 dark:text-slate-300">
-                                        <tr class="border-b border-slate-200 dark:border-slate-800">
-                                            <td class="py-3 pr-3 font-bold">Kelurahan</td>
-                                            <td class="py-3 px-3 text-right">{{ number_format($countKel, 0, ',', '.') }}</td>
-                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estKel, 0, ',', '.') }}</td>
-                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKel, 0, ',', '.') }}</td>
-                                        </tr>
-                                        <tr class="border-b border-slate-200 dark:border-slate-800">
-                                            <td class="py-3 pr-3 font-bold">Kecamatan</td>
-                                            <td class="py-3 px-3 text-right">{{ number_format($countKec, 0, ',', '.') }}</td>
-                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estKec, 0, ',', '.') }}</td>
-                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKec, 0, ',', '.') }}</td>
-                                        </tr>
-                                        <tr class="border-b border-slate-200 dark:border-slate-800">
-                                            <td class="py-3 pr-3 font-bold">SKPD</td>
-                                            <td class="py-3 px-3 text-right">{{ number_format($countSkpd, 0, ',', '.') }}</td>
-                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estSkpd, 0, ',', '.') }}</td>
-                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguSkpd, 0, ',', '.') }}</td>
-                                        </tr>
-                                        <tr class="border-b border-slate-200 dark:border-slate-800">
-                                            <td class="py-3 pr-3 font-bold text-amber-700 dark:text-amber-400">
-                                                Belum Terklasifikasi
-                                            </td>
-                                            <td class="py-3 px-3 text-right">{{ number_format($countBelum, 0, ',', '.') }}</td>
-                                            <td class="py-3 px-3 text-right">Rp {{ number_format($estBelum, 0, ',', '.') }}</td>
-                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($paguBelum, 0, ',', '.') }}</td>
-                                        </tr>
-                                        <tr class="font-black border-t-2 border-slate-900 dark:border-slate-300">
-                                            <td class="py-3 pr-3">Total Kelompok</td>
-                                            <td class="py-3 px-3 text-right">{{ number_format($totalCountTerklasifikasi, 0, ',', '.') }}</td>
-                                            <td class="py-3 px-3 text-right">Rp {{ number_format($totalEstimasiTerklasifikasi, 0, ',', '.') }}</td>
-                                            <td class="py-3 pl-3 text-right">Rp {{ number_format($totalPaguTerklasifikasi, 0, ',', '.') }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
-                                Rekonsiliasi membandingkan penjumlahan empat kelompok status
-                                dengan total KPI. Status SESUAI berarti selisih perhitungan
-                                adalah nol. Pembiayaan tercatat bukan bukti alokasi APBD/DPA
-                                atau realisasi anggaran.
-                            </p>
-                        </div>
-
-                    @endif
-                </div>
-
-                {{-- ================= RINCIAN STATUS BELUM TERKLASIFIKASI ================= --}}
-                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
-
-                    <div class="mb-6">
-                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
-                            Pemeriksaan Status
-                        </p>
-
-                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                            Rincian Status Belum Terklasifikasi
-                        </h2>
-
-                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                            Mengidentifikasi status yang belum masuk kelompok Kelurahan,
-                            Kecamatan, maupun SKPD agar penyebab ketidaklengkapan klasifikasi
-                            dapat ditelusuri.
-                        </p>
-                    </div>
-
-                    @if($isArsip && !($arsipRincianStatusBelumLengkap ?? false))
-
-                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
-                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
-                                Rincian status belum tersedia dalam arsip versi ini.
-                            </p>
-                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                                Arsip dibuat sebelum rincian status belum terklasifikasi
-                                diterapkan. Data arsip tidak digantikan dengan hasil
-                                perhitungan terbaru.
-                            </p>
-                        </div>
-
-                    @else
-
-                        @if(count($rincianStatusBelumTerklasifikasi ?? []) > 0)
-
-                            <div class="overflow-x-auto border border-slate-300 dark:border-slate-700">
-                                <table class="w-full text-left text-xs">
-                                    <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                        <tr>
-                                            <th class="px-4 py-3 font-bold">Status</th>
-                                            <th class="px-4 py-3 text-right font-bold">Jumlah Usulan</th>
-                                            <th class="px-4 py-3 text-right font-bold">Estimasi Biaya</th>
-                                            <th class="px-4 py-3 text-right font-bold">Pembiayaan Tercatat</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
-
-                                        @foreach($rincianStatusBelumTerklasifikasi as $rincian)
-                                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-
-                                                <td class="px-4 py-3">
-                                                    <p class="font-bold text-slate-900 dark:text-white">
-                                                        {{ $rincian['nama'] }}
-                                                    </p>
-                                                    <p class="text-[10px] text-slate-500 mt-1">
-                                                        Kode: {{ $rincian['kode'] ?? 'NULL' }}
-                                                    </p>
-                                                </td>
-
-                                                <td class="px-4 py-3 text-right font-bold tabular-nums text-slate-900 dark:text-white">
-                                                    {{ number_format($rincian['total'], 0, ',', '.') }}
-                                                </td>
-
-                                                <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
-                                                    Rp {{ number_format($rincian['estimasi'], 0, ',', '.') }}
-                                                </td>
-
-                                                <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
-                                                    Rp {{ number_format($rincian['pembiayaan'], 0, ',', '.') }}
-                                                </td>
-
-                                            </tr>
-                                        @endforeach
-
-                                    </tbody>
-
-                                    <tfoot class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white">
-                                        <tr>
-                                            <td class="px-4 py-3">Total Belum Terklasifikasi</td>
-                                            <td class="px-4 py-3 text-right tabular-nums">
-                                                {{ number_format($countBelum, 0, ',', '.') }}
-                                            </td>
-                                            <td class="px-4 py-3 text-right tabular-nums">
-                                                Rp {{ number_format($estBelum, 0, ',', '.') }}
-                                            </td>
-                                            <td class="px-4 py-3 text-right tabular-nums">
-                                                Rp {{ number_format($paguBelum, 0, ',', '.') }}
-                                            </td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-
-                        @else
-
-                            <div class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/20 p-5">
-                                <p class="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                                    Tidak ditemukan status di luar kelompok klasifikasi.
-                                </p>
-                                <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
-                                    Seluruh usulan telah masuk dalam kelompok status
-                                    Kelurahan, Kecamatan, atau SKPD.
-                                </p>
-                            </div>
-
-                        @endif
-
-                    @endif
-
-                    <div class="mt-4 border-t border-slate-200 dark:border-slate-700 pt-3">
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                            Rincian ini menunjukkan status yang belum dipetakan ke tiga
-                            kelompok klasifikasi utama. Status yang belum dikenal tidak
-                            otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan
-                            lebih lanjut terhadap definisi dan alur statusnya.
-                            Pembiayaan tercatat bukan bukti alokasi APBD/DPA atau realisasi.
-                        </p>
-                    </div>
-
-                </div>
-
                 {{-- ================= LAYOUT KORAN (2 Kolom) ================= --}}
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12 mt-10">
                     
@@ -1768,6 +521,1297 @@
                     </div>
 
                 </div>
+
+                {{-- ================= LAMPIRAN AUDIT ================= --}}
+                <section class="mt-12 border-t-4 border-double border-slate-900 dark:border-slate-300 pt-8">
+
+                    <details class="group border border-slate-300 dark:border-slate-700">
+
+                        <summary class="cursor-pointer list-none p-6 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+
+                                <div>
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Dokumen Pendukung
+                                    </p>
+
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white">
+                                        Lampiran Audit dan Validasi Data
+                                    </h2>
+
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-2">
+                                        Pemeriksaan teknis kualitas data, cakupan wilayah,
+                                        komposisi sumber, rekonsiliasi, dan klasifikasi status.
+                                    </p>
+                                </div>
+
+                                <span class="text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                    Buka / Tutup Lampiran
+                                    <span class="inline-block ml-1 transition-transform group-open:rotate-180">
+                                        ↓
+                                    </span>
+                                </span>
+
+                            </div>
+
+                        </summary>
+
+                        <div class="border-t border-slate-300 dark:border-slate-700 p-4 md:p-6 space-y-6">
+
+                            {{-- ================= DIAGNOSIS KUALITAS DATA ASPIRASI ================= --}}
+                            <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="grid grid-cols-1 mb-6">
+                                    <div>
+                                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                            Audit Kualitas Data
+                                        </p>
+                                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                            Diagnosis Kualitas Aspirasi
+                                        </h2>
+                                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                            Mengidentifikasi informasi penting yang belum dicantumkan dalam aspirasi dari operator.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                @if($isArsip && !$arsipKualitasLengkap)
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Diagnosis kualitas data tidak tersedia dalam arsip versi ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Arsip ini dibuat sebelum indikator diagnosis kualitas data tersedia.
+                                            Data tidak digantikan dengan kondisi terbaru.
+                                        </p>
+                                    </div>
+
+                                @elseif(($diagnosisKualitas['totalOperator'] ?? 0) === 0)
+
+                                    <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                        <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                            Belum terdapat aspirasi operator yang dapat dianalisis.
+                                        </p>
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                            Diagnosis hanya mencakup aspirasi dari Kelurahan, Kecamatan, dan Pokir.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    <div class="mb-5 flex flex-wrap items-center justify-between gap-2">
+                                        <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                            BASIS ANALISIS:
+                                            {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                            ASPIRASI OPERATOR
+                                        </p>
+                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                                            Sumber: Kelurahan, Kecamatan, dan Pokir
+                                        </p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-3 border border-slate-300 dark:border-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
+
+                                        {{-- INFORMASI MANFAAT --}}
+                                        <div class="p-5">
+                                            <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
+                                                Manfaat Belum Diuraikan
+                                            </p>
+
+                                            <div class="flex items-baseline gap-2">
+                                                <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                    {{ number_format($diagnosisKualitas['manfaatKosong'], 0, ',', '.') }}
+                                                </span>
+                                                <span class="text-sm font-bold text-slate-500">
+                                                    / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                                </span>
+                                            </div>
+
+                                            <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
+                                                {{ number_format($diagnosisKualitas['pctManfaatKosong'], 1, ',', '.') }}%
+                                            </p>
+
+                                            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                                <div class="h-2 bg-amber-500"
+                                                    style="width: {{ min(100, max(0, $diagnosisKualitas['pctManfaatKosong'])) }}%">
+                                                </div>
+                                            </div>
+
+                                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
+                                                Aspirasi tanpa penjelasan manfaat yang diharapkan.
+                                            </p>
+                                        </div>
+
+                                        {{-- INFORMASI KELOMPOK SASARAN --}}
+                                        <div class="p-5">
+                                            <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
+                                                Kelompok Sasaran Belum Diuraikan
+                                            </p>
+
+                                            <div class="flex items-baseline gap-2">
+                                                <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                    {{ number_format($diagnosisKualitas['sasaranKosong'], 0, ',', '.') }}
+                                                </span>
+                                                <span class="text-sm font-bold text-slate-500">
+                                                    / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                                </span>
+                                            </div>
+
+                                            <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
+                                                {{ number_format($diagnosisKualitas['pctSasaranKosong'], 1, ',', '.') }}%
+                                            </p>
+
+                                            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                                <div class="h-2 bg-amber-500"
+                                                    style="width: {{ min(100, max(0, $diagnosisKualitas['pctSasaranKosong'])) }}%">
+                                                </div>
+                                            </div>
+
+                                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
+                                                Aspirasi tanpa penjelasan kelompok masyarakat penerima manfaat.
+                                            </p>
+                                        </div>
+
+                                        {{-- INFORMASI VOLUME --}}
+                                        <div class="p-5">
+                                            <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-3 min-h-[30px] leading-[1.4]">
+                                                Volume Belum Lengkap
+                                            </p>
+
+                                            <div class="flex items-baseline gap-2">
+                                                <span class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                    {{ number_format($diagnosisKualitas['volumeTidakLengkap'], 0, ',', '.') }}
+                                                </span>
+                                                <span class="text-sm font-bold text-slate-500">
+                                                    / {{ number_format($diagnosisKualitas['totalOperator'], 0, ',', '.') }}
+                                                </span>
+                                            </div>
+
+                                            <p class="text-xl font-bold font-serif text-slate-900 dark:text-white mt-1">
+                                                {{ number_format($diagnosisKualitas['pctVolumeTidakLengkap'], 1, ',', '.') }}%
+                                            </p>
+
+                                            <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                                <div class="h-2 bg-amber-500"
+                                                    style="width: {{ min(100, max(0, $diagnosisKualitas['pctVolumeTidakLengkap'])) }}%">
+                                                </div>
+                                            </div>
+
+                                            <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 mt-3">
+                                                Aspirasi tanpa informasi volume yang dapat digunakan.
+                                            </p>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                                        <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                                            Catatan metodologi: persentase dihitung terhadap seluruh aspirasi operator.
+                                            Satu aspirasi dapat memiliki lebih dari satu kekurangan, sehingga ketiga
+                                            kategori tidak boleh dijumlahkan sebagai total aspirasi bermasalah.
+                                            Indikator ini menunjukkan kelengkapan informasi, bukan penilaian kelayakan aspirasi.
+                                        </p>
+                                    </div>
+
+                                @endif
+                            </div>
+
+                            {{-- ================= CAKUPAN DAN SEBARAN KEWILAYAHAN ================= --}}
+                            <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="mb-6">
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Pemerataan Wilayah
+                                    </p>
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                        Cakupan dan Sebaran Usulan
+                                    </h2>
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                        Mengukur sebaran usulan yang tercatat pada kelurahan aktif dan konsentrasi usulan antarwilayah.
+                                    </p>
+                                </div>
+
+                                {{-- ARSIP LAMA YANG BELUM MEMILIKI SNAPSHOT KEWILAYAHAN --}}
+                                @if($isArsip && !$arsipKewilayahanLengkap)
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Data cakupan dan sebaran wilayah tidak tersedia dalam arsip versi ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Arsip ini dibuat sebelum indikator kewilayahan tersedia.
+                                            Data tidak digantikan dengan kondisi terbaru.
+                                        </p>
+                                    </div>
+
+                                @elseif(($totalKelurahan ?? 0) === 0)
+
+                                    <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                        <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                            Belum tersedia data kelurahan aktif untuk dianalisis.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    {{-- RINGKASAN ANGKA --}}
+                                    <div class="grid grid-cols-1 md:grid-cols-3 border border-slate-300 dark:border-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
+
+                                        <div class="p-5">
+                                            <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
+                                                Kelurahan Aktif
+                                            </p>
+                                            <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                                {{ number_format($totalKelurahan, 0, ',', '.') }}
+                                            </p>
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                Total wilayah dalam basis perhitungan.
+                                            </p>
+                                        </div>
+
+                                        <div class="p-5">
+                                            <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
+                                                Memiliki Usulan
+                                            </p>
+                                            <p class="text-3xl font-black font-serif text-emerald-700 dark:text-emerald-400">
+                                                {{ number_format($kelurahanDenganAspirasi, 0, ',', '.') }}
+                                            </p>
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}% dari kelurahan aktif.
+                                            </p>
+                                        </div>
+
+                                        <div class="p-5">
+                                            <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
+                                                Belum Memiliki Usulan
+                                            </p>
+                                            <p class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                {{ number_format($kelurahanTanpaAspirasi, 0, ',', '.') }}
+                                            </p>
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                {{ number_format(
+                                                    $totalKelurahan > 0
+                                                        ? ($kelurahanTanpaAspirasi / $totalKelurahan) * 100
+                                                        : 0,
+                                                    1, ',', '.'
+                                                ) }}% dari kelurahan aktif.
+                                            </p>
+                                        </div>
+
+                                    </div>
+
+                                    {{-- BAR CAKUPAN WILAYAH --}}
+                                    <div class="mt-5">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                                Cakupan wilayah yang memiliki usulan
+                                            </p>
+                                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                                {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}%
+                                            </p>
+                                        </div>
+
+                                        <div class="w-full h-3 flex bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                            <div
+                                                class="h-3 bg-slate-900 dark:bg-white"
+                                                style="width: {{ min(100, max(0, $persenCakupanKelurahan)) }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- AUDIT KETERPETaan USULAN --}}
+                                    <div class="mt-6 border border-slate-300 dark:border-slate-700 p-5">
+
+                                        <div class="mb-4">
+                                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
+                                                Audit Keterpetaan Usulan
+                                            </h3>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                                Memeriksa kelengkapan referensi wilayah pada setiap usulan.
+                                            </p>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+                                            {{-- PERSENTASE TERPETAKAN --}}
+                                            <div>
+                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                    Keterpetaan
+                                                </p>
+                                                <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                                    {{ number_format($persenPemetaanWilayah, 1, ',', '.') }}%
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
+                                                    dari {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
+                                                </p>
+                                            </div>
+
+                                            {{-- TANPA WILAYAH --}}
+                                            <div>
+                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                    Tanpa Wilayah
+                                                </p>
+                                                <p class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                    {{ number_format($usulanTanpaWilayah, 0, ',', '.') }}
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    Tidak memiliki referensi id_wilayah.
+                                                </p>
+                                            </div>
+
+                                            {{-- WILAYAH TIDAK VALID --}}
+                                            <div>
+                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                    Wilayah Tidak Valid
+                                                </p>
+                                                <p class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                    {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    Referensi bukan kelurahan aktif pada tenant ini.
+                                                </p>
+                                            </div>
+
+                                            {{-- TERPETAKAN --}}
+                                            <div>
+                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                    Berhasil Dipetakan
+                                                </p>
+                                                <p class="text-2xl font-black font-serif text-emerald-700 dark:text-emerald-400">
+                                                    {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    Terhubung dengan kelurahan aktif.
+                                                </p>
+                                            </div>
+
+                                        </div>
+
+                                        <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                                            <p class="text-[10px] italic text-slate-500 dark:text-slate-400">
+                                                Catatan metodologi: kategori tanpa wilayah dan wilayah tidak valid
+                                                merupakan usulan yang belum berhasil dipetakan.
+                                                Persentase keterpetaan mengukur kelengkapan pencatatan lokasi,
+                                                bukan pemerataan kebutuhan maupun alokasi pembangunan.
+                                            </p>
+                                        </div>
+
+                                        {{-- REKONSILIASI KETERPETAAN --}}
+                                        <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-5">
+
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                                                {{-- USULAN BELUM TERPETAKAN --}}
+                                                <div>
+                                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                        Total Belum Terpetakan
+                                                    </p>
+
+                                                    <div class="flex items-baseline gap-2">
+                                                        <span class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                            {{ number_format($usulanBelumTerpetakan, 0, ',', '.') }}
+                                                        </span>
+                                                        <span class="text-sm font-bold text-slate-500">
+                                                            ({{ number_format($persenBelumTerpetakan, 1, ',', '.') }}%)
+                                                        </span>
+                                                    </div>
+
+                                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                                        Gabungan usulan tanpa wilayah dan usulan dengan referensi wilayah tidak valid.
+                                                    </p>
+                                                </div>
+
+                                                {{-- STATUS REKONSILIASI --}}
+                                                <div>
+                                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                        Hasil Rekonsiliasi
+                                                    </p>
+
+                                                    @if((int) $selisihRekonsiliasiPemetaan === 0)
+                                                        <p class="text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                                                            <span class="inline-flex items-center gap-2">
+                                                                <span>✓</span>
+                                                                Seluruh usulan terhitung
+                                                            </span>
+                                                        </p>
+                                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                                            Tidak ditemukan selisih antara total usulan dan seluruh kategori keterpetaan.
+                                                        </p>
+                                                    @else
+                                                        <p class="text-lg font-bold text-red-700 dark:text-red-400">
+                                                            Perlu Pemeriksaan
+                                                        </p>
+                                                        <p class="text-xs text-red-600 dark:text-red-400 mt-2">
+                                                            Terdapat selisih
+                                                            {{ number_format($selisihRekonsiliasiPemetaan, 0, ',', '.') }}
+                                                            usulan dalam perhitungan keterpetaan.
+                                                        </p>
+                                                    @endif
+                                                </div>
+
+                                            </div>
+
+                                            <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-3">
+                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                    Formula Rekonsiliasi
+                                                </p>
+
+                                                <p class="text-xs font-mono text-slate-700 dark:text-slate-300">
+                                                    {{ number_format($totalUsulan, 0, ',', '.') }}
+                                                    =
+                                                    {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
+                                                    +
+                                                    {{ number_format($usulanTanpaWilayah, 0, ',', '.') }}
+                                                    +
+                                                    {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
+                                                </p>
+
+                                                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
+                                                    Total usulan = Terpetakan + Tanpa Wilayah + Wilayah Tidak Valid.
+                                                    Selisih ideal adalah 0.
+                                                </p>
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                    {{-- DISTRIBUSI TOP KELURAHAN DAN KEMANTREN --}}
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+
+                                        <div>
+                                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
+                                                Kelurahan dengan Usulan Terbanyak
+                                            </h3>
+
+                                            @if(!empty($topKelurahan))
+                                                <ol class="space-y-3">
+                                                    @foreach($topKelurahan as $index => $kel)
+                                                        <li class="flex items-center justify-between gap-3">
+                                                            <div class="flex items-center gap-3 min-w-0">
+                                                                <span class="text-lg font-black font-serif text-slate-300 dark:text-slate-600">
+                                                                    {{ $index + 1 }}
+                                                                </span>
+                                                                <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                                                    {{ $kel['nama'] }}
+                                                                </span>
+                                                            </div>
+                                                            <span class="text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                                                                {{ number_format($kel['total'], 0, ',', '.') }} usulan
+                                                            </span>
+                                                        </li>
+                                                    @endforeach
+                                                </ol>
+                                            @else
+                                                <p class="text-xs italic text-slate-500">
+                                                    Belum terdapat usulan pada kelurahan aktif.
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        <div>
+                                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
+                                                Sebaran Menurut Kemantren
+                                            </h3>
+
+                                            @if(!empty($topKecamatan))
+                                                <ol class="space-y-3">
+                                                    @foreach($topKecamatan as $index => $kec)
+                                                        <li class="flex items-center justify-between gap-3">
+                                                            <div class="flex items-center gap-3 min-w-0">
+                                                                <span class="text-lg font-black font-serif text-slate-300 dark:text-slate-600">
+                                                                    {{ $index + 1 }}
+                                                                </span>
+                                                                <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                                                    {{ $kec['nama'] }}
+                                                                </span>
+                                                            </div>
+                                                            <span class="text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                                                                {{ number_format($kec['total'], 0, ',', '.') }} usulan
+                                                            </span>
+                                                        </li>
+                                                    @endforeach
+                                                </ol>
+                                            @else
+                                                <p class="text-xs italic text-slate-500">
+                                                    Belum terdapat data sebaran pada tingkat kemantren.
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                    </div>
+
+                                    {{-- DAFTAR KELURAHAN TANPA USULAN --}}
+                                    <div class="mt-8 border-t border-slate-300 dark:border-slate-700 pt-6">
+
+                                        <div class="mb-4">
+                                            <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
+                                                Kelurahan Belum Memiliki Usulan
+                                            </h3>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                                Daftar kelurahan aktif yang belum memiliki usulan tercatat pada tahun berjalan.
+                                            </p>
+                                        </div>
+
+                                        @if(!empty($daftarKelurahanTanpaUsulan))
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                                                @foreach($daftarKelurahanTanpaUsulan as $namaKelurahan)
+                                                    <div class="flex items-center gap-2 border border-slate-200 dark:border-slate-700 px-3 py-2">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                                                        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                                            {{ $namaKelurahan }}
+                                                        </span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <div class="border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/20 p-4">
+                                                <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                                                    Seluruh kelurahan aktif telah memiliki minimal satu usulan tercatat.
+                                                </p>
+                                            </div>
+                                        @endif
+
+                                        <p class="text-[10px] italic text-slate-500 dark:text-slate-400 mt-3">
+                                            Tidak adanya usulan tercatat tidak otomatis berarti wilayah tersebut tidak memiliki kebutuhan pembangunan.
+                                        </p>
+
+                                    </div>
+
+                                    {{-- ANALISIS KONSENTRASI USULAN --}}
+                                    <div class="mt-9 border-t border-slate-300 dark:border-slate-700 pt-6">
+
+                                        <div class="mb-5">
+                                            <h3 class="text-lg font-bold font-serif text-slate-900 dark:text-white">
+                                                Tingkat Konsentrasi Usulan
+                                            </h3>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                                Proporsi usulan yang terkumpul pada kelurahan dengan jumlah usulan tertinggi.
+                                            </p>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                                            {{-- TOP 1 --}}
+                                            <div class="border border-slate-300 dark:border-slate-700 p-4">
+                                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
+                                                    Konsentrasi Top 1
+                                                </p>
+                                                <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                                    {{ number_format($persenTop1Kelurahan, 1, ',', '.') }}%
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    {{ number_format($totalUsulanTop1Kelurahan, 0, ',', '.') }}
+                                                    usulan pada 1 kelurahan teratas.
+                                                </p>
+                                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                                    <div
+                                                        class="h-2 bg-slate-900 dark:bg-white"
+                                                        style="width: {{ min(100, max(0, $persenTop1Kelurahan)) }}%">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {{-- TOP 3 --}}
+                                            <div class="border border-slate-300 dark:border-slate-700 p-4">
+                                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
+                                                    Konsentrasi Top 3
+                                                </p>
+                                                <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                                    {{ number_format($persenTop3Kelurahan, 1, ',', '.') }}%
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    {{ number_format($totalUsulanTop3Kelurahan, 0, ',', '.') }}
+                                                    usulan pada 3 kelurahan teratas.
+                                                </p>
+                                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                                    <div
+                                                        class="h-2 bg-slate-900 dark:bg-white"
+                                                        style="width: {{ min(100, max(0, $persenTop3Kelurahan)) }}%">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {{-- TOP 5 --}}
+                                            <div class="border border-slate-300 dark:border-slate-700 p-4">
+                                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 mb-2">
+                                                    Konsentrasi Top 5
+                                                </p>
+                                                <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                                    {{ number_format($persenTop5Kelurahan, 1, ',', '.') }}%
+                                                </p>
+                                                <p class="text-xs text-slate-500 mt-1">
+                                                    {{ number_format($totalUsulanTop5Kelurahan, 0, ',', '.') }}
+                                                    usulan pada 5 kelurahan teratas.
+                                                </p>
+                                                <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
+                                                    <div
+                                                        class="h-2 bg-slate-900 dark:bg-white"
+                                                        style="width: {{ min(100, max(0, $persenTop5Kelurahan)) }}%">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+
+                                        <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400 mt-4">
+                                            Persentase dihitung terhadap seluruh usulan pada tahun berjalan.
+                                            Konsentrasi tinggi menunjukkan penumpukan pencatatan usulan pada
+                                            sejumlah kecil kelurahan, tetapi tidak dengan sendirinya membuktikan
+                                            ketimpangan kebutuhan atau ketidakadilan alokasi pembangunan.
+                                        </p>
+                                    </div>
+
+                                    <div class="mt-6 border-l-2 border-amber-500 pl-3">
+                                        <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                                            Catatan metodologi: cakupan dihitung berdasarkan jumlah kelurahan aktif
+                                            yang memiliki minimal satu usulan. Seluruh sumber usulan diperhitungkan.
+                                            Indikator ini menggambarkan sebaran geografis usulan, bukan tingkat
+                                            partisipasi penduduk karena belum menggunakan denominator jumlah penduduk
+                                            atau rumah tangga.
+                                        </p>
+                                    </div>
+
+                                @endif
+                            </div>
+
+                            {{-- ================= KOMPOSISI SUMBER USULAN ================= --}}
+                            <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="mb-6">
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Asal Aspirasi
+                                    </p>
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                        Komposisi Sumber Usulan
+                                    </h2>
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                        Mengidentifikasi sumber yang membentuk jumlah usulan dan
+                                        komposisi sumber pada kelurahan dengan volume usulan tertinggi.
+                                    </p>
+                                </div>
+
+                                {{-- ARSIP LAMA TANPA SNAPSHOT KOMPOSISI SUMBER --}}
+                                @if($isArsip && !($arsipSumberLengkap ?? false))
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Data komposisi sumber usulan tidak tersedia dalam arsip versi ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Arsip dibuat sebelum analisis komposisi sumber tersedia.
+                                            Data tidak digantikan dengan kondisi terbaru.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    {{-- KOMPOSISI SELURUH USULAN --}}
+                                    <div class="border border-slate-300 dark:border-slate-700 p-5">
+
+                                        <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white mb-5">
+                                            Komposisi Seluruh Usulan
+                                        </h3>
+
+                                        @if(!empty($komposisiSumberUsulan))
+
+                                            <div class="space-y-5">
+
+                                                @foreach($komposisiSumberUsulan as $sumber)
+                                                    <div>
+                                                        <div class="flex justify-between items-center gap-3 mb-2">
+                                                            <div class="min-w-0">
+                                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                                    {{ str_replace('_', ' ', $sumber['sumber']) }}
+                                                                </p>
+                                                            </div>
+
+                                                            <div class="text-right whitespace-nowrap">
+                                                                <span class="text-sm font-black text-slate-900 dark:text-white">
+                                                                    {{ number_format($sumber['total'], 0, ',', '.') }}
+                                                                </span>
+                                                                <span class="text-xs text-slate-500 ml-1">
+                                                                    ({{ number_format($sumber['persen'], 1, ',', '.') }}%)
+                                                                </span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                            <div
+                                                                class="h-3 bg-slate-900 dark:bg-white"
+                                                                style="width: {{ min(100, max(0, $sumber['persen'])) }}%">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+
+                                            </div>
+
+                                            <div class="mt-6 pt-4 border-t border-slate-300 dark:border-slate-700 flex justify-between items-center">
+                                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                                    Total seluruh sumber
+                                                </p>
+                                                <p class="text-sm font-black text-slate-900 dark:text-white">
+                                                    {{ number_format(array_sum(array_column($komposisiSumberUsulan, 'total')), 0, ',', '.') }}
+                                                    usulan
+                                                </p>
+                                            </div>
+
+                                            {{-- REKONSILIASI KOMPOSISI SUMBER --}}
+                                            <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-5">
+
+                                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-4">
+                                                    Audit Rekonsiliasi Sumber Usulan
+                                                </h4>
+
+                                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                                                    {{-- TOTAL SUMBER --}}
+                                                    <div>
+                                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                            Total Menurut Sumber
+                                                        </p>
+                                                        <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                                            {{ number_format($totalSumberTercatat, 0, ',', '.') }}
+                                                        </p>
+                                                        <p class="text-xs text-slate-500 mt-1">
+                                                            Jumlah seluruh kategori sumber.
+                                                        </p>
+                                                    </div>
+
+                                                    {{-- SUMBER TERKLASIFIKASI --}}
+                                                    <div>
+                                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                            Sumber Terklasifikasi
+                                                        </p>
+                                                        <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                                            {{ number_format($persenSumberTerklasifikasi, 1, ',', '.') }}%
+                                                        </p>
+                                                        <p class="text-xs text-slate-500 mt-1">
+                                                            {{ number_format($totalSumberTerklasifikasi, 0, ',', '.') }}
+                                                            dari {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
+                                                        </p>
+                                                    </div>
+
+                                                    {{-- SELISIH --}}
+                                                    <div>
+                                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                            Selisih Rekonsiliasi
+                                                        </p>
+
+                                                        @if($statusRekonsiliasiSumber === 'SESUAI')
+                                                            <p class="text-2xl font-black font-serif text-emerald-700 dark:text-emerald-400">
+                                                                0
+                                                            </p>
+                                                            <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-1">
+                                                                Seluruh usulan terhitung
+                                                            </p>
+                                                        @else
+                                                            <p class="text-2xl font-black font-serif text-red-700 dark:text-red-400">
+                                                                {{ number_format($selisihRekonsiliasiSumber, 0, ',', '.') }}
+                                                            </p>
+                                                            <p class="text-xs font-bold text-red-700 dark:text-red-400 mt-1">
+                                                                Perlu pemeriksaan
+                                                            </p>
+                                                        @endif
+                                                    </div>
+
+                                                </div>
+
+                                                <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-3">
+                                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                        Formula Rekonsiliasi
+                                                    </p>
+
+                                                    <p class="text-xs font-mono text-slate-700 dark:text-slate-300">
+                                                        {{ number_format($totalUsulan, 0, ',', '.') }}
+                                                        =
+                                                        {{ number_format($totalSumberTercatat, 0, ',', '.') }}
+                                                        (Selisih:
+                                                        {{ number_format($selisihRekonsiliasiSumber, 0, ',', '.') }})
+                                                    </p>
+
+                                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
+                                                        Total usulan harus sama dengan jumlah seluruh kategori sumber,
+                                                        termasuk kategori tidak terklasifikasi. Selisih ideal adalah nol.
+                                                    </p>
+                                                </div>
+
+                                            </div>
+
+                                        @else
+
+                                            <p class="text-xs italic text-slate-500">
+                                                Belum tersedia data komposisi sumber usulan.
+                                            </p>
+
+                                        @endif
+
+                                    </div>
+
+                                    {{-- KOMPOSISI SUMBER PADA TOP KELURAHAN --}}
+                                    <div class="mt-8">
+
+                                        <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-5">
+                                            Komposisi Sumber pada Kelurahan dengan Usulan Terbanyak
+                                        </h3>
+
+                                        @if(!empty($komposisiSumberTopKelurahan))
+
+                                            <div class="space-y-6">
+
+                                                @foreach($komposisiSumberTopKelurahan as $kelurahan)
+                                                    <div class="border border-slate-300 dark:border-slate-700 p-4">
+
+                                                        <div class="flex justify-between items-center gap-3 mb-4">
+                                                            <p class="text-sm font-bold text-slate-900 dark:text-white">
+                                                                {{ $kelurahan['nama'] }}
+                                                            </p>
+
+                                                            <p class="text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                                                {{ number_format($kelurahan['total'], 0, ',', '.') }} usulan
+                                                            </p>
+                                                        </div>
+
+                                                        <div class="space-y-3">
+
+                                                            @foreach($kelurahan['komposisi'] as $sumber)
+                                                                <div>
+                                                                    <div class="flex justify-between items-center gap-3 mb-1">
+                                                                        <p class="text-xs text-slate-600 dark:text-slate-300">
+                                                                            {{ str_replace('_', ' ', $sumber['sumber']) }}
+                                                                        </p>
+
+                                                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                                                                            {{ number_format($sumber['total'], 0, ',', '.') }}
+                                                                            ({{ number_format($sumber['persen'], 1, ',', '.') }}%)
+                                                                        </p>
+                                                                    </div>
+
+                                                                    <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                                                        <div
+                                                                            class="h-2 bg-slate-900 dark:bg-white"
+                                                                            style="width: {{ min(100, max(0, $sumber['persen'])) }}%">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            @endforeach
+
+                                                        </div>
+
+                                                        {{-- AUDIT KONSISTENSI SUMBER PER KELURAHAN --}}
+                                                        @if(!$isArsip || ($arsipAuditSumberKelurahanLengkap ?? false))
+                                                            <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-4">
+
+                                                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                                                    Audit Konsistensi Komposisi Sumber
+                                                                </p>
+
+                                                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                                                                    <div>
+                                                                        <p class="text-[10px] text-slate-500 mb-1">
+                                                                            Total Menurut Wilayah
+                                                                        </p>
+                                                                        <p class="text-lg font-black text-slate-900 dark:text-white">
+                                                                            {{ number_format($kelurahan['totalMenurutWilayah'], 0, ',', '.') }}
+                                                                        </p>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <p class="text-[10px] text-slate-500 mb-1">
+                                                                            Total Menurut Sumber
+                                                                        </p>
+                                                                        <p class="text-lg font-black text-slate-900 dark:text-white">
+                                                                            {{ number_format($kelurahan['total'], 0, ',', '.') }}
+                                                                        </p>
+                                                                    </div>
+
+                                                                    <div>
+                                                                        <p class="text-[10px] text-slate-500 mb-1">
+                                                                            Selisih
+                                                                        </p>
+
+                                                                        @if($kelurahan['statusRekonsiliasi'] === 'SESUAI')
+                                                                            <p class="text-lg font-black text-emerald-700 dark:text-emerald-400">
+                                                                                0
+                                                                            </p>
+                                                                            <p class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                                                                                SESUAI
+                                                                            </p>
+                                                                        @else
+                                                                            <p class="text-lg font-black text-red-700 dark:text-red-400">
+                                                                                {{ number_format($kelurahan['selisihRekonsiliasi'], 0, ',', '.') }}
+                                                                            </p>
+                                                                            <p class="text-[10px] font-bold text-red-700 dark:text-red-400">
+                                                                                PERLU PEMERIKSAAN
+                                                                            </p>
+                                                                        @endif
+                                                                    </div>
+
+                                                                </div>
+
+                                                                <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-3">
+                                                                    Total menurut wilayah harus sama dengan penjumlahan seluruh kategori sumber.
+                                                                    Selisih ideal adalah nol.
+                                                                </p>
+
+                                                            </div>
+                                                        @else
+                                                            <div class="mt-5 border-t border-amber-300 dark:border-amber-700 pt-4">
+                                                                <p class="text-xs font-bold text-amber-700 dark:text-amber-400">
+                                                                    Audit konsistensi belum tersedia dalam arsip versi ini.
+                                                                </p>
+                                                                <p class="text-[10px] text-amber-600 dark:text-amber-500 mt-1">
+                                                                    Arsip dibuat sebelum pemeriksaan konsistensi komposisi sumber
+                                                                    per kelurahan diterapkan. Data arsip tidak digantikan
+                                                                    dengan kondisi terbaru.
+                                                                </p>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+
+                                            </div>
+
+                                        @else
+
+                                            <p class="text-xs italic text-slate-500">
+                                                Belum tersedia data kelurahan yang dapat dianalisis.
+                                            </p>
+
+                                        @endif
+
+                                    </div>
+
+                                    {{-- CATATAN METODOLOGI --}}
+                                    <div class="mt-6 border-l-2 border-amber-500 pl-3">
+                                        <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                                            Catatan metodologi: komposisi dihitung berdasarkan jumlah
+                                            usulan yang tercatat menurut sumbernya, bukan jumlah warga
+                                            unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap
+                                            masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam
+                                            rincian komposisi per kelurahan. Kategori tidak terklasifikasi
+                                            menampung sumber kosong atau nilai di luar kategori resmi.
+                                        </p>
+                                    </div>
+
+                                @endif
+
+                            </div>
+
+                            {{-- ================= AUDIT REKONSILIASI KPI ================= --}}
+                            <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="mb-6">
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Audit Konsistensi Data
+                                    </p>
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                        Audit Rekonsiliasi KPI Status
+                                    </h2>
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                        Memeriksa apakah pembagian usulan berdasarkan status telah
+                                        konsisten dengan jumlah usulan, estimasi biaya, dan pembiayaan tercatat.
+                                    </p>
+                                </div>
+
+                                @if($isArsip && !($arsipRekonsiliasiKpiLengkap ?? false))
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Audit rekonsiliasi KPI belum tersedia dalam arsip versi ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Arsip dibuat sebelum pemeriksaan rekonsiliasi KPI diterapkan.
+                                            Data arsip tidak digantikan dengan hasil perhitungan terbaru.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                                        {{-- AUDIT JUMLAH USULAN --}}
+                                        <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                                Rekonsiliasi Jumlah Usulan
+                                            </p>
+
+                                            <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                                {{ number_format($totalCountTerklasifikasi, 0, ',', '.') }}
+                                            </p>
+
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                Dari total {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
+                                            </p>
+
+                                            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                                <p class="text-[10px] uppercase font-bold text-slate-500">
+                                                    Selisih
+                                                </p>
+                                                <p class="text-lg font-black {{ $statusRekonsiliasiJumlah === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                                    {{ number_format($selisihRekonsiliasiJumlah, 0, ',', '.') }}
+                                                </p>
+                                                <span class="text-[10px] font-bold {{ $statusRekonsiliasiJumlah === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                                    {{ $statusRekonsiliasiJumlah }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {{-- AUDIT ESTIMASI --}}
+                                        <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                                Rekonsiliasi Estimasi Biaya
+                                            </p>
+
+                                            <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
+                                                Rp {{ number_format($totalEstimasiTerklasifikasi, 0, ',', '.') }}
+                                            </p>
+
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                Total estimasi: Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
+                                            </p>
+
+                                            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                                <p class="text-[10px] uppercase font-bold text-slate-500">
+                                                    Selisih
+                                                </p>
+                                                <p class="text-lg font-black {{ $statusRekonsiliasiEstimasi === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                                    Rp {{ number_format($selisihRekonsiliasiEstimasi, 0, ',', '.') }}
+                                                </p>
+                                                <span class="text-[10px] font-bold {{ $statusRekonsiliasiEstimasi === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                                    {{ $statusRekonsiliasiEstimasi }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {{-- AUDIT PEMBIAYAAN --}}
+                                        <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+                                                Rekonsiliasi Pembiayaan
+                                            </p>
+
+                                            <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
+                                                Rp {{ number_format($totalPaguTerklasifikasi, 0, ',', '.') }}
+                                            </p>
+
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                Total tercatat: Rp {{ number_format($totalPaguDisetujui, 0, ',', '.') }}
+                                            </p>
+
+                                            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                                <p class="text-[10px] uppercase font-bold text-slate-500">
+                                                    Selisih
+                                                </p>
+                                                <p class="text-lg font-black {{ $statusRekonsiliasiPagu === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                                    Rp {{ number_format($selisihRekonsiliasiPagu, 0, ',', '.') }}
+                                                </p>
+                                                <span class="text-[10px] font-bold {{ $statusRekonsiliasiPagu === 'SESUAI' ? 'text-emerald-600' : 'text-red-600' }}">
+                                                    {{ $statusRekonsiliasiPagu }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    {{-- RINCIAN KELOMPOK --}}
+                                    <div class="mt-6 border border-slate-300 dark:border-slate-700 p-5">
+
+                                        <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white mb-4">
+                                            Dasar Perhitungan Rekonsiliasi
+                                        </h3>
+
+                                        <div class="overflow-x-auto">
+                                            <table class="w-full text-xs">
+                                                <thead>
+                                                    <tr class="border-b border-slate-300 dark:border-slate-700 text-left">
+                                                        <th class="py-2 pr-3">Kelompok Status</th>
+                                                        <th class="py-2 px-3 text-right">Jumlah Usulan</th>
+                                                        <th class="py-2 px-3 text-right">Estimasi Biaya</th>
+                                                        <th class="py-2 pl-3 text-right">Pembiayaan</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="text-slate-700 dark:text-slate-300">
+                                                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                                                        <td class="py-3 pr-3 font-bold">Kelurahan</td>
+                                                        <td class="py-3 px-3 text-right">{{ number_format($countKel, 0, ',', '.') }}</td>
+                                                        <td class="py-3 px-3 text-right">Rp {{ number_format($estKel, 0, ',', '.') }}</td>
+                                                        <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKel, 0, ',', '.') }}</td>
+                                                    </tr>
+                                                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                                                        <td class="py-3 pr-3 font-bold">Kecamatan</td>
+                                                        <td class="py-3 px-3 text-right">{{ number_format($countKec, 0, ',', '.') }}</td>
+                                                        <td class="py-3 px-3 text-right">Rp {{ number_format($estKec, 0, ',', '.') }}</td>
+                                                        <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKec, 0, ',', '.') }}</td>
+                                                    </tr>
+                                                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                                                        <td class="py-3 pr-3 font-bold">SKPD</td>
+                                                        <td class="py-3 px-3 text-right">{{ number_format($countSkpd, 0, ',', '.') }}</td>
+                                                        <td class="py-3 px-3 text-right">Rp {{ number_format($estSkpd, 0, ',', '.') }}</td>
+                                                        <td class="py-3 pl-3 text-right">Rp {{ number_format($paguSkpd, 0, ',', '.') }}</td>
+                                                    </tr>
+                                                    <tr class="border-b border-slate-200 dark:border-slate-800">
+                                                        <td class="py-3 pr-3 font-bold text-amber-700 dark:text-amber-400">
+                                                            Belum Terklasifikasi
+                                                        </td>
+                                                        <td class="py-3 px-3 text-right">{{ number_format($countBelum, 0, ',', '.') }}</td>
+                                                        <td class="py-3 px-3 text-right">Rp {{ number_format($estBelum, 0, ',', '.') }}</td>
+                                                        <td class="py-3 pl-3 text-right">Rp {{ number_format($paguBelum, 0, ',', '.') }}</td>
+                                                    </tr>
+                                                    <tr class="font-black border-t-2 border-slate-900 dark:border-slate-300">
+                                                        <td class="py-3 pr-3">Total Kelompok</td>
+                                                        <td class="py-3 px-3 text-right">{{ number_format($totalCountTerklasifikasi, 0, ',', '.') }}</td>
+                                                        <td class="py-3 px-3 text-right">Rp {{ number_format($totalEstimasiTerklasifikasi, 0, ',', '.') }}</td>
+                                                        <td class="py-3 pl-3 text-right">Rp {{ number_format($totalPaguTerklasifikasi, 0, ',', '.') }}</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
+                                            Rekonsiliasi membandingkan penjumlahan empat kelompok status
+                                            dengan total KPI. Status SESUAI berarti selisih perhitungan
+                                            adalah nol. Pembiayaan tercatat bukan bukti alokasi APBD/DPA
+                                            atau realisasi anggaran.
+                                        </p>
+                                    </div>
+
+                                @endif
+                            </div>
+
+                            {{-- ================= RINCIAN STATUS BELUM TERKLASIFIKASI ================= --}}
+                            <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="mb-6">
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Pemeriksaan Status
+                                    </p>
+
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                        Rincian Status Belum Terklasifikasi
+                                    </h2>
+
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                        Mengidentifikasi status yang belum masuk kelompok Kelurahan,
+                                        Kecamatan, maupun SKPD agar penyebab ketidaklengkapan klasifikasi
+                                        dapat ditelusuri.
+                                    </p>
+                                </div>
+
+                                @if($isArsip && !($arsipRincianStatusBelumLengkap ?? false))
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Rincian status belum tersedia dalam arsip versi ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Arsip dibuat sebelum rincian status belum terklasifikasi
+                                            diterapkan. Data arsip tidak digantikan dengan hasil
+                                            perhitungan terbaru.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    @if(count($rincianStatusBelumTerklasifikasi ?? []) > 0)
+
+                                        <div class="overflow-x-auto border border-slate-300 dark:border-slate-700">
+                                            <table class="w-full text-left text-xs">
+                                                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                    <tr>
+                                                        <th class="px-4 py-3 font-bold">Status</th>
+                                                        <th class="px-4 py-3 text-right font-bold">Jumlah Usulan</th>
+                                                        <th class="px-4 py-3 text-right font-bold">Estimasi Biaya</th>
+                                                        <th class="px-4 py-3 text-right font-bold">Pembiayaan Tercatat</th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+
+                                                    @foreach($rincianStatusBelumTerklasifikasi as $rincian)
+                                                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+
+                                                            <td class="px-4 py-3">
+                                                                <p class="font-bold text-slate-900 dark:text-white">
+                                                                    {{ $rincian['nama'] }}
+                                                                </p>
+                                                                <p class="text-[10px] text-slate-500 mt-1">
+                                                                    Kode: {{ $rincian['kode'] ?? 'NULL' }}
+                                                                </p>
+                                                            </td>
+
+                                                            <td class="px-4 py-3 text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                                                                {{ number_format($rincian['total'], 0, ',', '.') }}
+                                                            </td>
+
+                                                            <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                                                                Rp {{ number_format($rincian['estimasi'], 0, ',', '.') }}
+                                                            </td>
+
+                                                            <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                                                                Rp {{ number_format($rincian['pembiayaan'], 0, ',', '.') }}
+                                                            </td>
+
+                                                        </tr>
+                                                    @endforeach
+
+                                                </tbody>
+
+                                                <tfoot class="bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white">
+                                                    <tr>
+                                                        <td class="px-4 py-3">Total Belum Terklasifikasi</td>
+                                                        <td class="px-4 py-3 text-right tabular-nums">
+                                                            {{ number_format($countBelum, 0, ',', '.') }}
+                                                        </td>
+                                                        <td class="px-4 py-3 text-right tabular-nums">
+                                                            Rp {{ number_format($estBelum, 0, ',', '.') }}
+                                                        </td>
+                                                        <td class="px-4 py-3 text-right tabular-nums">
+                                                            Rp {{ number_format($paguBelum, 0, ',', '.') }}
+                                                        </td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+
+                                    @else
+
+                                        <div class="border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/20 p-5">
+                                            <p class="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                                                Tidak ditemukan status di luar kelompok klasifikasi.
+                                            </p>
+                                            <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
+                                                Seluruh usulan telah masuk dalam kelompok status
+                                                Kelurahan, Kecamatan, atau SKPD.
+                                            </p>
+                                        </div>
+
+                                    @endif
+
+                                @endif
+
+                                <div class="mt-4 border-t border-slate-200 dark:border-slate-700 pt-3">
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                                        Rincian ini menunjukkan status yang belum dipetakan ke tiga
+                                        kelompok klasifikasi utama. Status yang belum dikenal tidak
+                                        otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan
+                                        lebih lanjut terhadap definisi dan alur statusnya.
+                                        Pembiayaan tercatat bukan bukti alokasi APBD/DPA atau realisasi.
+                                    </p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </details>
+
+                </section>
+
             </div>
         </div>
 
