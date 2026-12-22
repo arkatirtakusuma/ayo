@@ -110,11 +110,12 @@ class DashboardEksekutifController extends Controller
                 'pctPaguKec',
                 'pctPaguSkpd',
                 'pctPaguBelum',
-                'totalKampung',
-                'kampungDenganAspirasi',
-                'kampungTanpaAspirasi',
-                'persenCakupanKampung',
-                'topKampung',
+                'totalKelurahan',
+                'kelurahanDenganAspirasi',
+                'kelurahanTanpaAspirasi',
+                'persenCakupanKelurahan',
+                'topKelurahan',
+                'topKecamatan',
             ] as $key) {
                 if (!array_key_exists($key, $data)) {
                     $data[$key] = null;
@@ -139,11 +140,12 @@ class DashboardEksekutifController extends Controller
 
             $data['arsipKewilayahanLengkap'] =
             collect([
-                'totalKampung',
-                'kampungDenganAspirasi',
-                'kampungTanpaAspirasi',
-                'persenCakupanKampung',
-                'topKampung',
+                'totalKelurahan',
+                'kelurahanDenganAspirasi',
+                'kelurahanTanpaAspirasi',
+                'persenCakupanKelurahan',
+                'topKelurahan',
+                'topKecamatan',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
 
@@ -581,6 +583,7 @@ class DashboardEksekutifController extends Controller
             'pctCountBelum', 'pctEstBelum', 'pctPaguBelum', 'diagnosisKualitas',
             'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi',
             'persenCakupanKelurahan', 'topKelurahan',
+            'persenCakupanKelurahan', 'topKelurahan', 'topKecamatan',
         );
     }
 
