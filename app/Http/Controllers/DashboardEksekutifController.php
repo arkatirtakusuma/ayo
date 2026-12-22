@@ -110,6 +110,11 @@ class DashboardEksekutifController extends Controller
                 'pctPaguKec',
                 'pctPaguSkpd',
                 'pctPaguBelum',
+                'totalKampung',
+                'kampungDenganAspirasi',
+                'kampungTanpaAspirasi',
+                'persenCakupanKampung',
+                'topKampung',
             ] as $key) {
                 if (!array_key_exists($key, $data)) {
                     $data[$key] = null;
@@ -132,6 +137,16 @@ class DashboardEksekutifController extends Controller
             array_key_exists('diagnosisKualitas', $kpiRaw)
             && is_array($kpiRaw['diagnosisKualitas']);
 
+            $data['arsipKewilayahanLengkap'] =
+            collect([
+                'totalKampung',
+                'kampungDenganAspirasi',
+                'kampungTanpaAspirasi',
+                'persenCakupanKampung',
+                'topKampung',
+            ])->every(fn($key) => array_key_exists($key, $kpiRaw)
+                && $kpiRaw[$key] !== null);
+
         } else {
             // LIVE: data dihitung dari database terkini.
             $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
@@ -149,6 +164,7 @@ class DashboardEksekutifController extends Controller
 
             $data['arsipKlasifikasiLengkap'] = true;
             $data['arsipKualitasLengkap'] = true;
+            $data['arsipKewilayahanLengkap'] = true;
         }
 
         $data['tahunAktif'] = $tahunPilih;
@@ -400,20 +416,81 @@ class DashboardEksekutifController extends Controller
         })->count();
         $pctKhusus = $totalUsulan > 0 ? round(($totalUsulanKhusus / $totalUsulan) * 100, 1) : 0;
 
-        $totalKampung = \App\Models\Wilayah::where('tenant_id', $tenantId)->where('level', 'KAMPUNG')->count();
-        $jmlKampungAktif = (clone $baseQuery)->whereNotNull('id_kampung')->distinct()->count('id_kampung');
+        // --- ANALISIS CAKUPAN DAN SEBARAN ASPIRASI PER KELURAHAN ---
+        // Denominator menggunakan seluruh kelurahan aktif.
+        // Setiap usulan dihitung berdasarkan id_wilayah.
+        // id_wilayah pada usulan harus menunjuk ke wilayah level KELURAHAN.
 
-        $topKampung = (clone $baseQuery)->select('id_kampung', DB::raw('count(*) as total'))
-            ->whereNotNull('id_kampung')->groupBy('id_kampung')->orderByDesc('total')->take(5)
-            ->with('kampung:id,nama')->get()
-            ->map(fn($k) => ['nama' => $k->kampung?->nama ?? 'Tanpa Nama', 'total' => (int) $k->total])->toArray();
+        $rekapAspirasiKelurahan = (clone $baseQuery)
+            ->whereNotNull('id_wilayah')
+            ->select('id_wilayah', DB::raw('COUNT(*) AS total'))
+            ->groupBy('id_wilayah');
 
-        $topKecamatan = (clone $baseQuery)->whereNotNull('id_wilayah')
-            ->select('id_wilayah', DB::raw('count(*) as total'))
-            ->with('wilayah:id,nama,id_induk,level')->groupBy('id_wilayah')->get()
+        $dataKelurahan = \App\Models\Wilayah::query()
+            ->where('wilayah.tenant_id', $tenantId)
+            ->where('wilayah.level', 'KELURAHAN')
+            ->where('wilayah.aktif', true)
+            ->leftJoinSub(
+                $rekapAspirasiKelurahan,
+                'rekap_kelurahan',
+                function ($join) {
+                    $join->on('wilayah.id', '=', 'rekap_kelurahan.id_wilayah');
+                }
+            )
+            ->select(
+                'wilayah.id',
+                'wilayah.nama',
+                DB::raw('COALESCE(rekap_kelurahan.total, 0) AS total')
+            )
+            ->orderByDesc('total')
+            ->orderBy('wilayah.nama')
+            ->get()
+            ->map(fn($k) => [
+                'id' => (int) $k->id,
+                'nama' => $k->nama,
+                'total' => (int) $k->total,
+            ]);
+
+        $totalKelurahan = $dataKelurahan->count();
+
+        $kelurahanDenganAspirasi = $dataKelurahan
+            ->where('total', '>', 0)
+            ->count();
+
+        $kelurahanTanpaAspirasi = $totalKelurahan - $kelurahanDenganAspirasi;
+
+        $persenCakupanKelurahan = $totalKelurahan > 0
+            ? round(($kelurahanDenganAspirasi / $totalKelurahan) * 100, 1)
+            : 0;
+
+        $topKelurahan = $dataKelurahan
+            ->where('total', '>', 0)
+            ->take(5)
+            ->values()
+            ->map(fn($k) => [
+                'nama' => $k['nama'],
+                'total' => $k['total'],
+            ])
+            ->toArray();
+
+        // Rekapitulasi usulan per kemantren.
+        // Setiap usulan dihubungkan melalui kelurahan induknya.
+        $topKecamatan = (clone $baseQuery)
+            ->whereNotNull('id_wilayah')
+            ->select('id_wilayah', DB::raw('COUNT(*) AS total'))
+            ->with('wilayah:id,nama,id_induk,level')
+            ->groupBy('id_wilayah')
+            ->get()
             ->groupBy(fn($u) => $u->wilayah?->induk?->nama ?? 'Tidak Diketahui')
-            ->map(fn($group) => $group->sum('total'))->sortDesc()->take(3)
-            ->map(fn($total, $nama) => ['nama' => $nama, 'total' => (int) $total])->values()->toArray();
+            ->map(fn($group) => $group->sum('total'))
+            ->sortDesc()
+            ->take(3)
+            ->map(fn($total, $nama) => [
+                'nama' => $nama,
+                'total' => (int) $total,
+            ])
+            ->values()
+            ->toArray();
 
         // --- DIAGNOSIS KELENGKAPAN DATA ASPIRASI OPERATOR ---
         // Hanya mengukur aspirasi yang berasal dari Kelurahan,
@@ -484,9 +561,14 @@ class DashboardEksekutifController extends Controller
                 'difabel' => ['n' => (int) ($khususRaw->n_difabel ?? 0), 'est' => (float) ($khususRaw->est_difabel ?? 0)],
                 'miskin' => ['n' => (int) ($khususRaw->n_miskin ?? 0), 'est' => (float) ($khususRaw->est_miskin ?? 0)],
             ],
-            'totalEstKhusus' => (float) ($khususRaw->total_est_khusus ?? 0), 'totalPaguKhusus' => (float) ($khususRaw->total_pagu_khusus ?? 0),
-            'totalKampung' => $totalKampung, 'jmlKampungAktif' => $jmlKampungAktif,
-            'topKampung' => $topKampung, 'topKecamatan' => $topKecamatan,
+            'totalEstKhusus' => (float) ($khususRaw->total_est_khusus ?? 0),
+            'totalPaguKhusus' => (float) ($khususRaw->total_pagu_khusus ?? 0),
+            'totalKelurahan' => $totalKelurahan,
+            'kelurahanDenganAspirasi' => $kelurahanDenganAspirasi,
+            'kelurahanTanpaAspirasi' => $kelurahanTanpaAspirasi,
+            'persenCakupanKelurahan' => $persenCakupanKelurahan,
+            'topKelurahan' => $topKelurahan,
+            'topKecamatan' => $topKecamatan,
         ]);
 
         return compact(
@@ -497,6 +579,8 @@ class DashboardEksekutifController extends Controller
             'topIsu', 'narasi', 'namaPemda', 'namaAplikasi',
             'countBelum', 'estBelum', 'paguBelum',
             'pctCountBelum', 'pctEstBelum', 'pctPaguBelum', 'diagnosisKualitas',
+            'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi',
+            'persenCakupanKelurahan', 'topKelurahan',
         );
     }
 
@@ -841,8 +925,8 @@ class DashboardEksekutifController extends Controller
         $rp = fn($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
         $num = fn($n) => number_format((float) $n, 0, ',', '.');
 
-        $lblKampung = label_kampung(); $lblKampungLow = label_kampung_lower();
-        $lblKelurahanLow = label_kelurahan_lower(); $lblWilayahLow = label_wilayah_lower();
+        $lblKelurahanLow = label_kelurahan_lower();
+        $lblWilayahLow = label_wilayah_lower();
         $app = $d['namaAplikasi'];
 
         if ($d['totalUsulan'] === 0) {
@@ -892,27 +976,74 @@ class DashboardEksekutifController extends Controller
             $p3 .= "Perlu dicatat bahwa satu usulan dapat menyasar lebih dari satu kelompok, sehingga jumlah rincian tidak sama dengan total usulan kelompok rentan.";
         }
 
-        // P4
-        $p4 = "Partisipasi wilayah tercatat dari {$num($d['jmlKampungAktif'])} {$lblKampungLow} dari total {$num($d['totalKampung'])} {$lblKampungLow} yang ada di wilayah ini. ";
-        if (count($d['topKampung']) > 0) {
-            $kampungLabels = [];
-            foreach ($d['topKampung'] as $idx => $k) {
-                $kampungLabels[] = $idx === 0 ? "{$k['nama']} dengan {$num($k['total'])} usulan" : "{$k['nama']} ({$num($k['total'])})";
+        // P4 - CAKUPAN DAN SEBARAN ASPIRASI PER KELURAHAN
+        $totalKelurahanP4 = (int) ($d['totalKelurahan'] ?? 0);
+        $kelurahanAdaP4 = (int) ($d['kelurahanDenganAspirasi'] ?? 0);
+        $kelurahanTanpaP4 = (int) ($d['kelurahanTanpaAspirasi'] ?? 0);
+
+        $persenTanpaAspirasiP4 = $totalKelurahanP4 > 0
+            ? round(($kelurahanTanpaP4 / $totalKelurahanP4) * 100, 1)
+            : 0;
+
+        $p4 = "Cakupan usulan pembangunan baru menjangkau "
+            . "{$num($kelurahanAdaP4)} dari {$num($totalKelurahanP4)} "
+            . "kelurahan aktif ({$d['persenCakupanKelurahan']}%). ";
+
+        $p4 .= "{$num($kelurahanTanpaP4)} kelurahan "
+            . "({$persenTanpaAspirasiP4}%) belum memiliki usulan "
+            . "yang tercatat pada tahun berjalan. ";
+
+        if (count($d['topKelurahan']) > 0) {
+            $kelurahanLabels = [];
+
+            foreach ($d['topKelurahan'] as $idx => $k) {
+                $kelurahanLabels[] = $idx === 0
+                    ? "{$k['nama']} dengan {$num($k['total'])} usulan"
+                    : "{$k['nama']} ({$num($k['total'])})";
             }
-            if (count($kampungLabels) === 1) $daftarKampung = $kampungLabels[0];
-            elseif (count($kampungLabels) === 2) $daftarKampung = $kampungLabels[0] . ' dan ' . $kampungLabels[1];
-            else { $last = array_pop($kampungLabels); $daftarKampung = implode(', ', $kampungLabels) . ', diikuti ' . $last; }
-            $p4 .= "{$lblKampung} paling aktif adalah {$daftarKampung}. ";
+
+            if (count($kelurahanLabels) === 1) {
+                $daftarKelurahan = $kelurahanLabels[0];
+            } elseif (count($kelurahanLabels) === 2) {
+                $daftarKelurahan = $kelurahanLabels[0] . ' dan ' . $kelurahanLabels[1];
+            } else {
+                $last = array_pop($kelurahanLabels);
+                $daftarKelurahan = implode(', ', $kelurahanLabels) . ', dan ' . $last;
+            }
+
+            $p4 .= "Distribusi usulan masih terkonsentrasi di "
+                . "{$daftarKelurahan}. ";
         }
+
         if (count($d['topKecamatan']) > 0) {
             $kecLabels = [];
+
             foreach ($d['topKecamatan'] as $idx => $k) {
-                $kecLabels[] = $idx === 0 ? "{$k['nama']} mencatat {$num($k['total'])} usulan" : "{$k['nama']} ({$num($k['total'])})";
+                $kecLabels[] = $idx === 0
+                    ? "{$k['nama']} dengan {$num($k['total'])} usulan"
+                    : "{$k['nama']} ({$num($k['total'])})";
             }
-            if (count($kecLabels) === 1) $daftarKec = $kecLabels[0];
-            elseif (count($kecLabels) === 2) $daftarKec = $kecLabels[0] . ' dan ' . $kecLabels[1];
-            else { $last = array_pop($kecLabels); $daftarKec = implode(', ', $kecLabels) . ', diikuti ' . $last; }
-            $p4 .= "Di tingkat {$lblWilayahLow}, {$daftarKec}.";
+
+            if (count($kecLabels) === 1) {
+                $daftarKec = $kecLabels[0];
+            } elseif (count($kecLabels) === 2) {
+                $daftarKec = $kecLabels[0] . ' dan ' . $kecLabels[1];
+            } else {
+                $last = array_pop($kecLabels);
+                $daftarKec = implode(', ', $kecLabels) . ', dan ' . $last;
+            }
+
+            $p4 .= "Pada tingkat {$lblWilayahLow}, usulan terbanyak "
+                . "tercatat di {$daftarKec}. ";
+        }
+
+        if ($kelurahanTanpaP4 > 0) {
+            $p4 .= "Kondisi ini menunjukkan konsentrasi geografis usulan "
+                . "yang tinggi dan belum meratanya cakupan wilayah dalam "
+                . "proses penjaringan aspirasi. Namun, angka tersebut belum "
+                . "dapat digunakan untuk menyimpulkan tingkat partisipasi "
+                . "penduduk karena belum memperhitungkan jumlah penduduk "
+                . "maupun rumah tangga di setiap kelurahan.";
         }
 
         return ['p1' => $p1, 'p2' => $p2, 'p3' => $p3, 'p4' => rtrim($p4)];
