@@ -728,21 +728,49 @@ class DashboardEksekutifController extends Controller
                 ->get();
         }
 
+        // Indeks jumlah usulan per kelurahan sebagai pembanding.
+        $rekapKelurahanKeyed = $dataKelurahan->keyBy('id');
+
+        // Bentuk komposisi sumber sekaligus audit konsistensi.
         $komposisiSumberTopKelurahan = $rekapSumberTopKelurahan
             ->groupBy('id_wilayah')
-            ->map(function ($items) {
-                $totalKelurahanSumber = (int) $items->sum('total');
+            ->map(function ($items) use ($rekapKelurahanKeyed) {
+
+                $idKelurahan = (int) $items->first()->id_wilayah;
+
+                // Jumlah berdasarkan penjumlahan seluruh kategori sumber.
+                $totalMenurutSumber = (int) $items->sum('total');
+
+                // Jumlah pembanding dari rekapitulasi wilayah.
+                $totalMenurutWilayah = (int) (
+                    $rekapKelurahanKeyed->get($idKelurahan)['total'] ?? 0
+                );
+
+                // Selisih ideal harus nol.
+                $selisih = $totalMenurutWilayah - $totalMenurutSumber;
 
                 return [
-                    'id' => (int) $items->first()->id_wilayah,
+                    'id' => $idKelurahan,
                     'nama' => $items->first()->nama_kelurahan,
-                    'total' => $totalKelurahanSumber,
+
+                    // Total berdasarkan komposisi sumber.
+                    'total' => $totalMenurutSumber,
+
+                    // Total pembanding berdasarkan data wilayah.
+                    'totalMenurutWilayah' => $totalMenurutWilayah,
+
+                    // Hasil audit.
+                    'selisihRekonsiliasi' => $selisih,
+                    'statusRekonsiliasi' => $selisih === 0
+                        ? 'SESUAI'
+                        : 'SELISIH',
+
                     'komposisi' => $items->map(fn($item) => [
                         'sumber' => $item->sumber,
                         'total' => (int) $item->total,
-                        'persen' => $totalKelurahanSumber > 0
+                        'persen' => $totalMenurutSumber > 0
                             ? round(
-                                ((int) $item->total / $totalKelurahanSumber) * 100,
+                                ((int) $item->total / $totalMenurutSumber) * 100,
                                 1
                             )
                             : 0,
