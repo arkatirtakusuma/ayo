@@ -127,6 +127,9 @@ class DashboardEksekutifController extends Controller
                 'usulanTanpaWilayah',
                 'usulanWilayahTidakValid',
                 'persenPemetaanWilayah',
+                'usulanBelumTerpetakan',
+                'persenBelumTerpetakan',
+                'selisihRekonsiliasiPemetaan',
             ] as $key) {
                 if (!array_key_exists($key, $data)) {
                     $data[$key] = null;
@@ -168,6 +171,9 @@ class DashboardEksekutifController extends Controller
                 'usulanTanpaWilayah',
                 'usulanWilayahTidakValid',
                 'persenPemetaanWilayah',
+                'usulanBelumTerpetakan',
+                'persenBelumTerpetakan',
+                'selisihRekonsiliasiPemetaan',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
         } else {
@@ -516,6 +522,23 @@ class DashboardEksekutifController extends Controller
             ? round(($usulanTerpetakanKelurahan / $totalUsulan) * 100, 1)
             : 0;
 
+        // --- REKONSILIASI KETERPETAAN SELURUH USULAN ---
+        // Gabungan usulan yang belum berhasil dipetakan.
+        $usulanBelumTerpetakan =
+        $usulanTanpaWilayah + $usulanWilayahTidakValid;
+
+        $persenBelumTerpetakan = $totalUsulan > 0
+        ? round(($usulanBelumTerpetakan / $totalUsulan) * 100, 1)
+        : 0;
+
+        // Nilai ideal harus nol.
+        // Nilai selain nol menunjukkan ada ketidaksesuaian perhitungan.
+        $selisihRekonsiliasiPemetaan = $totalUsulan - (
+        $usulanTerpetakanKelurahan
+        + $usulanTanpaWilayah
+        + $usulanWilayahTidakValid
+        );
+
         $persenCakupanKelurahan = $totalKelurahan > 0
             ? round(($kelurahanDenganAspirasi / $totalKelurahan) * 100, 1)
             : 0;
@@ -683,7 +706,10 @@ class DashboardEksekutifController extends Controller
             'usulanTerpetakanKelurahan',
             'usulanTanpaWilayah',
             'usulanWilayahTidakValid',
-            'persenPemetaanWilayah', 
+            'persenPemetaanWilayah',
+            'usulanBelumTerpetakan',
+            'persenBelumTerpetakan',
+            'selisihRekonsiliasiPemetaan', 
             'persenCakupanKelurahan', 'topKelurahan',
             'persenCakupanKelurahan', 'topKelurahan', 'topKecamatan',
             'totalUsulanTop1Kelurahan', 'totalUsulanTop3Kelurahan',
