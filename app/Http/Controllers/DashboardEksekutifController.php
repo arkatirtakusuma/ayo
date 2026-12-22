@@ -692,6 +692,9 @@ class DashboardEksekutifController extends Controller
             'persenTop1Kelurahan' => $persenTop1Kelurahan,
             'persenTop3Kelurahan' => $persenTop3Kelurahan,
             'persenTop5Kelurahan' => $persenTop5Kelurahan,
+            'totalUsulanTop3Kelurahan' => $totalUsulanTop3Kelurahan,
+            'usulanBelumTerpetakan' => $usulanBelumTerpetakan,
+            'persenBelumTerpetakan' => $persenBelumTerpetakan,
         ]);
 
         return compact(
@@ -1120,6 +1123,12 @@ class DashboardEksekutifController extends Controller
             ? round(($kelurahanTanpaP4 / $totalKelurahanP4) * 100, 1)
             : 0;
 
+        $totalBelumTerpetakanP4 = (int) ($d['usulanBelumTerpetakan'] ?? 0);
+        $persenBelumTerpetakanP4 = (float) ($d['persenBelumTerpetakan'] ?? 0);
+
+        $totalTop3P4 = (int) ($d['totalUsulanTop3Kelurahan'] ?? 0);
+        $persenTop3P4 = (float) ($d['persenTop3Kelurahan'] ?? 0);
+
         $p4 = "Cakupan usulan pembangunan baru menjangkau "
             . "{$num($kelurahanAdaP4)} dari {$num($totalKelurahanP4)} "
             . "kelurahan aktif ({$d['persenCakupanKelurahan']}%). ";
@@ -1127,6 +1136,12 @@ class DashboardEksekutifController extends Controller
         $p4 .= "{$num($kelurahanTanpaP4)} kelurahan "
             . "({$persenTanpaAspirasiP4}%) belum memiliki usulan "
             . "yang tercatat pada tahun berjalan. ";
+
+        if ($totalTop3P4 > 0) {
+            $p4 .= "Tiga kelurahan dengan jumlah usulan terbanyak "
+                . "mencatat {$num($totalTop3P4)} usulan, "
+                . "setara {$persenTop3P4}% dari seluruh usulan. ";
+        }
 
         if (count($d['topKelurahan']) > 0) {
             $kelurahanLabels = [];
@@ -1146,7 +1161,7 @@ class DashboardEksekutifController extends Controller
                 $daftarKelurahan = implode(', ', $kelurahanLabels) . ', dan ' . $last;
             }
 
-            $p4 .= "Distribusi usulan masih terkonsentrasi di "
+            $p4 .= "Jumlah usulan terbanyak tercatat di "
                 . "{$daftarKelurahan}. ";
         }
 
@@ -1168,17 +1183,27 @@ class DashboardEksekutifController extends Controller
                 $daftarKec = implode(', ', $kecLabels) . ', dan ' . $last;
             }
 
-            $p4 .= "Pada tingkat {$lblWilayahLow}, usulan terbanyak "
+            $p4 .= "Pada tingkat {$lblWilayahLow}, jumlah usulan terbanyak "
                 . "tercatat di {$daftarKec}. ";
         }
 
-        if ($kelurahanTanpaP4 > 0) {
-            $p4 .= "Kondisi ini menunjukkan konsentrasi geografis usulan "
-                . "yang tinggi dan belum meratanya cakupan wilayah dalam "
-                . "proses penjaringan aspirasi. Namun, angka tersebut belum "
-                . "dapat digunakan untuk menyimpulkan tingkat partisipasi "
-                . "penduduk karena belum memperhitungkan jumlah penduduk "
-                . "maupun rumah tangga di setiap kelurahan.";
+        if ($totalBelumTerpetakanP4 > 0) {
+            $p4 .= "{$num($totalBelumTerpetakanP4)} usulan "
+                . "({$persenBelumTerpetakanP4}%) belum berhasil dipetakan "
+                . "ke kelurahan aktif karena tidak memiliki referensi wilayah "
+                . "atau memiliki referensi wilayah yang tidak valid. ";
+        }
+
+        if ($kelurahanTanpaP4 > 0 || $totalBelumTerpetakanP4 > 0) {
+            $p4 .= "Kombinasi kelurahan tanpa usulan tercatat, konsentrasi "
+                . "usulan pada wilayah tertentu, dan data lokasi yang belum "
+                . "terpetakan perlu menjadi perhatian dalam evaluasi jangkauan "
+                . "penjaringan aspirasi. Kondisi ini merupakan indikasi "
+                . "ketidakmerataan pencatatan wilayah, bukan bukti bahwa "
+                . "wilayah tersebut tidak memiliki kebutuhan pembangunan. "
+                . "Angka ini juga belum mengukur tingkat partisipasi penduduk "
+                . "karena belum memperhitungkan jumlah penduduk maupun "
+                . "rumah tangga di setiap kelurahan.";
         }
 
         return ['p1' => $p1, 'p2' => $p2, 'p3' => $p3, 'p4' => rtrim($p4)];
