@@ -675,6 +675,84 @@
                                 </p>
                             </div>
 
+                            {{-- REKONSILIASI KETERPETAAN --}}
+                            <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-5">
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                                    {{-- USULAN BELUM TERPETAKAN --}}
+                                    <div>
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                            Total Belum Terpetakan
+                                        </p>
+
+                                        <div class="flex items-baseline gap-2">
+                                            <span class="text-2xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                                {{ number_format($usulanBelumTerpetakan, 0, ',', '.') }}
+                                            </span>
+                                            <span class="text-sm font-bold text-slate-500">
+                                                ({{ number_format($persenBelumTerpetakan, 1, ',', '.') }}%)
+                                            </span>
+                                        </div>
+
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                            Gabungan usulan tanpa wilayah dan usulan dengan referensi wilayah tidak valid.
+                                        </p>
+                                    </div>
+
+                                    {{-- STATUS REKONSILIASI --}}
+                                    <div>
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                            Hasil Rekonsiliasi
+                                        </p>
+
+                                        @if((int) $selisihRekonsiliasiPemetaan === 0)
+                                            <p class="text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                                                <span class="inline-flex items-center gap-2">
+                                                    <span>✓</span>
+                                                    Seluruh usulan terhitung
+                                                </span>
+                                            </p>
+                                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                                Tidak ditemukan selisih antara total usulan dan seluruh kategori keterpetaan.
+                                            </p>
+                                        @else
+                                            <p class="text-lg font-bold text-red-700 dark:text-red-400">
+                                                Perlu Pemeriksaan
+                                            </p>
+                                            <p class="text-xs text-red-600 dark:text-red-400 mt-2">
+                                                Terdapat selisih
+                                                {{ number_format($selisihRekonsiliasiPemetaan, 0, ',', '.') }}
+                                                usulan dalam perhitungan keterpetaan.
+                                            </p>
+                                        @endif
+                                    </div>
+
+                                </div>
+
+                                <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-3">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                        Formula Rekonsiliasi
+                                    </p>
+
+                                    <p class="text-xs font-mono text-slate-700 dark:text-slate-300">
+                                        {{ number_format($totalUsulan, 0, ',', '.') }}
+                                        =
+                                        {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
+                                        +
+                                        {{ number_format($usulanTanpaWilayah, 0, ',', '.') }}
+                                        +
+                                        {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
+                                    </p>
+
+                                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
+                                        Total usulan = Terpetakan + Tanpa Wilayah + Wilayah Tidak Valid.
+                                        Selisih ideal adalah 0.
+                                    </p>
+                                </div>
+
+                            </div>
+
                         </div>
 
                         {{-- DISTRIBUSI TOP KELURAHAN DAN KEMANTREN --}}
