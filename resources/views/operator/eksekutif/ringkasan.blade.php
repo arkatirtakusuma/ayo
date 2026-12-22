@@ -1036,6 +1036,88 @@
                                     </p>
                                 </div>
 
+                                {{-- REKONSILIASI KOMPOSISI SUMBER --}}
+                                <div class="mt-5 border-t border-slate-300 dark:border-slate-700 pt-5">
+
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-4">
+                                        Audit Rekonsiliasi Sumber Usulan
+                                    </h4>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                                        {{-- TOTAL SUMBER --}}
+                                        <div>
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                Total Menurut Sumber
+                                            </p>
+                                            <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                                {{ number_format($totalSumberTercatat, 0, ',', '.') }}
+                                            </p>
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                Jumlah seluruh kategori sumber.
+                                            </p>
+                                        </div>
+
+                                        {{-- SUMBER TERKLASIFIKASI --}}
+                                        <div>
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                Sumber Terklasifikasi
+                                            </p>
+                                            <p class="text-2xl font-black font-serif text-slate-900 dark:text-white">
+                                                {{ number_format($persenSumberTerklasifikasi, 1, ',', '.') }}%
+                                            </p>
+                                            <p class="text-xs text-slate-500 mt-1">
+                                                {{ number_format($totalSumberTerklasifikasi, 0, ',', '.') }}
+                                                dari {{ number_format($totalUsulan, 0, ',', '.') }} usulan.
+                                            </p>
+                                        </div>
+
+                                        {{-- SELISIH --}}
+                                        <div>
+                                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                                Selisih Rekonsiliasi
+                                            </p>
+
+                                            @if($statusRekonsiliasiSumber === 'SESUAI')
+                                                <p class="text-2xl font-black font-serif text-emerald-700 dark:text-emerald-400">
+                                                    0
+                                                </p>
+                                                <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-1">
+                                                    Seluruh usulan terhitung
+                                                </p>
+                                            @else
+                                                <p class="text-2xl font-black font-serif text-red-700 dark:text-red-400">
+                                                    {{ number_format($selisihRekonsiliasiSumber, 0, ',', '.') }}
+                                                </p>
+                                                <p class="text-xs font-bold text-red-700 dark:text-red-400 mt-1">
+                                                    Perlu pemeriksaan
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                    </div>
+
+                                    <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-3">
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+                                            Formula Rekonsiliasi
+                                        </p>
+
+                                        <p class="text-xs font-mono text-slate-700 dark:text-slate-300">
+                                            {{ number_format($totalUsulan, 0, ',', '.') }}
+                                            =
+                                            {{ number_format($totalSumberTercatat, 0, ',', '.') }}
+                                            (Selisih:
+                                            {{ number_format($selisihRekonsiliasiSumber, 0, ',', '.') }})
+                                        </p>
+
+                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
+                                            Total usulan harus sama dengan jumlah seluruh kategori sumber,
+                                            termasuk kategori tidak terklasifikasi. Selisih ideal adalah nol.
+                                        </p>
+                                    </div>
+
+                                </div>
+
                             @else
 
                                 <p class="text-xs italic text-slate-500">

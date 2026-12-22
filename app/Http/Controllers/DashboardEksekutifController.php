@@ -176,11 +176,18 @@ class DashboardEksekutifController extends Controller
                 'selisihRekonsiliasiPemetaan',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
-            $data['arsipSumberLengkap'] =
-                array_key_exists('komposisiSumberUsulan', $kpiRaw)
-                && array_key_exists('komposisiSumberTopKelurahan', $kpiRaw)
-                && is_array($kpiRaw['komposisiSumberUsulan'])
-                && is_array($kpiRaw['komposisiSumberTopKelurahan']);
+                $data['arsipSumberLengkap'] = collect([
+                    'komposisiSumberUsulan',
+                    'komposisiSumberTopKelurahan',
+                    'totalSumberTercatat',
+                    'selisihRekonsiliasiSumber',
+                    'statusRekonsiliasiSumber',
+                    'totalSumberTerklasifikasi',
+                    'persenSumberTerklasifikasi',
+                ])->every(fn($key) => array_key_exists($key, $kpiRaw)
+                    && $kpiRaw[$key] !== null)
+                    && is_array($kpiRaw['komposisiSumberUsulan'])
+                    && is_array($kpiRaw['komposisiSumberTopKelurahan']);
         } else {
             // LIVE: data dihitung dari database terkini.
             $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
