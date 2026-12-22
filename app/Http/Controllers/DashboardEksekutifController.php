@@ -116,6 +116,12 @@ class DashboardEksekutifController extends Controller
                 'persenCakupanKelurahan',
                 'topKelurahan',
                 'topKecamatan',
+                'totalUsulanTop1Kelurahan',
+                'totalUsulanTop3Kelurahan',
+                'totalUsulanTop5Kelurahan',
+                'persenTop1Kelurahan',
+                'persenTop3Kelurahan',
+                'persenTop5Kelurahan',
             ] as $key) {
                 if (!array_key_exists($key, $data)) {
                     $data[$key] = null;
@@ -146,9 +152,14 @@ class DashboardEksekutifController extends Controller
                 'persenCakupanKelurahan',
                 'topKelurahan',
                 'topKecamatan',
+                'totalUsulanTop1Kelurahan',
+                'totalUsulanTop3Kelurahan',
+                'totalUsulanTop5Kelurahan',
+                'persenTop1Kelurahan',
+                'persenTop3Kelurahan',
+                'persenTop5Kelurahan',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
-
         } else {
             // LIVE: data dihitung dari database terkini.
             $data = $this->hitungDataRingkasan($tenantId, $tahunPilih);
@@ -475,6 +486,36 @@ class DashboardEksekutifController extends Controller
             ])
             ->toArray();
 
+        // --- ANALISIS KONSENTRASI USULAN ANTAR-KELURAHAN ---
+        // Persentase dihitung terhadap seluruh usulan tahun berjalan,
+        // bukan hanya usulan yang berhasil dipetakan ke kelurahan.
+        $totalUsulanTop1Kelurahan = $dataKelurahan
+        ->where('total', '>', 0)
+        ->take(1)
+        ->sum('total');
+
+        $totalUsulanTop3Kelurahan = $dataKelurahan
+        ->where('total', '>', 0)
+        ->take(3)
+        ->sum('total');
+
+        $totalUsulanTop5Kelurahan = $dataKelurahan
+        ->where('total', '>', 0)
+        ->take(5)
+        ->sum('total');
+
+        $persenTop1Kelurahan = $totalUsulan > 0
+        ? round(($totalUsulanTop1Kelurahan / $totalUsulan) * 100, 1)
+        : 0;
+
+        $persenTop3Kelurahan = $totalUsulan > 0
+        ? round(($totalUsulanTop3Kelurahan / $totalUsulan) * 100, 1)
+        : 0;
+
+        $persenTop5Kelurahan = $totalUsulan > 0
+        ? round(($totalUsulanTop5Kelurahan / $totalUsulan) * 100, 1)
+        : 0;
+
         // Rekapitulasi usulan per kemantren.
         // Setiap usulan dihubungkan melalui kelurahan induknya.
         $topKecamatan = (clone $baseQuery)
@@ -571,6 +612,14 @@ class DashboardEksekutifController extends Controller
             'persenCakupanKelurahan' => $persenCakupanKelurahan,
             'topKelurahan' => $topKelurahan,
             'topKecamatan' => $topKecamatan,
+            
+            'totalUsulanTop1Kelurahan' => $totalUsulanTop1Kelurahan,
+            'totalUsulanTop3Kelurahan' => $totalUsulanTop3Kelurahan,
+            'totalUsulanTop5Kelurahan' => $totalUsulanTop5Kelurahan,
+            
+            'persenTop1Kelurahan' => $persenTop1Kelurahan,
+            'persenTop3Kelurahan' => $persenTop3Kelurahan,
+            'persenTop5Kelurahan' => $persenTop5Kelurahan,
         ]);
 
         return compact(
@@ -584,6 +633,10 @@ class DashboardEksekutifController extends Controller
             'totalKelurahan', 'kelurahanDenganAspirasi', 'kelurahanTanpaAspirasi',
             'persenCakupanKelurahan', 'topKelurahan',
             'persenCakupanKelurahan', 'topKelurahan', 'topKecamatan',
+            'totalUsulanTop1Kelurahan', 'totalUsulanTop3Kelurahan',
+            'totalUsulanTop5Kelurahan',
+            'persenTop1Kelurahan', 'persenTop3Kelurahan',
+            'persenTop5Kelurahan',
         );
     }
 
