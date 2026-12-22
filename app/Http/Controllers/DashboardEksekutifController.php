@@ -337,6 +337,13 @@ class DashboardEksekutifController extends Controller
         $baseQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif);
 
+        // --- AGREGASI KEWENANGAN SUBSTANTIF ---
+        // Berdasarkan keputusan kewenangan terakhir,
+        // bukan semata-mata status proses.
+        $ringkasanKewenanganSubstantif = app(
+            \App\Services\KlasifikasiRingkasanService::class
+        )->ringkasanKewenangan($tenantId, $tahunAktif);
+
         $totalUsulan = (clone $baseQuery)->count();
 
         $totalEstimasiWarga = (clone $baseQuery)
@@ -1099,7 +1106,8 @@ class DashboardEksekutifController extends Controller
         ]);
 
         return compact(
-            'totalUsulan', 'totalEstimasiWarga', 'totalPaguDisetujui', 
+            'totalUsulan', 'totalEstimasiWarga', 'totalPaguDisetujui',
+            'ringkasanKewenanganSubstantif',
             'countKel', 'countKec', 'countSkpd', 'estKel', 'estKec', 'estSkpd', 
             'paguKel', 'paguKec', 'paguSkpd', 'pctCountKel', 'pctCountKec', 'pctCountSkpd',
             'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',
