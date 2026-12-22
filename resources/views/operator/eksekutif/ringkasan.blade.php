@@ -336,7 +336,7 @@
                 </div>
 
                 {{-- ================= DIAGNOSIS KUALITAS DATA ASPIRASI ================= --}}
-                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+                <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                     <div class="grid grid-cols-1 mb-6">
                         <div>
@@ -488,6 +488,187 @@
                                 Satu aspirasi dapat memiliki lebih dari satu kekurangan, sehingga ketiga
                                 kategori tidak boleh dijumlahkan sebagai total aspirasi bermasalah.
                                 Indikator ini menunjukkan kelengkapan informasi, bukan penilaian kelayakan aspirasi.
+                            </p>
+                        </div>
+
+                    @endif
+                </div>
+
+                {{-- ================= CAKUPAN DAN SEBARAN KEWILAYAHAN ================= --}}
+                <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                    <div class="mb-6">
+                        <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                            Pemerataan Wilayah
+                        </p>
+                        <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                            Cakupan dan Sebaran Usulan
+                        </h2>
+                        <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                            Mengukur sebaran usulan yang tercatat pada kelurahan aktif dan konsentrasi usulan antarwilayah.
+                        </p>
+                    </div>
+
+                    {{-- ARSIP LAMA YANG BELUM MEMILIKI SNAPSHOT KEWILAYAHAN --}}
+                    @if($isArsip && !$arsipKewilayahanLengkap)
+
+                        <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                            <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                Data cakupan dan sebaran wilayah tidak tersedia dalam arsip versi ini.
+                            </p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                Arsip ini dibuat sebelum indikator kewilayahan tersedia.
+                                Data tidak digantikan dengan kondisi terbaru.
+                            </p>
+                        </div>
+
+                    @elseif(($totalKelurahan ?? 0) === 0)
+
+                        <div class="border border-slate-300 dark:border-slate-700 p-5">
+                            <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                Belum tersedia data kelurahan aktif untuk dianalisis.
+                            </p>
+                        </div>
+
+                    @else
+
+                        {{-- RINGKASAN ANGKA --}}
+                        <div class="grid grid-cols-1 md:grid-cols-3 border border-slate-300 dark:border-slate-700 divide-y md:divide-y-0 md:divide-x divide-slate-300 dark:divide-slate-700">
+
+                            <div class="p-5">
+                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
+                                    Kelurahan Aktif
+                                </p>
+                                <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
+                                    {{ number_format($totalKelurahan, 0, ',', '.') }}
+                                </p>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    Total wilayah dalam basis perhitungan.
+                                </p>
+                            </div>
+
+                            <div class="p-5">
+                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
+                                    Memiliki Usulan
+                                </p>
+                                <p class="text-3xl font-black font-serif text-emerald-700 dark:text-emerald-400">
+                                    {{ number_format($kelurahanDenganAspirasi, 0, ',', '.') }}
+                                </p>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}% dari kelurahan aktif.
+                                </p>
+                            </div>
+
+                            <div class="p-5">
+                                <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
+                                    Belum Memiliki Usulan
+                                </p>
+                                <p class="text-3xl font-black font-serif text-amber-700 dark:text-amber-400">
+                                    {{ number_format($kelurahanTanpaAspirasi, 0, ',', '.') }}
+                                </p>
+                                <p class="text-xs text-slate-500 mt-1">
+                                    {{ number_format(
+                                        $totalKelurahan > 0
+                                            ? ($kelurahanTanpaAspirasi / $totalKelurahan) * 100
+                                            : 0,
+                                        1, ',', '.'
+                                    ) }}% dari kelurahan aktif.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        {{-- BAR CAKUPAN WILAYAH --}}
+                        <div class="mt-5">
+                            <div class="flex justify-between items-center mb-2">
+                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    Cakupan wilayah yang memiliki usulan
+                                </p>
+                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}%
+                                </p>
+                            </div>
+
+                            <div class="w-full h-3 flex bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                <div
+                                    class="h-3 bg-slate-900 dark:bg-white"
+                                    style="width: {{ min(100, max(0, $persenCakupanKelurahan)) }}%">
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- DISTRIBUSI TOP KELURAHAN DAN KEMANTREN --}}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+
+                            <div>
+                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
+                                    Kelurahan dengan Usulan Terbanyak
+                                </h3>
+
+                                @if(!empty($topKelurahan))
+                                    <ol class="space-y-3">
+                                        @foreach($topKelurahan as $index => $kel)
+                                            <li class="flex items-center justify-between gap-3">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    <span class="text-lg font-black font-serif text-slate-300 dark:text-slate-600">
+                                                        {{ $index + 1 }}
+                                                    </span>
+                                                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                                        {{ $kel['nama'] }}
+                                                    </span>
+                                                </div>
+                                                <span class="text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                                                    {{ number_format($kel['total'], 0, ',', '.') }} usulan
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ol>
+                                @else
+                                    <p class="text-xs italic text-slate-500">
+                                        Belum terdapat usulan pada kelurahan aktif.
+                                    </p>
+                                @endif
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
+                                    Sebaran Menurut Kemantren
+                                </h3>
+
+                                @if(!empty($topKecamatan))
+                                    <ol class="space-y-3">
+                                        @foreach($topKecamatan as $index => $kec)
+                                            <li class="flex items-center justify-between gap-3">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    <span class="text-lg font-black font-serif text-slate-300 dark:text-slate-600">
+                                                        {{ $index + 1 }}
+                                                    </span>
+                                                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                                        {{ $kec['nama'] }}
+                                                    </span>
+                                                </div>
+                                                <span class="text-sm font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                                                    {{ number_format($kec['total'], 0, ',', '.') }} usulan
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ol>
+                                @else
+                                    <p class="text-xs italic text-slate-500">
+                                        Belum terdapat data sebaran pada tingkat kemantren.
+                                    </p>
+                                @endif
+                            </div>
+
+                        </div>
+
+                        <div class="mt-6 border-l-2 border-amber-500 pl-3">
+                            <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
+                                Catatan metodologi: cakupan dihitung berdasarkan jumlah kelurahan aktif
+                                yang memiliki minimal satu usulan. Seluruh sumber usulan diperhitungkan.
+                                Indikator ini menggambarkan sebaran geografis usulan, bukan tingkat
+                                partisipasi penduduk karena belum menggunakan denominator jumlah penduduk
+                                atau rumah tangga.
                             </p>
                         </div>
 
