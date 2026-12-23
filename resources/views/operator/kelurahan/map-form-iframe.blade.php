@@ -101,15 +101,55 @@
         }
 
         function getBoundaryName(props, tipe) {
-            let keys = [];
-            if (tipe === 'kelurahan') {
-                keys = ['KELURAHAN', 'kelurahan', 'NAMA_KEL', 'WADMKD', 'NAMOBJ', 'NAMA', 'nama', 'name'];
-            } else if (tipe === 'kecamatan') {
-                keys = ['KECAMATAN', 'kecamatan', 'NAMA_KEC', 'WADMKC', 'NAMOBJ', 'NAMA', 'nama', 'name'];
-            } else if (tipe === 'kampung') { // <-- BARU
-                keys = ['KAMPUNG', 'kampung', 'NAMA_KAM', 'NAMOBJ', 'NAMA', 'nama', 'name'];
+            if (!props) return null;
+
+            const aliases = {
+                kelurahan: [
+                    'kelurahan',
+                    'kalurahan',
+                    'desa',
+                    'nama_kel',
+                    'nama_kalurahan',
+                    'wadmkd',
+                    'kelurahan_'
+                ],
+                kecamatan: [
+                    'kecamatan',
+                    'kemantren',
+                    'kapanewon',
+                    'nama_kec',
+                    'nama_kemantren',
+                    'nama_kapanewon',
+                    'wadmkc'
+                ],
+                kampung: [
+                    'kampung',
+                    'padukuhan',
+                    'dusun',
+                    'lingkungan',
+                    'nama_kampung',
+                    'nama_padukuhan',
+                    'namobj',
+                    'nama',
+                    'name'
+                ]
+            };
+
+            const keys = aliases[tipe] || [];
+            const propertyMap = {};
+
+            Object.keys(props).forEach(key => {
+                propertyMap[key.toLowerCase()] = props[key];
+            });
+
+            for (const key of keys) {
+                const value = propertyMap[key.toLowerCase()];
+
+                if (value !== undefined && value !== null && String(value).trim() !== '') {
+                    return value;
+                }
             }
-            for (const k of keys) { if (props[k]) return props[k]; }
+
             return null;
         }
 
@@ -144,11 +184,22 @@
                             dashArray: styleDash,
                         },
                         filter: function (feature) {
-                            if (tipeWilayah === 'kampung') { // <-- BARU
+                            if (tipeWilayah === 'kampung') {
+                                const props = feature.properties || {};
+                                // Prioritas 1: filter berdasarkan nama Kampung
                                 if (fKam) {
-                                    return normaliseName(getBoundaryName(feature.properties, 'kampung')) === normaliseName(fKam);
+                                    return normaliseName(props.kampung) === normaliseName(fKam);
                                 }
-                                return true; 
+                                // Prioritas 2: filter berdasarkan Kelurahan
+                                if (fKel) {
+                                    return normaliseName(props.kelurahan) === normaliseName(fKel);
+                                }
+                                // Prioritas 3: filter berdasarkan Kemantren/Kecamatan
+                                if (fKec) {
+                                    return normaliseName(props.kemantren) === normaliseName(fKec);
+                                }
+                                // Jika tidak ada identitas wilayah induk, jangan tampilkan semua kampung
+                                return false;
                             }
                             if (tipeWilayah === 'kelurahan') {
                                 if (fKel) return normaliseName(getBoundaryName(feature.properties, 'kelurahan')) === normaliseName(fKel);

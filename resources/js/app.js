@@ -18,7 +18,7 @@ import {
     // Hero & section
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil, PencilLine,
-    StarX, Wallet, Layers, Flag, Crosshair, Activity,
+    StarX, Wallet, Layers, Flag, Crosshair, Activity, Landmark,
     // Fitur
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     // Form & auth
@@ -43,7 +43,7 @@ const icons = {
     Copy, CopyPlus, CornerUpLeft, Wrench, RefreshCw,
     Sparkles, Eye, Shield, ShieldCheck, PenLine, Send, MessageSquare,
     Check, CheckCircle, CheckCircle2, AlertCircle, AlertTriangle, Info, Pencil,  PencilLine,
-    StarX, Wallet, Layers, Flag, Crosshair, Activity,
+    StarX, Wallet, Layers, Flag, Crosshair, Activity, Landmark,
     MapPin, Clock, MessageCircle, Bug, PlusCircle, PlayCircle, StopCircle,
     Mail, Lock, Unlock, KeyRound, Phone, User, Users, List, ListChecks,
     Inbox, FileText,BarChart2, BarChart3, Map, Settings, HelpCircle, Bell,

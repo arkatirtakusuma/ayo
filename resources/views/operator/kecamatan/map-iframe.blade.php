@@ -98,9 +98,22 @@
                                 fillOpacity: 0.05, fillColor: styleColor, dashArray: styleDash,
                             },
                             filter: function (feature) {
-                                if (tipeWilayah === 'kampung') { // <-- BARU
-                                    if (fKam) return normaliseName(getBoundaryName(feature.properties, 'kampung')) === normaliseName(fKam);
-                                    return true; 
+                                if (tipeWilayah === 'kampung') {
+                                    const props = feature.properties || {};
+                                    // Prioritas 1: filter berdasarkan nama Kampung
+                                    if (fKam) {
+                                        return normaliseName(props.kampung) === normaliseName(fKam);
+                                    }
+                                    // Prioritas 2: filter berdasarkan nama Kelurahan
+                                    if (fKel) {
+                                        return normaliseName(props.kelurahan) === normaliseName(fKel);
+                                    }
+                                    // Prioritas 3: filter berdasarkan nama Kemantren
+                                    if (fKec) {
+                                        return normaliseName(props.kemantren) === normaliseName(fKec);
+                                    }
+                                    // Jika tidak ada parameter wilayah, jangan tampilkan seluruh Kampung
+                                    return false;
                                 }
                                 if (tipeWilayah === 'kelurahan') {
                                     if (fKel) return normaliseName(getBoundaryName(feature.properties, 'kelurahan')) === normaliseName(fKel);

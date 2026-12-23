@@ -522,7 +522,8 @@ class OperatorKecamatanController extends Controller
         $idWilayahScope = $this->idWilayahDiKecamatan($user);
 
         $usulan = Usulan::whereIn('id_wilayah', $idWilayahScope)
-            ->whereNull('id_warga') // ✅ Hanya bisa hapus usulan buatan operator
+            ->whereNull('id_warga')
+            ->where('sumber_usulan', 'KECAMATAN')
             ->findOrFail($id);
 
         if ($usulan->status->value === 'SELESAI' || $usulan->status->value === 'MASUK_REKAP_KOTA') {

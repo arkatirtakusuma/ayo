@@ -98,9 +98,18 @@
                                 fillOpacity: 0.05, fillColor: styleColor, dashArray: styleDash,
                             },
                             filter: function (feature) {
-                                if (tipeWilayah === 'kampung') { // <-- BARU
-                                    if (fKam) return normaliseName(getBoundaryName(feature.properties, 'kampung')) === normaliseName(fKam);
-                                    return true; 
+                                if (tipeWilayah === 'kampung') {
+                                    const props = feature.properties || {};
+                                    if (fKam) {
+                                        return normaliseName(props.kampung) === normaliseName(fKam);
+                                    }
+                                    if (fKel) {
+                                        return normaliseName(props.kelurahan) === normaliseName(fKel);
+                                    }
+                                    if (fKec) {
+                                        return normaliseName(props.kemantren) === normaliseName(fKec);
+                                    }
+                                    return false;
                                 }
                                 if (tipeWilayah === 'kelurahan') {
                                     if (fKel) return normaliseName(getBoundaryName(feature.properties, 'kelurahan')) === normaliseName(fKel);

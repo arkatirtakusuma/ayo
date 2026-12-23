@@ -1565,7 +1565,8 @@ class OperatorKelurahanController extends Controller
     {
         $user = $request->user();
         $usulan = Usulan::where('id_wilayah', $user->id_wilayah)
-            ->whereNull('id_warga') // ✅ Hanya bisa hapus usulan buatan operator
+            ->whereNull('id_warga')
+            ->where('sumber_usulan', 'KELURAHAN')
             ->findOrFail($id);
 
         if ($usulan->status->value === 'SELESAI' || $usulan->status->value === 'MASUK_REKAP_KOTA') {

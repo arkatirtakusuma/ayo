@@ -95,9 +95,23 @@
                             @endif
 
                             @if($usulan->estimasi_harga_warga > 0)
-                                <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-                                    <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
-                                    <span>Estimasi Kebutuhan Anggaran: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                                @php
+                                    $totalPembiayaanDialokasikan =
+                                        ($usulan->pembiayaan_kelurahan ?? 0) +
+                                        ($usulan->pembiayaan_pd ?? 0) +
+                                        ($usulan->pembiayaan_lain ?? 0);
+                                @endphp
+
+                                <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 space-y-2 text-sm text-slate-700 dark:text-slate-300">
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="wallet" class="w-4 h-4 text-slate-500"></i>
+                                        <span>Estimasi Kebutuhan Anggaran: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                                    </div>
+
+                                    <div class="flex items-center gap-2">
+                                        <i data-lucide="briefcase" class="w-4 h-4 text-slate-600"></i>
+                                        <span>Total Pembiayaan yang Dialokasikan: <strong>Rp {{ number_format($totalPembiayaanDialokasikan, 0, ',', '.') }}</strong></span>
+                                    </div>
                                 </div>
                             @endif
                         </div>
@@ -334,7 +348,11 @@
                 @endif
 
                 {{-- ✅ TOMBOL HAPUS (Khusus Usulan Operator) --}}
-                @if (is_null($usulan->id_warga) && !in_array($usulan->status->value, ['SELESAI', 'MASUK_REKAP_KOTA']))
+                @if (
+                        is_null($usulan->id_warga) &&
+                        ($usulan->sumber_usulan?->value ?? $usulan->sumber_usulan) === 'KECAMATAN' &&
+                        !in_array($usulan->status->value, ['SELESAI', 'MASUK_REKAP_KOTA'])
+                    )
                     <div class="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl p-4 mt-4">
                         <h3 class="text-sm font-bold text-red-800 dark:text-red-300 mb-2 flex items-center gap-2">
                             <i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Usulan
