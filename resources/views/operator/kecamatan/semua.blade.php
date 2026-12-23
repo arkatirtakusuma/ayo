@@ -452,7 +452,7 @@
                                     --}}
                                     <input type="text" inputmode="numeric"
                                         :value="formatRupiah(form.pembiayaan_pd)"
-                                        @input="form.pembiayaan_kelurahan = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                        @input="form.pembiayaan_pd = parseInt($event.target.value.replace(/\D/g, '')) || 0"
                                         :disabled="form.is_luar_kamus"
                                         :class="form.is_luar_kamus ? 'bg-slate-100 dark:bg-white/5 cursor-not-allowed opacity-60' : ''"
                                         class="w-full rounded-lg border border-slate-300 dark:border-white/10 dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-primary-500">
@@ -469,12 +469,26 @@
                                 </div>
                             </div>
 
-                            {{-- Tampilkan Estimasi Anggaran jika WARGA --}}
-                            <div class="grid grid-cols-1 gap-4" x-show="form.sumber === 'WARGA'" style="display: none;">
-                                <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                                    <label class="block text-sm font-medium mb-1 text-blue-800">Estimasi Anggaran Warga (Rp)</label>
-                                    <input type="number" x-model="form.estimasi_harga_warga" class="w-full rounded-lg border border-blue-300 px-3 py-2">
-                                    <p class="text-xs text-blue-600 mt-1">Usulan dari warga akan diproses oleh Operator untuk ditentukan pembiayaannya.</p>
+                            {{-- ESTIMASI BIAYA USULAN UNTUK SEMUA SUMBER --}}
+                            <div class="grid grid-cols-1 gap-4 mt-3">
+                                <div class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg">
+                                    <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">
+                                        Estimasi Biaya Usulan (Rp)
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        inputmode="numeric"
+                                        :value="formatRupiah(form.estimasi_harga_warga)"
+                                        @input="form.estimasi_harga_warga = parseInt($event.target.value.replace(/\D/g, '')) || 0"
+                                        class="w-full rounded-lg border border-blue-300 dark:border-blue-500/50 bg-white dark:bg-[#0F1014] text-blue-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-blue-500"
+                                        placeholder="Contoh: 150.000.000"
+                                    >
+
+                                    <p class="text-xs text-blue-600 dark:text-blue-300 mt-1">
+                                        Isi perkiraan total biaya yang dibutuhkan untuk melaksanakan usulan.
+                                        Nilai ini berbeda dari komponen sumber pembiayaan di bawah.
+                                    </p>
                                 </div>
                             </div>
 
@@ -687,6 +701,7 @@
                     this.form.sasaran_a = data.sasaran_anak == 1;
                     this.form.sasaran_p = data.sasaran_perempuan == 1;
                     this.form.sasaran_l = data.sasaran_lansia == 1;
+                    this.form.estimasi_harga_warga = data.estimasi_harga_warga || 0;
                     this.form.pembiayaan_kelurahan = data.pembiayaan_kelurahan || 0;
                     this.form.pembiayaan_pd = data.pembiayaan_pd || 0;
                     this.form.pembiayaan_lain = data.pembiayaan_lain || 0;

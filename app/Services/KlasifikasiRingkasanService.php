@@ -112,4 +112,102 @@ class KlasifikasiRingkasanService
 
         return $ringkasan;
     }
+
+    /**
+     * Rincian audit estimasi dan pembiayaan untuk setiap usulan.
+     * Diurutkan berdasarkan selisih absolut terbesar.
+     */
+    public function rincianSelisihPembiayaan($tenantId, $tahunSiklus)
+    {
+        $rumusEstimasi = "
+            CASE
+                WHEN COALESCE(u.estimasi_harga_warga, 0) > 0
+                    THEN u.estimasi_harga_warga
+                ELSE (
+                    COALESCE(u.volume_nilai, 0) *
+                    (
+                        COALESCE(u.harga_satuan_min_snapshot, 0) +
+                        COALESCE(u.harga_satuan_max_snapshot, 0)
+                    ) / 2
+                )
+            END
+        ";
+
+        $rumusPembiayaan = "
+            COALESCE(u.pembiayaan_kelurahan, 0) +
+            COALESCE(u.pembiayaan_pd, 0) +
+            COALESCE(u.pembiayaan_lain, 0)
+        ";
+
+        $keputusanTerakhir = DB::table('usulan_keputusan_kewenangan')
+            ->selectRaw("
+                DISTINCT ON (id_usulan)
+                id_usulan,
+                kewenangan
+            ")
+            ->where('tenant_id', $tenantId)
+            ->orderBy('id_usulan')
+            ->orderByRaw('diputuskan_pada DESC NULLS LAST')
+            ->orderByDesc('id');
+
+        return DB::table('usulan as u')
+            ->leftJoinSub(
+                $keputusanTerakhir,
+                'keputusan_terakhir',
+                function ($join) {
+                    $join->on(
+                        'keputusan_terakhir.id_usulan',
+                        '=',
+                        'u.id'
+                    );
+                }
+            )
+            ->where('u.tenant_id', $tenantId)
+            ->where('u.tahun_siklus', $tahunSiklus)
+            ->selectRaw("
+                u.id,
+                u.kode_ayo,
+                COALESCE(
+                    u.nama_item_snapshot,
+                    u.nama_item_manual,
+                    u.permasalahan,
+                    'Usulan tanpa nama'
+                ) AS nama_usulan,
+
+                COALESCE(
+                    keputusan_terakhir.kewenangan,
+                    'BELUM'
+                ) AS kewenangan,
+
+                ({$rumusEstimasi}) AS estimasi,
+
+                COALESCE(u.pembiayaan_kelurahan, 0)
+                    AS pembiayaan_kelurahan,
+
+                COALESCE(u.pembiayaan_pd, 0)
+                    AS pembiayaan_pd,
+
+                COALESCE(u.pembiayaan_lain, 0)
+                    AS pembiayaan_lain,
+
+                ({$rumusPembiayaan}) AS total_pembiayaan,
+
+                (({$rumusPembiayaan}) - ({$rumusEstimasi}))
+                    AS selisih,
+
+                CASE
+                    WHEN ({$rumusEstimasi}) > 0
+                    THEN (
+                        ({$rumusPembiayaan}) /
+                        ({$rumusEstimasi})
+                    ) * 100
+                    ELSE NULL
+                END AS persentase_pembiayaan
+            ")
+            ->orderByRaw(
+                "ABS(({$rumusPembiayaan}) - ({$rumusEstimasi})) DESC"
+            )
+            ->orderBy('u.id')
+            ->get();
+    }
 }

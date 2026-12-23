@@ -1284,7 +1284,7 @@ class OperatorKelurahanController extends Controller
             'sasaran_anak' => 'nullable|boolean',
             'sasaran_perempuan' => 'nullable|boolean',
             'sasaran_lansia' => 'nullable|boolean',
-            'estimasi_harga_warga' => 'required_if:sumber_usulan,WARGA|nullable|numeric|min:0',
+            'estimasi_harga_warga' => 'nullable|numeric|min:0',
             'pembiayaan_kelurahan' => 'nullable|numeric|min:0',
             'pembiayaan_pd' => 'nullable|numeric|min:0',
             'pembiayaan_lain' => 'required_if:is_luar_kamus,true|nullable|numeric|min:0',
@@ -1335,7 +1335,13 @@ class OperatorKelurahanController extends Controller
                     'sasaran_anak' => $validated['sasaran_anak'] ?? false,
                     'sasaran_perempuan' => $validated['sasaran_perempuan'] ?? false,
                     'sasaran_lansia' => $validated['sasaran_lansia'] ?? false,
-                    'estimasi_harga_warga' => $validated['estimasi_harga_warga'] ?? 0,
+                    'estimasi_harga_warga' => $validated['sumber_usulan'] === 'WARGA'
+    ? ($validated['estimasi_harga_warga'] ?? 0)
+    : (
+        $request->boolean('is_luar_kamus')
+            ? ($validated['pembiayaan_lain'] ?? 0)
+            : ($validated['pembiayaan_kelurahan'] ?? 0)
+    ),
                     'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
                     'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
@@ -1414,7 +1420,7 @@ class OperatorKelurahanController extends Controller
             'kewenangan_override' => 'nullable|in:KELURAHAN,KECAMATAN,SKPD,KOTA',
             'id_skpd_override' => 'nullable|required_if:kewenangan_override,SKPD|exists:skpd,id',
             'id_kampung' => 'nullable|exists:wilayah,id',
-            'estimasi_harga_warga' => 'required_if:sumber_usulan,WARGA|nullable|numeric|min:0',
+            'estimasi_harga_warga' => 'nullable|numeric|min:0',
         ]);
 
         $user = auth()->user();
@@ -1445,7 +1451,6 @@ class OperatorKelurahanController extends Controller
             'sasaran_anak' => $request->sasaran_anak ? 1 : 0,
             'sasaran_perempuan' => $request->sasaran_perempuan ? 1 : 0,
             'sasaran_lansia' => $request->sasaran_lansia ? 1 : 0,
-            'estimasi_harga_warga' => $validated['sumber_usulan'] === 'WARGA' ? ($validated['estimasi_harga_warga'] ?? 0) : 0,
             'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
             'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
             'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,

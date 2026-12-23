@@ -344,6 +344,11 @@ class DashboardEksekutifController extends Controller
             \App\Services\KlasifikasiRingkasanService::class
         )->ringkasanKewenangan($tenantId, $tahunAktif);
 
+        // --- RINCIAN AUDIT ESTIMASI DAN PEMBIAYAAN ---
+        $rincianSelisihPembiayaan = app(
+            \App\Services\KlasifikasiRingkasanService::class
+        )->rincianSelisihPembiayaan($tenantId, $tahunAktif);
+
         $totalUsulan = (clone $baseQuery)->count();
 
         $totalEstimasiWarga = (clone $baseQuery)
@@ -1108,6 +1113,7 @@ class DashboardEksekutifController extends Controller
         return compact(
             'totalUsulan', 'totalEstimasiWarga', 'totalPaguDisetujui',
             'ringkasanKewenanganSubstantif',
+            'rincianSelisihPembiayaan',
             'countKel', 'countKec', 'countSkpd', 'estKel', 'estKec', 'estSkpd', 
             'paguKel', 'paguKec', 'paguSkpd', 'pctCountKel', 'pctCountKec', 'pctCountSkpd',
             'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd',

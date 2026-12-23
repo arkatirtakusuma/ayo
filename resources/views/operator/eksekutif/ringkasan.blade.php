@@ -1503,6 +1503,143 @@
 
                             </div>
 
+                            {{-- ================= KLASIFIKASI KEWENANGAN SUBSTANTIF ================= --}}
+                            <div class="mb-8 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="mb-6">
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Audit Kewenangan
+                                    </p>
+
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                        Klasifikasi Kewenangan Substantif
+                                    </h2>
+
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                        Mengelompokkan usulan berdasarkan keputusan kewenangan terakhir
+                                        yang tercatat, bukan semata-mata berdasarkan status proses.
+                                    </p>
+                                </div>
+
+                                @if($isArsip)
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Klasifikasi kewenangan substantif belum tersedia dalam arsip ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Arsip dibuat sebelum agregasi berdasarkan keputusan kewenangan
+                                            terakhir diterapkan. Data arsip tidak digantikan dengan
+                                            hasil perhitungan terbaru.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    @php
+                                        $kelompokKewenangan = [
+                                            'KELURAHAN' => 'Kelurahan',
+                                            'KECAMATAN' => 'Kecamatan',
+                                            'SKPD' => 'SKPD',
+                                            'KOTA' => 'Kota',
+                                            'BELUM' => 'Belum Terklasifikasi',
+                                        ];
+
+                                        $dataKewenangan = $ringkasanKewenanganSubstantif ?? [];
+
+                                        $totalJumlahKewenangan = collect($dataKewenangan)->sum('jumlah');
+                                        $totalEstimasiKewenangan = collect($dataKewenangan)->sum('estimasi');
+                                        $totalPembiayaanKewenangan = collect($dataKewenangan)->sum('pembiayaan');
+                                    @endphp
+
+                                    <div class="overflow-x-auto border border-slate-300 dark:border-slate-700">
+                                        <table class="w-full text-left text-xs">
+
+                                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                <tr>
+                                                    <th class="px-4 py-3 font-bold">Kewenangan</th>
+                                                    <th class="px-4 py-3 text-right font-bold">Jumlah Usulan</th>
+                                                    <th class="px-4 py-3 text-right font-bold">Estimasi Biaya</th>
+                                                    <th class="px-4 py-3 text-right font-bold">Pembiayaan Tercatat</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+
+                                                @foreach($kelompokKewenangan as $kode => $nama)
+                                                    @php
+                                                        $baris = $dataKewenangan[$kode] ?? [
+                                                            'jumlah' => 0,
+                                                            'estimasi' => 0,
+                                                            'pembiayaan' => 0,
+                                                        ];
+                                                    @endphp
+
+                                                    <tr>
+                                                        <td class="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                                                            {{ $nama }}
+                                                        </td>
+
+                                                        <td class="px-4 py-3 text-right tabular-nums">
+                                                            {{ number_format($baris['jumlah'], 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-4 py-3 text-right tabular-nums">
+                                                            Rp {{ number_format($baris['estimasi'], 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-4 py-3 text-right tabular-nums">
+                                                            Rp {{ number_format($baris['pembiayaan'], 0, ',', '.') }}
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+
+                                            </tbody>
+
+                                            <tfoot class="bg-slate-100 dark:bg-slate-800 font-black text-slate-900 dark:text-white">
+                                                <tr>
+                                                    <td class="px-4 py-3">Total</td>
+                                                    <td class="px-4 py-3 text-right tabular-nums">
+                                                        {{ number_format($totalJumlahKewenangan, 0, ',', '.') }}
+                                                    </td>
+                                                    <td class="px-4 py-3 text-right tabular-nums">
+                                                        Rp {{ number_format($totalEstimasiKewenangan, 0, ',', '.') }}
+                                                    </td>
+                                                    <td class="px-4 py-3 text-right tabular-nums">
+                                                        Rp {{ number_format($totalPembiayaanKewenangan, 0, ',', '.') }}
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+
+                                        </table>
+                                    </div>
+
+                                    <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir
+                                            yang tercatat. Rekap administratif Kota tidak otomatis
+                                            dianggap sebagai kewenangan Kota. Belum Terklasifikasi
+                                            menunjukkan belum adanya keputusan kewenangan yang dapat
+                                            digunakan sebagai dasar klasifikasi. Pembiayaan tercatat
+                                            bukan bukti alokasi APBD/DPA atau realisasi anggaran.
+                                        </p>
+                                    </div>
+
+                                    @if($totalJumlahKewenangan != ($totalUsulan ?? 0))
+                                        <div class="mt-4 border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-4">
+                                            <p class="text-xs font-bold text-amber-800 dark:text-amber-300">
+                                                Perhatian: jumlah klasifikasi berbeda dari total usulan.
+                                            </p>
+                                            <p class="text-[10px] text-amber-700 dark:text-amber-400 mt-1">
+                                                Perlu pemeriksaan terhadap cakupan data dan konsistensi agregasi.
+                                            </p>
+                                        </div>
+                                    @endif
+
+                                @endif
+
+                            </div>
+
                             {{-- ================= AUDIT REKONSILIASI KPI ================= --}}
                             <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
@@ -1684,7 +1821,7 @@
                             </div>
 
                             {{-- ================= RINCIAN STATUS BELUM TERKLASIFIKASI ================= --}}
-                            <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+                            <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                                 <div class="mb-6">
                                     <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
@@ -1803,6 +1940,148 @@
                                         Pembiayaan tercatat bukan bukti alokasi APBD/DPA atau realisasi.
                                     </p>
                                 </div>
+
+                            </div>
+
+                            {{-- ================= AUDIT SELISIH ESTIMASI DAN PEMBIAYAAN ================= --}}
+                            <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
+
+                                <div class="mb-6">
+                                    <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
+                                        Audit Pembiayaan
+                                    </p>
+
+                                    <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
+                                        Selisih Estimasi dan Pembiayaan per Usulan
+                                    </h2>
+
+                                    <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
+                                        Membandingkan estimasi biaya dengan pembiayaan yang dicatat
+                                        pada setiap usulan untuk menemukan perbedaan nilai yang
+                                        memerlukan pemeriksaan.
+                                    </p>
+                                </div>
+
+                                @if($isArsip)
+
+                                    <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
+                                        <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
+                                            Rincian audit belum tersedia dalam arsip versi ini.
+                                        </p>
+                                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                                            Rincian per usulan tidak dihitung ulang menggunakan
+                                            data terbaru agar konsistensi arsip tetap terjaga.
+                                            Silakan gunakan tampilan data langsung untuk pemeriksaan.
+                                        </p>
+                                    </div>
+
+                                @elseif(count($rincianSelisihPembiayaan ?? []) > 0)
+
+                                    <div class="overflow-x-auto border border-slate-300 dark:border-slate-700">
+                                        <table class="w-full text-left text-xs">
+                                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                                <tr>
+                                                    <th class="px-3 py-3 font-bold">Usulan</th>
+                                                    <th class="px-3 py-3 font-bold">Kewenangan</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Estimasi</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Kelurahan</th>
+                                                    <th class="px-3 py-3 text-right font-bold">PD/SKPD</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Lainnya</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Total Pembiayaan</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Selisih</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Rasio</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+
+                                                @foreach($rincianSelisihPembiayaan as $rincian)
+                                                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+
+                                                        <td class="px-3 py-3 min-w-[220px]">
+                                                            <p class="font-bold text-slate-900 dark:text-white">
+                                                                {{ $rincian->nama_usulan }}
+                                                            </p>
+                                                            <p class="text-[10px] text-slate-500 mt-1">
+                                                                {{ $rincian->kode_ayo ?? 'Tanpa kode' }}
+                                                            </p>
+                                                        </td>
+
+                                                        <td class="px-3 py-3 whitespace-nowrap">
+                                                            @php
+                                                                $labelKewenangan = [
+                                                                    'KELURAHAN' => 'Kelurahan',
+                                                                    'KECAMATAN' => 'Kecamatan',
+                                                                    'SKPD' => 'SKPD',
+                                                                    'KOTA' => 'Kota',
+                                                                    'BELUM' => 'Belum diputuskan',
+                                                                ];
+                                                            @endphp
+                                                            {{ $labelKewenangan[$rincian->kewenangan] ?? 'Tidak dikenal' }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                                                            Rp {{ number_format($rincian->estimasi, 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                                                            Rp {{ number_format($rincian->pembiayaan_kelurahan, 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                                                            Rp {{ number_format($rincian->pembiayaan_pd, 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                                                            Rp {{ number_format($rincian->pembiayaan_lain, 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap font-bold tabular-nums">
+                                                            Rp {{ number_format($rincian->total_pembiayaan, 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap font-bold tabular-nums
+                                                            {{ $rincian->selisih > 0 ? 'text-red-700 dark:text-red-400' : ($rincian->selisih < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400') }}">
+                                                            {{ $rincian->selisih > 0 ? '+' : '' }}Rp {{ number_format($rincian->selisih, 0, ',', '.') }}
+                                                        </td>
+
+                                                        <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                                                            @if($rincian->persentase_pembiayaan !== null)
+                                                                {{ number_format($rincian->persentase_pembiayaan, 1, ',', '.') }}%
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        </td>
+
+                                                    </tr>
+                                                @endforeach
+
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="mt-4 border-l-2 border-amber-500 pl-3">
+                                        <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                                            Selisih positif berarti pembiayaan tercatat lebih besar
+                                            daripada estimasi; selisih negatif berarti pembiayaan
+                                            lebih kecil. Rasio dihitung dari total pembiayaan dibagi
+                                            estimasi. Rasio tidak ditampilkan jika estimasi nol.
+                                            Perbedaan nilai merupakan indikasi untuk diperiksa,
+                                            bukan bukti otomatis adanya kesalahan atau pemborosan.
+                                            Pembiayaan tercatat bukan bukti alokasi APBD/DPA maupun
+                                            realisasi anggaran.
+                                        </p>
+                                    </div>
+
+                                @else
+
+                                    <div class="border border-slate-300 dark:border-slate-700 p-5">
+                                        <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                            Belum terdapat rincian usulan untuk diaudit.
+                                        </p>
+                                    </div>
+
+                                @endif
 
                             </div>
 
