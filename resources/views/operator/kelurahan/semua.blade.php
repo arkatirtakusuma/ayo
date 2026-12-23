@@ -646,34 +646,6 @@
         </div>
     </div>
 
-    {{-- SCRIPT MODE EDIT: Inject Data --}}
-    @if(request()->has('edit'))
-        @php
-            $editUsulan = \App\Models\Usulan::find(request()->edit);
-            if ($editUsulan) {
-                // Ambil WKT prioritas: pekerjaan, lalu pelapor
-                $editUsulan->wkt = \Illuminate\Support\Facades\DB::table('usulan')
-                    ->where('id', $editUsulan->id)
-                    ->select(\Illuminate\Support\Facades\DB::raw('ST_AsText(COALESCE(lokasi_pekerjaan, lokasi_pelapor)) as wkt'))
-                    ->value('wkt');
-                
-                // Konversi Enum ke String agar bisa dibaca JS
-                $editUsulan->sumber_usulan = $editUsulan->sumber_usulan?->value ?? 'WARGA';
-
-                $keputusanTerkini = $editUsulan->keputusanKewenangan()
-                    ->orderByDesc('diputuskan_pada')
-                    ->first();
-
-                $editUsulan->kewenangan_terkini = $keputusanTerkini?->kewenangan?->value;
-            }
-        @endphp
-        @if($editUsulan)
-            <script>
-                window.EDIT_USULAN_DATA = @json($editUsulan);
-            </script>
-        @endif
-    @endif
-
     @push('scripts')
     <script>
         document.addEventListener('alpine:init', () => {
@@ -738,25 +710,6 @@
                             });
                         }
                     });
-
-                    // 5. Cek Mode Edit
-                    if (window.EDIT_USULAN_DATA) {
-                        this.openEditModal(window.EDIT_USULAN_DATA);
-                    }
-
-                    // ✅ 6. BERSIHKAN URL SAAT MODAL DITUTUP
-                    this.$watch('isOpen', (value) => {
-                        if (value === false) {
-                            // Jika URL punya ?edit=xx, hapus tanpa reload
-                            if (window.location.search.includes('edit=')) {
-                                const url = new URL(window.location);
-                                url.searchParams.delete('edit');
-                                window.history.replaceState({}, document.title, url);
-                            }
-                            // Hapus data dari window agar tidak terpanggil lagi
-                            window.EDIT_USULAN_DATA = null;
-                        }
-                    });
                 },
 
                 resetForm() {
@@ -806,92 +759,6 @@
                         if(document.getElementById('selectKamusInisiatif')?.tomselect) {
                             document.getElementById('selectKamusInisiatif').tomselect.clear();
                         }
-                    });
-                },
-
-                openEditModal(data) {
-                    this.resetForm();
-                    this.step = 1;
-                    this.form.usulan_id = data.id;
-                    this.form.sumber = data.sumber_usulan || 'WARGA';
-                    this.form.kewenangan_terkini = data.kewenangan_terkini || ''; 
-                    this.form.is_luar_kamus = data.id_item_kamus ? false : true;
-                    this.form.nama_item_manual = data.nama_item_manual || '';
-                    this.form.id_item_kamus = data.id_item_kamus ? String(data.id_item_kamus) : '';
-                    this.form.permasalahan = data.permasalahan;
-                    this.form.lokasi_teks = data.lokasi_pekerjaan_teks || '';
-                    this.form.lokasi_pelapor = data.wkt || '';
-                    this.form.volume_nilai = data.volume_nilai;
-                    this.form.volume_satuan = data.volume_satuan;
-                    this.form.uraian_sasaran = data.uraian_kelompok_sasaran;
-                    this.form.sasaran_m = data.sasaran_miskin == 1;
-                    this.form.sasaran_d = data.sasaran_difabel == 1;
-                    this.form.sasaran_a = data.sasaran_anak == 1;
-                    this.form.sasaran_p = data.sasaran_perempuan == 1;
-                    this.form.sasaran_l = data.sasaran_lansia == 1;
-                    this.form.estimasi_harga_warga = data.estimasi_harga_warga || 0;
-                    this.form.pembiayaan_kelurahan = data.pembiayaan_kelurahan || 0;
-                    this.form.pembiayaan_pd = data.pembiayaan_pd || 0;
-                    this.form.pembiayaan_lain = data.pembiayaan_lain || 0;
-                    this.form.is_luar_pagu = data.is_luar_pagu == 1;
-                    this.form.nama_dprd = data.contact_person || '';
-                    this.form.is_pokir = data.is_pokir == 1;
-                    this.form.id_dpr = data.id_dpr ? String(data.id_dpr) : '';
-
-                    this.isOpen = true;
-                    
-                    this.$nextTick(() => {
-                        this.initTomSelect();
-
-                        const tsDpr = document.getElementById('selectDpr')?.tomselect;
-                        if(tsDpr) {
-                            if (this.form.id_dpr) tsDpr.setValue(this.form.id_dpr, true);
-                            else tsDpr.clear();
-                        }
-                        
-                        // 1. Set Sumber Usulan & Kunci Dropdown
-                        const tsSumber = document.getElementById('selectSumberInisiatif')?.tomselect;
-                        if(tsSumber) {
-                            tsSumber.setValue(this.form.sumber, true);
-                            if (this.form.sumber === 'WARGA') {
-                                tsSumber.disable();
-                            } else {
-                                tsSumber.enable();
-                            }
-                        }
-
-                        // 2. Set Item Kamus
-                        const tsKamus = document.getElementById('selectKamusInisiatif')?.tomselect;
-                        if(tsKamus) {
-                            if (this.form.id_item_kamus) {
-                                tsKamus.setValue(this.form.id_item_kamus, true);
-                            } else {
-                                tsKamus.clear();
-                            }
-                        }
-                        
-                        // 3. Set Teks Koordinat & Gambar Marker di Peta
-                        setTimeout(() => {
-                            const statusEl = document.getElementById('coord-status');
-                            if (statusEl && data.wkt) {
-                                const match = data.wkt.match(/POINT\(([^ ]+) ([^)]+)\)/);
-                                if (match) {
-                                    const lng = parseFloat(match[1]);
-                                    const lat = parseFloat(match[2]);
-                                    
-                                    // Update text status
-                                    statusEl.innerText = `Koordinat: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-                                    statusEl.classList.remove('bg-slate-100', 'text-slate-500', 'border-slate-200');
-                                    statusEl.classList.add('bg-emerald-100', 'text-emerald-700', 'border-emerald-200');
-
-                                    // Kirim perintah ke Iframe Peta untuk menggambar pin
-                                    const iframe = document.querySelector('iframe[src*="map-form"]');
-                                    if (iframe && iframe.contentWindow) {
-                                        iframe.contentWindow.postMessage({ type: 'set_coordinate', lat: lat, lng: lng }, '*');
-                                    }
-                                }
-                            }
-                        }, 600);
                     });
                 },
 

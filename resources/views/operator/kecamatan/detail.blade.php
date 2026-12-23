@@ -40,14 +40,14 @@
                     <p class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed">"{{ $usulan->permasalahan }}"</p>
                     @if ($usulan->manfaat)
                         <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
-                            <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-500 mb-1">Manfaat</h3>
-                            <p class="text-sm text-slate-700 dark:text-slate-300">{{ $usulan->manfaat }}</p>
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Manfaat</h2>
+                            <p class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed">{{ $usulan->manfaat }}</p>
                         </div>
                     @endif
                     @if ($usulan->uraian_kelompok_sasaran)
-                        <div class="mt-3">
-                            <h3 class="text-xs font-semibold text-slate-500 dark:text-slate-500 mb-1">Kelompok Sasaran</h3>
-                            <p class="text-sm text-slate-700 dark:text-slate-300">{{ $usulan->uraian_kelompok_sasaran }}</p>
+                        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-white/5">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-500 mb-3">Kelompok Sasaran</h2>
+                            <p class="text-sm text-slate-900 dark:text-slate-100 leading-relaxed">{{ $usulan->uraian_kelompok_sasaran }}</p>
                         </div>
                     @endif
                     <div class="mt-4 flex flex-wrap gap-1.5">
@@ -727,9 +727,9 @@
                             sasaran_perempuan: this.form.sasaran_p ? 1 : 0, 
                             sasaran_lansia: this.form.sasaran_l ? 1 : 0, 
                             estimasi_harga_warga: this.form.sumber === 'WARGA' ? this.form.estimasi_harga_warga : 0,
-                            pembiayaan_kelurahan: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_kelurahan,
-                            pembiayaan_pd: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_pd,
-                            pembiayaan_lain: this.form.sumber === 'WARGA' ? 0 : this.form.pembiayaan_lain, 
+                            pembiayaan_kelurahan: this.form.pembiayaan_kelurahan,
+                            pembiayaan_pd: this.form.pembiayaan_pd,
+                            pembiayaan_lain: this.form.pembiayaan_lain, 
                             is_luar_pagu: this.form.is_luar_pagu ? 1 : 0, 
                             kewenangan_override: this.form.kewenangan_override, 
                             id_skpd_override: this.form.id_skpd_override,
