@@ -399,10 +399,10 @@
                                     <iframe src="{{ route('operator.kecamatan.usulan.map-form', [
                                         'geo_kel' => $urlGeoKelurahan ?? '',
                                         'geo_kec' => $urlGeoKecamatan ?? '',
-                                        'geo_kam' => $urlGeoKampung ?? '',  // <-- Tambah ini
-                                        'f_kel'   => '',
-                                        'f_kec'   => auth()->user()->wilayah?->nama ?? '',
-                                        'f_kam'   => $namaKampung ?? ''     // <-- Tambah ini
+                                        'geo_kam' => $urlGeoKampung ?? '',
+                                        'f_kel'   => $usulan->wilayah?->nama ?? '',
+                                        'f_kec'   => $usulan->wilayah?->induk?->nama ?? '',
+                                        'f_kam'   => $namaKampung ?? ''
                                     ]) }}" width="100%" height="100%" style="border:0;"></iframe>
                                 </div>
                             </div>
