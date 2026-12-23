@@ -1454,6 +1454,13 @@ class OperatorKelurahanController extends Controller
             'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
             'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
             'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
+            'estimasi_harga_warga' => $validated['sumber_usulan'] === 'WARGA'
+                ? ($validated['estimasi_harga_warga'] ?? 0)
+                : (
+                    $request->boolean('is_luar_kamus')
+                        ? ($validated['pembiayaan_lain'] ?? 0)
+                        : ($validated['pembiayaan_kelurahan'] ?? 0)
+                ),
             'is_luar_pagu' => $request->is_luar_pagu ? 1 : 0,
             'id_item_kamus' => $request->is_luar_kamus ? null : $request->id_item_kamus,
             'nama_item_manual' => $request->is_luar_kamus ? $request->nama_item_manual : null,

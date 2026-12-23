@@ -469,11 +469,14 @@
                                 </div>
                             </div>
 
-                            {{-- ESTIMASI BIAYA USULAN UNTUK SEMUA SUMBER --}}
-                            <div class="grid grid-cols-1 gap-4 mt-3">
+                            {{-- ESTIMASI BIAYA USULAN KHUSUS WARGA --}}
+                            <div class="grid grid-cols-1 gap-4 mt-3"
+                                x-show="form.sumber === 'WARGA'"
+                                style="display: none;">
+
                                 <div class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg">
                                     <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">
-                                        Estimasi Biaya Usulan (Rp)
+                                        Estimasi Biaya Usulan Warga (Rp)
                                     </label>
 
                                     <input
@@ -486,8 +489,9 @@
                                     >
 
                                     <p class="text-xs text-blue-600 dark:text-blue-300 mt-1">
-                                        Isi perkiraan total biaya yang dibutuhkan untuk melaksanakan usulan.
-                                        Nilai ini berbeda dari komponen sumber pembiayaan di bawah.
+                                        Diisi untuk usulan yang berasal dari warga.
+                                        Untuk inisiatif operator, estimasi awal dihitung otomatis
+                                        dari nilai pembiayaan saat usulan dibuat.
                                     </p>
                                 </div>
                             </div>

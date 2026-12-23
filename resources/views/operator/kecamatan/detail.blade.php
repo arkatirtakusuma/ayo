@@ -73,7 +73,7 @@
                             @if($usulan->estimasi_harga_warga > 0)
                                 <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                                     <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
-                                    <span>Estimasi Biaya Warga: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                                    <span>Estimasi Kebutuhan Anggaran: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
                                 </div>
                             @endif
                         </div>
