@@ -558,6 +558,12 @@ class OperatorKelurahanController extends Controller
             ->value('wkt');
         $editUsulanData = $usulan->toArray();
         $editUsulanData['sumber_usulan'] = $usulan->sumber_usulan?->value ?? 'WARGA';
+        
+        $keputusanTerkini = $usulan->keputusanKewenangan()
+            ->orderByDesc('diputuskan_pada')
+            ->first();
+        
+        $editUsulanData['kewenangan_terkini'] = $keputusanTerkini?->kewenangan?->value;
 
         $kodeTenant = strtolower(app()->bound('tenant') ? app('tenant')->kode_tenant : 'yog');
         $urlGeoKelurahan = route('geojson.serve', ['tenant' => $kodeTenant, 'file' => 'batas_kelurahan.geojson']);

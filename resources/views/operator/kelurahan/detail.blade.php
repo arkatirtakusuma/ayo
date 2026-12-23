@@ -793,8 +793,22 @@
                                 </div>
                             </div>
 
+                            <div
+                                x-show="form.sumber === 'WARGA' && form.kewenangan_terkini"
+                                class="p-3 mb-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-lg"
+                                style="display: none;">
+                                <p class="text-sm font-semibold text-indigo-800 dark:text-indigo-300">
+                                    Anggaran Berdasarkan Keputusan Kewenangan:
+                                    <span x-text="form.kewenangan_terkini"></span>
+                                </p>
+                                <p class="text-xs text-indigo-700 dark:text-indigo-300 mt-1">
+                                    Isi rincian pembiayaan sesuai kewenangan yang telah diputuskan.
+                                    Estimasi awal warga tetap dipertahankan secara terpisah.
+                                </p>
+                            </div>
+
                             <div class="grid grid-cols-1 gap-4">
-                                <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA'">
+                                <div class="grid grid-cols-1 gap-4" x-show="form.sumber !== 'WARGA' || form.kewenangan_terkini">
                                     <div>
                                         <label class="block text-sm font-medium mb-1" :class="form.is_luar_kamus ? 'text-slate-400' : ''">Pembiayaan {{ label_kelurahan() }} (Rp)</label>
                                         <input type="text" inputmode="numeric"
@@ -1066,6 +1080,7 @@
                         id_dpr: '',      // ✅ State ID DPR
                         id_kampung: '',
                         estimasi_harga_warga: 0,
+                        kewenangan_terkini: '',
                     };
                 },
 
@@ -1073,7 +1088,8 @@
                     this.resetForm();
                     this.step = 1;
                     this.form.usulan_id = data.id;
-                    this.form.sumber = data.sumber_usulan || 'WARGA'; 
+                    this.form.sumber = data.sumber_usulan || 'WARGA';
+                    this.form.kewenangan_terkini = data.kewenangan_terkini || ''; 
                     this.form.is_luar_kamus = data.id_item_kamus ? false : true;
                     this.form.nama_item_manual = data.nama_item_manual || '';
                     this.form.id_item_kamus = data.id_item_kamus ? String(data.id_item_kamus) : '';

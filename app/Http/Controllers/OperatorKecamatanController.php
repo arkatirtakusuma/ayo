@@ -567,6 +567,12 @@ class OperatorKecamatanController extends Controller
 
         $usulan = $query->findOrFail($id);
 
+        $keputusanTerkini = $usulan->keputusanKewenangan()
+            ->orderByDesc('diputuskan_pada')
+            ->first();
+
+        $usulan->kewenangan_terkini = $keputusanTerkini?->kewenangan?->value;
+
         // ✅ AMBIL WKT UNTUK MODAL EDIT WIZARD (fix: pin muncul)
         $usulanWkt = DB::table('usulan')
             ->where('id', $usulan->id)
