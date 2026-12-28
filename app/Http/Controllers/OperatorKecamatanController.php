@@ -299,11 +299,11 @@ class OperatorKecamatanController extends Controller
                     'sasaran_perempuan' => $validated['sasaran_perempuan'] ?? false,
                     'sasaran_lansia' => $validated['sasaran_lansia'] ?? false,
                     'estimasi_harga_warga' => $validated['sumber_usulan'] === 'WARGA'
-                        ? ($validated['estimasi_harga_warga'] ?? 0)
-                        : (
-                            $request->boolean('is_luar_kamus')
-                                ? ($validated['pembiayaan_lain'] ?? 0)
-                                : ($validated['pembiayaan_kelurahan'] ?? 0)
+                    ? ($validated['estimasi_harga_warga'] ?? 0)
+                    : (
+                        $request->boolean('is_luar_kamus')
+                            ? ($validated['pembiayaan_lain'] ?? 0)
+                            : ($validated['pembiayaan_kelurahan'] ?? 0)
                     ),
                     'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
