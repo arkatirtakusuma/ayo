@@ -299,12 +299,12 @@ class OperatorKecamatanController extends Controller
                     'sasaran_perempuan' => $validated['sasaran_perempuan'] ?? false,
                     'sasaran_lansia' => $validated['sasaran_lansia'] ?? false,
                     'estimasi_harga_warga' => $validated['sumber_usulan'] === 'WARGA'
-    ? ($validated['estimasi_harga_warga'] ?? 0)
-    : (
-        $request->boolean('is_luar_kamus')
-            ? ($validated['pembiayaan_lain'] ?? 0)
-            : ($validated['pembiayaan_kelurahan'] ?? 0)
-    ),
+                        ? ($validated['estimasi_harga_warga'] ?? 0)
+                        : (
+                            $request->boolean('is_luar_kamus')
+                                ? ($validated['pembiayaan_lain'] ?? 0)
+                                : ($validated['pembiayaan_kelurahan'] ?? 0)
+                    ),
                     'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
                     'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
@@ -477,13 +477,9 @@ class OperatorKecamatanController extends Controller
                     'pembiayaan_kelurahan' => $validated['pembiayaan_kelurahan'] ?? 0,
                     'pembiayaan_pd' => $validated['pembiayaan_pd'] ?? 0,
                     'pembiayaan_lain' => $validated['pembiayaan_lain'] ?? 0,
-                    'estimasi_harga_warga' => $validated['sumber_usulan'] === 'WARGA'
-                        ? ($validated['estimasi_harga_warga'] ?? 0)
-                        : (
-                            $request->boolean('is_luar_kamus')
-                                ? ($validated['pembiayaan_lain'] ?? 0)
-                                : ($validated['pembiayaan_kelurahan'] ?? 0)
-                        ),
+                    // Estimasi awal warga adalah data historis.
+                    // Tidak boleh berubah akibat perubahan sumber atau pembiayaan.
+                    'estimasi_harga_warga' => $usulan->estimasi_harga_warga,
                     'is_luar_pagu' => $request->boolean('is_luar_pagu'),
                     'id_kampung' => $validated['id_kampung'] ?? null,
                 ]);
