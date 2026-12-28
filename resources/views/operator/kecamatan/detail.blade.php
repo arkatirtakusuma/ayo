@@ -499,6 +499,28 @@
                                 </p>
                             </div>
 
+                            {{-- Estimasi Awal Operator Kecamatan --}}
+                            <div x-show="form.sumber === 'KECAMATAN'"
+                            style="display: none;"
+                            class="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg mt-3">
+
+                                <label class="block text-sm font-medium mb-1 text-emerald-800 dark:text-emerald-300">
+                                Estimasi Kebutuhan Anggaran dari Operator Kecamatan (Rp)
+                                </label>
+
+                                <input type="text"
+                                    inputmode="numeric"
+                                    :value="formatRupiah(form.estimasi_harga_operator)"
+                                    @input="form.estimasi_harga_operator = parseInt($event.target.value.replace(/\D/g, '')) || null"
+                                    placeholder="Masukkan estimasi kebutuhan anggaran"
+                                    class="w-full rounded-lg border border-emerald-300 dark:border-emerald-500/30 bg-white dark:bg-[#0F1014] dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-emerald-500">
+
+                                <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-2">
+                                Estimasi ini merupakan perkiraan kebutuhan anggaran dari operator.
+                                Nilainya terpisah dari pembiayaan yang dialokasikan dan tidak berubah otomatis ketika pembiayaan diubah.
+                                </p>
+                            </div>
+
                             <div class="flex items-center gap-2 p-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-lg mt-3">
                                 <input type="checkbox" id="checkLuarPagu" x-model="form.is_luar_pagu" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
                                 <label for="checkLuarPagu" class="text-sm font-medium text-indigo-800 dark:text-indigo-300 cursor-pointer">Masukkan ke Luar Pagu Musrenbang (Form 2.2)</label>
@@ -648,6 +670,7 @@
                         id_dpr: '',      // ✅ State ID DPR
                         id_kampung: '',
                         estimasi_harga_warga: 0,
+                        estimasi_harga_operator: null,
                         kewenangan_terkini: '',
                     };
                 },
@@ -665,6 +688,7 @@
                     this.form.is_luar_pagu = data.is_luar_pagu == 1; this.form.nama_dprd = data.contact_person || '';
                     this.form.id_kampung = data.id_kampung ? String(data.id_kampung) : '';
                     this.form.estimasi_harga_warga = data.estimasi_harga_warga || 0;
+                    this.form.estimasi_harga_operator = data.estimasi_harga_operator ?? null;
                     
                     // ✅ Sinkronisasi Data Pokir
                     this.form.is_pokir = data.is_pokir == 1;
@@ -753,6 +777,9 @@
                             sasaran_perempuan: this.form.sasaran_p ? 1 : 0, 
                             sasaran_lansia: this.form.sasaran_l ? 1 : 0, 
                             estimasi_harga_warga: this.form.sumber === 'WARGA' ? this.form.estimasi_harga_warga : 0,
+                            estimasi_harga_operator: this.form.sumber === 'KECAMATAN'
+                                ? this.form.estimasi_harga_operator
+                                : null,
                             pembiayaan_kelurahan: this.form.pembiayaan_kelurahan,
                             pembiayaan_pd: this.form.pembiayaan_pd,
                             pembiayaan_lain: this.form.pembiayaan_lain, 
