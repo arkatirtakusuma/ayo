@@ -481,14 +481,22 @@
                                 </div>
                             </div>
 
-                            {{-- ✅ Input Estimasi Warga (Hanya muncul jika WARGA) --}}
-                            <div x-show="form.sumber === 'WARGA'" style="display: none;" class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg mt-3">
-                                <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">Estimasi Anggaran Warga (Rp)</label>
-                                <input type="text" inputmode="numeric"
-                                       :value="formatRupiah(form.estimasi_harga_warga)"
-                                       @input="form.estimasi_harga_warga = parseInt($event.target.value.replace(/\D/g, '')) || 0"
-                                       class="w-full rounded-lg border border-blue-300 dark:border-blue-500/50 bg-white dark:bg-[#0F1014] text-blue-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-blue-500">
-                                <p class="text-xs text-blue-600 dark:text-blue-400 mt-1">Anggaran ini diisi berdasarkan perkiraan warga. Operator dapat mengoreksinya jika perlu.</p>
+                            {{-- Estimasi Awal Warga: hanya ditampilkan, tidak diedit operator --}}
+                            <div x-show="form.sumber === 'WARGA'"
+                            style="display: none;"
+                            class="p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-lg mt-3">
+                                <label class="block text-sm font-medium mb-1 text-blue-800 dark:text-blue-300">
+                                Estimasi Awal dari Warga
+                                </label>
+                                <p class="text-lg font-bold text-blue-900 dark:text-white"
+                                x-text="Number(form.estimasi_harga_warga) > 0
+                                    ? 'Rp ' + formatRupiah(form.estimasi_harga_warga)
+                                    : 'Belum diisi oleh warga'">
+                                </p>
+                                <p class="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                                Nilai ini merupakan estimasi awal yang disampaikan warga dan dipertahankan sebagai data historis.
+                                Perubahan anggaran dilakukan pada bagian pembiayaan sesuai keputusan kewenangan.
+                                </p>
                             </div>
 
                             <div class="flex items-center gap-2 p-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-lg mt-3">
