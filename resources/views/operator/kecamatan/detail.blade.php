@@ -70,24 +70,23 @@
                             @if ($usulan->contact_person || $usulan->contact_hp)
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Kontak: {{ $usulan->contact_person ?? '—' }} · {{ $usulan->contact_hp ?? '—' }}</p>
                             @endif
-                            @if($usulan->estimasi_harga_warga > 0)
-                                @php
-                                    $totalPembiayaanDialokasikan =
-                                        ($usulan->pembiayaan_kelurahan ?? 0) +
-                                        ($usulan->pembiayaan_pd ?? 0) +
-                                        ($usulan->pembiayaan_lain ?? 0);
-                                @endphp
+                            
+                            @php
+                                $sumberUsulan = is_object($usulan->sumber_usulan)
+                                    ? $usulan->sumber_usulan->value
+                                    : $usulan->sumber_usulan;
 
-                                <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 space-y-2 text-sm text-slate-700 dark:text-slate-300">
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="wallet" class="w-4 h-4 text-slate-500"></i>
-                                        <span>Estimasi Kebutuhan Anggaran: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
-                                    </div>
+                                $estimasiTampilan = $sumberUsulan === 'WARGA'
+                                    ? $usulan->estimasi_harga_warga
+                                    : (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])
+                                        ? $usulan->estimasi_harga_operator
+                                        : null);
+                            @endphp
 
-                                    <div class="flex items-center gap-2">
-                                        <i data-lucide="briefcase" class="w-4 h-4 text-slate-600"></i>
-                                        <span>Total Pembiayaan yang Dialokasikan: <strong>Rp {{ number_format($totalPembiayaanDialokasikan, 0, ',', '.') }}</strong></span>
-                                    </div>
+                            @if($estimasiTampilan > 0)
+                                {{-- Pertahankan struktur tampilan ringkasan yang sudah ada --}}
+                                <div class="text-sm font-semibold">
+                                    Rp {{ number_format($estimasiTampilan, 0, ',', '.') }}
                                 </div>
                             @endif
                         </div>

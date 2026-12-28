@@ -81,16 +81,16 @@
                 </div>
             </div>
 
-            {{-- Card 2: Total Estimasi Warga --}}
+            {{-- Card 2: Total Estimasi Anggaran --}}
             <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center flex-shrink-0">
                         <i data-lucide="users" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Total Estimasi Warga</div>
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">Total Estimasi Anggaran</div>
                         <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
-                            <span class="text-sm font-medium">Rp</span> {{ number_format($stats['estimasi_warga'] ?? 0, 0, ',', '.') }}
+                            <span class="text-sm font-medium">Rp</span> {{ number_format($stats['estimasi_total'] ?? 0, 0, ',', '.') }}
                         </div>
                     </div>
                 </div>
@@ -238,8 +238,8 @@
                             <th class="px-4 py-3 w-40">Kode Usulan</th>
                             <th class="px-4 py-3">Permasalahan/<br>Item Kamus</th>
                             <th class="px-4 py-3 w-48 text-center">Status</th>
-                            <th class="px-4 py-3 text-right w-40">Usulan<br>Anggaran</th>
-                            <th class="px-4 py-3 text-right w-48">Anggaran<br>Disetujui</th>
+                            <th class="px-4 py-3 text-right w-40">Estimasi<br>Anggaran</th>
+                            <th class="px-4 py-3 text-right w-48">Alokasi<br>Anggaran</th>
                             <th class="px-4 py-3 text-right w-24">Aksi</th>
                         </tr>
                     </thead>
@@ -300,9 +300,19 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 align-top text-right">
-                                    @if($u->estimasi_harga_warga > 0)
+                                    @php
+                                        $sumberUsulan = $u->sumber_usulan?->value ?? $u->sumber_usulan;
+
+                                        $estimasiTampilan = $sumberUsulan === 'WARGA'
+                                            ? $u->estimasi_harga_warga
+                                            : (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])
+                                                ? $u->estimasi_harga_operator
+                                                : null);
+                                    @endphp
+
+                                    @if($estimasiTampilan > 0)
                                         <div class="text-xs font-bold text-amber-600 dark:text-amber-400">
-                                            Rp {{ number_format($u->estimasi_harga_warga, 0, ',', '.') }}
+                                            Rp {{ number_format($estimasiTampilan, 0, ',', '.') }}
                                         </div>
                                     @else
                                         <span class="text-xs text-slate-400 italic">-</span>
@@ -595,6 +605,31 @@
                                 </div>
                             </div>
 
+                            {{-- ESTIMASI KEBUTUHAN OPERATOR KELURAHAN --}}
+                            <div class="grid grid-cols-1 gap-4 mt-3"
+                            x-show="form.sumber === 'KELURAHAN'"
+                            style="display: none;">
+                                <div class="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-lg">
+                                    <label class="block text-sm font-medium mb-1 text-emerald-800 dark:text-emerald-300">
+                                        Estimasi Kebutuhan Anggaran Operator Kelurahan (Rp)
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        inputmode="numeric"
+                                        :value="formatRupiah(form.estimasi_harga_operator)"
+                                        @input="form.estimasi_harga_operator = parseInt($event.target.value.replace(/\D/g, '')) || null"
+                                        class="w-full rounded-lg border border-emerald-300 dark:border-emerald-500/50 bg-white dark:bg-[#0F1014] text-emerald-900 dark:text-white text-sm px-3 py-2 focus:outline-none focus:border-emerald-500"
+                                        placeholder="Contoh: 150.000.000"
+                                    >
+
+                                    <p class="text-xs text-emerald-700 dark:text-emerald-300 mt-1">
+                                        Diisi berdasarkan perkiraan kebutuhan anggaran operator.
+                                        Nilainya terpisah dari pembiayaan yang dialokasikan.
+                                    </p>
+                                </div>
+                            </div>
+
                             <div class="flex items-center gap-2 p-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-lg mt-3">
                                 <input type="checkbox" id="checkLuarPagu" x-model="form.is_luar_pagu" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
                                 <label for="checkLuarPagu" class="text-sm font-medium text-indigo-800 dark:text-indigo-300 cursor-pointer">Masukkan ke Luar Pagu Musrenbang (Form 2.2)</label>
@@ -740,6 +775,7 @@
                         id_kampung: '',
                         id_warga: '',
                         estimasi_harga_warga: 0,
+                        estimasi_harga_operator: null,
                         kewenangan_terkini: '',
                     };
                 },
@@ -896,7 +932,12 @@
                             id_dpr: this.form.is_pokir ? this.form.id_dpr : null,
                             id_kampung: this.form.id_kampung,
                             id_warga: this.form.sumber === 'WARGA' ? this.form.id_warga : null,
-                            estimasi_harga_warga: this.form.estimasi_harga_warga,
+                            estimasi_harga_warga: this.form.sumber === 'WARGA'
+                                ? this.form.estimasi_harga_warga
+                                : null,
+                            estimasi_harga_operator: this.form.sumber === 'KELURAHAN'
+                                ? this.form.estimasi_harga_operator
+                                : null,
                         };
 
                         const res = await fetch(url, {

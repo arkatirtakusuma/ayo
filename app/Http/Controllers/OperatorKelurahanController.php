@@ -169,7 +169,17 @@ class OperatorKelurahanController extends Controller
         // ✅ 3. Susun Stats
         $stats = [
             'total' => (clone $statsQuery)->count(),
-            'estimasi_warga' => (clone $statsQuery)->sum('estimasi_harga_warga'), 
+            'estimasi_total' => (clone $statsQuery)->sum(
+                \Illuminate\Support\Facades\DB::raw("
+                    CASE
+                        WHEN sumber_usulan = 'WARGA'
+                            THEN COALESCE(estimasi_harga_warga, 0)
+                        WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                            THEN COALESCE(estimasi_harga_operator, 0)
+                        ELSE 0
+                    END
+                ")
+            ), 
             
             // HANYA menjumlahkan pembiayaan_kelurahan (Kategori I)
             'anggaran' => (clone $statsQuery)->sum('pembiayaan_kelurahan'), 
