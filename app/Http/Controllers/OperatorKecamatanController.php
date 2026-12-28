@@ -486,7 +486,6 @@ class OperatorKecamatanController extends Controller
                     'estimasi_harga_operator' => $validated['sumber_usulan'] === 'KECAMATAN'
                         ? ($validated['estimasi_harga_operator'] ?? $usulan->estimasi_harga_operator)
                         : $usulan->estimasi_harga_operator,
-                    'estimasi_harga_operator' => $usulan->estimasi_harga_operator,
                     'is_luar_pagu' => $request->boolean('is_luar_pagu'),
                     'id_kampung' => $validated['id_kampung'] ?? null,
                 ]);
