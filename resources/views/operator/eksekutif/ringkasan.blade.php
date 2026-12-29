@@ -226,8 +226,8 @@
                                         <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
-                                        <span>Kel: {{ $pctCountKel }}%</span>
-                                        <span>Kec: {{ $pctCountKec }}%</span>
+                                        <span>{{ label_kelurahan() }}: {{ $pctCountKel }}%</span>
+                                        <span>{{ label_wilayah() }}: {{ $pctCountKec }}%</span>
                                         <span>SKPD: {{ $pctCountSkpd }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctCountBelum }}%</span>
                                     </div>
@@ -1224,8 +1224,16 @@
                                                     <div>
                                                         <div class="flex justify-between items-center gap-3 mb-2">
                                                             <div class="min-w-0">
+                                                                @php
+                                                                    $labelSumber = match ($sumber['sumber']) {
+                                                                        'KELURAHAN' => label_kelurahan_upper(),
+                                                                        'KECAMATAN' => label_wilayah_upper(),
+                                                                        default => str_replace('_', ' ', $sumber['sumber']),
+                                                                    };
+                                                                @endphp
+
                                                                 <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                                    {{ str_replace('_', ' ', $sumber['sumber']) }}
+                                                                    {{ $labelSumber }}
                                                                 </p>
                                                             </div>
 
@@ -1381,8 +1389,16 @@
                                                             @foreach($kelurahan['komposisi'] as $sumber)
                                                                 <div>
                                                                     <div class="flex justify-between items-center gap-3 mb-1">
-                                                                        <p class="text-xs text-slate-600 dark:text-slate-300">
-                                                                            {{ str_replace('_', ' ', $sumber['sumber']) }}
+                                                                        @php
+                                                                            $labelSumber = match ($sumber['sumber']) {
+                                                                                'KELURAHAN' => label_kelurahan_upper(),
+                                                                                'KECAMATAN' => label_wilayah_upper(),
+                                                                                default => str_replace('_', ' ', $sumber['sumber']),
+                                                                            };
+                                                                        @endphp
+
+                                                                        <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                                                            {{ $labelSumber }}
                                                                         </p>
 
                                                                         <p class="text-xs font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
