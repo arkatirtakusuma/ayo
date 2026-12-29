@@ -32,14 +32,14 @@
             </div>
         </div>
 
-        {{-- Card 2: Total Estimasi Warga --}}
+        {{-- Card 2: TOTAL ESTIMASI ANGGARAN --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
             <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center flex-shrink-0">
                     <i data-lucide="users" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ESTIMASI WARGA</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ESTIMASI ANGGARAN</div>
                     <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                         <span class="text-sm font-medium">Rp</span> {{ number_format($totalAnggaranUsulan ?? 0, 0, ',', '.') }}
                     </div>
@@ -88,6 +88,27 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                     @forelse($usulans as $u)
+                        @php
+                            if (
+                                $u->sumber_usulan === 'WARGA' &&
+                                ($u->estimasi_harga_warga ?? 0) > 0
+                            ) {
+                                $estimasiUsulan = (float) $u->estimasi_harga_warga;
+                            } elseif (
+                                in_array($u->sumber_usulan, ['KELURAHAN', 'KECAMATAN']) &&
+                                ($u->estimasi_harga_operator ?? 0) > 0
+                            ) {
+                                $estimasiUsulan = (float) $u->estimasi_harga_operator;
+                            } else {
+                                $estimasiUsulan = (float) (
+                                    ($u->volume_nilai ?? 0) *
+                                    (
+                                        (($u->harga_satuan_min_snapshot ?? 0) +
+                                        ($u->harga_satuan_max_snapshot ?? 0)) / 2
+                                    )
+                                );
+                            }
+                        @endphp
                         <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
                             <td class="px-6 py-4 font-mono font-bold text-primary-600 dark:text-primary-400">
                                 {{ $u->kode_ayo }}
@@ -109,7 +130,7 @@
                             
                             {{-- ✅ DATA ANGGARAN DIUSULKAN --}}
                             <td class="px-6 py-4 text-right font-mono text-slate-500 whitespace-nowrap">
-                                {{ number_format($u->estimasi_harga_warga ?? 0, 0, ',', '.') }}
+                                {{ number_format($estimasiUsulan, 0, ',', '.') }}
                             </td>
 
                             {{-- ✅ DATA ANGGARAN DISETUJUI --}}
