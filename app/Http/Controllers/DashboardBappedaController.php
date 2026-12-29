@@ -32,12 +32,60 @@ class DashboardBappedaController extends Controller
         abort(403, 'Tenant tidak terdeteksi. Akses melalui subdomain pemda.');
     }
 
+    private function rumusEstimasiUsulanSql(): string
+    {
+        return "
+            CASE
+                WHEN sumber_usulan = 'WARGA'
+                    AND COALESCE(estimasi_harga_warga, 0) > 0
+                    THEN estimasi_harga_warga
+
+                WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                    AND COALESCE(estimasi_harga_operator, 0) > 0
+                    THEN estimasi_harga_operator
+
+                ELSE (
+                    COALESCE(volume_nilai, 0) *
+                    (
+                        COALESCE(harga_satuan_min_snapshot, 0) +
+                        COALESCE(harga_satuan_max_snapshot, 0)
+                    ) / 2
+                )
+            END
+        ";
+    }
+
+    private function nilaiEstimasiUsulan(Usulan $usulan): float
+    {
+        if (
+            $usulan->sumber_usulan === 'WARGA' &&
+            ($usulan->estimasi_harga_warga ?? 0) > 0
+        ) {
+            return (float) $usulan->estimasi_harga_warga;
+        }
+
+        if (
+            in_array($usulan->sumber_usulan, ['KELURAHAN', 'KECAMATAN']) &&
+            ($usulan->estimasi_harga_operator ?? 0) > 0
+        ) {
+            return (float) $usulan->estimasi_harga_operator;
+        }
+
+        return (float) (
+            ($usulan->volume_nilai ?? 0) *
+            (
+                (($usulan->harga_satuan_min_snapshot ?? 0) +
+                ($usulan->harga_satuan_max_snapshot ?? 0)) / 2
+            )
+        );
+    }
+
     private function getGlobalStats($tenantId, $tahunAktif)
     {
         $base = Usulan::where('tenant_id', $tenantId)->where('tahun_siklus', $tahunAktif);
         return [
             'totalUsulan' => (clone $base)->count(),
-            'totalEstimasi' => (clone $base)->sum('estimasi_harga_warga'),
+            'totalEstimasi' => (clone $base)->sum(DB::raw($this->rumusEstimasiUsulanSql())),
             'totalPagu' => (clone $base)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
         ];
     }
@@ -53,7 +101,7 @@ class DashboardBappedaController extends Controller
         $hitungKategori = function ($query) {
             return [
                 'jumlah' => (clone $query)->count(),
-                'estimasi' => (clone $query)->sum('estimasi_harga_warga'),
+                'estimasi' => (clone $query)->sum(DB::raw($this->rumusEstimasiUsulanSql())),
                 'disetujui' => (clone $query)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
             ];
         };
@@ -129,7 +177,7 @@ class DashboardBappedaController extends Controller
             $q = Usulan::where('tenant_id', $tenantId)->whereIn('id_wilayah', $idKelurahans)->where('tahun_siklus', $tahunAktif);
             
             $kec->total_usulan = (clone $q)->count();
-            $kec->total_anggaran_usulan = (clone $q)->sum('estimasi_harga_warga');
+            $kec->total_anggaran_usulan = (clone $q)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kec->total_anggaran_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             
             return $kec;
@@ -195,7 +243,7 @@ class DashboardBappedaController extends Controller
             $this->applyKategoriAnggaranFilter($q, $kodeKategori);
 
             $kec->total_usulan = (clone $q)->count();
-            $kec->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kec->total_estimasi = (clone $q)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kec->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             return $kec;
         })->values();
@@ -226,7 +274,7 @@ class DashboardBappedaController extends Controller
             $this->applyKategoriAnggaranFilter($q, $kodeKategori);
 
             $kel->total_usulan = (clone $q)->count();
-            $kel->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kel->total_estimasi = (clone $q)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kel->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             return $kel;
         })->values();
@@ -258,7 +306,7 @@ class DashboardBappedaController extends Controller
             $this->applyKategoriAnggaranFilter($q, $kodeKategori);
 
             $kam->total_usulan = (clone $q)->count();
-            $kam->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kam->total_estimasi = (clone $q)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kam->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             return $kam;
         })->values();
@@ -335,7 +383,7 @@ class DashboardBappedaController extends Controller
             $this->applyKategoriKamusFilter($q, $kategoriId);
 
             $kel->total_usulan = (clone $q)->count();
-            $kel->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kel->total_estimasi = (clone $q)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kel->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             return $kel;
         })->values();
@@ -372,7 +420,7 @@ class DashboardBappedaController extends Controller
             $this->applyKategoriKamusFilter($q, $kategoriId);
 
             $kam->total_usulan = (clone $q)->count();
-            $kam->total_estimasi = (clone $q)->sum('estimasi_harga_warga');
+            $kam->total_estimasi = (clone $q)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kam->total_disetujui = (clone $q)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             return $kam;
         })->values();
@@ -409,7 +457,9 @@ class DashboardBappedaController extends Controller
 
         $usulans = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
 
-        $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
+        $totalAnggaranUsulan = $usulans->sum(
+            fn ($u) => $this->nilaiEstimasiUsulan($u)
+        );
         $totalAnggaranDisetujui = $usulans->sum(function($u) {
             return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
         });
@@ -419,17 +469,6 @@ class DashboardBappedaController extends Controller
             'kampung', 'kelurahan', 'kecamatan', 'namaKategori', 'usulans', 'tahunAktif', 'totalAnggaranUsulan', 'totalAnggaranDisetujui'
         ))->with('kategoriNama', $namaKategori); // Alias untuk view lama
     }    
-
-
-
-
-
-
-
-
-
-
-
 
     public function detailKecamatan(Request $request, $id)
     {
@@ -453,7 +492,7 @@ class DashboardBappedaController extends Controller
                 ->where('tahun_siklus', $tahunAktif);
 
             $kel->total_usulan = (clone $usulanQuery)->count();
-            $kel->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+            $kel->total_anggaran_usulan = (clone $usulanQuery)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kel->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             
             return $kel;
@@ -473,7 +512,9 @@ class DashboardBappedaController extends Controller
                 'id_kategori' => $group->first()->id_kategori_item, // ✅ WAJIB DITAMBAHKAN DI SINI
                 'nama_kategori' => $namaKategori,
                 'total_usulan' => $group->count(),
-                'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
+                'total_anggaran_usulan' => $group->sum(
+                    fn ($u) => $this->nilaiEstimasiUsulan($u)
+                ),
                 'total_anggaran_disetujui' => $group->sum(function($u) {
                     return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
                 })
@@ -517,7 +558,7 @@ class DashboardBappedaController extends Controller
                 ->where('tahun_siklus', $tahunAktif);
 
             $kam->total_usulan = (clone $usulanQuery)->count();
-            $kam->total_anggaran_usulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+            $kam->total_anggaran_usulan = (clone $usulanQuery)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
             $kam->total_anggaran_disetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
             
             return $kam;
@@ -537,7 +578,9 @@ class DashboardBappedaController extends Controller
                 'id_kategori' => $group->first()->id_kategori_item, // ✅ Untuk link drill-down
                 'nama_kategori' => $namaKategori,
                 'total_usulan' => $group->count(),
-                'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
+                'total_anggaran_usulan' => $group->sum(
+                    fn ($u) => $this->nilaiEstimasiUsulan($u)
+                ),
                 'total_anggaran_disetujui' => $group->sum(function($u) {
                     return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
                 })
@@ -547,7 +590,7 @@ class DashboardBappedaController extends Controller
         // Total Global untuk KPI
         $usulanQuery = Usulan::where('tenant_id', $tenantId)->where('id_wilayah', $kelurahan->id)->where('tahun_siklus', $tahunAktif);
         $totalUsulan = $usulanQuery->count();
-        $totalAnggaranUsulan = (clone $usulanQuery)->sum('estimasi_harga_warga');
+        $totalAnggaranUsulan = (clone $usulanQuery)->sum(DB::raw($this->rumusEstimasiUsulanSql()));
         $totalAnggaranDisetujui = (clone $usulanQuery)->sum(DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
 
         $perKampung = $this->paginateCollection($perKampung, $request, 15);
@@ -581,7 +624,9 @@ class DashboardBappedaController extends Controller
                 'id_kategori' => $group->first()->id_kategori_item, // ✅ Untuk link drill-down
                 'nama_kategori' => $namaKategori,
                 'total_usulan' => $group->count(),
-                'total_anggaran_usulan' => $group->sum('estimasi_harga_warga'),
+                'total_anggaran_usulan' => $group->sum(
+                    fn ($u) => $this->nilaiEstimasiUsulan($u)
+                ),
                 'total_anggaran_disetujui' => $group->sum(function($u) {
                     return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
                 })
@@ -590,7 +635,9 @@ class DashboardBappedaController extends Controller
 
         // Total Global untuk KPI
         $totalUsulan = $usulans->count();
-        $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
+        $totalAnggaranUsulan = $usulans->sum(
+            fn ($u) => $this->nilaiEstimasiUsulan($u)
+        );
         $totalAnggaranDisetujui = $usulans->sum(function($u) {
             return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
         });
@@ -629,7 +676,9 @@ class DashboardBappedaController extends Controller
 
         $usulans = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
 
-        $totalAnggaranUsulan = $usulans->sum('estimasi_harga_warga');
+        $totalAnggaranUsulan = $usulans->sum(
+    fn ($u) => $this->nilaiEstimasiUsulan($u)
+);
         $totalAnggaranDisetujui = $usulans->sum(function($u) {
             return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
         });
