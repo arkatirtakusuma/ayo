@@ -220,8 +220,8 @@
                             @if($arsipKlasifikasiLengkap)
                                 <div class="mt-auto pt-3">
                                     <div class="w-full h-2 flex overflow-hidden border border-slate-900 dark:border-slate-300">
-                                        <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="Kelurahan: {{ $pctCountKel }}%"></div>
-                                        <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="Kecamatan: {{ $pctCountKec }}%"></div>
+                                        <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="{{ label_kelurahan() }}: {{ $pctCountKel }}%"></div>
+                                        <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="{{ label_wilayah() }}: {{ $pctCountKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
                                     </div>
@@ -1538,10 +1538,10 @@
 
                                     @php
                                         $kelompokKewenangan = [
-                                            'KELURAHAN' => 'Kelurahan',
-                                            'KECAMATAN' => 'Kecamatan',
+                                            'KELURAHAN' => label_kelurahan(),
+                                            'KECAMATAN' => label_wilayah(),
                                             'SKPD' => 'SKPD',
-                                            'KOTA' => 'Kota',
+                                            'KOTA' => label_wilayah_induk(),
                                             'BELUM' => 'Belum Terklasifikasi',
                                         ];
 
@@ -1769,7 +1769,7 @@
                                                 </thead>
                                                 <tbody class="text-slate-700 dark:text-slate-300">
                                                     <tr class="border-b border-slate-200 dark:border-slate-800">
-                                                        <td class="py-3 pr-3 font-bold">Kelurahan</td>
+                                                        <td class="py-3 pr-3 font-bold">{{ label_kelurahan() }}</td>
                                                         <td class="py-3 px-3 text-right">{{ number_format($countKel, 0, ',', '.') }}</td>
                                                         <td class="py-3 px-3 text-right">Rp {{ number_format($estKel, 0, ',', '.') }}</td>
                                                         <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKel, 0, ',', '.') }}</td>
@@ -1979,7 +1979,7 @@
                                                     <th class="px-3 py-3 font-bold">Usulan</th>
                                                     <th class="px-3 py-3 font-bold">Kewenangan</th>
                                                     <th class="px-3 py-3 text-right font-bold">Estimasi</th>
-                                                    <th class="px-3 py-3 text-right font-bold">Kelurahan</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Alokasi {{ label_kelurahan() }}</th>
                                                     <th class="px-3 py-3 text-right font-bold">PD/SKPD</th>
                                                     <th class="px-3 py-3 text-right font-bold">Lainnya</th>
                                                     <th class="px-3 py-3 text-right font-bold">Total Alokasi</th>
@@ -2005,10 +2005,10 @@
                                                         <td class="px-3 py-3 whitespace-nowrap">
                                                             @php
                                                                 $labelKewenangan = [
-                                                                    'KELURAHAN' => 'Kelurahan',
-                                                                    'KECAMATAN' => 'Kecamatan',
+                                                                    'KELURAHAN' => label_kelurahan(),
+                                                                    'KECAMATAN' => label_wilayah(),
                                                                     'SKPD' => 'SKPD',
-                                                                    'KOTA' => 'Kota',
+                                                                    'KOTA' => label_wilayah_induk(),
                                                                     'BELUM' => 'Belum diputuskan',
                                                                 ];
                                                             @endphp
