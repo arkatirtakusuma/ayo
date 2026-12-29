@@ -54,10 +54,34 @@
                             @if ($usulan->contact_person || $usulan->contact_hp)
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Kontak: {{ $usulan->contact_person ?? '—' }} · {{ $usulan->contact_hp ?? '—' }}</p>
                             @endif
-                            @if($usulan->estimasi_harga_warga > 0)
+                            @php
+                                $sumberUsulan = $usulan->sumber_usulan?->value ?? $usulan->sumber_usulan;
+
+                                if (
+                                    $sumberUsulan === 'WARGA' &&
+                                    ($usulan->estimasi_harga_warga ?? 0) > 0
+                                ) {
+                                    $estimasiTampilan = (float) $usulan->estimasi_harga_warga;
+                                } elseif (
+                                    in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN']) &&
+                                    ($usulan->estimasi_harga_operator ?? 0) > 0
+                                ) {
+                                    $estimasiTampilan = (float) $usulan->estimasi_harga_operator;
+                                } else {
+                                    $estimasiTampilan = (float) (
+                                        ($usulan->volume_nilai ?? 0) *
+                                        (
+                                            (($usulan->harga_satuan_min_snapshot ?? 0) +
+                                            ($usulan->harga_satuan_max_snapshot ?? 0)) / 2
+                                        )
+                                    );
+                                }
+                            @endphp
+
+                            @if($estimasiTampilan > 0)
                                 <div class="mt-3 mb-3 pt-3 border-t border-slate-100 dark:border-white/5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                                     <i data-lucide="wallet" class="w-4 h-4 text-primary-500"></i>
-                                    <span>Estimasi Biaya Warga: <strong>Rp {{ number_format($usulan->estimasi_harga_warga, 0, ',', '.') }}</strong></span>
+                                    <span>Estimasi Kebutuhan: <strong>Rp {{ number_format($estimasiTampilan, 0, ',', '.') }}</strong></span>
                                 </div>
                             @endif
                         </div>
