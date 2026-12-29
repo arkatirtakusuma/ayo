@@ -319,13 +319,19 @@ class DashboardEksekutifController extends Controller
         );
 
         $rumusEstimasi = "(CASE
-            WHEN COALESCE(estimasi_harga_warga, 0) > 0
-            THEN estimasi_harga_warga
+            WHEN sumber_usulan = 'WARGA'
+                AND COALESCE(estimasi_harga_warga, 0) > 0
+                THEN estimasi_harga_warga
+
+            WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                AND COALESCE(estimasi_harga_operator, 0) > 0
+                THEN estimasi_harga_operator
+
             ELSE (
                 COALESCE(volume_nilai,0) *
                 (
                     (COALESCE(harga_satuan_min_snapshot,0) +
-                     COALESCE(harga_satuan_max_snapshot,0)) / 2
+                    COALESCE(harga_satuan_max_snapshot,0)) / 2
                 )
             )
         END)";
@@ -1930,7 +1936,19 @@ class DashboardEksekutifController extends Controller
         $totalUsulan = (clone $queryBase)->count();
 
         // 2. Total Estimasi Warga
-        $rumusEstimasi = "(CASE WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2)) END)";
+        $rumusEstimasi = "(CASE
+            WHEN sumber_usulan = 'WARGA'
+                AND COALESCE(estimasi_harga_warga, 0) > 0
+                THEN estimasi_harga_warga
+            WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                AND COALESCE(estimasi_harga_operator, 0) > 0
+                THEN estimasi_harga_operator
+            ELSE (
+                COALESCE(volume_nilai,0) *
+                ((COALESCE(harga_satuan_min_snapshot,0) +
+                COALESCE(harga_satuan_max_snapshot,0)) / 2)
+            )
+        END)";
         $totalEstimasi = (clone $queryBase)->sum(DB::raw($rumusEstimasi));
 
         // 3. Pagu Disetujui (Hanya Kewenangan Wilayah)
@@ -2446,9 +2464,18 @@ class DashboardEksekutifController extends Controller
         $rumusAnggaran = "(CASE 
             WHEN (COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)) > 0 
             THEN (COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0))
-            ELSE (CASE 
-                WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN estimasi_harga_warga 
-                ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2))
+            ELSE (CASE
+                WHEN sumber_usulan = 'WARGA'
+                    AND COALESCE(estimasi_harga_warga, 0) > 0
+                    THEN estimasi_harga_warga
+                WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                    AND COALESCE(estimasi_harga_operator, 0) > 0
+                    THEN estimasi_harga_operator
+                ELSE (
+                    COALESCE(volume_nilai,0) *
+                    ((COALESCE(harga_satuan_min_snapshot,0) +
+                    COALESCE(harga_satuan_max_snapshot,0)) / 2)
+                )
             END)
         END)";
 
