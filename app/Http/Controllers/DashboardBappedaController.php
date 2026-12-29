@@ -342,7 +342,9 @@ class DashboardBappedaController extends Controller
         $usulans = $query->orderByDesc('created_at')->paginate(20)->withQueryString();
 
         $totalUsulan = $usulans->total();
-        $totalEstimasi = $usulans->sum('estimasi_harga_warga');
+        $totalEstimasi = $usulans->sum(
+            fn ($u) => $this->nilaiEstimasiUsulan($u)
+        );
         $totalDisetujui = $usulans->sum(function($u) {
             return ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
         });
@@ -1116,7 +1118,7 @@ class DashboardBappedaController extends Controller
         foreach ($usulan as $u) {
             $kat = $getKategori($u);
             $global[$kat]['jumlah']++;
-            $global[$kat]['estimasi'] += $u->estimasi_harga_warga ?? 0;
+            $global[$kat]['estimasi'] += $this->nilaiEstimasiUsulan($u);
             $global[$kat]['disetujui'] += ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0);
         }
 
@@ -1129,7 +1131,9 @@ class DashboardBappedaController extends Controller
             $kecStats = [
                 'nama' => $kec->nama,
                 'total_usulan' => $kecUsulans->count(),
-                'total_estimasi' => $kecUsulans->sum('estimasi_harga_warga'),
+                'total_estimasi' => $kecUsulans->sum(
+                    fn ($u) => $this->nilaiEstimasiUsulan($u)
+                ),
                 'total_disetujui' => $kecUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
                 'kat' => ['I'=>0, 'IIa'=>0, 'IIb'=>0, 'III'=>0, 'IV'=>0],
                 'kelurahans' => []
@@ -1148,7 +1152,9 @@ class DashboardBappedaController extends Controller
                 $kelStats = [
                     'nama' => $kel->nama,
                     'total_usulan' => $kelUsulans->count(),
-                    'total_estimasi' => $kelUsulans->sum('estimasi_harga_warga'),
+                    'total_estimasi' => $kelUsulans->sum(
+                        fn ($u) => $this->nilaiEstimasiUsulan($u)
+                    ),
                     'total_disetujui' => $kelUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
                     'kat' => ['I'=>0, 'IIa'=>0, 'IIb'=>0, 'III'=>0, 'IV'=>0]
                 ];
@@ -1170,7 +1176,9 @@ class DashboardBappedaController extends Controller
     {
         $usulan = Usulan::with('kategoriItem')->where('tenant_id', $tenantId)->where('tahun_siklus', $tahun)->get();
         $totalKotaUsulan = $usulan->count();
-        $totalKotaEstimasi = $usulan->sum('estimasi_harga_warga');
+        $totalKotaEstimasi = $usulan->sum(
+            fn ($u) => $this->nilaiEstimasiUsulan($u)
+        );
         $totalKotaDisetujui = $usulan->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0));
 
         $kecamatans = Wilayah::where('tenant_id', $tenantId)->where('level', 'KECAMATAN')->orderBy('nama')->get();
@@ -1181,7 +1189,9 @@ class DashboardBappedaController extends Controller
             $kecStats = [
                 'nama' => $kec->nama,
                 'total_usulan' => $kecUsulans->count(),
-                'total_estimasi' => $kecUsulans->sum('estimasi_harga_warga'),
+                'total_estimasi' => $kecUsulans->sum(
+                    fn ($u) => $this->nilaiEstimasiUsulan($u)
+                ),
                 'total_disetujui' => $kecUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
                 'persentase' => $totalKotaUsulan > 0 ? round(($kecUsulans->count() / $totalKotaUsulan) * 100, 2) : 0,
                 'kelurahans' => []
@@ -1193,7 +1203,9 @@ class DashboardBappedaController extends Controller
                 $kelStats = [
                     'nama' => $kel->nama,
                     'total_usulan' => $kelUsulans->count(),
-                    'total_estimasi' => $kelUsulans->sum('estimasi_harga_warga'),
+                                        'total_estimasi' => $kelUsulans->sum(
+                        fn ($u) => $this->nilaiEstimasiUsulan($u)
+                    ),
                     'total_disetujui' => $kelUsulans->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0))
                 ];
                 if ($kelStats['total_usulan'] > 0) $kecStats['kelurahans'][] = $kelStats;
@@ -1205,7 +1217,9 @@ class DashboardBappedaController extends Controller
             return [
                 'nama' => $group->first()->kategoriItem?->nama_kategori ?? 'Lainnya / Tanpa Kategori',
                 'total_usulan' => $group->count(),
-                'total_estimasi' => $group->sum('estimasi_harga_warga'),
+                'total_estimasi' => $group->sum(
+                    fn ($u) => $this->nilaiEstimasiUsulan($u)
+                ),
                 'total_disetujui' => $group->sum(fn($u) => ($u->pembiayaan_kelurahan ?? 0) + ($u->pembiayaan_pd ?? 0) + ($u->pembiayaan_lain ?? 0)),
             ];
         })->sortByDesc('total_usulan')->take(10)->values();
