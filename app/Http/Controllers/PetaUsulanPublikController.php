@@ -140,7 +140,23 @@ class PetaUsulanPublikController extends Controller
 
         $totalUsulan = (clone $queryBase)->count();
         $totalPagu = (clone $queryBase)->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)'));
-        $totalEstimasi = (clone $queryBase)->sum('estimasi_harga_warga');
+        $totalEstimasi = (clone $queryBase)->sum(\DB::raw("CASE
+            WHEN sumber_usulan = 'WARGA'
+                AND COALESCE(estimasi_harga_warga, 0) > 0
+                THEN estimasi_harga_warga
+
+            WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                AND COALESCE(estimasi_harga_operator, 0) > 0
+                THEN estimasi_harga_operator
+
+            ELSE (
+                COALESCE(volume_nilai, 0) *
+                (
+                    COALESCE(harga_satuan_min_snapshot, 0) +
+                    COALESCE(harga_satuan_max_snapshot, 0)
+                ) / 2
+            )
+        END"));
 
         $breakdown = [
             'kelurahan' => (clone $queryBase)->whereIn('status', [\App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value])->sum(\DB::raw('COALESCE(pembiayaan_kelurahan,0) + COALESCE(pembiayaan_pd,0) + COALESCE(pembiayaan_lain,0)')),
