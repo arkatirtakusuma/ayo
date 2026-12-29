@@ -17,12 +17,23 @@ class DashboardController extends Controller
         $user = auth()->user();
         $tahunAktif = tahun_siklus_aktif();
 
-        // Rumus Estimasi: 
-        // 1. Jika warga mengisi estimasi_harga_warga, pakai itu.
-        // 2. Jika tidak, hitung Volume x Harga Rata-rata Kamus.
-        $rumusEstimasi = "CASE 
-            WHEN COALESCE(estimasi_harga_warga, 0) > 0 THEN COALESCE(estimasi_harga_warga, 0)
-            ELSE (COALESCE(volume_nilai,0) * ((COALESCE(harga_satuan_min_snapshot,0) + COALESCE(harga_satuan_max_snapshot,0)) / 2))
+        // Estimasi berdasarkan sumber usulan.
+        $rumusEstimasi = "CASE
+        WHEN sumber_usulan = 'WARGA'
+            AND COALESCE(estimasi_harga_warga, 0) > 0
+            THEN estimasi_harga_warga
+
+        WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+            AND COALESCE(estimasi_harga_operator, 0) > 0
+            THEN estimasi_harga_operator
+
+        ELSE (
+            COALESCE(volume_nilai, 0) *
+            (
+                COALESCE(harga_satuan_min_snapshot, 0) +
+                COALESCE(harga_satuan_max_snapshot, 0)
+            ) / 2
+        )
         END";
         
         // Rumus Final Operator
