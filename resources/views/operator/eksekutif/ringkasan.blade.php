@@ -595,7 +595,7 @@
                                             Belum terdapat aspirasi operator yang dapat dianalisis.
                                         </p>
                                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                            Diagnosis hanya mencakup aspirasi dari Kelurahan, Kecamatan, dan Pokir.
+                                            Diagnosis hanya mencakup aspirasi dari {{ label_kelurahan() }}, {{ label_wilayah() }}, dan Pokir.
                                         </p>
                                     </div>
 
@@ -608,7 +608,7 @@
                                             ASPIRASI OPERATOR
                                         </p>
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                            Sumber: Kelurahan, Kecamatan, dan Pokir
+                                            Sumber: {{ label_kelurahan() }}, {{ label_wilayah() }}, dan Pokir
                                         </p>
                                     </div>
 
@@ -729,7 +729,7 @@
                                         Cakupan dan Sebaran Usulan
                                     </h2>
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                        Mengukur sebaran usulan yang tercatat pada kelurahan aktif dan konsentrasi usulan antarwilayah.
+                                        Mengukur sebaran usulan yang tercatat pada {{ label_kelurahan_lower() }} aktif dan konsentrasi usulan antarwilayah.
                                     </p>
                                 </div>
 
@@ -750,7 +750,7 @@
 
                                     <div class="border border-slate-300 dark:border-slate-700 p-5">
                                         <p class="text-sm font-bold text-slate-700 dark:text-slate-300">
-                                            Belum tersedia data kelurahan aktif untuk dianalisis.
+                                            Belum tersedia data {{ label_kelurahan_lower() }} aktif untuk dianalisis.
                                         </p>
                                     </div>
 
@@ -761,7 +761,7 @@
 
                                         <div class="p-5">
                                             <p class="text-[10px] font-bold tracking-widest uppercase text-slate-500 dark:text-slate-400 mb-2">
-                                                Kelurahan Aktif
+                                                {{ label_kelurahan() }} Aktif
                                             </p>
                                             <p class="text-3xl font-black font-serif text-slate-900 dark:text-white">
                                                 {{ number_format($totalKelurahan, 0, ',', '.') }}
@@ -779,7 +779,7 @@
                                                 {{ number_format($kelurahanDenganAspirasi, 0, ',', '.') }}
                                             </p>
                                             <p class="text-xs text-slate-500 mt-1">
-                                                {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}% dari kelurahan aktif.
+                                                {{ number_format($persenCakupanKelurahan, 1, ',', '.') }}% dari {{ label_kelurahan_lower() }} aktif.
                                             </p>
                                         </div>
 
@@ -796,7 +796,7 @@
                                                         ? ($kelurahanTanpaAspirasi / $totalKelurahan) * 100
                                                         : 0,
                                                     1, ',', '.'
-                                                ) }}% dari kelurahan aktif.
+                                                ) }}% dari {{ label_kelurahan_lower() }} aktif.
                                             </p>
                                         </div>
 
@@ -871,7 +871,7 @@
                                                     {{ number_format($usulanWilayahTidakValid, 0, ',', '.') }}
                                                 </p>
                                                 <p class="text-xs text-slate-500 mt-1">
-                                                    Referensi bukan kelurahan aktif pada tenant ini.
+                                                    Referensi bukan {{ label_kelurahan_lower() }} aktif pada tenant ini.
                                                 </p>
                                             </div>
 
@@ -884,7 +884,7 @@
                                                     {{ number_format($usulanTerpetakanKelurahan, 0, ',', '.') }}
                                                 </p>
                                                 <p class="text-xs text-slate-500 mt-1">
-                                                    Terhubung dengan kelurahan aktif.
+                                                    Terhubung dengan {{ label_kelurahan_lower() }} aktif.
                                                 </p>
                                             </div>
 
@@ -979,12 +979,12 @@
 
                                     </div>
 
-                                    {{-- DISTRIBUSI TOP KELURAHAN DAN KEMANTREN --}}
+                                    {{-- DISTRIBUSI TOP KELURAHAN DAN KECAMATAN --}}
                                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
 
                                         <div>
                                             <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
-                                                Kelurahan dengan Usulan Terbanyak
+                                                {{ label_kelurahan() }} dengan Usulan Terbanyak
                                             </h3>
 
                                             @if(!empty($topKelurahan))
@@ -1007,14 +1007,14 @@
                                                 </ol>
                                             @else
                                                 <p class="text-xs italic text-slate-500">
-                                                    Belum terdapat usulan pada kelurahan aktif.
+                                                    Belum terdapat usulan pada {{ label_kelurahan_lower() }} aktif.
                                                 </p>
                                             @endif
                                         </div>
 
                                         <div>
                                             <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-4">
-                                                Sebaran Menurut Kemantren
+                                                Sebaran Menurut {{ label_wilayah() }}
                                             </h3>
 
                                             @if(!empty($topKecamatan))
@@ -1037,7 +1037,7 @@
                                                 </ol>
                                             @else
                                                 <p class="text-xs italic text-slate-500">
-                                                    Belum terdapat data sebaran pada tingkat kemantren.
+                                                    Belum terdapat data sebaran pada tingkat {{ label_wilayah_lower() }}.
                                                 </p>
                                             @endif
                                         </div>
@@ -1049,10 +1049,10 @@
 
                                         <div class="mb-4">
                                             <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white">
-                                                Kelurahan Belum Memiliki Usulan
+                                                {{ label_kelurahan() }} Belum Memiliki Usulan
                                             </h3>
                                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                                Daftar kelurahan aktif yang belum memiliki usulan tercatat pada tahun berjalan.
+                                                Daftar {{ label_kelurahan_lower() }} aktif yang belum memiliki usulan tercatat pada tahun berjalan.
                                             </p>
                                         </div>
 
@@ -1070,7 +1070,7 @@
                                         @else
                                             <div class="border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/20 p-4">
                                                 <p class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                                                    Seluruh kelurahan aktif telah memiliki minimal satu usulan tercatat.
+                                                    Seluruh {{ label_kelurahan_lower() }} aktif telah memiliki minimal satu usulan tercatat.
                                                 </p>
                                             </div>
                                         @endif
@@ -1089,7 +1089,7 @@
                                                 Tingkat Konsentrasi Usulan
                                             </h3>
                                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                                Proporsi usulan yang terkumpul pada kelurahan dengan jumlah usulan tertinggi.
+                                                Proporsi usulan yang terkumpul pada {{ label_kelurahan_lower() }} dengan jumlah usulan tertinggi.
                                             </p>
                                         </div>
 
@@ -1105,7 +1105,7 @@
                                                 </p>
                                                 <p class="text-xs text-slate-500 mt-1">
                                                     {{ number_format($totalUsulanTop1Kelurahan, 0, ',', '.') }}
-                                                    usulan pada 1 kelurahan teratas.
+                                                    usulan pada 1 {{ label_kelurahan_lower() }} teratas.
                                                 </p>
                                                 <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
                                                     <div
@@ -1125,7 +1125,7 @@
                                                 </p>
                                                 <p class="text-xs text-slate-500 mt-1">
                                                     {{ number_format($totalUsulanTop3Kelurahan, 0, ',', '.') }}
-                                                    usulan pada 3 kelurahan teratas.
+                                                    usulan pada 3 {{ label_kelurahan_lower() }} teratas.
                                                 </p>
                                                 <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
                                                     <div
@@ -1145,7 +1145,7 @@
                                                 </p>
                                                 <p class="text-xs text-slate-500 mt-1">
                                                     {{ number_format($totalUsulanTop5Kelurahan, 0, ',', '.') }}
-                                                    usulan pada 5 kelurahan teratas.
+                                                    usulan pada 5 {{ label_kelurahan_lower() }} teratas.
                                                 </p>
                                                 <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 mt-3">
                                                     <div
@@ -1160,14 +1160,14 @@
                                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400 mt-4">
                                             Persentase dihitung terhadap seluruh usulan pada tahun berjalan.
                                             Konsentrasi tinggi menunjukkan penumpukan pencatatan usulan pada
-                                            sejumlah kecil kelurahan, tetapi tidak dengan sendirinya membuktikan
+                                            sejumlah kecil {{ label_kelurahan_lower() }}, tetapi tidak dengan sendirinya membuktikan
                                             ketimpangan kebutuhan atau ketidakadilan alokasi pembangunan.
                                         </p>
                                     </div>
 
                                     <div class="mt-6 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                            Catatan metodologi: cakupan dihitung berdasarkan jumlah kelurahan aktif
+                                            Catatan metodologi: cakupan dihitung berdasarkan jumlah {{ label_kelurahan_lower() }} aktif
                                             yang memiliki minimal satu usulan. Seluruh sumber usulan diperhitungkan.
                                             Indikator ini menggambarkan sebaran geografis usulan, bukan tingkat
                                             partisipasi penduduk karena belum menggunakan denominator jumlah penduduk
@@ -1190,7 +1190,7 @@
                                     </h2>
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
                                         Mengidentifikasi sumber yang membentuk jumlah usulan dan
-                                        komposisi sumber pada kelurahan dengan volume usulan tertinggi.
+                                        komposisi sumber pada {{ label_kelurahan_lower() }} dengan volume usulan tertinggi.
                                     </p>
                                 </div>
 
@@ -1356,7 +1356,7 @@
                                     <div class="mt-8">
 
                                         <h3 class="text-sm font-bold font-serif text-slate-900 dark:text-white border-b border-slate-300 dark:border-slate-700 pb-2 mb-5">
-                                            Komposisi Sumber pada Kelurahan dengan Usulan Terbanyak
+                                            Komposisi Sumber pada {{ label_kelurahan() }} dengan Usulan Terbanyak
                                         </h3>
 
                                         @if(!empty($komposisiSumberTopKelurahan))
@@ -1775,7 +1775,7 @@
                                                         <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKel, 0, ',', '.') }}</td>
                                                     </tr>
                                                     <tr class="border-b border-slate-200 dark:border-slate-800">
-                                                        <td class="py-3 pr-3 font-bold">Kecamatan</td>
+                                                        <td class="py-3 pr-3 font-bold">{{ label_wilayah() }}</td>
                                                         <td class="py-3 px-3 text-right">{{ number_format($countKec, 0, ',', '.') }}</td>
                                                         <td class="py-3 px-3 text-right">Rp {{ number_format($estKec, 0, ',', '.') }}</td>
                                                         <td class="py-3 pl-3 text-right">Rp {{ number_format($paguKec, 0, ',', '.') }}</td>
@@ -1828,8 +1828,8 @@
                                     </h2>
 
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                        Mengidentifikasi status yang belum masuk kelompok Kelurahan,
-                                        Kecamatan, maupun SKPD agar penyebab ketidaklengkapan klasifikasi
+                                        Mengidentifikasi status yang belum masuk kelompok {{ label_kelurahan() }},
+                                        {{ label_wilayah() }}, maupun SKPD agar penyebab ketidaklengkapan klasifikasi
                                         dapat ditelusuri.
                                     </p>
                                 </div>
@@ -1918,7 +1918,7 @@
                                             </p>
                                             <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
                                                 Seluruh usulan telah masuk dalam kelompok status
-                                                Kelurahan, Kecamatan, atau SKPD.
+                                                {{ label_kelurahan() }}, {{ label_wilayah() }}, atau SKPD.
                                             </p>
                                         </div>
 
