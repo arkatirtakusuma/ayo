@@ -35,13 +35,13 @@
             </div>
         </div>
 
-        {{-- Card Total Anggaran / Pagu Disetujui (Proporsi 2/5) --}}
+        {{-- Card Total Alokasi Anggaran / Pagu Disetujui (Proporsi 2/5) --}}
         <div class="lg:col-span-2 md:col-span-2 bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm flex items-center gap-4">
             <div class="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                 <i data-lucide="wallet" class="w-6 h-6 text-emerald-500 dark:text-emerald-400"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Total Anggaran (Form)</p>
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0.5">Total Alokasi Anggaran (Form)</p>
                 <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white whitespace-nowrap overflow-hidden text-ellipsis">
                     <span class="text-base font-semibold">Rp</span> {{ number_format($totalDisetujui, 0, ',', '.') }}
                 </h3>

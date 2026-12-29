@@ -79,7 +79,7 @@
                     <i data-lucide="wallet" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ANGGARAN (FORM)</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ALOKASI ANGGARAN (FORM)</div>
                     <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                         <span class="text-sm font-medium">Rp</span> {{ number_format($globalStats['totalPagu'] ?? 0, 0, ',', '.') }}
                     </div>
