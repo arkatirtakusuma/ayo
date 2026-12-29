@@ -72,24 +72,24 @@
                             @endif
 
                             @php
-                                $sumberUsulan = $u->sumber_usulan instanceof \App\Enums\SumberUsulan
-                                    ? $u->sumber_usulan->value
-                                    : $u->sumber_usulan;
+                                $sumberUsulan = $usulan->sumber_usulan instanceof \App\Enums\SumberUsulan
+                                    ? $usulan->sumber_usulan->value
+                                    : $usulan->sumber_usulan;
 
                                 $estimasiTampilan = null;
 
                                 if ($sumberUsulan === 'WARGA') {
-                                    $estimasiTampilan = $u->estimasi_harga_warga;
+                                    $estimasiTampilan = $usulan->estimasi_harga_warga;
                                 } elseif (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])) {
-                                    $estimasiTampilan = $u->estimasi_harga_operator;
+                                    $estimasiTampilan = $usulan->estimasi_harga_operator;
                                 }
 
                                 if (($estimasiTampilan ?? 0) <= 0) {
                                     $estimasiTampilan =
-                                        ($u->volume_nilai ?? 0) *
+                                        ($usulan->volume_nilai ?? 0) *
                                         (
-                                            (($u->harga_satuan_min_snapshot ?? 0) +
-                                            ($u->harga_satuan_max_snapshot ?? 0)) / 2
+                                            (($usulan->harga_satuan_min_snapshot ?? 0) +
+                                            ($usulan->harga_satuan_max_snapshot ?? 0)) / 2
                                         );
                                 }
 
