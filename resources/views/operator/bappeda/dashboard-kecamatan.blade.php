@@ -22,14 +22,14 @@
             </div>
         </div>
 
-        {{-- Card 2: Total Estimasi Warga --}}
+        {{-- Card 2: Total Estimasi Anggaran --}}
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
             <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center flex-shrink-0">
                     <i data-lucide="users" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ESTIMASI WARGA</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ESTIMASI ANGGARAN</div>
                     <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                         <span class="text-sm font-medium">Rp</span> {{ number_format($totalAnggaranUsulan ?? 0, 0, ',', '.') }}
                     </div>
@@ -122,8 +122,8 @@
                         <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                             <th class="text-left px-6 md:px-8 py-3 font-semibold">Kategori Kamus</th>
                             <th class="text-right px-6 py-3 font-semibold">Jumlah Usulan</th>
-                            <th class="text-right px-6 py-3 font-semibold">Estimasi Warga (Rp)</th>
-                            <th class="text-right px-6 py-3 font-semibold">Pagu Disetujui (Rp)</th>
+                            <th class="text-right px-6 py-3 font-semibold">Estimasi Anggaran (Rp)</th>
+                            <th class="text-right px-6 py-3 font-semibold">Alokasi Anggaran (Rp)</th>
                             <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
                         </tr>
                     </thead>

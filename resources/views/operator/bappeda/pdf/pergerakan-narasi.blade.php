@@ -52,7 +52,7 @@
     <div class="title">LAPORAN EKSEKUTIF<br>PERGERAKAN USULAN MASYARAKAT TAHUN {{ $tahun }}</div>
 
     <div class="content">
-        <p>Dalam pelaksanaan penjaringan aspirasi masyarakat tahun {{ $tahun }}, tercatat partisipasi aktif dari seluruh elemen warga dengan total <span class="highlight">{{ number_format($totalKotaUsulan) }} usulan</span> yang masuk. Usulan-usulan tersebut membawa estimasi nilai anggaran sebesar <span class="highlight">Rp {{ number_format($totalKotaEstimasi, 0, ',', '.') }}</span>.</p>
+        <p>Dalam pelaksanaan penjaringan aspirasi masyarakat tahun {{ $tahun }}, tercatat partisipasi aktif dari seluruh elemen masyarakat dengan total <span class="highlight">{{ number_format($totalKotaUsulan) }} usulan</span> yang masuk. Usulan-usulan tersebut membawa estimasi nilai anggaran sebesar <span class="highlight">Rp {{ number_format($totalKotaEstimasi, 0, ',', '.') }}</span>.</p>
         
         @if($topKecamatan)
         <p>Dari perspektif kewilayahan, <span class="highlight">{{ $topKecamatan['nama'] }}</span> menjadi wilayah dengan pergerakan usulan paling dinamis. Wilayah ini menyumbang sebanyak <span class="highlight">{{ number_format($topKecamatan['total_usulan']) }} usulan</span>, atau setara dengan <span class="highlight">{{ $topKecamatan['persentase'] }}%</span> dari total usulan se-kota. Hal ini menandakan tingginya antusiasme dan kebutuhan pembangunan di wilayah tersebut.</p>

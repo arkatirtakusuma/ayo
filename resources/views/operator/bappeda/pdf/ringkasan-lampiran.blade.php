@@ -28,8 +28,8 @@
                 <th width="5%">No</th>
                 <th width="35%">Kategori Kewenangan</th>
                 <th width="15%">Jumlah Usulan</th>
-                <th width="22%">Estimasi Warga (Rp)</th>
-                <th width="23%">Pagu Disetujui (Rp)</th>
+                <th width="22%">Estimasi Anggaran (Rp)</th>
+                <th width="23%">Alokasi Anggaran (Rp)</th>
             </tr>
         </thead>
         <tbody>

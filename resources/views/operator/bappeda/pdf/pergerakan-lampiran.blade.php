@@ -27,8 +27,8 @@
                 <th width="5%">No</th>
                 <th width="35%">Kecamatan</th>
                 <th width="15%">Jumlah Usulan</th>
-                <th width="20%">Estimasi Warga (Rp)</th>
-                <th width="20%">Pagu Disetujui (Rp)</th>
+                <th width="20%">Estimasi Anggaran (Rp)</th>
+                <th width="20%">Alokasi Anggaran (Rp)</th>
                 <th width="10%">% Total</th>
             </tr>
         </thead>

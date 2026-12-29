@@ -3,7 +3,7 @@
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Ringkasan Anggaran Musrenbang</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Distribusi alokasi anggaran usulan warga berdasarkan kewenangan pelaksana pada Tahun Anggaran <strong class="text-slate-700 dark:text-slate-300">{{ $tahunAktif }}</strong>.
+                Distribusi estimasi anggaran berdasarkan kewenangan pelaksana pada Tahun Anggaran <strong class="text-slate-700 dark:text-slate-300">{{ $tahunAktif }}</strong>.
             </p>
         </div>
         <button @click="openModal = true" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-semibold transition shadow-sm">
@@ -65,7 +65,7 @@
                     <i data-lucide="users" class="w-5 h-5 text-amber-600 dark:text-amber-400"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ESTIMASI WARGA</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-1 uppercase tracking-wider">TOTAL ESTIMASI ANGGARAN</div>
                     <div class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                         <span class="text-sm font-medium">Rp</span> {{ number_format($globalStats['totalEstimasi'] ?? 0, 0, ',', '.') }}
                     </div>
@@ -191,7 +191,7 @@
                             labels: ['I. Pagu {{ label_kelurahan() }}', 'II.a. Kew. {{ label_wilayah() }}', 'II.b. Kew. SKPD', 'III. Luar Pagu', 'IV. Luar Kamus', 'V. Rekap Kota', '0. Belum Diputuskan'],
                             datasets: [
                                 {
-                                    label: 'Estimasi Warga (Rp)',
+                                    label: 'Estimasi Anggaran (Rp)',
                                     data: [
                                         {{ $kategoriAnggaran['I']['estimasi'] }}, {{ $kategoriAnggaran['IIa']['estimasi'] }}, {{ $kategoriAnggaran['IIb']['estimasi'] }}, 
                                         {{ $kategoriAnggaran['III']['estimasi'] }}, {{ $kategoriAnggaran['IV']['estimasi'] }}, {{ $kategoriAnggaran['V']['estimasi'] }}, {{ $kategoriAnggaran['0']['estimasi'] }}

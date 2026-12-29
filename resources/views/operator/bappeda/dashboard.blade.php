@@ -113,8 +113,8 @@
                     <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <th class="text-left px-6 md:px-8 py-3 font-semibold">{{ label_wilayah() }}</th>
                         <th class="text-right px-6 py-3 font-semibold">Total Usulan</th>
-                        <th class="text-right px-6 py-3 font-semibold">Estimasi Warga (Rp)</th>
-                        <th class="text-right px-6 py-3 font-semibold">Pagu Disetujui (Rp)</th>
+                        <th class="text-right px-6 py-3 font-semibold">Estimasi Anggaran (Rp)</th>
+                        <th class="text-right px-6 py-3 font-semibold">Alokasi Anggaran(Rp)</th>
                         <th class="text-right px-6 md:px-8 py-3 font-semibold">Aksi</th>
                     </tr>
                 </thead>
@@ -154,7 +154,7 @@
                             labels: ['I. Pagu {{ label_kelurahan() }}', 'II.a. Kew. {{ label_wilayah() }}', 'II.b. Kew. SKPD', 'III. Luar Pagu', 'IV. Luar Kamus', 'V. Rekap Kota', '0. Belum Diputuskan'],
                             datasets: [
                                 {
-                                    label: 'Estimasi Warga (Rp)',
+                                    label: 'Estimasi Anggaran (Rp)',
                                     data: [
                                         {{ $kategoriAnggaran['I']['estimasi'] }}, {{ $kategoriAnggaran['IIa']['estimasi'] }}, {{ $kategoriAnggaran['IIb']['estimasi'] }}, 
                                         {{ $kategoriAnggaran['III']['estimasi'] }}, {{ $kategoriAnggaran['IV']['estimasi'] }}, {{ $kategoriAnggaran['V']['estimasi'] }}, {{ $kategoriAnggaran['0']['estimasi'] }}

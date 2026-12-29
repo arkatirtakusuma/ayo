@@ -13,7 +13,7 @@
             <div class="text-xl font-bold text-slate-900 dark:text-white">{{ number_format($totalUsulan) }}</div>
         </div>
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
-            <div class="text-[10px] text-slate-500 font-bold mb-0.5 uppercase">Estimasi Warga</div>
+            <div class="text-[10px] text-slate-500 font-bold mb-0.5 uppercase">Estimasi Anggaran</div>
             <div class="text-xl font-bold text-slate-900 dark:text-white">Rp {{ number_format($totalEstimasi, 0, ',', '.') }}</div>
         </div>
         <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-xl p-5 flex flex-col justify-center">
