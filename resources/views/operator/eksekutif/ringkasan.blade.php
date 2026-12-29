@@ -245,7 +245,7 @@
                         <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
                             <div class="h-[36px] flex items-start">
                                 <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                                    Estimasi Biaya Aspirasi
+                                    Estimasi Anggaran
                                 </h3>
                             </div>
 
@@ -257,7 +257,7 @@
                             </div>
 
                             <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[36px]">
-                                Berdasarkan estimasi warga atau volume dikalikan rata-rata harga satuan.
+                                Berdasarkan nilai estimasi sesuai sumber usulan. Jika belum tersedia, estimasi dihitung dari volume dikalikan rata-rata harga satuan.
                             </p>
 
                             @if($arsipKlasifikasiLengkap)
@@ -284,11 +284,11 @@
                             @endif
                         </div>
 
-                        {{-- KPI 3: PEMBIAYAAN YANG DICATAT --}}
+                        {{-- KPI 3: ALOKASI ANGGARAN --}}
                         <div class="p-6 md:px-7 flex flex-col min-h-[260px]">
                             <div class="h-[36px] flex items-start">
                                 <h3 class="text-xs font-bold font-sans uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                                    Nilai Pembiayaan Tercatat
+                                    Alokasi Anggaran
                                 </h3>
                             </div>
 
@@ -300,7 +300,7 @@
                             </div>
 
                             <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400 min-h-[36px]">
-                                Akumulasi nilai pembiayaan yang diinput operator dalam proses Musrenbang.
+                                Akumulasi nilai alokasi anggaran yang diinput operator dalam proses Musrenbang.
                             </p>
 
                             @if($arsipKlasifikasiLengkap)
@@ -330,7 +330,7 @@
 
                     <div class="mt-4 border-l-2 border-amber-500 pl-3">
                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                            Catatan: nilai pembiayaan yang dicatat bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
+                            Catatan: nilai alokasi anggaran yang dicatat bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
                         </p>
                     </div>
                 </div>
@@ -1559,8 +1559,8 @@
                                                 <tr>
                                                     <th class="px-4 py-3 font-bold">Kewenangan</th>
                                                     <th class="px-4 py-3 text-right font-bold">Jumlah Usulan</th>
-                                                    <th class="px-4 py-3 text-right font-bold">Estimasi Biaya</th>
-                                                    <th class="px-4 py-3 text-right font-bold">Pembiayaan Tercatat</th>
+                                                    <th class="px-4 py-3 text-right font-bold">Estimasi Anggaran</th>
+                                                    <th class="px-4 py-3 text-right font-bold">Alokasi Anggaran</th>
                                                 </tr>
                                             </thead>
 
@@ -1616,12 +1616,7 @@
 
                                     <div class="mt-4 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir
-                                            yang tercatat. Rekap administratif Kota tidak otomatis
-                                            dianggap sebagai kewenangan Kota. Belum Terklasifikasi
-                                            menunjukkan belum adanya keputusan kewenangan yang dapat
-                                            digunakan sebagai dasar klasifikasi. Pembiayaan tercatat
-                                            bukan bukti alokasi APBD/DPA atau realisasi anggaran.
+                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir yang tercatat. Rekap administratif Kota tidak otomatis dianggap sebagai kewenangan Kota. Belum Terklasifikasi menunjukkan belum adanya keputusan kewenangan yang dapat digunakan sebagai dasar klasifikasi. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
                                         </p>
                                     </div>
 
@@ -1652,7 +1647,7 @@
                                     </h2>
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
                                         Memeriksa apakah pembagian usulan berdasarkan status telah
-                                        konsisten dengan jumlah usulan, estimasi biaya, dan pembiayaan tercatat.
+                                        konsisten dengan jumlah usulan, estimasi anggaran, dan alokasi anggaran.
                                     </p>
                                 </div>
 
@@ -1702,7 +1697,7 @@
                                         {{-- AUDIT ESTIMASI --}}
                                         <div class="border border-slate-300 dark:border-slate-700 p-5">
                                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                                Rekonsiliasi Estimasi Biaya
+                                                Rekonsiliasi Estimasi Anggaran
                                             </p>
 
                                             <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
@@ -1710,7 +1705,7 @@
                                             </p>
 
                                             <p class="text-xs text-slate-500 mt-1">
-                                                Total estimasi: Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
+                                                Total estimasi anggaran: Rp {{ number_format($totalEstimasiWarga, 0, ',', '.') }}
                                             </p>
 
                                             <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
@@ -1726,10 +1721,10 @@
                                             </div>
                                         </div>
 
-                                        {{-- AUDIT PEMBIAYAAN --}}
+                                        {{-- AUDIT ALOKASI ANGGARAN --}}
                                         <div class="border border-slate-300 dark:border-slate-700 p-5">
                                             <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-                                                Rekonsiliasi Pembiayaan
+                                                Rekonsiliasi Alokasi Anggaran
                                             </p>
 
                                             <p class="text-xl font-black font-serif text-slate-900 dark:text-white break-words">
@@ -1768,8 +1763,8 @@
                                                     <tr class="border-b border-slate-300 dark:border-slate-700 text-left">
                                                         <th class="py-2 pr-3">Kelompok Status</th>
                                                         <th class="py-2 px-3 text-right">Jumlah Usulan</th>
-                                                        <th class="py-2 px-3 text-right">Estimasi Biaya</th>
-                                                        <th class="py-2 pl-3 text-right">Pembiayaan</th>
+                                                        <th class="py-2 px-3 text-right">Estimasi Anggaran</th>
+                                                        <th class="py-2 pl-3 text-right">Alokasi Anggaran</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody class="text-slate-700 dark:text-slate-300">
@@ -1812,7 +1807,7 @@
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
                                             Rekonsiliasi membandingkan penjumlahan empat kelompok status
                                             dengan total KPI. Status SESUAI berarti selisih perhitungan
-                                            adalah nol. Pembiayaan tercatat bukan bukti alokasi APBD/DPA
+                                            adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA
                                             atau realisasi anggaran.
                                         </p>
                                     </div>
@@ -1862,8 +1857,8 @@
                                                     <tr>
                                                         <th class="px-4 py-3 font-bold">Status</th>
                                                         <th class="px-4 py-3 text-right font-bold">Jumlah Usulan</th>
-                                                        <th class="px-4 py-3 text-right font-bold">Estimasi Biaya</th>
-                                                        <th class="px-4 py-3 text-right font-bold">Pembiayaan Tercatat</th>
+                                                        <th class="px-4 py-3 text-right font-bold">Estimasi Anggaran</th>
+                                                        <th class="px-4 py-3 text-right font-bold">Alokasi Anggaran</th>
                                                     </tr>
                                                 </thead>
 
@@ -1937,26 +1932,26 @@
                                         kelompok klasifikasi utama. Status yang belum dikenal tidak
                                         otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan
                                         lebih lanjut terhadap definisi dan alur statusnya.
-                                        Pembiayaan tercatat bukan bukti alokasi APBD/DPA atau realisasi.
+                                        Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
                                     </p>
                                 </div>
 
                             </div>
 
-                            {{-- ================= AUDIT SELISIH ESTIMASI DAN PEMBIAYAAN ================= --}}
+                            {{-- ================= AUDIT SELISIH ESTIMASI DAN ALOKASI================= --}}
                             <div class="mb-12 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                                 <div class="mb-6">
                                     <p class="text-[10px] font-bold font-sans tracking-[0.2em] uppercase text-amber-700 dark:text-amber-400 mb-2">
-                                        Audit Pembiayaan
+                                        Audit Alokasi Anggaran
                                     </p>
 
                                     <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                                        Selisih Estimasi dan Pembiayaan per Usulan
+                                        Selisih Estimasi dan Alokasi per Usulan
                                     </h2>
 
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                        Membandingkan estimasi biaya dengan pembiayaan yang dicatat
+                                        Membandingkan estimasi dengan alokasi anggaran
                                         pada setiap usulan untuk menemukan perbedaan nilai yang
                                         memerlukan pemeriksaan.
                                     </p>
@@ -1987,7 +1982,7 @@
                                                     <th class="px-3 py-3 text-right font-bold">Kelurahan</th>
                                                     <th class="px-3 py-3 text-right font-bold">PD/SKPD</th>
                                                     <th class="px-3 py-3 text-right font-bold">Lainnya</th>
-                                                    <th class="px-3 py-3 text-right font-bold">Total Pembiayaan</th>
+                                                    <th class="px-3 py-3 text-right font-bold">Total Alokasi</th>
                                                     <th class="px-3 py-3 text-right font-bold">Selisih</th>
                                                     <th class="px-3 py-3 text-right font-bold">Rasio</th>
                                                 </tr>
@@ -2062,14 +2057,13 @@
 
                                     <div class="mt-4 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                            Selisih positif berarti pembiayaan tercatat lebih besar
-                                            daripada estimasi; selisih negatif berarti pembiayaan
-                                            lebih kecil. Rasio dihitung dari total pembiayaan dibagi
+                                            Selisih positif berarti alokasi tercatat lebih besar
+                                            daripada estimasi; selisih negatif berarti alokasi
+                                            lebih kecil. Rasio dihitung dari total alokasi dibagi
                                             estimasi. Rasio tidak ditampilkan jika estimasi nol.
                                             Perbedaan nilai merupakan indikasi untuk diperiksa,
                                             bukan bukti otomatis adanya kesalahan atau pemborosan.
-                                            Pembiayaan tercatat bukan bukti alokasi APBD/DPA maupun
-                                            realisasi anggaran.
+                                            Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA maupun realisasi anggaran.
                                         </p>
                                     </div>
 
