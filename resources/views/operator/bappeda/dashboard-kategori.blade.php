@@ -67,7 +67,7 @@
     <div class="bg-white dark:bg-[#16171C] border border-slate-200 dark:border-white/5 rounded-3xl shadow-sm overflow-hidden">
         <div class="px-6 md:px-8 py-5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
             <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <i data-lucide="list" class="w-5 h-5 text-primary-500"></i> Daftar Usulan Warga
+                <i data-lucide="list" class="w-5 h-5 text-primary-500"></i> Daftar Usulan
             </h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">{{ $usulans->total() }} Usulan</p>
         </div>
@@ -121,7 +121,17 @@
                                 <p class="font-semibold text-slate-800 dark:text-slate-200 line-clamp-2" title="{{ $u->permasalahan }}">
                                     {{ $u->permasalahan }}
                                 </p>
-                                <p class="text-xs text-slate-500 mt-1">Oleh: {{ $u->warga->name ?? 'Anonim' }}</p>
+                                @if ($sumberUsulan === 'WARGA')
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Sumber: Warga · {{ $u->warga->name ?? 'Anonim' }}
+                                    </p>
+                                @elseif ($sumberUsulan === 'KELURAHAN')
+                                    <p class="text-xs text-slate-500 mt-1">Sumber: Kelurahan</p>
+                                @elseif ($sumberUsulan === 'KECAMATAN')
+                                    <p class="text-xs text-slate-500 mt-1">Sumber: Kecamatan</p>
+                                @else
+                                    <p class="text-xs text-slate-500 mt-1">Sumber: Tidak diketahui</p>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-center">
                                 <span class="inline-flex px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider

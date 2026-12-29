@@ -70,7 +70,17 @@
                             <td class="px-6 py-4 font-mono font-bold text-primary-600 dark:text-primary-400">{{ $u->kode_ayo }}</td>
                             <td class="px-6 py-4">
                                 <p class="font-semibold text-slate-800 dark:text-slate-200 line-clamp-2" title="{{ $u->permasalahan }}">{{ $u->permasalahan }}</p>
-                                <p class="text-xs text-slate-500 mt-1">Oleh: {{ $u->warga->name ?? 'Anonim' }} ({{ $u->wilayah?->nama ?? '-' }})</p>
+                                @if ($sumberUsulan === 'WARGA')
+                                    <p class="text-xs text-slate-500 mt-1">
+                                        Sumber: Warga · {{ $u->warga->name ?? 'Anonim' }}
+                                    </p>
+                                @elseif ($sumberUsulan === 'KELURAHAN')
+                                    <p class="text-xs text-slate-500 mt-1">Sumber: Kelurahan</p>
+                                @elseif ($sumberUsulan === 'KECAMATAN')
+                                    <p class="text-xs text-slate-500 mt-1">Sumber: Kecamatan</p>
+                                @else
+                                    <p class="text-xs text-slate-500 mt-1">Sumber: Tidak diketahui</p>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-center">
                                 <span class="inline-flex px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider
