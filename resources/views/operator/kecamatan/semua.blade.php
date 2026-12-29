@@ -218,13 +218,26 @@
                                 </td>
                                 <td class="px-4 py-3 align-top text-right">
                                     @php
-                                        $sumberUsulan = $u->sumber_usulan?->value ?? $u->sumber_usulan;
+                                        $sumberUsulan = $u->sumber_usulan instanceof \App\Enums\SumberUsulan
+                                            ? $u->sumber_usulan->value
+                                            : $u->sumber_usulan;
 
-                                        $estimasiTampilan = $sumberUsulan === 'WARGA'
-                                            ? $u->estimasi_harga_warga
-                                            : (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])
-                                                ? $u->estimasi_harga_operator
-                                                : null);
+                                        $estimasiTampilan = null;
+
+                                        if ($sumberUsulan === 'WARGA') {
+                                            $estimasiTampilan = $u->estimasi_harga_warga;
+                                        } elseif (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])) {
+                                            $estimasiTampilan = $u->estimasi_harga_operator;
+                                        }
+
+                                        if (($estimasiTampilan ?? 0) <= 0) {
+                                            $estimasiTampilan =
+                                                ($u->volume_nilai ?? 0) *
+                                                (
+                                                    (($u->harga_satuan_min_snapshot ?? 0) +
+                                                    ($u->harga_satuan_max_snapshot ?? 0)) / 2
+                                                );
+                                        }
                                     @endphp
 
                                     @if($estimasiTampilan > 0)

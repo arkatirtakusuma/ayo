@@ -72,16 +72,26 @@
                             @endif
 
                             @php
-                                $sumberUsulan = is_object($usulan->sumber_usulan)
-                                    ? $usulan->sumber_usulan->value
-                                    : $usulan->sumber_usulan;
+                                $sumberUsulan = $u->sumber_usulan instanceof \App\Enums\SumberUsulan
+                                    ? $u->sumber_usulan->value
+                                    : $u->sumber_usulan;
 
-                                // Ambil estimasi sesuai sumber usulan.
-                                $estimasiTampilan = $sumberUsulan === 'WARGA'
-                                    ? $usulan->estimasi_harga_warga
-                                    : (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])
-                                        ? $usulan->estimasi_harga_operator
-                                        : null);
+                                $estimasiTampilan = null;
+
+                                if ($sumberUsulan === 'WARGA') {
+                                    $estimasiTampilan = $u->estimasi_harga_warga;
+                                } elseif (in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN'])) {
+                                    $estimasiTampilan = $u->estimasi_harga_operator;
+                                }
+
+                                if (($estimasiTampilan ?? 0) <= 0) {
+                                    $estimasiTampilan =
+                                        ($u->volume_nilai ?? 0) *
+                                        (
+                                            (($u->harga_satuan_min_snapshot ?? 0) +
+                                            ($u->harga_satuan_max_snapshot ?? 0)) / 2
+                                        );
+                                }
 
                                 // Jumlah seluruh pembiayaan yang dialokasikan/tercatat.
                                 $totalPembiayaanDialokasikan =
