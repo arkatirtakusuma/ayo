@@ -57,15 +57,19 @@ class DashboardBappedaController extends Controller
 
     private function nilaiEstimasiUsulan(Usulan $usulan): float
     {
+        $sumberUsulan = $usulan->sumber_usulan instanceof \App\Enums\SumberUsulan
+            ? $usulan->sumber_usulan->value
+            : $usulan->sumber_usulan;
+
         if (
-            $usulan->sumber_usulan === 'WARGA' &&
+            $sumberUsulan === 'WARGA' &&
             ($usulan->estimasi_harga_warga ?? 0) > 0
         ) {
             return (float) $usulan->estimasi_harga_warga;
         }
 
         if (
-            in_array($usulan->sumber_usulan, ['KELURAHAN', 'KECAMATAN']) &&
+            in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN']) &&
             ($usulan->estimasi_harga_operator ?? 0) > 0
         ) {
             return (float) $usulan->estimasi_harga_operator;

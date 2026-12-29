@@ -75,13 +75,17 @@
                 <tbody class="divide-y divide-slate-100 dark:divide-white/5">
                     @forelse($usulans as $u)
                         @php
+                            $sumberUsulan = $u->sumber_usulan instanceof \App\Enums\SumberUsulan
+                                ? $u->sumber_usulan->value
+                                : $u->sumber_usulan;
+                        
                             if (
-                                $u->sumber_usulan === 'WARGA' &&
+                                $sumberUsulan === 'WARGA' &&
                                 ($u->estimasi_harga_warga ?? 0) > 0
                             ) {
                                 $estimasiUsulan = (float) $u->estimasi_harga_warga;
                             } elseif (
-                                in_array($u->sumber_usulan, ['KELURAHAN', 'KECAMATAN']) &&
+                                in_array($sumberUsulan, ['KELURAHAN', 'KECAMATAN']) &&
                                 ($u->estimasi_harga_operator ?? 0) > 0
                             ) {
                                 $estimasiUsulan = (float) $u->estimasi_harga_operator;
