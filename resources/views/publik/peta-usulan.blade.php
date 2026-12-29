@@ -44,11 +44,11 @@
                         <div class="text-xl font-black text-slate-800 dark:text-white" id="profile-total-usulan">0</div>
                     </div>
                     <div class="bg-amber-50 dark:bg-amber-500/10 p-3 rounded-lg border border-amber-100 dark:border-amber-500/20 flex justify-between items-center">
-                        <div class="text-[10px] text-amber-700 dark:text-amber-400 uppercase font-bold tracking-wider">Estimasi Warga</div>
+                        <div class="text-[10px] text-amber-700 dark:text-amber-400 uppercase font-bold tracking-wider">Estimasi Anggaran</div>
                         <div class="text-sm font-black text-amber-600 dark:text-amber-400 text-right" id="profile-total-estimasi">Rp 0</div>
                     </div>
                     <div class="bg-emerald-50 dark:bg-emerald-500/10 p-3 rounded-lg border border-emerald-100 dark:border-emerald-500/20 flex justify-between items-center">
-                        <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-bold tracking-wider">Pagu Disetujui</div>
+                        <div class="text-[10px] text-emerald-700 dark:text-emerald-400 uppercase font-bold tracking-wider">Alokasi Anggaran</div>
                         <div class="text-sm font-black text-emerald-600 dark:text-emerald-400 text-right" id="profile-total-pagu">Rp 0</div>
                     </div>
                 </div>
