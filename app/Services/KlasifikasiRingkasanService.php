@@ -17,8 +17,14 @@ class KlasifikasiRingkasanService
     {
         $rumusEstimasi = "
             CASE
-                WHEN COALESCE(u.estimasi_harga_warga, 0) > 0
+                WHEN u.sumber_usulan = 'WARGA'
+                    AND COALESCE(u.estimasi_harga_warga, 0) > 0
                     THEN u.estimasi_harga_warga
+
+                WHEN u.sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                    AND COALESCE(u.estimasi_harga_operator, 0) > 0
+                    THEN u.estimasi_harga_operator
+
                 ELSE (
                     COALESCE(u.volume_nilai, 0) *
                     (
@@ -121,8 +127,14 @@ class KlasifikasiRingkasanService
     {
         $rumusEstimasi = "
             CASE
-                WHEN COALESCE(u.estimasi_harga_warga, 0) > 0
+                WHEN u.sumber_usulan = 'WARGA'
+                    AND COALESCE(u.estimasi_harga_warga, 0) > 0
                     THEN u.estimasi_harga_warga
+
+                WHEN u.sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                    AND COALESCE(u.estimasi_harga_operator, 0) > 0
+                    THEN u.estimasi_harga_operator
+
                 ELSE (
                     COALESCE(u.volume_nilai, 0) *
                     (
