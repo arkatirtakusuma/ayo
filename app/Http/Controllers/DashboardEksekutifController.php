@@ -1576,7 +1576,7 @@ class DashboardEksekutifController extends Controller
                 . "dengan jumlah usulan terbanyak, sumber yang paling "
                 . "dominan adalah {$namaSumberDominanTop5P1}, "
                 . "mencakup {$persenSumberDominanTop5P1}% dari usulan "
-                . "yang tercatat pada {$lblKelurahanLow}-{$lblKelurahanLow} tersebut. ";
+                . "yang tercatat pada masing-masing wilayah tersebut. ";
         }
 
         $p1 .= "Estimasi Anggaran tercatat sebesar {$rp($d['totalEstimasiWarga'])}, "
