@@ -1579,9 +1579,9 @@ class DashboardEksekutifController extends Controller
                 . "yang tercatat pada {$lblKelurahanLow}-{$lblKelurahanLow} tersebut. ";
         }
 
-        $p1 .= "Estimasi kebutuhan biaya aspirasi tercatat sebesar {$rp($d['totalEstimasiWarga'])}, "
-            . "sedangkan nilai pembiayaan yang dicatat operator dalam proses Musrenbang "
-            . "mencapai {$rp($d['totalPaguDisetujui'])}. Nilai pembiayaan tersebut "
+        $p1 .= "Estimasi Anggaran tercatat sebesar {$rp($d['totalEstimasiWarga'])}, "
+            . "sedangkan Alokasi Anggaran yang dicatat operator dalam proses Musrenbang "
+            . "mencapai {$rp($d['totalPaguDisetujui'])}. Nilai tersebut "
             . "belum dapat dimaknai sebagai alokasi APBD/DPA atau realisasi anggaran. ";
 
         $p1 .= "Berdasarkan kewenangannya, {$d['pctKel']}% usulan berada di lingkup "
@@ -1616,7 +1616,7 @@ class DashboardEksekutifController extends Controller
             $p3 .= "Anak {$num($k['anak']['n'])} usulan ({$rp($k['anak']['est'])}), ";
             $p3 .= "Difabel {$num($k['difabel']['n'])} usulan ({$rp($k['difabel']['est'])}), ";
             $p3 .= "dan Masyarakat Miskin {$num($k['miskin']['n'])} usulan ({$rp($k['miskin']['est'])}). ";
-            $p3 .= "Secara agregat, usulan yang menyasar kelompok rentan memiliki estimasi kebutuhan biaya sebesar {$rp($d['totalEstKhusus'])}, dengan nilai pembiayaan yang dicatat operator sebesar {$rp($d['totalPaguKhusus'])}. Nilai tersebut bukan bukti alokasi APBD/DPA maupun realisasi anggaran. ";
+            $p3 .= "Secara agregat, usulan yang menyasar kelompok rentan memiliki Estimasi Anggaran sebesar {$rp($d['totalEstKhusus'])}, dengan Alokasi Anggaran yang dicatat operator sebesar {$rp($d['totalPaguKhusus'])}. Nilai tersebut bukan bukti alokasi APBD/DPA maupun realisasi anggaran. ";
             $p3 .= "Perlu dicatat bahwa satu usulan dapat menyasar lebih dari satu kelompok, sehingga jumlah rincian tidak sama dengan total usulan kelompok rentan.";
         }
 
