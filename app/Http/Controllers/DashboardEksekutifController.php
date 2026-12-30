@@ -1503,6 +1503,13 @@ class DashboardEksekutifController extends Controller
 
         $lblKelurahanLow = label_kelurahan_lower();
         $lblWilayahLow = label_wilayah_lower();
+        $labelSumber = fn($sumber) => match ($sumber) {
+            'KELURAHAN' => label_kelurahan(),
+            'KECAMATAN' => label_wilayah(),
+            'SKPD_INISIATIF' => 'Inisiatif SKPD',
+            'TIDAK TERKLASIFIKASI' => 'Tidak Terklasifikasi',
+            default => str_replace('_', ' ', (string) $sumber),
+        };
         $app = $d['namaAplikasi'];
 
         if ($d['totalUsulan'] === 0) {
@@ -1528,7 +1535,7 @@ class DashboardEksekutifController extends Controller
 
         $p1 .= "Komposisi sumber terdiri atas {$num($jumlahWargaP1)} usulan warga langsung ({$persenWargaP1}%), "
             . "{$num($jumlahInstitusionalP1)} usulan dari kanal kelembagaan resmi "
-            . "({$persenInstitusionalP1}%), yang meliputi Kelurahan, Kecamatan, Pokir, "
+            . "({$persenInstitusionalP1}%), yang meliputi ". label_kelurahan() . ", " . label_wilayah() . ", Pokir, "
             . "dan inisiatif SKPD. ";
 
         if ($jumlahTidakTerklasifikasiP1 > 0) {
@@ -1538,7 +1545,9 @@ class DashboardEksekutifController extends Controller
                 . "mengenai asal kanal pengusulan. ";
         }
 
-        $namaSumberDominanP1 = $d['namaSumberDominan'] ?? null;
+        $namaSumberDominanP1 = !empty($d['namaSumberDominan'])
+            ? $labelSumber($d['namaSumberDominan'])
+            : null;
         $totalSumberDominanP1 = (int) ($d['totalSumberDominan'] ?? 0);
         $persenSumberDominanP1 = (float) ($d['persenSumberDominan'] ?? 0);
 
@@ -1548,7 +1557,9 @@ class DashboardEksekutifController extends Controller
                 . "({$persenSumberDominanP1}% dari seluruh usulan). ";
         }
 
-        $namaSumberDominanTop5P1 = $d['namaSumberDominanTop5'] ?? null;
+        $namaSumberDominanTop5P1 = !empty($d['namaSumberDominanTop5'])
+            ? $labelSumber($d['namaSumberDominanTop5'])
+            : null;
         $totalSumberTop5P1 = (int) ($d['totalSumberTop5'] ?? 0);
         $persenSumberDominanTop5P1 = (float) ($d['persenSumberDominanTop5'] ?? 0);
 
@@ -1561,11 +1572,11 @@ class DashboardEksekutifController extends Controller
             && $totalSumberTop5P1 > 0
             && $jumlahKelurahanTopP1 > 0
         ) {
-            $p1 .= "Pada {$num($jumlahKelurahanTopP1)} kelurahan "
+            $p1 .= "Pada {$num($jumlahKelurahanTopP1)} {$lblKelurahanLow} "
                 . "dengan jumlah usulan terbanyak, sumber yang paling "
                 . "dominan adalah {$namaSumberDominanTop5P1}, "
                 . "mencakup {$persenSumberDominanTop5P1}% dari usulan "
-                . "yang tercatat pada kelurahan-kelurahan tersebut. ";
+                . "yang tercatat pada {$lblKelurahanLow}-{$lblKelurahanLow} tersebut. ";
         }
 
         $p1 .= "Estimasi kebutuhan biaya aspirasi tercatat sebesar {$rp($d['totalEstimasiWarga'])}, "
@@ -1626,14 +1637,14 @@ class DashboardEksekutifController extends Controller
 
         $p4 = "Cakupan usulan pembangunan baru menjangkau "
             . "{$num($kelurahanAdaP4)} dari {$num($totalKelurahanP4)} "
-            . "kelurahan aktif ({$d['persenCakupanKelurahan']}%). ";
+            . "{$lblKelurahanLow} aktif ({$d['persenCakupanKelurahan']}%). ";
 
-        $p4 .= "{$num($kelurahanTanpaP4)} kelurahan "
+        $p4 .= "{$num($kelurahanTanpaP4)} {$lblKelurahanLow} "
             . "({$persenTanpaAspirasiP4}%) belum memiliki usulan "
             . "yang tercatat pada tahun berjalan. ";
 
         if ($totalTop3P4 > 0) {
-            $p4 .= "Tiga kelurahan dengan jumlah usulan terbanyak "
+            $p4 .= "Tiga {$lblKelurahanLow} dengan jumlah usulan terbanyak "
                 . "mencatat {$num($totalTop3P4)} usulan, "
                 . "setara {$persenTop3P4}% dari seluruh usulan. ";
         }
@@ -1685,12 +1696,12 @@ class DashboardEksekutifController extends Controller
         if ($totalBelumTerpetakanP4 > 0) {
             $p4 .= "{$num($totalBelumTerpetakanP4)} usulan "
                 . "({$persenBelumTerpetakanP4}%) belum berhasil dipetakan "
-                . "ke kelurahan aktif karena tidak memiliki referensi wilayah "
+                . "ke {$lblKelurahanLow} aktif karena tidak memiliki referensi wilayah "
                 . "atau memiliki referensi wilayah yang tidak valid. ";
         }
 
         if ($kelurahanTanpaP4 > 0 || $totalBelumTerpetakanP4 > 0) {
-            $p4 .= "Kombinasi kelurahan tanpa usulan tercatat, konsentrasi "
+            $p4 .= "Kombinasi {$lblKelurahanLow} tanpa usulan tercatat, konsentrasi "
                 . "usulan pada wilayah tertentu, dan data lokasi yang belum "
                 . "terpetakan perlu menjadi perhatian dalam evaluasi jangkauan "
                 . "penjaringan aspirasi. Kondisi ini merupakan indikasi "
@@ -1698,7 +1709,7 @@ class DashboardEksekutifController extends Controller
                 . "wilayah tersebut tidak memiliki kebutuhan pembangunan. "
                 . "Angka ini juga belum mengukur tingkat partisipasi penduduk "
                 . "karena belum memperhitungkan jumlah penduduk maupun "
-                . "rumah tangga di setiap kelurahan.";
+                . "rumah tangga di setiap {$lblKelurahanLow}.";
         }
 
         return ['p1' => $p1, 'p2' => $p2, 'p3' => $p3, 'p4' => rtrim($p4)];
