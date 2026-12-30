@@ -1504,7 +1504,7 @@
                                     {{-- CATATAN METODOLOGI --}}
                                     <div class="mt-6 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                            Catatan metodologi: komposisi dihitung berdasarkan jumlah usulan yang tercatat menurut sumbernya, bukan jumlah warga unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam rincian komposisi per kelurahan. Kategori tidak terklasifikasi menampung sumber kosong atau nilai di luar kategori resmi.
+                                            Catatan metodologi: komposisi dihitung berdasarkan jumlah usulan yang tercatat menurut sumbernya, bukan jumlah warga unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam rincian komposisi per {{ label_kelurahan_lower() }}. Kategori tidak terklasifikasi menampung sumber kosong atau nilai di luar kategori resmi.
                                         </p>
                                     </div>
 
