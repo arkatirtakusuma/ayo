@@ -1584,7 +1584,7 @@ class DashboardEksekutifController extends Controller
             . "mencapai {$rp($d['totalPaguDisetujui'])}. Nilai tersebut "
             . "belum dapat dimaknai sebagai alokasi APBD/DPA atau realisasi anggaran. ";
 
-        $p1 .= "Berdasarkan kewenangannya, {$d['pctKel']}% usulan berada di lingkup "
+        $p1 .= "Berdasarkan kelompok status proses, {$d['pctKel']}% usulan berada di lingkup "
             . "{$lblKelurahanLow}, {$d['pctKec']}% di {$lblWilayahLow}, "
             . "dan {$d['pctSkpd']}% diteruskan ke SKPD.";
 
