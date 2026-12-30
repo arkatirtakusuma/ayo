@@ -1482,9 +1482,7 @@
                                                                     Audit konsistensi belum tersedia dalam arsip versi ini.
                                                                 </p>
                                                                 <p class="text-[10px] text-amber-600 dark:text-amber-500 mt-1">
-                                                                    Arsip dibuat sebelum pemeriksaan konsistensi komposisi sumber
-                                                                    per kelurahan diterapkan. Data arsip tidak digantikan
-                                                                    dengan kondisi terbaru.
+                                                                    Arsip dibuat sebelum pemeriksaan konsistensi komposisi sumber per {{ label_kelurahan_lower() }} diterapkan. Data arsip tidak digantikan dengan kondisi terbaru.
                                                                 </p>
                                                             </div>
                                                         @endif
@@ -1496,7 +1494,7 @@
                                         @else
 
                                             <p class="text-xs italic text-slate-500">
-                                                Belum tersedia data kelurahan yang dapat dianalisis.
+                                                Belum tersedia data {{ label_kelurahan_lower() }} yang dapat dianalisis.
                                             </p>
 
                                         @endif
@@ -1506,12 +1504,7 @@
                                     {{-- CATATAN METODOLOGI --}}
                                     <div class="mt-6 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                            Catatan metodologi: komposisi dihitung berdasarkan jumlah
-                                            usulan yang tercatat menurut sumbernya, bukan jumlah warga
-                                            unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap
-                                            masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam
-                                            rincian komposisi per kelurahan. Kategori tidak terklasifikasi
-                                            menampung sumber kosong atau nilai di luar kategori resmi.
+                                            Catatan metodologi: komposisi dihitung berdasarkan jumlah usulan yang tercatat menurut sumbernya, bukan jumlah warga unik yang berpartisipasi. Usulan tanpa pemetaan wilayah tetap masuk dalam komposisi keseluruhan, tetapi tidak masuk dalam rincian komposisi per kelurahan. Kategori tidak terklasifikasi menampung sumber kosong atau nilai di luar kategori resmi.
                                         </p>
                                     </div>
 
