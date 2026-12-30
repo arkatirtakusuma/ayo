@@ -1625,7 +1625,7 @@
 
                                     <div class="mt-4 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir yang tercatat. Rekap administratif Kota tidak otomatis dianggap sebagai kewenangan Kota. Belum Terklasifikasi menunjukkan belum adanya keputusan kewenangan yang dapat digunakan sebagai dasar klasifikasi. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
+                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir yang tercatat. Rekap administratif {{ label_wilayah_induk() }} tidak otomatis dianggap sebagai kewenangan {{ label_wilayah_induk() }}. Belum Terklasifikasi menunjukkan belum adanya keputusan kewenangan yang dapat digunakan sebagai dasar klasifikasi. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
                                         </p>
                                     </div>
 
