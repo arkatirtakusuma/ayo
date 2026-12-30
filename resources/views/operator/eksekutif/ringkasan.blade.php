@@ -269,8 +269,8 @@
                                         <div class="bg-amber-500" style="width: {{ $pctEstBelum }}%"></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
-                                        <span>Kel: {{ $pctEstKel }}%</span>
-                                        <span>Kec: {{ $pctEstKec }}%</span>
+                                        <span>{{ label_kelurahan() }}: {{ $pctEstKel }}%</span>
+                                        <span>{{ label_wilayah() }}: {{ $pctEstKec }}%</span>
                                         <span>SKPD: {{ $pctEstSkpd }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctEstBelum }}%</span>
                                     </div>
@@ -312,8 +312,8 @@
                                         <div class="bg-amber-500" style="width: {{ $pctPaguBelum }}%"></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
-                                        <span>Kel: {{ $pctPaguKel }}%</span>
-                                        <span>Kec: {{ $pctPaguKec }}%</span>
+                                        <span>{{ label_kelurahan() }}: {{ $pctPaguKel }}%</span>
+                                        <span>{{ label_wilayah() }}: {{ $pctPaguKec }}%</span>
                                         <span>SKPD: {{ $pctPaguSkpd }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctPaguBelum }}%</span>
                                     </div>
