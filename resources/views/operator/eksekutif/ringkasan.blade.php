@@ -1855,7 +1855,7 @@
                                         </div>
 
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
-                                            Rekonsiliasi membandingkan penjumlahan lima kelompok status dengan total KPI. Status SESUAI berarti selisih perhitungan adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
+                                            Rekonsiliasi membandingkan penjumlahan enam kelompok status dengan total KPI. Status SESUAI berarti selisih perhitungan adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
                                         </p>
                                     </div>
 
@@ -1875,7 +1875,7 @@
                                     </h2>
 
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                        Mengidentifikasi status yang belum masuk kelompok {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, maupun Ditunda Siklus Berikutnya agar penyebab ketidaklengkapan klasifikasi dapat ditelusuri.
+                                        Mengidentifikasi status yang belum masuk kelompok {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, Pembahasan {{ label_wilayah_induk() }}, maupun Ditunda Siklus Berikutnya agar penyebab ketidaklengkapan klasifikasi dapat ditelusuri.
                                     </p>
                                 </div>
 
