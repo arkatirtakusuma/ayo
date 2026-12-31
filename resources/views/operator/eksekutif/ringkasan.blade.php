@@ -1525,7 +1525,7 @@
 
                             </div>
 
-                            {{-- ================= KLASIFIKASI KEWENANGAN SUBSTANTIF ================= --}}
+                            {{-- ================= KLASIFIKASI KEWENANGAN DAN STATUS KHUSUS ================= --}}
                             <div class="mb-8 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                                 <div class="mb-6">
@@ -1534,7 +1534,7 @@
                                     </p>
 
                                     <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                                        Klasifikasi Kewenangan Substantif
+                                        Klasifikasi Kewenangan dan Status Khusus
                                     </h2>
 
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
@@ -1547,7 +1547,7 @@
 
                                     <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
                                         <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
-                                            Klasifikasi kewenangan substantif belum tersedia dalam arsip ini.
+                                            Klasifikasi Kewenangan dan Status Khusus belum tersedia dalam arsip ini.
                                         </p>
                                         <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
                                             Arsip dibuat sebelum agregasi berdasarkan keputusan kewenangan
@@ -1564,6 +1564,7 @@
                                             'KECAMATAN' => label_wilayah(),
                                             'SKPD' => 'SKPD',
                                             'KOTA' => label_wilayah_induk(),
+                                            'DITUNDA' => 'Ditunda Siklus Berikutnya',
                                             'BELUM' => 'Belum Terklasifikasi',
                                         ];
 
@@ -1638,7 +1639,7 @@
 
                                     <div class="mt-4 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir yang tercatat. Rekap administratif {{ label_wilayah_induk() }} tidak otomatis dianggap sebagai kewenangan {{ label_wilayah_induk() }}. Belum Terklasifikasi menunjukkan belum adanya keputusan kewenangan yang dapat digunakan sebagai dasar klasifikasi. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
+                                            Klasifikasi didasarkan pada keputusan kewenangan terakhir yang tercatat. Status Pembahasan Kota dan Ditunda Siklus Berikutnya menjadi kelompok khusus. Status proses lainnya tidak otomatis menentukan kewenangan. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
                                         </p>
                                     </div>
 
@@ -1665,7 +1666,7 @@
                                         Audit Konsistensi Data
                                     </p>
                                     <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                                        Audit Rekonsiliasi KPI Status
+                                        Audit Rekonsiliasi Klasifikasi
                                     </h2>
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
                                         Memeriksa apakah pembagian usulan berdasarkan status telah
@@ -1783,7 +1784,7 @@
                                             <table class="w-full text-xs">
                                                 <thead>
                                                     <tr class="border-b border-slate-300 dark:border-slate-700 text-left">
-                                                        <th class="py-2 pr-3">Kelompok Status</th>
+                                                        <th class="py-2 pr-3">Kelompok Klasifikasi</th>
                                                         <th class="py-2 px-3 text-right">Jumlah Usulan</th>
                                                         <th class="py-2 px-3 text-right">Estimasi Anggaran</th>
                                                         <th class="py-2 pl-3 text-right">Alokasi Anggaran</th>
@@ -1855,14 +1856,14 @@
                                         </div>
 
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
-                                            Rekonsiliasi membandingkan penjumlahan enam kelompok status dengan total KPI. Status SESUAI berarti selisih perhitungan adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
+                                            Rekonsiliasi membandingkan penjumlahan enam kelompok klasifikasi dengan total KPI. Status SESUAI berarti selisih perhitungan adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
                                         </p>
                                     </div>
 
                                 @endif
                             </div>
 
-                            {{-- ================= RINCIAN STATUS BELUM TERKLASIFIKASI ================= --}}
+                            {{-- ================= AUDIT DISTRIBUSI STATUS PROSES ================= --}}
                             <div class="mb-4 border-b-2 border-slate-900 dark:border-slate-300 py-6">
 
                                 <div class="mb-6">
@@ -1871,22 +1872,22 @@
                                     </p>
 
                                     <h2 class="text-2xl md:text-3xl font-bold font-serif text-slate-900 dark:text-white mb-2">
-                                        Rincian Status Belum Terklasifikasi
+                                        Audit Distribusi Status Proses
                                     </h2>
 
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                        Mengidentifikasi status yang belum masuk kelompok {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, Pembahasan {{ label_wilayah_induk() }}, maupun Ditunda Siklus Berikutnya agar penyebab ketidaklengkapan klasifikasi dapat ditelusuri.
+                                        Audit ini memperlihatkan distribusi status proses aktual setiap usulan. Status proses digunakan untuk memantau tahapan penanganan, bukan sebagai pengganti keputusan kewenangan substantif.
                                     </p>
                                 </div>
 
-                                @if($isArsip && !($arsipRincianStatusBelumLengkap ?? false))
+                                @if($isArsip && !($arsipAuditStatusProsesLengkap ?? false))
 
                                     <div class="border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-5">
                                         <p class="text-sm font-bold text-amber-800 dark:text-amber-300">
                                             Rincian status belum tersedia dalam arsip versi ini.
                                         </p>
                                         <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">
-                                            Arsip dibuat sebelum rincian status belum terklasifikasi
+                                            Arsip dibuat sebelum Audit Distribusi Status Proses
                                             diterapkan. Data arsip tidak digantikan dengan hasil
                                             perhitungan terbaru.
                                         </p>
@@ -1909,7 +1910,7 @@
 
                                                 <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
 
-                                                    @foreach($rincianStatusBelumTerklasifikasi as $rincian)
+                                                    @foreach($rincianStatusProses as $rincian)
                                                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
 
                                                             <td class="px-4 py-3">
@@ -1922,15 +1923,15 @@
                                                             </td>
 
                                                             <td class="px-4 py-3 text-right font-bold tabular-nums text-slate-900 dark:text-white">
-                                                                {{ number_format($rincian['total'], 0, ',', '.') }}
+                                                                {{ number_format(collect($rincianStatusProses)->sum('total'), 0, ',', '.') }}
                                                             </td>
 
                                                             <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
-                                                                Rp {{ number_format($rincian['estimasi'], 0, ',', '.') }}
+                                                                Rp {{ number_format(collect($rincianStatusProses)->sum('estimasi'), 0, ',', '.') }}
                                                             </td>
 
                                                             <td class="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
-                                                                Rp {{ number_format($rincian['pembiayaan'], 0, ',', '.') }}
+                                                                Rp {{ number_format(collect($rincianStatusProses)->sum('pembiayaan'), 0, ',', '.') }}
                                                             </td>
 
                                                         </tr>

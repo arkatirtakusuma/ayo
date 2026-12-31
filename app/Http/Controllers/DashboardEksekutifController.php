@@ -189,10 +189,9 @@ class DashboardEksekutifController extends Controller
             );
 
             // Pemeriksaan kelengkapan rincian status belum terklasifikasi.
-            $data['arsipRincianStatusBelumLengkap'] =
-            array_key_exists('countDitunda', $kpiRaw)
-            && array_key_exists('rincianStatusBelumTerklasifikasi', $kpiRaw)
-            && is_array($kpiRaw['rincianStatusBelumTerklasifikasi']);
+            $data['arsipAuditStatusProsesLengkap'] =
+            array_key_exists('rincianStatusProses', $kpiRaw)
+            && is_array($kpiRaw['rincianStatusProses']);
 
             $data['arsipKualitasLengkap'] =
             array_key_exists('diagnosisKualitas', $kpiRaw)
@@ -267,6 +266,7 @@ class DashboardEksekutifController extends Controller
             $data['arsipKewilayahanLengkap'] = true;
             $data['arsipSumberLengkap'] = true;
             $data['arsipAuditSumberKelurahanLengkap'] = true;
+            $data['arsipAuditStatusProsesLengkap'] = true;
         }
 
         $data['tahunAktif'] = $tahunPilih;
@@ -296,281 +296,154 @@ class DashboardEksekutifController extends Controller
     // =========================================================================
     private function hitungDataRingkasan($tenantId, $tahunAktif)
     {
-        // --- 1. KLASIFIKASI STATUS DAN BREAKDOWN KPI ---
+    // --- 1. KLASIFIKASI KEWENANGAN DAN STATUS PROSES ---
+    $rumusEstimasi = "(CASE
+    WHEN sumber_usulan = 'WARGA'
+        AND COALESCE(estimasi_harga_warga, 0) > 0
+        THEN estimasi_harga_warga
 
-        $statusKel = [
-            \App\Enums\StatusUsulan::USULAN_BARU->value,
-            \App\Enums\StatusUsulan::DIVERIFIKASI->value,
-            \App\Enums\StatusUsulan::KEWENANGAN_KELURAHAN->value,
-            \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KELURAHAN->value,
-            \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_WARGA->value,
-            \App\Enums\StatusUsulan::DITOLAK_KELURAHAN->value,
-        ];
+    WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+        AND COALESCE(estimasi_harga_operator, 0) > 0
+        THEN estimasi_harga_operator
 
-        $statusKec = [
-            \App\Enums\StatusUsulan::DITERUSKAN_KE_KECAMATAN->value,
-            \App\Enums\StatusUsulan::KEWENANGAN_KECAMATAN->value,
-            \App\Enums\StatusUsulan::DIKEMBALIKAN_KE_KECAMATAN->value,
-            \App\Enums\StatusUsulan::DITOLAK_KECAMATAN->value,
-        ];
+    ELSE (
+        COALESCE(volume_nilai,0) *
+        (
+            (COALESCE(harga_satuan_min_snapshot,0) +
+            COALESCE(harga_satuan_max_snapshot,0)) / 2
+        )
+    )
+    END)";
 
-        $statusSkpd = [
-            \App\Enums\StatusUsulan::DITERUSKAN_KE_SKPD->value,
-            \App\Enums\StatusUsulan::PERPANJANGAN_SLA->value,
-            \App\Enums\StatusUsulan::DITINDAKLANJUTI->value,
-            \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value,
-            \App\Enums\StatusUsulan::BUKTI_PERLU_PERBAIKAN->value,
-            \App\Enums\StatusUsulan::SELESAI->value,
-            \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
-            \App\Enums\StatusUsulan::LEWAT_SLA->value,
-            \App\Enums\StatusUsulan::DIARSIPKAN->value,
-        ];
+    $rumusPagu = "COALESCE(pembiayaan_kelurahan,0)
+    + COALESCE(pembiayaan_pd,0)
+    + COALESCE(pembiayaan_lain,0)";
 
-        $statusDitunda = [
-            \App\Enums\StatusUsulan::DITUNDA_SIKLUS_BERIKUT->value,
-        ];
+    $baseQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
+    ->where('tahun_siklus', $tahunAktif);
 
-        $statusKota = [
-            \App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
-        ];
+    $klasifikasiService = app(
+    \App\Services\KlasifikasiRingkasanService::class
+    );
 
-        // Gabungan status yang sudah memiliki kelompok.
-        $statusTerklasifikasi = array_merge(
-            $statusKel,
-            $statusKec,
-            $statusSkpd,
-            $statusKota,
-            $statusDitunda
-        );
+    // Satu dasar klasifikasi untuk seluruh komposisi KPI.
+    $ringkasanKewenanganSubstantif =
+    $klasifikasiService->ringkasanKewenangan(
+        $tenantId,
+        $tahunAktif
+    );
 
-        $rumusEstimasi = "(CASE
-            WHEN sumber_usulan = 'WARGA'
-                AND COALESCE(estimasi_harga_warga, 0) > 0
-                THEN estimasi_harga_warga
+    // Status proses menjadi audit tersendiri.
+    $rincianStatusProses =
+    $klasifikasiService->ringkasanStatusProses(
+        $tenantId,
+        $tahunAktif
+    );
 
-            WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
-                AND COALESCE(estimasi_harga_operator, 0) > 0
-                THEN estimasi_harga_operator
+    // Audit selisih estimasi dan alokasi tetap dipertahankan.
+    $rincianSelisihPembiayaan =
+    $klasifikasiService->rincianSelisihPembiayaan(
+        $tenantId,
+        $tahunAktif
+    );
 
-            ELSE (
-                COALESCE(volume_nilai,0) *
-                (
-                    (COALESCE(harga_satuan_min_snapshot,0) +
-                    COALESCE(harga_satuan_max_snapshot,0)) / 2
-                )
-            )
-        END)";
+    // Total keseluruhan.
+    $totalUsulan = (clone $baseQuery)->count();
 
-        $rumusPagu = "COALESCE(pembiayaan_kelurahan,0)
-            + COALESCE(pembiayaan_pd,0)
-            + COALESCE(pembiayaan_lain,0)";
+    $totalEstimasiWarga = (clone $baseQuery)
+    ->sum(DB::raw($rumusEstimasi));
 
-        $baseQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
-            ->where('tahun_siklus', $tahunAktif);
+    $totalPaguDisetujui = (clone $baseQuery)
+    ->sum(DB::raw($rumusPagu));
 
-        // --- AGREGASI KEWENANGAN SUBSTANTIF ---
-        // Berdasarkan keputusan kewenangan terakhir,
-        // bukan semata-mata status proses.
-        $ringkasanKewenanganSubstantif = app(
-            \App\Services\KlasifikasiRingkasanService::class
-        )->ringkasanKewenangan($tenantId, $tahunAktif);
+    // Alias agar variabel lama yang digunakan view tetap kompatibel.
+    $countKel = $ringkasanKewenanganSubstantif['KELURAHAN']['jumlah'];
+    $countKec = $ringkasanKewenanganSubstantif['KECAMATAN']['jumlah'];
+    $countSkpd = $ringkasanKewenanganSubstantif['SKPD']['jumlah'];
+    $countKota = $ringkasanKewenanganSubstantif['KOTA']['jumlah'];
+    $countDitunda = $ringkasanKewenanganSubstantif['DITUNDA']['jumlah'];
+    $countBelum = $ringkasanKewenanganSubstantif['BELUM']['jumlah'];
 
-        // --- RINCIAN AUDIT ESTIMASI DAN PEMBIAYAAN ---
-        $rincianSelisihPembiayaan = app(
-            \App\Services\KlasifikasiRingkasanService::class
-        )->rincianSelisihPembiayaan($tenantId, $tahunAktif);
+    $estKel = $ringkasanKewenanganSubstantif['KELURAHAN']['estimasi'];
+    $estKec = $ringkasanKewenanganSubstantif['KECAMATAN']['estimasi'];
+    $estSkpd = $ringkasanKewenanganSubstantif['SKPD']['estimasi'];
+    $estKota = $ringkasanKewenanganSubstantif['KOTA']['estimasi'];
+    $estDitunda = $ringkasanKewenanganSubstantif['DITUNDA']['estimasi'];
+    $estBelum = $ringkasanKewenanganSubstantif['BELUM']['estimasi'];
 
-        $totalUsulan = (clone $baseQuery)->count();
+    $paguKel = $ringkasanKewenanganSubstantif['KELURAHAN']['pembiayaan'];
+    $paguKec = $ringkasanKewenanganSubstantif['KECAMATAN']['pembiayaan'];
+    $paguSkpd = $ringkasanKewenanganSubstantif['SKPD']['pembiayaan'];
+    $paguKota = $ringkasanKewenanganSubstantif['KOTA']['pembiayaan'];
+    $paguDitunda = $ringkasanKewenanganSubstantif['DITUNDA']['pembiayaan'];
+    $paguBelum = $ringkasanKewenanganSubstantif['BELUM']['pembiayaan'];
 
-        $totalEstimasiWarga = (clone $baseQuery)
-            ->sum(DB::raw($rumusEstimasi));
+    // --- REKONSILIASI KLASIFIKASI ---
 
-        $totalPaguDisetujui = (clone $baseQuery)
-            ->sum(DB::raw($rumusPagu));
+    $totalCountTerklasifikasi =
+    $countKel + $countKec + $countSkpd +
+    $countKota + $countDitunda + $countBelum;
 
-        // Hitung jumlah aspirasi per kelompok.
-        $countKel = (clone $baseQuery)
-            ->whereIn('status', $statusKel)->count();
+    $selisihRekonsiliasiJumlah =
+    $totalUsulan - $totalCountTerklasifikasi;
 
-        $countKec = (clone $baseQuery)
-            ->whereIn('status', $statusKec)->count();
+    $totalEstimasiTerklasifikasi =
+    $estKel + $estKec + $estSkpd +
+    $estKota + $estDitunda + $estBelum;
 
-        $countSkpd = (clone $baseQuery)
-            ->whereIn('status', $statusSkpd)->count();
+    $selisihRekonsiliasiEstimasi = round(
+    (float) $totalEstimasiWarga -
+    (float) $totalEstimasiTerklasifikasi,
+    2
+    );
 
-        $countKota = (clone $baseQuery)
-            ->whereIn('status', $statusKota)->count();
+    $totalPaguTerklasifikasi =
+    $paguKel + $paguKec + $paguSkpd +
+    $paguKota + $paguDitunda + $paguBelum;
 
-        $countDitunda = (clone $baseQuery)
-            ->whereIn('status', $statusDitunda)->count();
+    $selisihRekonsiliasiPagu = round(
+    (float) $totalPaguDisetujui -
+    (float) $totalPaguTerklasifikasi,
+    2
+    );
 
-        // Status yang belum memiliki klasifikasi tetap dihitung.
-        $countBelum = (clone $baseQuery)
-            ->where(function ($query) use ($statusTerklasifikasi) {
-                $query->whereNotIn('status', $statusTerklasifikasi)
-                    ->orWhereNull('status');
-            })
-            ->count();
+    $statusRekonsiliasiJumlah =
+    $selisihRekonsiliasiJumlah === 0 ? 'SESUAI' : 'SELISIH';
 
-        // Hitung nilai estimasi per kelompok.
-        $estKel = (clone $baseQuery)
-            ->whereIn('status', $statusKel)
-            ->sum(DB::raw($rumusEstimasi));
+    $statusRekonsiliasiEstimasi =
+    $selisihRekonsiliasiEstimasi == 0.0 ? 'SESUAI' : 'SELISIH';
 
-        $estKec = (clone $baseQuery)
-            ->whereIn('status', $statusKec)
-            ->sum(DB::raw($rumusEstimasi));
+    $statusRekonsiliasiPagu =
+    $selisihRekonsiliasiPagu == 0.0 ? 'SESUAI' : 'SELISIH';
 
-        $estSkpd = (clone $baseQuery)
-            ->whereIn('status', $statusSkpd)
-            ->sum(DB::raw($rumusEstimasi));
+    // --- PERSENTASE KOMPOSISI ---
 
-        $estKota = (clone $baseQuery)
-            ->whereIn('status', $statusKota)
-            ->sum(DB::raw($rumusEstimasi));
+    $hitungPersen = function ($nilai, $total) {
+    return $total > 0
+        ? round(($nilai / $total) * 100, 1)
+        : 0;
+    };
 
-        $estDitunda = (clone $baseQuery)
-            ->whereIn('status', $statusDitunda)
-            ->sum(DB::raw($rumusEstimasi));
+    $pctCountKel = $hitungPersen($countKel, $totalUsulan);
+    $pctCountKec = $hitungPersen($countKec, $totalUsulan);
+    $pctCountSkpd = $hitungPersen($countSkpd, $totalUsulan);
+    $pctCountKota = $hitungPersen($countKota, $totalUsulan);
+    $pctCountDitunda = $hitungPersen($countDitunda, $totalUsulan);
+    $pctCountBelum = $hitungPersen($countBelum, $totalUsulan);
 
-        $estBelum = (clone $baseQuery)
-            ->where(function ($query) use ($statusTerklasifikasi) {
-                $query->whereNotIn('status', $statusTerklasifikasi)
-                    ->orWhereNull('status');
-            })
-            ->sum(DB::raw($rumusEstimasi));
+    $pctEstKel = $hitungPersen($estKel, $totalEstimasiWarga);
+    $pctEstKec = $hitungPersen($estKec, $totalEstimasiWarga);
+    $pctEstSkpd = $hitungPersen($estSkpd, $totalEstimasiWarga);
+    $pctEstKota = $hitungPersen($estKota, $totalEstimasiWarga);
+    $pctEstDitunda = $hitungPersen($estDitunda, $totalEstimasiWarga);
+    $pctEstBelum = $hitungPersen($estBelum, $totalEstimasiWarga);
 
-        // Hitung nilai pembiayaan tercatat per kelompok.
-        $paguKel = (clone $baseQuery)
-            ->whereIn('status', $statusKel)
-            ->sum(DB::raw($rumusPagu));
-
-        $paguKec = (clone $baseQuery)
-            ->whereIn('status', $statusKec)
-            ->sum(DB::raw($rumusPagu));
-
-        $paguSkpd = (clone $baseQuery)
-            ->whereIn('status', $statusSkpd)
-            ->sum(DB::raw($rumusPagu));
-
-        $paguKota = (clone $baseQuery)
-            ->whereIn('status', $statusKota)
-            ->sum(DB::raw($rumusPagu));
-
-        $paguDitunda = (clone $baseQuery)
-            ->whereIn('status', $statusDitunda)
-            ->sum(DB::raw($rumusPagu));
-
-        $paguBelum = (clone $baseQuery)
-            ->where(function ($query) use ($statusTerklasifikasi) {
-                $query->whereNotIn('status', $statusTerklasifikasi)
-                    ->orWhereNull('status');
-            })
-            ->sum(DB::raw($rumusPagu));
-
-        // --- RINCIAN STATUS BELUM TERKLASIFIKASI ---
-        $rekapStatusBelum = (clone $baseQuery)
-        ->where(function ($query) use ($statusTerklasifikasi) {
-            $query->whereNotIn('status', $statusTerklasifikasi)
-                ->orWhereNull('status');
-        })
-        ->select('status')
-        ->selectRaw('
-            COUNT(*) AS total,
-            SUM(' . $rumusEstimasi . ') AS total_estimasi,
-            SUM(' . $rumusPagu . ') AS total_pembiayaan
-        ')
-        ->groupBy('status')
-        ->orderByDesc('total')
-        ->get();
-
-        $rincianStatusBelumTerklasifikasi = $rekapStatusBelum
-        ->map(function ($item) {
-            $status = $item->status;
-
-            $enumStatus = is_string($status)
-                ? \App\Enums\StatusUsulan::tryFrom($status)
-                : null;
-
-            return [
-                'kode' => $status ?? 'NULL',
-                'nama' => $enumStatus
-                    ? $enumStatus->label()
-                    : ($status === null
-                        ? 'Status kosong (NULL)'
-                        : 'Status tidak dikenali'),
-                'total' => (int) $item->total,
-                'estimasi' => (float) $item->total_estimasi,
-                'pembiayaan' => (float) $item->total_pembiayaan,
-            ];
-        })
-        ->values()
-        ->toArray();
-
-        // --- REKONSILIASI KLASIFIKASI KPI ---
-        // Rekonsiliasi jumlah usulan.
-        $totalCountTerklasifikasi =
-        $countKel + $countKec + $countSkpd + $countKota + $countDitunda + $countBelum;
-
-        $selisihRekonsiliasiJumlah =
-        $totalUsulan - $totalCountTerklasifikasi;
-
-        // Rekonsiliasi estimasi biaya.
-        $totalEstimasiTerklasifikasi =
-        $estKel + $estKec + $estSkpd + $estKota + $estDitunda + $estBelum;
-
-        $selisihRekonsiliasiEstimasi = round(
-        (float) $totalEstimasiWarga - (float) $totalEstimasiTerklasifikasi,
-        2
-        );
-
-        // Rekonsiliasi pembiayaan tercatat.
-        $totalPaguTerklasifikasi =
-        $paguKel + $paguKec + $paguSkpd + $paguKota + $paguDitunda + $paguBelum;
-
-        $selisihRekonsiliasiPagu = round(
-        (float) $totalPaguDisetujui - (float) $totalPaguTerklasifikasi,
-        2
-        );
-
-        // Status audit masing-masing KPI.
-        $statusRekonsiliasiJumlah =
-        $selisihRekonsiliasiJumlah === 0 ? 'SESUAI' : 'SELISIH';
-
-        $statusRekonsiliasiEstimasi =
-        $selisihRekonsiliasiEstimasi == 0.0 ? 'SESUAI' : 'SELISIH';
-
-        $statusRekonsiliasiPagu =
-        $selisihRekonsiliasiPagu == 0.0 ? 'SESUAI' : 'SELISIH';
-
-        // Persentase dihitung secara independen.
-        // Tidak ada lagi pemaksaan persentase SKPD menjadi sisa 100%.
-        $hitungPersen = function ($nilai, $total) {
-            return $total > 0
-                ? round(($nilai / $total) * 100, 1)
-                : 0;
-        };
-
-        $pctCountKel = $hitungPersen($countKel, $totalUsulan);
-        $pctCountKec = $hitungPersen($countKec, $totalUsulan);
-        $pctCountSkpd = $hitungPersen($countSkpd, $totalUsulan);
-        $pctCountKota = $hitungPersen($countKota, $totalUsulan);
-        $pctCountDitunda = $hitungPersen($countDitunda, $totalUsulan);
-        $pctCountBelum = $hitungPersen($countBelum, $totalUsulan);
-
-        $pctEstKel = $hitungPersen($estKel, $totalEstimasiWarga);
-        $pctEstKec = $hitungPersen($estKec, $totalEstimasiWarga);
-        $pctEstSkpd = $hitungPersen($estSkpd, $totalEstimasiWarga);
-        $pctEstKota = $hitungPersen($estKota, $totalEstimasiWarga);
-        $pctEstDitunda = $hitungPersen($estDitunda, $totalEstimasiWarga);
-        $pctEstBelum = $hitungPersen($estBelum, $totalEstimasiWarga);
-
-        $pctPaguKel = $hitungPersen($paguKel, $totalPaguDisetujui);
-        $pctPaguKec = $hitungPersen($paguKec, $totalPaguDisetujui);
-        $pctPaguSkpd = $hitungPersen($paguSkpd, $totalPaguDisetujui);
-        $pctPaguKota = $hitungPersen($paguKota, $totalPaguDisetujui);
-        $pctPaguDitunda = $hitungPersen($paguDitunda, $totalPaguDisetujui);
-        $pctPaguBelum = $hitungPersen($paguBelum, $totalPaguDisetujui);
+    $pctPaguKel = $hitungPersen($paguKel, $totalPaguDisetujui);
+    $pctPaguKec = $hitungPersen($paguKec, $totalPaguDisetujui);
+    $pctPaguSkpd = $hitungPersen($paguSkpd, $totalPaguDisetujui);
+    $pctPaguKota = $hitungPersen($paguKota, $totalPaguDisetujui);
+    $pctPaguDitunda = $hitungPersen($paguDitunda, $totalPaguDisetujui);
+    $pctPaguBelum = $hitungPersen($paguBelum, $totalPaguDisetujui);
 
         $topIsuQuery = \App\Models\Usulan::where('tenant_id', $tenantId)
             ->where('tahun_siklus', $tahunAktif)
@@ -1208,7 +1081,7 @@ class DashboardEksekutifController extends Controller
             'totalCountTerklasifikasi',
             'selisihRekonsiliasiJumlah',
             'statusRekonsiliasiJumlah',
-            'rincianStatusBelumTerklasifikasi',
+            'rincianStatusProses',
             'totalEstimasiTerklasifikasi',
             'selisihRekonsiliasiEstimasi',
             'statusRekonsiliasiEstimasi',

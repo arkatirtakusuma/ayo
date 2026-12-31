@@ -20,11 +20,9 @@ class KlasifikasiRingkasanService
                 WHEN u.sumber_usulan = 'WARGA'
                     AND COALESCE(u.estimasi_harga_warga, 0) > 0
                     THEN u.estimasi_harga_warga
-
                 WHEN u.sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
                     AND COALESCE(u.estimasi_harga_operator, 0) > 0
                     THEN u.estimasi_harga_operator
-
                 ELSE (
                     COALESCE(u.volume_nilai, 0) *
                     (
@@ -41,9 +39,6 @@ class KlasifikasiRingkasanService
             COALESCE(u.pembiayaan_lain, 0)
         ";
 
-        // Ambil satu keputusan terakhir untuk setiap usulan.
-        // Jika waktu keputusan sama, gunakan ID terbesar
-        // sebagai pemutus urutan yang konsisten.
         $keputusanTerakhir = DB::table('usulan_keputusan_kewenangan')
             ->selectRaw("
                 DISTINCT ON (id_usulan)
@@ -57,17 +52,22 @@ class KlasifikasiRingkasanService
             ->orderByRaw('diputuskan_pada DESC NULLS LAST')
             ->orderByDesc('id');
 
-        // Hanya keputusan yang termasuk enum resmi
-        // yang boleh menjadi klasifikasi substantif.
         $rumusKelompok = "
             CASE
+                WHEN u.status = 'MASUK_REKAP_KOTA'
+                    THEN 'KOTA'
+
+                WHEN u.status = 'DITUNDA_SIKLUS_BERIKUT'
+                    THEN 'DITUNDA'
+
                 WHEN keputusan_terakhir.kewenangan IN (
                     'KELURAHAN',
                     'KECAMATAN',
                     'SKPD',
                     'KOTA'
                 )
-                THEN keputusan_terakhir.kewenangan
+                    THEN keputusan_terakhir.kewenangan
+
                 ELSE 'BELUM'
             END
         ";
@@ -101,6 +101,7 @@ class KlasifikasiRingkasanService
             'KECAMATAN',
             'SKPD',
             'KOTA',
+            'DITUNDA',
             'BELUM',
         ];
 
@@ -118,6 +119,72 @@ class KlasifikasiRingkasanService
 
         return $ringkasan;
     }
+
+    /**
+     * Audit distribusi status proses aktual.
+     * Tidak digunakan untuk menentukan kewenangan substantif.
+     */
+    public function ringkasanStatusProses($tenantId, $tahunSiklus): array
+    {
+        $rumusEstimasi = "
+            CASE
+                WHEN sumber_usulan = 'WARGA'
+                    AND COALESCE(estimasi_harga_warga, 0) > 0
+                    THEN estimasi_harga_warga
+                WHEN sumber_usulan IN ('KELURAHAN', 'KECAMATAN')
+                    AND COALESCE(estimasi_harga_operator, 0) > 0
+                    THEN estimasi_harga_operator
+                ELSE (
+                    COALESCE(volume_nilai, 0) *
+                    (
+                        COALESCE(harga_satuan_min_snapshot, 0) +
+                        COALESCE(harga_satuan_max_snapshot, 0)
+                    ) / 2
+                )
+            END
+        ";
+
+        $rumusPembiayaan = "
+            COALESCE(pembiayaan_kelurahan, 0) +
+            COALESCE(pembiayaan_pd, 0) +
+            COALESCE(pembiayaan_lain, 0)
+        ";
+
+        return DB::table('usulan')
+            ->where('tenant_id', $tenantId)
+            ->where('tahun_siklus', $tahunSiklus)
+            ->select('status')
+            ->selectRaw("
+                COUNT(*) AS total,
+                SUM({$rumusEstimasi}) AS total_estimasi,
+                SUM({$rumusPembiayaan}) AS total_pembiayaan
+            ")
+            ->groupBy('status')
+            ->orderByDesc('total')
+            ->get()
+            ->map(function ($item) {
+                $status = $item->status;
+
+                $enumStatus = is_string($status)
+                    ? \App\Enums\StatusUsulan::tryFrom($status)
+                    : null;
+
+                return [
+                    'kode' => $status ?? 'NULL',
+                    'nama' => $enumStatus
+                        ? $enumStatus->label()
+                        : ($status === null
+                            ? 'Status kosong (NULL)'
+                            : 'Status tidak dikenali'),
+                    'total' => (int) $item->total,
+                    'estimasi' => (float) $item->total_estimasi,
+                    'pembiayaan' => (float) $item->total_pembiayaan,
+                ];
+            })
+            ->values()
+            ->toArray();
+    }
+
 
     /**
      * Rincian audit estimasi dan pembiayaan untuk setiap usulan.
