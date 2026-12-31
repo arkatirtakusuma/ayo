@@ -1857,9 +1857,7 @@
                                     </h2>
 
                                     <p class="text-xs font-serif italic text-slate-500 dark:text-slate-400">
-                                        Mengidentifikasi status yang belum masuk kelompok {{ label_kelurahan() }},
-                                        {{ label_wilayah() }}, maupun SKPD agar penyebab ketidaklengkapan klasifikasi
-                                        dapat ditelusuri.
+                                        Mengidentifikasi status yang belum masuk kelompok {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, maupun Ditunda Siklus Berikutnya agar penyebab ketidaklengkapan klasifikasi dapat ditelusuri.
                                     </p>
                                 </div>
 
@@ -1957,11 +1955,7 @@
 
                                 <div class="mt-4 border-t border-slate-200 dark:border-slate-700 pt-3">
                                     <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                        Rincian ini menunjukkan status yang belum dipetakan ke tiga
-                                        kelompok klasifikasi utama. Status yang belum dikenal tidak
-                                        otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan
-                                        lebih lanjut terhadap definisi dan alur statusnya.
-                                        Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
+                                        Rincian ini menunjukkan status yang belum dipetakan ke empat kelompok klasifikasi, yaitu {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, dan Ditunda Siklus Berikutnya. Status yang belum dikenal tidak otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan lebih lanjut terhadap definisi dan alur statusnya. Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
                                     </p>
                                 </div>
 
