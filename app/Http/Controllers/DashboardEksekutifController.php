@@ -320,7 +320,6 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DITINDAKLANJUTI->value,
             \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value,
             \App\Enums\StatusUsulan::BUKTI_PERLU_PERBAIKAN->value,
-            //\App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
             \App\Enums\StatusUsulan::SELESAI->value,
             \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
             \App\Enums\StatusUsulan::LEWAT_SLA->value,

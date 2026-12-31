@@ -223,6 +223,8 @@
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="{{ label_kelurahan() }}: {{ $pctCountKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="{{ label_wilayah() }}: {{ $pctCountKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
+                                        <div class="bg-blue-600" style="width: {{ $pctCountKota }}%"
+                                        title="{{ label_wilayah_induk() }}: {{ $pctCountKota }}%"></div>
                                         <div class="bg-purple-500" style="width: {{ $pctCountDitunda }}%" title="Ditunda Siklus Berikutnya: {{ $pctCountDitunda }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
                                     </div>
@@ -230,6 +232,9 @@
                                         <span>{{ label_kelurahan() }}: {{ $pctCountKel }}%</span>
                                         <span>{{ label_wilayah() }}: {{ $pctCountKec }}%</span>
                                         <span>SKPD: {{ $pctCountSkpd }}%</span>
+                                        <span class="text-blue-600 dark:text-blue-400">
+                                            {{ label_wilayah_induk() }}: {{ $pctCountKota }}%
+                                        </span>
                                         <span class="text-purple-600 dark:text-purple-400">Ditunda: {{ $pctCountDitunda }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctCountBelum }}%</span>
                                     </div>
@@ -268,6 +273,7 @@
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctEstSkpd }}%"></div>
+                                        <div class="bg-blue-600" style="width: {{ $pctEstKota }}%"></div>
                                         <div class="bg-purple-500" style="width: {{ $pctEstDitunda }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctEstBelum }}%"></div>
                                     </div>
@@ -275,6 +281,9 @@
                                         <span>{{ label_kelurahan() }}: {{ $pctEstKel }}%</span>
                                         <span>{{ label_wilayah() }}: {{ $pctEstKec }}%</span>
                                         <span>SKPD: {{ $pctEstSkpd }}%</span>
+                                        <span class="text-blue-600 dark:text-blue-400">
+                                            {{ label_wilayah_induk() }}: {{ $pctEstKota }}%
+                                        </span>
                                         <span class="text-purple-600 dark:text-purple-400">Ditunda: {{ $pctEstDitunda }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctEstBelum }}%</span>
                                     </div>
@@ -313,6 +322,7 @@
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctPaguSkpd }}%"></div>
+                                        <div class="bg-blue-600" style="width: {{ $pctPaguKota }}%"></div>
                                         <div class="bg-purple-500" style="width: {{ $pctPaguDitunda }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctPaguBelum }}%"></div>
                                     </div>
@@ -320,6 +330,9 @@
                                         <span>{{ label_kelurahan() }}: {{ $pctPaguKel }}%</span>
                                         <span>{{ label_wilayah() }}: {{ $pctPaguKec }}%</span>
                                         <span>SKPD: {{ $pctPaguSkpd }}%</span>
+                                        <span class="text-blue-600 dark:text-blue-400">
+                                            {{ label_wilayah_induk() }}: {{ $pctPaguKota }}%
+                                        </span>
                                         <span class="text-purple-600 dark:text-purple-400">Ditunda: {{ $pctPaguDitunda }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctPaguBelum }}%</span>
                                     </div>
@@ -1164,19 +1177,13 @@
                                         </div>
 
                                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400 mt-4">
-                                            Persentase dihitung terhadap seluruh usulan pada tahun berjalan.
-                                            Konsentrasi tinggi menunjukkan penumpukan pencatatan usulan pada
-                                            sejumlah kecil {{ label_kelurahan_lower() }}, tetapi tidak dengan sendirinya membuktikan
-                                            ketimpangan kebutuhan atau ketidakadilan alokasi pembangunan.
+                                            Persentase dihitung terhadap seluruh usulan pada tahun berjalan. Konsentrasi tinggi menunjukkan penumpukan pencatatan usulan pada sejumlah kecil {{ label_kelurahan_lower() }}, tetapi tidak dengan sendirinya membuktikan ketimpangan kebutuhan atau ketidakadilan alokasi pembangunan.
                                         </p>
                                     </div>
 
                                     <div class="mt-6 border-l-2 border-amber-500 pl-3">
                                         <p class="text-[10px] font-serif italic text-slate-500 dark:text-slate-400">
-                                            Catatan metodologi: cakupan dihitung berdasarkan jumlah {{ label_kelurahan_lower() }} aktif
-                                            yang memiliki minimal satu usulan. Seluruh sumber usulan diperhitungkan.
-                                            Indikator ini menggambarkan sebaran geografis usulan, bukan tingkat
-                                            partisipasi penduduk karena belum menggunakan denominator jumlah penduduk
+                                            Catatan metodologi: cakupan dihitung berdasarkan jumlah {{ label_kelurahan_lower() }} aktif yang memiliki minimal satu usulan. Seluruh sumber usulan diperhitungkan. Indikator ini menggambarkan sebaran geografis usulan, bukan tingkat partisipasi penduduk karena belum menggunakan denominator jumlah penduduk
                                             atau rumah tangga.
                                         </p>
                                     </div>
@@ -1802,6 +1809,20 @@
                                                         <td class="py-3 pl-3 text-right">Rp {{ number_format($paguSkpd, 0, ',', '.') }}</td>
                                                     </tr>
                                                     <tr class="border-b border-slate-200 dark:border-slate-800">
+                                                        <td class="py-3 pr-3 font-bold text-blue-600 dark:text-blue-400">
+                                                            Pembahasan {{ label_wilayah_induk() }}
+                                                        </td>
+                                                        <td class="py-3 px-3 text-right">
+                                                            {{ number_format($countKota, 0, ',', '.') }}
+                                                        </td>
+                                                        <td class="py-3 px-3 text-right">
+                                                            Rp {{ number_format($estKota, 0, ',', '.') }}
+                                                        </td>
+                                                        <td class="py-3 pl-3 text-right">
+                                                            Rp {{ number_format($paguKota, 0, ',', '.') }}
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="border-b border-slate-200 dark:border-slate-800">
                                                         <td class="py-3 pr-3 font-bold text-purple-600 dark:text-purple-400">
                                                             Ditunda Siklus Berikutnya
                                                         </td>
@@ -1834,10 +1855,7 @@
                                         </div>
 
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
-                                            Rekonsiliasi membandingkan penjumlahan lima kelompok status
-                                            dengan total KPI. Status SESUAI berarti selisih perhitungan
-                                            adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA
-                                            atau realisasi anggaran.
+                                            Rekonsiliasi membandingkan penjumlahan lima kelompok status dengan total KPI. Status SESUAI berarti selisih perhitungan adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA atau realisasi anggaran.
                                         </p>
                                     </div>
 
@@ -1944,8 +1962,7 @@
                                                 Tidak ditemukan status di luar kelompok klasifikasi.
                                             </p>
                                             <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
-                                                Rincian ini menunjukkan status yang belum dipetakan ke kelompok {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, atau Ditunda Siklus Berikutnya. Status yang belum dikenal tidak
-                                                otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan lebih lanjut terhadap definisi dan alur statusnya. Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
+                                                Rincian ini menunjukkan status yang belum dipetakan ke lima kelompok klasifikasi, yaitu {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, Pembahasan {{ label_wilayah_induk() }}, dan Ditunda Siklus Berikutnya. Status yang belum dikenal tidak otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan lebih lanjut terhadap definisi dan alur statusnya. Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
                                             </p>
                                         </div>
 
@@ -1955,7 +1972,7 @@
 
                                 <div class="mt-4 border-t border-slate-200 dark:border-slate-700 pt-3">
                                     <p class="text-[10px] text-slate-500 dark:text-slate-400 italic">
-                                        Rincian ini menunjukkan status yang belum dipetakan ke empat kelompok klasifikasi, yaitu {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, dan Ditunda Siklus Berikutnya. Status yang belum dikenal tidak otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan lebih lanjut terhadap definisi dan alur statusnya. Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
+                                        Rincian ini menunjukkan status yang belum dipetakan ke lima kelompok klasifikasi, yaitu {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, Pembahasan {{ label_wilayah_induk() }}, dan Ditunda Siklus Berikutnya. Status yang belum dikenal tidak otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan lebih lanjut terhadap definisi dan alur statusnya. Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
                                     </p>
                                 </div>
 
