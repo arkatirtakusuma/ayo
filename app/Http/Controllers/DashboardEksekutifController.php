@@ -156,6 +156,7 @@ class DashboardEksekutifController extends Controller
                 'pctEstKel', 'pctEstKec', 'pctEstSkpd', 'pctEstBelum',
                 'pctPaguKel', 'pctPaguKec', 'pctPaguSkpd', 'pctPaguBelum',
                 'pctCountDitunda', 'pctEstDitunda', 'pctPaguDitunda',
+                'pctCountKota', 'pctEstKota', 'pctPaguKota',
             ])->every(fn($key) => array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null);
 
@@ -176,6 +177,12 @@ class DashboardEksekutifController extends Controller
                 'pctCountDitunda',
                 'pctEstDitunda',
                 'pctPaguDitunda',
+                'countKota',
+                'estKota',
+                'paguKota',
+                'pctCountKota',
+                'pctEstKota',
+                'pctPaguKota',
             ])->every(fn($key) =>
                 array_key_exists($key, $kpiRaw)
                 && $kpiRaw[$key] !== null
@@ -313,7 +320,7 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DITINDAKLANJUTI->value,
             \App\Enums\StatusUsulan::DITANGGAPI_BELUM_TINDAK->value,
             \App\Enums\StatusUsulan::BUKTI_PERLU_PERBAIKAN->value,
-            \App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
+            //\App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
             \App\Enums\StatusUsulan::SELESAI->value,
             \App\Enums\StatusUsulan::DITOLAK_SKPD->value,
             \App\Enums\StatusUsulan::LEWAT_SLA->value,
@@ -324,11 +331,16 @@ class DashboardEksekutifController extends Controller
             \App\Enums\StatusUsulan::DITUNDA_SIKLUS_BERIKUT->value,
         ];
 
+        $statusKota = [
+            \App\Enums\StatusUsulan::MASUK_REKAP_KOTA->value,
+        ];
+
         // Gabungan status yang sudah memiliki kelompok.
         $statusTerklasifikasi = array_merge(
             $statusKel,
             $statusKec,
             $statusSkpd,
+            $statusKota,
             $statusDitunda
         );
 
@@ -387,6 +399,9 @@ class DashboardEksekutifController extends Controller
         $countSkpd = (clone $baseQuery)
             ->whereIn('status', $statusSkpd)->count();
 
+        $countKota = (clone $baseQuery)
+            ->whereIn('status', $statusKota)->count();
+
         $countDitunda = (clone $baseQuery)
             ->whereIn('status', $statusDitunda)->count();
 
@@ -411,6 +426,10 @@ class DashboardEksekutifController extends Controller
             ->whereIn('status', $statusSkpd)
             ->sum(DB::raw($rumusEstimasi));
 
+        $estKota = (clone $baseQuery)
+            ->whereIn('status', $statusKota)
+            ->sum(DB::raw($rumusEstimasi));
+
         $estDitunda = (clone $baseQuery)
             ->whereIn('status', $statusDitunda)
             ->sum(DB::raw($rumusEstimasi));
@@ -433,6 +452,10 @@ class DashboardEksekutifController extends Controller
 
         $paguSkpd = (clone $baseQuery)
             ->whereIn('status', $statusSkpd)
+            ->sum(DB::raw($rumusPagu));
+
+        $paguKota = (clone $baseQuery)
+            ->whereIn('status', $statusKota)
             ->sum(DB::raw($rumusPagu));
 
         $paguDitunda = (clone $baseQuery)
@@ -488,14 +511,14 @@ class DashboardEksekutifController extends Controller
         // --- REKONSILIASI KLASIFIKASI KPI ---
         // Rekonsiliasi jumlah usulan.
         $totalCountTerklasifikasi =
-        $countKel + $countKec + $countSkpd + $countDitunda + $countBelum;
+        $countKel + $countKec + $countSkpd + $countKota + $countDitunda + $countBelum;
 
         $selisihRekonsiliasiJumlah =
         $totalUsulan - $totalCountTerklasifikasi;
 
         // Rekonsiliasi estimasi biaya.
         $totalEstimasiTerklasifikasi =
-        $estKel + $estKec + $estSkpd + $estDitunda + $estBelum;
+        $estKel + $estKec + $estSkpd + $estKota + $estDitunda + $estBelum;
 
         $selisihRekonsiliasiEstimasi = round(
         (float) $totalEstimasiWarga - (float) $totalEstimasiTerklasifikasi,
@@ -504,7 +527,7 @@ class DashboardEksekutifController extends Controller
 
         // Rekonsiliasi pembiayaan tercatat.
         $totalPaguTerklasifikasi =
-        $paguKel + $paguKec + $paguSkpd + $paguDitunda + $paguBelum;
+        $paguKel + $paguKec + $paguSkpd + $paguKota + $paguDitunda + $paguBelum;
 
         $selisihRekonsiliasiPagu = round(
         (float) $totalPaguDisetujui - (float) $totalPaguTerklasifikasi,
@@ -532,18 +555,21 @@ class DashboardEksekutifController extends Controller
         $pctCountKel = $hitungPersen($countKel, $totalUsulan);
         $pctCountKec = $hitungPersen($countKec, $totalUsulan);
         $pctCountSkpd = $hitungPersen($countSkpd, $totalUsulan);
+        $pctCountKota = $hitungPersen($countKota, $totalUsulan);
         $pctCountDitunda = $hitungPersen($countDitunda, $totalUsulan);
         $pctCountBelum = $hitungPersen($countBelum, $totalUsulan);
 
         $pctEstKel = $hitungPersen($estKel, $totalEstimasiWarga);
         $pctEstKec = $hitungPersen($estKec, $totalEstimasiWarga);
         $pctEstSkpd = $hitungPersen($estSkpd, $totalEstimasiWarga);
+        $pctEstKota = $hitungPersen($estKota, $totalEstimasiWarga);
         $pctEstDitunda = $hitungPersen($estDitunda, $totalEstimasiWarga);
         $pctEstBelum = $hitungPersen($estBelum, $totalEstimasiWarga);
 
         $pctPaguKel = $hitungPersen($paguKel, $totalPaguDisetujui);
         $pctPaguKec = $hitungPersen($paguKec, $totalPaguDisetujui);
         $pctPaguSkpd = $hitungPersen($paguSkpd, $totalPaguDisetujui);
+        $pctPaguKota = $hitungPersen($paguKota, $totalPaguDisetujui);
         $pctPaguDitunda = $hitungPersen($paguDitunda, $totalPaguDisetujui);
         $pctPaguBelum = $hitungPersen($paguBelum, $totalPaguDisetujui);
 
@@ -1190,6 +1216,8 @@ class DashboardEksekutifController extends Controller
             'totalPaguTerklasifikasi',
             'selisihRekonsiliasiPagu',
             'statusRekonsiliasiPagu',
+            'countKota', 'estKota', 'paguKota',
+            'pctCountKota', 'pctEstKota', 'pctPaguKota',
         );
     }
 
