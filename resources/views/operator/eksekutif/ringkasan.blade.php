@@ -223,12 +223,14 @@
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctCountKel }}%" title="{{ label_kelurahan() }}: {{ $pctCountKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctCountKec }}%" title="{{ label_wilayah() }}: {{ $pctCountKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctCountSkpd }}%" title="SKPD: {{ $pctCountSkpd }}%"></div>
+                                        <div class="bg-purple-500" style="width: {{ $pctCountDitunda }}%" title="Ditunda Siklus Berikutnya: {{ $pctCountDitunda }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctCountBelum }}%" title="Belum terklasifikasi: {{ $pctCountBelum }}%"></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
                                         <span>{{ label_kelurahan() }}: {{ $pctCountKel }}%</span>
                                         <span>{{ label_wilayah() }}: {{ $pctCountKec }}%</span>
                                         <span>SKPD: {{ $pctCountSkpd }}%</span>
+                                        <span class="text-purple-600 dark:text-purple-400">Ditunda: {{ $pctCountDitunda }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctCountBelum }}%</span>
                                     </div>
                                 </div>
@@ -266,12 +268,14 @@
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctEstKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctEstKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctEstSkpd }}%"></div>
+                                        <div class="bg-purple-500" style="width: {{ $pctEstDitunda }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctEstBelum }}%"></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
                                         <span>{{ label_kelurahan() }}: {{ $pctEstKel }}%</span>
                                         <span>{{ label_wilayah() }}: {{ $pctEstKec }}%</span>
                                         <span>SKPD: {{ $pctEstSkpd }}%</span>
+                                        <span class="text-purple-600 dark:text-purple-400">Ditunda: {{ $pctEstDitunda }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctEstBelum }}%</span>
                                     </div>
                                 </div>
@@ -309,12 +313,14 @@
                                         <div class="bg-slate-900 dark:bg-white" style="width: {{ $pctPaguKel }}%"></div>
                                         <div class="bg-slate-500 dark:bg-slate-400" style="width: {{ $pctPaguKec }}%"></div>
                                         <div class="bg-slate-300 dark:bg-slate-600" style="width: {{ $pctPaguSkpd }}%"></div>
+                                        <div class="bg-purple-500" style="width: {{ $pctPaguDitunda }}%"></div>
                                         <div class="bg-amber-500" style="width: {{ $pctPaguBelum }}%"></div>
                                     </div>
                                     <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] font-sans font-bold uppercase mt-2">
                                         <span>{{ label_kelurahan() }}: {{ $pctPaguKel }}%</span>
                                         <span>{{ label_wilayah() }}: {{ $pctPaguKec }}%</span>
                                         <span>SKPD: {{ $pctPaguSkpd }}%</span>
+                                        <span class="text-purple-600 dark:text-purple-400">Ditunda: {{ $pctPaguDitunda }}%</span>
                                         <span class="text-amber-600 dark:text-amber-400">Belum: {{ $pctPaguBelum }}%</span>
                                     </div>
                                 </div>
@@ -1796,6 +1802,20 @@
                                                         <td class="py-3 pl-3 text-right">Rp {{ number_format($paguSkpd, 0, ',', '.') }}</td>
                                                     </tr>
                                                     <tr class="border-b border-slate-200 dark:border-slate-800">
+                                                        <td class="py-3 pr-3 font-bold text-purple-600 dark:text-purple-400">
+                                                            Ditunda Siklus Berikutnya
+                                                        </td>
+                                                        <td class="py-3 px-3 text-right">
+                                                            {{ number_format($countDitunda, 0, ',', '.') }}
+                                                        </td>
+                                                        <td class="py-3 px-3 text-right">
+                                                            Rp {{ number_format($estDitunda, 0, ',', '.') }}
+                                                        </td>
+                                                        <td class="py-3 pl-3 text-right">
+                                                            Rp {{ number_format($paguDitunda, 0, ',', '.') }}
+                                                        </td>
+                                                    </tr>
+                                                    <tr class="border-b border-slate-200 dark:border-slate-800">
                                                         <td class="py-3 pr-3 font-bold text-amber-700 dark:text-amber-400">
                                                             Belum Terklasifikasi
                                                         </td>
@@ -1814,7 +1834,7 @@
                                         </div>
 
                                         <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-4 italic">
-                                            Rekonsiliasi membandingkan penjumlahan empat kelompok status
+                                            Rekonsiliasi membandingkan penjumlahan lima kelompok status
                                             dengan total KPI. Status SESUAI berarti selisih perhitungan
                                             adalah nol. Alokasi Anggaran tercatat bukan bukti alokasi APBD/DPA
                                             atau realisasi anggaran.
@@ -1926,8 +1946,8 @@
                                                 Tidak ditemukan status di luar kelompok klasifikasi.
                                             </p>
                                             <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
-                                                Seluruh usulan telah masuk dalam kelompok status
-                                                {{ label_kelurahan() }}, {{ label_wilayah() }}, atau SKPD.
+                                                Rincian ini menunjukkan status yang belum dipetakan ke kelompok {{ label_kelurahan() }}, {{ label_wilayah() }}, SKPD, atau Ditunda Siklus Berikutnya. Status yang belum dikenal tidak
+                                                otomatis dianggap sebagai kesalahan proses; perlu pemeriksaan lebih lanjut terhadap definisi dan alur statusnya. Alokasi Anggaran bukan bukti alokasi APBD/DPA atau realisasi.
                                             </p>
                                         </div>
 

@@ -495,7 +495,7 @@ class DashboardEksekutifController extends Controller
 
         // Rekonsiliasi estimasi biaya.
         $totalEstimasiTerklasifikasi =
-        $estKel + $estKec + $estSkpd + $estBelum;
+        $estKel + $estKec + $estSkpd + $estDitunda + $estBelum;
 
         $selisihRekonsiliasiEstimasi = round(
         (float) $totalEstimasiWarga - (float) $totalEstimasiTerklasifikasi,
